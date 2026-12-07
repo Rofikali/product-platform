@@ -31,4 +31,7 @@ TypeScript 7.0.2 failed vue-tsc 3.4.1 in run 47809336704: ERR_PACKAGE_PATH_NOT_E
 WAT assembly and Node/Chromium smoke passed (PR #6; run 47810576878; all three checks passed). C/Rust/Cargo/wasm-pack excluded; no native integration until explicit owner direction. Design existing Rust-generated WASM dependency requires verified replacement or prebuilt artifact; do not remove build hooks blindly. Full-tree import suspended; new web-only scope manifest required. See docs/architecture/BROWSER-WASM.md.
 
 ### MIG-04A — Web-only scope inventory
-Prepared exact metadata inventory, candidate/hold/exclude classification and independent CI parity check. Source import not authorized; dependency closure, rights/security and private destination remain gates. See docs/architecture/WEB-MIGRATION-SCOPE.md.
+Verified exact metadata inventory (PR #7, run 47811709733); full-history PR #2 closed unmerged. Source import not authorized; dependency closure, rights/security and private destination remain gates. See docs/architecture/WEB-MIGRATION-SCOPE.md.
+
+### MIG-04B — Web dependency review
+Provisional dispositions for all 219 held entries, 11 observed edges, per-product build contracts prepared. CI validates metadata coverage only. Actual dependency closure, security/rights, private transfer and application build tests remain pending. See docs/architecture/WEB-DEPENDENCY-REVIEW.md.

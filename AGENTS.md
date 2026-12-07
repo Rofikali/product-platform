@@ -17,3 +17,5 @@ Do not relax typechecking or browser assertions to adopt newer versions. Synthet
 Owner scope supersedes older native plans: see docs/architecture/BROWSER-WASM.md. Stop any whole-tree import; prepare an allowlisted web-only migration with explicit parity and retained original provenance.
 
 Use the web-only metadata inventory as a review input, never as import authorization. Preserve held dependencies until reconciled; verify selected blob parity and source provenance after authorized transfer.
+
+Do not treat held-file dispositions as approved imports. Preserve semantic test assertions, exact release authorization and truthful engine status when adapting obsolete hooks.

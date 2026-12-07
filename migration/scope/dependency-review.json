@@ -1,0 +1,1211 @@
+{
+  "status": "provisional-review-not-authorized",
+  "counts": {
+    "preserve-original-evidence": 61,
+    "rebind-release-contract": 40,
+    "defer-legacy": 15,
+    "adapt-build-config": 19,
+    "retain-review-web-check": 49,
+    "adapt-static-config": 2,
+    "adapt-web-check": 3,
+    "defer-research": 26,
+    "replace-wasm-boundary": 4
+  },
+  "sources": [
+    {
+      "name": "imgengine",
+      "commit": "669f8f54d9db41ff5cdb098482782edca8af8446",
+      "tree": "99b9c33804217ad3c4907e357f13d076c14536b5",
+      "held": [
+        {
+          "path": "docs/releases/free/v1.0.0/CLOUDFLARE_LAUNCH_GATE_AND_SMOKE_TEST.md",
+          "sha": "05d54097d61b4e53088a5a65aeb541281fc16b43",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/CLOUDFLARE_PAGES_RELEASE_PLAYBOOK.md",
+          "sha": "2695a1cb3e7ca0e563f465e4cf808271afd34a24",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/CODEX_PUBLICATION_HANDOFF.md",
+          "sha": "665bc8b3b778c360e0dead1fe5400f7a6ce6558a",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/DRAFT_RELEASE_NOTES.md",
+          "sha": "67f758911160182726f6471e602d22f6bf0579d3",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md",
+          "sha": "359d7a1cd133f41ae60cd403cec90e5bcc0059e1",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/F5_RC_ARCHIVE_01.md",
+          "sha": "975eb8a9ddc990b32cd9932cecb46b5a7d642bff",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/F5_RC_EVID_01.md",
+          "sha": "65350c4f01a078a87bf98cacfded52e1ff4ddd6a",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/F5_SUPPLY_05_REMEDIATION_EVIDENCE.md",
+          "sha": "527527a5c6c379d92aa1bd790e6ad8e14de94dfa",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/HOST_ON_CLOUDFLARE_A_TO_Z.md",
+          "sha": "c5e94f1cc0c2bb88ddc9134e2bb4cb1665092fcf",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/README.md",
+          "sha": "8d5da65f9b96cd4f1037ed34883655cbd26f5349",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/WORKERS_STATIC_PUBLICATION_PLAN.md",
+          "sha": "5ee7b1e15a3c9167d1af21e185810f87b8480b85",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/dependency-advisory-review-2026-11-20.md",
+          "sha": "58f36f7b369ddcb81d74cd3552a785162721940d",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/dependency-remediation-handoff.md",
+          "sha": "1e42b9831eba98d20699c54d57fcb0c232ddb853",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/deployment-runbook.md",
+          "sha": "d6e25e849909b33412b908a0a33e9d0694d03806",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/evidence-matrix.md",
+          "sha": "700a3af090494f93a41bc7c8b2bf53d57adcf352",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/operator-review.md",
+          "sha": "92a4878d453fc5faf7093b2734a9de5efc8dd386",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/owner-compliance-register.md",
+          "sha": "41a05da4ef9baaab93965f6bf7bb176ea28cf410",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/release-dependency-security-gate.md",
+          "sha": "4dd9afe0e13186ce6392c6d3d6f186b312571a67",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/release-manifest.json",
+          "sha": "ceebe112b73e248c8fc01b30d6f55885664c6833",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/static-only-contract.md",
+          "sha": "f71a5624f70e6efe299a5c3b0204db1e8233d7af",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "imgengine-saas/frontend/AGENTS.md",
+          "sha": "d55cfceed4320df3c7621d4638cf8c0be592dde3",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/components/ServerRenderApp.vue",
+          "sha": "ec0952bad372317e3d31ff09e4766fd8c828f59c",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/components/SheetRenderPanel.vue",
+          "sha": "8fe478feaba224ebb905a87dd5900000bd5d1380",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/composables/useImgengineApi.test.ts",
+          "sha": "1f9b9203d5df923618c0500fda3e7d9eca39cb53",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/composables/useImgengineApi.ts",
+          "sha": "7ec8ca4e8ce54d3c443271df2987d13336d92d24",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/composables/useLayoutRenderWorkflow.ts",
+          "sha": "7f69839caf08b439bd6411a4f99e5eb59a2590b5",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/composables/useRenderWorkflow.test.ts",
+          "sha": "d3e6a205858e263f281f440fcce24d5257db1983",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/composables/useRenderWorkflow.ts",
+          "sha": "5870ee48df6ed889504e3270487579a90191ffcb",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/composables/useSheetRenderWorkflow.test.ts",
+          "sha": "796ae6ff6cbb783551ddafdb76a37107c41ffef9",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/composables/useSheetRenderWorkflow.ts",
+          "sha": "ba635e4bdc91f339e15615b8bd1275e4615813a0",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/docker-entrypoint.sh",
+          "sha": "da9469b1ab892cb54e1bf2ee2b665782d40205fa",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/nuxt.config.ts",
+          "sha": "c08fd38de18fc969e363c76051f487bab3876ff9",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/package.json",
+          "sha": "e4514db2e6a6cfde0217bf45e11db1a1587b9609",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.compress.config.ts",
+          "sha": "6a382c616805d78bbc3b1400ab06a3a77d1c7da5",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.config.ts",
+          "sha": "bbd5c1c42aca8c01b61ed4401ecc60d709706f19",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.convert.config.ts",
+          "sha": "e237077dba42eacfeefb495ede1bb1809609dc5f",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.crop.config.ts",
+          "sha": "c1cab91e2d5b166e94934c0ba06ceac8ca792678",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.free-static.config.ts",
+          "sha": "d9d6915f8b9bf2798f452330f478ef2e0fe7ab80",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.live.config.ts",
+          "sha": "4de063c6bef87d28a80d85a10dc83cc7c03b4e91",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.local-tools.config.ts",
+          "sha": "c09b78e2a5736e2e86b78e0d6c72f8fdf2a099c8",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.parity.config.ts",
+          "sha": "94f8c19abdff7dd7735338f5fd9ffa202c919c10",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.resize.config.ts",
+          "sha": "739ef1146edf8af3d337e15bc279609c5e30f060",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/playwright.rotate.config.ts",
+          "sha": "623c7f09489004de3575ba911cdd9c7cd60940e1",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/pnpm-lock.yaml",
+          "sha": "74d4c82bab667bf99430bf5ee5efd6037bdd3c29",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/pnpm-workspace.yaml",
+          "sha": "ba5f54c006b078ec71c53d75f6cfc7b2965e1e91",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/check-free-pdf-render.mjs",
+          "sha": "a210ae2814c5fd60da909b0cbfbc1261635fa550",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/check-free-publication-ready.mjs",
+          "sha": "05ddcdc1871a2cbf287b22c4c55e85819cf7b39f",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/check-free-publication-ready.node-check.mjs",
+          "sha": "f55081128f8d725693f51a76e4d5551ccd30276e",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/check-free-release-dependencies.mjs",
+          "sha": "b3a635864a1f332874d08e7b60a7d4132e34460a",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/check-free-release-dependencies.node-check.mjs",
+          "sha": "d4dce6260927fa27c274b48e938f4e55a41838ad",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/check-production-audit.mjs",
+          "sha": "b9d49e469bcc8e739f30a2eb9d4c853607445161",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/check-production-audit.node-check.mjs",
+          "sha": "5466425acaa3612e80dfbd358029fbae0a2a55b6",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/free-security-headers.mjs",
+          "sha": "37d8863ee6a90b7f6f8996a5208ea74119c528ca",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/free-security-headers.node-check.mjs",
+          "sha": "80cea5f453dcd51e5bb637d2db26cce523eac370",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/measure-free-static-assets.mjs",
+          "sha": "e11e3a247493bb502f58be73fc0251416479e133",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/measure-free-static-assets.node-check.mjs",
+          "sha": "6321ab82ff782baae1934d346c377796957a0f1c",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/prepare-free-static.mjs",
+          "sha": "e0e868e57501a49da7e3d5be398cde147e5998d3",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/run-free-static-browser-matrix.mjs",
+          "sha": "ff0545fd6d7386564ccf84eed38741be442b441e",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/run-free-static-browser-parallel-experiment.mjs",
+          "sha": "071a342b0a0047aed78c5375748938c14c160afd",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/run-free-static-browser-parallel-experiment.node-test.mjs",
+          "sha": "d5d6ce2ca95d09fd3c8f8e95de093e4179abac65",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/serve-free-static.mjs",
+          "sha": "21674e050b2b016b05240eb0ac19851f7b685039",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/verify-free-deployment-approval.mjs",
+          "sha": "1d5442e47a80188a7df82af0923f8089a7db13ea",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/verify-free-deployment-approval.node-test.mjs",
+          "sha": "105c8239f15896da09048b5278ca5afdc470fabc",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/verify-free-static.mjs",
+          "sha": "851bdd650a3ce995d063db50f414ff83a5eabf71",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/verify-free-static.node-check.mjs",
+          "sha": "6ceb1ec276cf61b3d614ca1235e103bf44b0c312",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/write-free-browser-sbom.mjs",
+          "sha": "d7cfdd24fb8b9297af818267cc26a00fa2eb560c",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/write-free-candidate-evidence.mjs",
+          "sha": "3bf7946a4a2b93e9b53802b42593c697ae72cf7d",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/write-free-candidate-evidence.node-test.mjs",
+          "sha": "2c8468679bb2c367e8c3874e002938a2969b02f5",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/write-free-static-archive.mjs",
+          "sha": "652996655e14402718d0dc1dc0d9aba7bd1b1712",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/write-free-static-archive.node-test.mjs",
+          "sha": "f17b4853d7b5e611eb34d675cb450f6b710eaba3",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "imgengine-saas/frontend/tests/browser/crop-parity.spec.ts",
+          "sha": "1de78c87ab4138575b58a8c6af77b5cc4cb7d2b5",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/tests/browser/sheet-crop-live.spec.ts",
+          "sha": "158726c37c27052214ae3389510b1924dad1e1e3",
+          "action": "defer-legacy"
+        },
+        {
+          "path": "imgengine-saas/frontend/tsconfig.json",
+          "sha": "4b34df1571f7bfb636c02bbb718603cc2d9d1382",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "imgengine-saas/frontend/vitest.config.ts",
+          "sha": "fde42d278a152e23d5890cc42c55b74b8eff538b",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "wrangler.free-static.json",
+          "sha": "c80a3acf32dfa3c5d61a9340dfe0165cc60e9275",
+          "action": "adapt-static-config"
+        }
+      ]
+    },
+    {
+      "name": "language-platform",
+      "commit": "2f99f2bbbb708a2d116ca03bc0779addc294e037",
+      "tree": "d686e704e0537d3e7fdbe80c19d40777dab4ec31",
+      "held": [
+        {
+          "path": "infra/browser-smoke.mjs",
+          "sha": "cf476591a08a9a50a18d3bb8a24064f7fde639b8",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/cache-transition.mjs",
+          "sha": "db1217e7378507a6d9e144d736c3c90045442a79",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/check.mjs",
+          "sha": "9970e599710e7a2d21d810ed1b5f1d289575984f",
+          "action": "adapt-web-check"
+        },
+        {
+          "path": "infra/cloudflare-build-prepare.mjs",
+          "sha": "82d171228ae5d9d8eade10639f5a09f9cdf8137d",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/cloudflare-git-preflight.mjs",
+          "sha": "04d824cecb1f33e8e37da2289063a9f65735be3e",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/cloudflare-license-inventory.mjs",
+          "sha": "fc18dd12676f50f4a3ec6d37485cb59793bc5fab",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/cloudflare-local-smoke.mjs",
+          "sha": "eff6268b36837a5436aa05995e73272c567fa311",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/cloudflare-registry-notice-leads.mjs",
+          "sha": "9fb2e7a5a4496d75e6f88f7e64a509a21e9f1146",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/cloudflare-review-check.mjs",
+          "sha": "934d1f6212d61343b5802db952064563b5f60520",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/cloudflare-toolchain/package.json",
+          "sha": "957c31e8bd2c5bf15a0846ecad4c97e6e23b7afa",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/cloudflare-toolchain/pnpm-lock.yaml",
+          "sha": "2350ef12e526449a93de750f97ac6c5eafcfc43d",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/docx-office-smoke.mjs",
+          "sha": "7e691f94752b8f45510b124ff262efdf28a86131",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/engineering/checkout-evidence.mjs",
+          "sha": "47dfdf4fea1eac8454e5e8b2d61b9e3dc7acffe9",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/codex-goal-handoff.mjs",
+          "sha": "0004b24e05eec39886e618d8a24bfab687d0b2c8",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/collect-lifecycle-cli.mjs",
+          "sha": "28c7177a9aed63f562e21648c37866eb63233abf",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/continuation.mjs",
+          "sha": "227e1a1c52d89864a0fba5f7b5d00e17c76be333",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/event-cli-result.mjs",
+          "sha": "8383684c6f4007889c4524cd4a4dce81964c2831",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/event-journal.mjs",
+          "sha": "08082c8b91b32ce6a8432fd246207e11057bf712",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/execution-history.mjs",
+          "sha": "7bf57b22d64637f292d1db78c7c1e4608930f2ba",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/execution-lease.mjs",
+          "sha": "2855047fc0020ac6b8da6d16e687968dc6c6d6c4",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/execution-state.mjs",
+          "sha": "eb1da85c9e095bbeece5a22025fee72c10e70376",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/github-intake.mjs",
+          "sha": "2c42a25ef0899006ed52647b4bc7a9e9e2d48c66",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/github-proof-read.mjs",
+          "sha": "8ad92efd7becfe6d6c3cd4ee322fa9f522be27c0",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/github-read.mjs",
+          "sha": "3f356745e22f40c2a4a69c9b195388f414057cb0",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/lifecycle-cli-result.mjs",
+          "sha": "4014cfda892689965dcbc850a016cbddd8fa4d30",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/lifecycle-collector.mjs",
+          "sha": "a2322f053c28acf2f962cb0b301595ddad81f667",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/objective-evidence.mjs",
+          "sha": "0a209b601beb15bcf565d596570c18b7867dcdce",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/observe-github.mjs",
+          "sha": "bea715498777efe43a5718707c7e6f16592a4d1e",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/operational-ledger.mjs",
+          "sha": "4982b8383f42525b5c4d6ffa08a655bf476587fd",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/plan-continuation.mjs",
+          "sha": "9c4c4e1c9ae9425d756e3d8015a7b93a7ff1c7b4",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/portfolio-planning.mjs",
+          "sha": "c56996786d2111a4d9e050000a512259930b0ecf",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/portfolio-resource-policy.mjs",
+          "sha": "5e0594db87fc4cbb7b46340116d25348564d63dc",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/process-event-cli.mjs",
+          "sha": "667e76ecf71eb4ce46a39a6a9134e86821443eae",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/process-github-event.mjs",
+          "sha": "32fd7f7c7f02227c3ba57593ec21720e3fd6801d",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/recovery-inspection.mjs",
+          "sha": "96480537f581b90eb27c51528d12b2f870bb9319",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/subprocess-supervisor.mjs",
+          "sha": "9e559a60c2b6b6f96a90d98599ba57f2ce28c674",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/task-state.mjs",
+          "sha": "801ea47eb4f5a2be521d5bd84170ae25bf0f785f",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/engineering/tasks.json",
+          "sha": "6d80b5d5355bd5ced5132b72040163c403b9f88d",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "infra/http-smoke.mjs",
+          "sha": "b81300eb21a0f02c1453e5f4dbc34f3315a139f7",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/offline-update-smoke.mjs",
+          "sha": "4f4a262cf35c4d250f181f32dc47ff42092c20d4",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/page-network-evidence.mjs",
+          "sha": "1fab46c2bcc5f546e4f77531393b8311e9c7f397",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/preview-http-policy.mjs",
+          "sha": "f66ea99d37c910019d63a99960055d6e5dae8bba",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/release-candidate.mjs",
+          "sha": "9ad25f594c3d50e4cecc11fafc9fd20e5deeba86",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/release-readiness.mjs",
+          "sha": "24325441a9cfba7f23357597dc08f18a32d4b0b9",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/serve.mjs",
+          "sha": "f2e43f5f06f4ce560ce435b57b7ef33198c8fd44",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/shell-integrity.mjs",
+          "sha": "ca9709d4d93d03721d55b32d6555baaec31cf68c",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "infra/verify-release-candidate.mjs",
+          "sha": "e1a1202b469a62ce3762809843bf570d94f44417",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "infra/xlit-worker-browser-smoke.mjs",
+          "sha": "eaba61f54f25d41e80e2a6d22fb9ccc2c058bed4",
+          "action": "defer-research"
+        },
+        {
+          "path": "package.json",
+          "sha": "73afb12644396924039dcb7a485c74f9fc02ce13",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "sha": "9b60ae1782d6de40a88f604fe40efd8a127d3418",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "tests/audio-analysis.test.js",
+          "sha": "e022e810c75bf09e4cff7b1f5d5c3c6419162861",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/audio-controller.test.js",
+          "sha": "4f6e25850db7819cf6a51f02aafa178faaf527e6",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/bilingual-notice-policy.test.js",
+          "sha": "814f6e6d875343a7f007302c948a15a3b9c47303",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/cache-miss.test.js",
+          "sha": "c5cfa3dd72efa7e42087a80438d6dd6100e4c0f9",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/cache-transition.test.js",
+          "sha": "2a3b1498c7abb1e75615511c90a1b6bca9ac8190",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/cloudflare-build-prepare.test.js",
+          "sha": "cfa0c798ebe22a4890c4cd69964c7f8ab8a28daf",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/cloudflare-git-preflight.test.js",
+          "sha": "442fa9e279818406038c1e3422cea171587df783",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/cloudflare-registry-notice-leads.test.js",
+          "sha": "0d493d16f0d7d421ddefef67598407b0bd3542a2",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/core.test.js",
+          "sha": "19ae4f548a9b9eb9fb70341d10221498285702a8",
+          "action": "adapt-web-check"
+        },
+        {
+          "path": "tests/current-acceptance-baseline.test.js",
+          "sha": "d48687856b2115c925a096a3baca1311def649e2",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/current-publication-evidence.test.js",
+          "sha": "c2a42357884a03107ba23d6855326952fae47afa",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/custom-dictionary-file.test.js",
+          "sha": "9a0a3d5ac77b0d61d6324e9c6458b60b82ef4353",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/custom-lexicon.test.js",
+          "sha": "6847fa31971c92d7b83a3beaccf2b6c620c2b113",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/document-search.test.js",
+          "sha": "ec0c33db220e8f30570ed780e7c224485bb67270",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/document-templates.test.js",
+          "sha": "7f7f0c0e4a525ac64bc371eec01a72654c79e17a",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/docx-export.test.js",
+          "sha": "ac406336778f274de5135eff5550dd0a12303ab9",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/editor-history.test.js",
+          "sha": "789500af3f3094dd205125280f1dc3b0c63a01a1",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/engineering-checkout-journal.test.js",
+          "sha": "5d428e03d73f51211d2c0fafbb2a74bb99001400",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-context.test.js",
+          "sha": "ca5f95c9b33caa2237b4e3d8561e0892500cc725",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-continuation.test.js",
+          "sha": "80407f958da1c38032fa53f56508409e82b08076",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-event-processing.test.js",
+          "sha": "013dddec77ad84fcbb4e3a9a5d4fc92404ed28cc",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-execution-batch.test.js",
+          "sha": "be39977d9f56a1346959cd1ce70da9d823669bd7",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-execution-lease.test.js",
+          "sha": "e47b5def7402f47a0865d7c82da139a456768363",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-final-batch.test.js",
+          "sha": "2894e11411982e240119e11c5cecf1a815c06f9c",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-github-intake.test.js",
+          "sha": "427ebde6fe3b61891511f763f3bf74e377934d0c",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-historical-evidence.test.js",
+          "sha": "9c5a8a64ffd59948228cab4182289639478b45ab",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-lifecycle-replay.test.js",
+          "sha": "46d5690a47463c98081a58c545df4c59095fb48d",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-live-acceptance.test.js",
+          "sha": "de23787962f1015deaefe57249a6ebe58b0d864d",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-objective-portfolio.test.js",
+          "sha": "57f437d94ea21f86d1217a62a6463a5a0f93a4b0",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-recovery-inspection.test.js",
+          "sha": "14d1266747043fe2190128837de01160a0a286f5",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/engineering-task-state.test.js",
+          "sha": "bc7da314b6ed07b3524cbe8080ea5d3ac25a9175",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/fixtures/engineering-pr101-lifecycle.json",
+          "sha": "b0d55a3d4f70506b72ee8c7c76a51a016e0fdb29",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/fixtures/engineering/pr-102-checkout.json",
+          "sha": "8501cf80f2a677ac5c47ae2e41696026120bbc40",
+          "action": "preserve-original-evidence"
+        },
+        {
+          "path": "tests/inference-contracts.test.js",
+          "sha": "2ffe0bc12f259cd3bf0ecd857092d6ed13f42074",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/local-speech-admission.test.js",
+          "sha": "9b6ad404929160a47e0574507816de82308d4de1",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/math-boundaries.test.js",
+          "sha": "b25bddf915ee32ff8c3d87e50d4c53f5d257b129",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/microphone.test.js",
+          "sha": "de8a4dd531799ff1941396590e85d37846fbd8bd",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/model-metadata.test.js",
+          "sha": "a82b9b49c7e7cb0a6d7e66dd933faab1bc647cae",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/notice-integration.test.js",
+          "sha": "849bc9215e9272a92ec61727d84740aed3b7375a",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/notice-proposal-v2.test.js",
+          "sha": "a43e30f4e1ddafcb6c11d960058baeaecd13c6ab",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/notice-review.test.js",
+          "sha": "b6da0c15e1051476d572c6dbf7ef190933301b54",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/offline.test.js",
+          "sha": "a27cb4481968c611ff6b067689a2195b2b3b9d6c",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/operator-policy-adoption.test.js",
+          "sha": "d0fbd4146831502ba64426833079db30debe96d6",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/owner-acceptance-observations.test.js",
+          "sha": "502856febcbabe05ce525ad7d443b8022dba6111",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/owner-led-assessment.test.js",
+          "sha": "46b74bc652e57f5481f1cc37d8ed669a67176517",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/owner-outcomes.test.js",
+          "sha": "15eb70635fe7006120f2e3daf310c95a79723757",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/owner-provenance.test.js",
+          "sha": "31e09351f4013101dc5e3576be02dafdb13b6369",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/page-network-evidence.test.js",
+          "sha": "045cf50992bdc4df933b3499da5b79975a71c4c0",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/preview-http-policy.test.js",
+          "sha": "b0832a125de653f308ca64a824105ed9de4298fe",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/ranked-suggestions.test.js",
+          "sha": "1f2e26299cd6dfce179854d867bbb6453811e8af",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/release-candidate-verify.test.js",
+          "sha": "5be03020058eeca25f405a91a6809eb9ef48b1cf",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/release-guard-filesystem.test.js",
+          "sha": "d42dd06f260f0e22c4ef83fc54d5d2c19a6fa6ac",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/release-readiness.test.js",
+          "sha": "07f4bba51dc43758af3927de499346a41d5fbe6d",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/resampling.test.js",
+          "sha": "3f6b633cc0741bdd49cdd180a2630930126c77f5",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/shared-publication-evidence.test.js",
+          "sha": "d0c3ed6c91cac9103b7ff398d6b96493a7b7141c",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/shell-integrity.test.js",
+          "sha": "0cfa5fbd56babb923ef4ed48922d9315e72370aa",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/source-license-policy.test.js",
+          "sha": "28db2f9152662730673f37ac76b6ad93172006a8",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/static-assets.test.js",
+          "sha": "2eef0eed606a52acaff26c64259d2e62f6f3fc04",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/static-scope-register.test.js",
+          "sha": "2bea63ddbcf9fe219f5f070f3172088aae1e9d33",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/transliteration.test.js",
+          "sha": "fb6342fdf24a49e74583fcce6c994a006d5379f7",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/unicode-editor.test.js",
+          "sha": "1f1b1dfbb52641dd60da27cb0acd1f7d75e76522",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/unicode-inspection.test.js",
+          "sha": "6e9472a9e2cb3c4ebac01d651bced037532a450c",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/unsaved-tracker.test.js",
+          "sha": "a5a189b38ff96c75f17c6266a6ac886f0fb91aba",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/upstream-notice-evidence.test.js",
+          "sha": "abcf32a3777b4761bd4ba4c6f5fb685ba9aa18e7",
+          "action": "rebind-release-contract"
+        },
+        {
+          "path": "tests/workspace.test.js",
+          "sha": "46499c2824fed2091379fde709c70731d341de13",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "tests/writing-release-scope.test.js",
+          "sha": "dcfc3cecb984eb6e57903e9399abd6bdf85c2269",
+          "action": "adapt-web-check"
+        },
+        {
+          "path": "tests/xlit-acquisition.test.js",
+          "sha": "19994a64561850ca31845ca82dc24923f87d229e",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-browser-bundle.test.js",
+          "sha": "833dc85094fab78911b9dcc6a137b1bf0dabb3a2",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-browser-session.test.js",
+          "sha": "3ee3155d2df00f8595b4a2053b0c4942699af1f1",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-draft-baseline.test.js",
+          "sha": "111caffe8285319613d7be47f33bba2c0ab763d5",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-editor-suggestions.test.js",
+          "sha": "ab5008984d34b803a2f19291140f5ef1e259d4b4",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-hybrid.test.js",
+          "sha": "ac9fab142eca5f1bea83afc1b15cb9eb96a75df4",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-inspection.test.js",
+          "sha": "85b25f1706095f0e94e610a83667b30c9b6b6bec",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-intake.test.js",
+          "sha": "33c836c0f30d4b8d2b88490c33e3b3d7a9d4da9e",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-lifecycle.test.js",
+          "sha": "80a76dd8f1fbd41241c8474280242a26a675966f",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-model-lease.test.js",
+          "sha": "88e67a3f1e294b7ebf655e1ed38d29a2d514e299",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-model-lifecycle.test.js",
+          "sha": "2f86bc490c99fa95896c926ef2f0756d5922c881",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-model-store.test.js",
+          "sha": "a263b59d51d5cc96820926e6f28c962cb0119857",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-ownership.test.js",
+          "sha": "8bc3a7cb9d7823e1e9e655dcb65625cc46cea0f9",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-persistent-worker.test.js",
+          "sha": "ee6f9e0d006a2b48e9370fe2dfa72360612c9d00",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-ranked.test.js",
+          "sha": "19989e87ba49caa3f5fd735dc0a81949a2a5b63e",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-runtime-archive.test.js",
+          "sha": "eb21a1a122392b1db9dc2c734449158745807660",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-score.test.js",
+          "sha": "7f87bc9345d8acdc23043c0e541c8b6bf60927cf",
+          "action": "defer-research"
+        },
+        {
+          "path": "tests/xlit-worker.test.js",
+          "sha": "63537de8cbea4bece901f1eefc4923be0577ea63",
+          "action": "defer-research"
+        },
+        {
+          "path": "wrangler.jsonc",
+          "sha": "da483637157168b612224b6855157112565d4ade",
+          "action": "adapt-static-config"
+        }
+      ]
+    },
+    {
+      "name": "design-platform",
+      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "held": [
+        {
+          "path": "web/browser-tests/wasm-smoke.html",
+          "sha": "769e51de64e91c4c6949f4bb08a661c56b1a3fe3",
+          "action": "replace-wasm-boundary"
+        },
+        {
+          "path": "web/nuxt.config.ts",
+          "sha": "1e38d24d618815ea7ce05ec5d8f2bca47d1cb11a",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "web/package.json",
+          "sha": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "web/pnpm-lock.yaml",
+          "sha": "175e0cd14f8ce96cacb062ba3862fa4b9446604b",
+          "action": "adapt-build-config"
+        },
+        {
+          "path": "web/scripts/editor-browser-smoke.mjs",
+          "sha": "40596259b6ea5e92fcd6c6fd1141d2fb2dc15e2f",
+          "action": "replace-wasm-boundary"
+        },
+        {
+          "path": "web/scripts/export-cross-browser.mjs",
+          "sha": "6367e3414db2c2186740a23f2d89f307df030c95",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "web/scripts/wasm-browser-smoke.mjs",
+          "sha": "d6a5a26e3a040060409cf66498dccab7644836f3",
+          "action": "replace-wasm-boundary"
+        },
+        {
+          "path": "web/tests/validation-parity.test.ts",
+          "sha": "89093f5e88d7e3e5c0b0b8d17001700bc1b97a84",
+          "action": "retain-review-web-check"
+        },
+        {
+          "path": "web/utils/document-validation.ts",
+          "sha": "c45d4d3f334034cc0b87a513688ba19f6e63024d",
+          "action": "replace-wasm-boundary"
+        }
+      ]
+    }
+  ],
+  "observedEdges": [
+    {
+      "source": "imgengine",
+      "from": "imgengine-saas/frontend/pages/index.vue",
+      "to": "imgengine-saas/frontend/components/ServerRenderApp.vue",
+      "kind": "legacy-auto-component",
+      "action": "replace-home-with-existing-free-landing"
+    },
+    {
+      "source": "imgengine",
+      "from": "imgengine-saas/frontend/nuxt.config.ts",
+      "to": "imgengine-saas/frontend/free-static/pages/landing.vue",
+      "kind": "free-route-replacement",
+      "action": "retain-free-route-contract"
+    },
+    {
+      "source": "imgengine",
+      "from": "imgengine-saas/frontend/scripts/prepare-free-static.mjs",
+      "to": "imgengine-saas/frontend/free-static/licenses/Adobe-Core14-MustRead.html",
+      "kind": "required-notice",
+      "action": "retain-notice"
+    },
+    {
+      "source": "imgengine",
+      "from": "imgengine-saas/frontend/scripts/check-free-publication-ready.mjs",
+      "to": "docs/releases/free/v1.0.0/release-manifest.json",
+      "kind": "release-manifest",
+      "action": "rebind-exact-release-evidence"
+    },
+    {
+      "source": "language-platform",
+      "from": "infra/check.mjs",
+      "to": "docs/adr/0009-pnpm-wasm.md",
+      "kind": "old-policy-evidence",
+      "action": "replace-governance-reference-with-new-verified-contract"
+    },
+    {
+      "source": "language-platform",
+      "from": "tests/core.test.js",
+      "to": "research/audio-speech/speech.js",
+      "kind": "mixed-research-test",
+      "action": "split-writing-test-with-equivalent-assertions"
+    },
+    {
+      "source": "language-platform",
+      "from": "infra/check.mjs",
+      "to": "infra/shell-integrity.mjs",
+      "kind": "asset-integrity-check",
+      "action": "retain-integrity-verification"
+    },
+    {
+      "source": "design-platform",
+      "from": "web/utils/document-validation.ts",
+      "to": "web/generated/design-wasm/design_wasm.js",
+      "kind": "generated-untracked",
+      "action": "replace-verified-boundary"
+    },
+    {
+      "source": "design-platform",
+      "from": "web/utils/document-validation.ts",
+      "to": "web/utils/typography-document.ts",
+      "kind": "existing-typescript-normalizer",
+      "action": "retain-schema7"
+    },
+    {
+      "source": "design-platform",
+      "from": "web/utils/document-validation.ts",
+      "to": "web/utils/text-layout-document.ts",
+      "kind": "existing-typescript-normalizer",
+      "action": "retain-schema8"
+    },
+    {
+      "source": "design-platform",
+      "from": "web/tests/validation-parity.test.ts",
+      "to": "fixtures/validation-cases-v1.json",
+      "kind": "validation-corpus",
+      "action": "retain-fixtures-and-assertions"
+    }
+  ]
+}

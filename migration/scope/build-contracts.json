@@ -1,0 +1,61 @@
+{
+  "status": "candidate-not-approved",
+  "products": [
+    {
+      "name": "imgengine",
+      "artifact": "apps/imgengine-free/.output/public",
+      "build": "pnpm run build:free-static",
+      "blockers": [
+        "free-home-route",
+        "release-manifest-rebinding",
+        "free-only-test-selection"
+      ],
+      "requiredChecks": [
+        "15 declared routes",
+        "no server API or private runtime config",
+        "CSP and headers",
+        "licence notices",
+        "local tool browser tests",
+        "exact artifact approval"
+      ]
+    },
+    {
+      "name": "language-platform",
+      "artifact": "apps/language-platform/public",
+      "build": "static asset verification (no framework build)",
+      "blockers": [
+        "old-pnpm-policy",
+        "mixed-research-tests",
+        "release-evidence-rebinding"
+      ],
+      "requiredChecks": [
+        "explicit public asset registry",
+        "shell SHA-256 integrity",
+        "offline update",
+        "Assamese writing and dictionary",
+        "TXT/DOCX/PDF export",
+        "no speech/mic/research",
+        "preserve noindex and release gate"
+      ]
+    },
+    {
+      "name": "design-platform",
+      "artifact": "apps/design-platform/web/.output/public",
+      "build": "proposed pnpm exec nuxt generate",
+      "blockers": [
+        "generated-wasm-dependency",
+        "native-lifecycle-hooks",
+        "browser-assertions-rebinding"
+      ],
+      "requiredChecks": [
+        "schema v1-v8 supported paths and fixtures",
+        "2 MB UTF-8 limit",
+        "invalid data rejected",
+        "actual editor import/export",
+        "typography and layout",
+        "static output and browser parity",
+        "truthful validation-engine status"
+      ]
+    }
+  ]
+}
