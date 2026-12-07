@@ -2,7 +2,7 @@
   "asOf": "2026-12-07",
   "status": "candidate-not-approved",
   "versions": {
-    "pnpm": "12.27.0",
+    "pnpm": "12.26.0",
     "nuxt": "4.7.1",
     "vue": "3.5.47"
   },
@@ -22,5 +22,9 @@
       "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
       "directory": "web"
     }
-  ]
+  ],
+  "upstreamPendingPromotion": {
+    "pnpm": "12.27.0",
+    "reason": "npm latest/ latest-12 remains 12.26.0; next-12 is 12.27.0"
+  }
 }

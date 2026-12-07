@@ -17,4 +17,4 @@ Status at bootstrap (2026-12-07): original repositories canonical, destination p
 | MIG-18–20 | Blocked | Explicit cutover approval, canonical-source switch, retain/archive originals only after acceptance |
 
 ### Parallel preparatory task — DEP-01
-Candidate dependency standardization probe: pnpm 12.27.0, Nuxt 4.7.1, Vue 3.5.47. See docs/architecture/DEPENDENCY-STANDARDIZATION.md. Existing source pins unchanged; resolution/frozen-install evidence pending. Product build acceptance and root workspace remain gated. Destination privacy and historical scan blockers are not cleared by this task.
+Candidate dependency standardization probe: pnpm 12.26.0, Nuxt 4.7.1, Vue 3.5.47. See docs/architecture/DEPENDENCY-STANDARDIZATION.md. Existing source pins unchanged; resolution/frozen-install evidence pending. Product build acceptance and root workspace remain gated. Destination privacy and historical scan blockers are not cleared by this task.

@@ -32,8 +32,11 @@ npm view nuxt dist-tags --json --registry=https://registry.npmjs.org/
 npm view vue dist-tags --json --registry=https://registry.npmjs.org/
 npm install --prefix "$tmp/tool" --no-audit --no-fund "pnpm@$pm"
 pnpm_bin="$tmp/tool/node_modules/.bin/pnpm"
-test "$("$pnpm_bin" --version)" = "$pm"
+actual="$(cd "$tmp/tool" && "$pnpm_bin" --version)"
+printf 'Candidate executable version: %s\n' "$actual"
+test "$actual" = "$pm"
 node "$root/scripts/prepare-dependency-probe.mjs" "$tmp/candidate"
+test "$("$pnpm_bin" --version)" = "$pm"
 "$pnpm_bin" install --lockfile-only --no-frozen-lockfile --ignore-scripts
 "$pnpm_bin" install --frozen-lockfile --ignore-scripts
 sha256sum package.json pnpm-lock.yaml
