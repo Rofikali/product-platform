@@ -74,4 +74,7 @@ Implemented explicit versioned IndexedDB JSON records, bounded transactional wri
 Implemented bounded PNG/JPEG decode and PNG/JPEG/WebP encode, crop, resize, rotation and quality. Seventh package registered with file-validation dependency. Merged PR #19 (2/2 checks, run 47822535387). Next: worker-backed adapter and reuse assessment. No product adoption or transfer.
 
 ### WEB-07A — Image worker adapter
-Implemented adapter using shared worker lifecycle and image transforms; exact CI pending. Reuse-first checkpoint: inspect existing photo-sheet/PDF/document contracts instead of duplicating working features. Actual source transfer remains gated. No product adoption.
+Implemented adapter using shared worker lifecycle and image transforms; merged PR #20 (2/2 checks, run 47823285490). Reuse-first checkpoint: inspect existing photo-sheet/PDF/document contracts instead of duplicating working features. Actual source transfer remains gated. No product adoption.
+
+### MIG-05 — Reuse-first private cutover roadmap
+18 existing feature/test references inspected and pinned; IMGENGINE documentation-only drift reconciled. P0 metadata CI pending. P1 privacy; P2 security/rights; P3 closure/plan; P4 local transfer; P5 baseline PR; P6–P8 Language/IMGENGINE/Design acceptance; P9 incremental shared adoption; P10 artifact and CI; P11 approved deployment; P12 explicit cutover. Do not duplicate existing features. See docs/architecture/REUSE-FIRST-CUTOVER.md. No actual transfer or release.
