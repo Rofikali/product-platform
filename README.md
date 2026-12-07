@@ -32,3 +32,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Shared design system](docs/architecture/SHARED-DESIGN-SYSTEM.md): scoped tokens, responsive CSS primitives, light/dark themes, no runtime dependencies.
 
 [Shared Vue UI](docs/architecture/SHARED-UI.md): six typed source components built on the scoped CSS design system.
+
+[Browser file screening](docs/architecture/BROWSER-FILE-VALIDATION.md): bounded format and MIME screening with typed rejections; full decoding remains a consumer responsibility.

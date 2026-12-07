@@ -29,3 +29,5 @@ Reusable WASM boundary: same-origin bounded fetch, exact digest and ABI checks b
 Design system engineering: semantic CSS tokens, native controls, logical sizing, theme isolation, text and focus contrast, keyboard and responsive browser tests.
 
 Shared UI verification: Vue SFC typechecking, compiled real-browser interaction, native modal focus and Escape, model and file event assertions, responsive layout, product-specific integration later.
+
+File boundary: all-or-nothing budget preflight, bounded header reads, explicit type policy, typed errors, independent semantic validation and decode limits, native browser File tests.

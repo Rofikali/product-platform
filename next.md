@@ -52,4 +52,7 @@ Merged PR #12 (2/2 checks, run 47815891116); new reusable WASM runtime and brows
 Implemented scoped CSS tokens, light/dark/auto themes, responsive primitives and Chromium acceptance checks. Merged PR #13 (2/2 checks, run 47816631525). No product adoption; private transfer remains gated.
 
 ### WEB-03 — Shared Vue UI
-Implemented six source components with typed props/models/events, CSS integration and browser test harness. Exact CI evidence pending. Next: bounded browser file validation, then independent workspace registration and affected-package CI. No product adoption.
+Implemented six source components with typed props/models/events, CSS integration and browser test harness. Merged PR #14 (2/2 checks, run 47817624519); typecheck and Chromium passed. Next: bounded browser file validation, then independent workspace registration and affected-package CI. No product adoption.
+
+### WEB-04 — Browser file screening
+Implemented initial bounded header screening for five image/PDF formats. Unit and Chromium CI evidence pending. No parser/decoder or product integration; private transfer remains gated.
