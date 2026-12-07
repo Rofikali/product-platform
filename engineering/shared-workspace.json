@@ -25,6 +25,12 @@
     "browser-storage": {
       "dependsOn": [],
       "check": "storage"
+    },
+    "image-tools": {
+      "dependsOn": [
+        "file-validation"
+      ],
+      "check": "images"
     }
   },
   "status": "shared-packages-only"

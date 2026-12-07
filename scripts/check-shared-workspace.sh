@@ -6,7 +6,7 @@ test "$(pnpm --version)" = "$(jq -er .versions.pnpm engineering/dependencies/tar
 node --test scripts/workspace-impact.test.mjs
 node scripts/verify-shared-workspace.mjs
 if test "$#" = 1 && test "$1" = --all; then
-  set -- browser-storage browser-wasm design-system file-validation ui web-workers
+  set -- browser-storage browser-wasm design-system file-validation image-tools ui web-workers
 fi
 if test "$#" = 0; then
   echo 'No shared runtime checks affected; graph verification passed.'
@@ -39,6 +39,10 @@ for id in "$@"; do
     browser-storage)
       node --test packages/browser-storage/index.test.mjs
       node scripts/browser-storage-browser.mjs
+      ;;
+    image-tools)
+      node --test packages/image-tools/index.test.mjs
+      node scripts/image-tools-browser.mjs
       ;;
     *) echo 'Unknown package check'; exit 1 ;;
   esac

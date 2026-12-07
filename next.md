@@ -68,4 +68,7 @@ Generated strict-age root lock candidate from run 47819480646; committed exact g
 Implemented dedicated worker lifecycle, binary protocol, cancellation/timeout and bounded concurrency. Registered fifth package; merged PR #17 (2/2 checks, run 47820467349), unit and Chromium passed. Next: browser storage and bounded image processing. No product integration or transfer.
 
 ### WEB-06 — Shared browser storage
-Implemented explicit versioned IndexedDB JSON records, bounded transactional writes, namespace and deletion. Sixth workspace package; exact CI evidence pending. Next: bounded browser image decoding/processing. No application adoption or transfer.
+Implemented explicit versioned IndexedDB JSON records, bounded transactional writes, namespace and deletion. Sixth workspace package; merged PR #18 (2/2 checks, run 47821328289). Next: bounded browser image decoding/processing. No application adoption or transfer.
+
+### WEB-07 — Shared image tools
+Implemented bounded PNG/JPEG decode and PNG/JPEG/WebP encode, crop, resize, rotation and quality. Seventh package registered with file-validation dependency. Exact CI pending. Next: worker-backed adapter and PDF scope. No product adoption or transfer.

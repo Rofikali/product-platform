@@ -23,6 +23,7 @@
     "playwright": "catalog:",
     "wabt": "catalog:",
     "@product-platform/web-workers": "workspace:*",
-    "@product-platform/browser-storage": "workspace:*"
+    "@product-platform/browser-storage": "workspace:*",
+    "@product-platform/image-tools": "workspace:*"
   }
 }
