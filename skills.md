@@ -17,3 +17,5 @@ Browser WASM: WAT or reviewed prebuilt modules, validate bytes/imports/exports, 
 Scoped migration: classify exact path/mode/blob records, verify pinned tree parity, review dependency closure and security/licences, then import only authorized paths.
 
 Dependency closure: account for source imports, generated modules, test fixtures, notices, configuration and release metadata; verify actual behavior before marking a migration complete.
+
+Verify scoped Git blob object IDs, SHA-256, mode, exact path inventory, local scan and approval evidence; keep receipt distinct from release approval.

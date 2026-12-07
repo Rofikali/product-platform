@@ -19,3 +19,5 @@ Owner scope supersedes older native plans: see docs/architecture/BROWSER-WASM.md
 Use the web-only metadata inventory as a review input, never as import authorization. Preserve held dependencies until reconciled; verify selected blob parity and source provenance after authorized transfer.
 
 Do not treat held-file dispositions as approved imports. Preserve semantic test assertions, exact release authorization and truthful engine status when adapting obsolete hooks.
+
+Never auto-generate reviewed transfer approval or push imported files from public destination. Use the scoped local transfer only after actual review and recheck privacy before push.

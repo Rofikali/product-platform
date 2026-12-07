@@ -34,4 +34,7 @@ WAT assembly and Node/Chromium smoke passed (PR #6; run 47810576878; all three c
 Verified exact metadata inventory (PR #7, run 47811709733); full-history PR #2 closed unmerged. Source import not authorized; dependency closure, rights/security and private destination remain gates. See docs/architecture/WEB-MIGRATION-SCOPE.md.
 
 ### MIG-04B — Web dependency review
-Provisional dispositions for all 219 held entries, 11 observed edges, per-product build contracts prepared. CI validates metadata coverage only. Actual dependency closure, security/rights, private transfer and application build tests remain pending. See docs/architecture/WEB-DEPENDENCY-REVIEW.md.
+Provisional dispositions for all 219 held entries, 11 observed edges, per-product build contracts verified (PR #8, run 47812794890). CI validates metadata coverage only. Actual dependency closure, security/rights, private transfer and application build tests remain pending. See docs/architecture/WEB-DEPENDENCY-REVIEW.md.
+
+### MIG-04C — Scoped local transfer
+Prepared fail-closed local transfer, exact blob and mode parity, SHA-256 receipt, synthetic CI. Actual reviewed plan, private destination, scoped security/rights and dependency closure remain required. No actual source transfer. See docs/architecture/SCOPED-TRANSFER.md.

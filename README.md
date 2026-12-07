@@ -20,3 +20,5 @@ Dependency upgrade candidate: [standardization and acceptance gates](docs/archit
 [Web-only migration inventory](docs/architecture/WEB-MIGRATION-SCOPE.md): candidate paths, held dependencies and exclusions.
 
 [Web dependency review](docs/architecture/WEB-DEPENDENCY-REVIEW.md): held-file dispositions, known dependencies and build gates.
+
+[Scoped transfer mechanism](docs/architecture/SCOPED-TRANSFER.md): local reviewed web-only source transfer and integrity receipt.
