@@ -37,3 +37,5 @@ Browser file selection is not validation. Enforce count and encoded byte limits 
 Keep shared package graph, manifests, catalog and committed lockfile synchronized. Use frozen installs with lifecycle scripts disabled and strict peers; unknown path impact runs all checks. Preserve stable always-triggered aggregate CI and explicit reverse-dependency verification; do not infer product build acceptance.
 
 Worker jobs must use trusted same-origin static modules, explicit bounded input/output contracts, finite concurrency, timeout/abort, deterministic cleanup and sanitized errors. Worker isolation is not a hostile-code sandbox or hard memory limit; consumers enforce internal allocations and decoded resource budgets.
+
+Browser storage is explicit opt-in only, not automatic file persistence. Keep per-product namespace, versioned JSON records, transactional count and UTF-8 budgets, schema validation, deletion and user-controlled export. Never persist raw images/PDFs, binary base64, credentials or sensitive content through generic JSON. IndexedDB is not an access-control boundary or guaranteed durable store; preserve memory-only IMGENGINE Free file handling.

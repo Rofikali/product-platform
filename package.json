@@ -22,6 +22,7 @@
     "vue-tsc": "catalog:",
     "playwright": "catalog:",
     "wabt": "catalog:",
-    "@product-platform/web-workers": "workspace:*"
+    "@product-platform/web-workers": "workspace:*",
+    "@product-platform/browser-storage": "workspace:*"
   }
 }

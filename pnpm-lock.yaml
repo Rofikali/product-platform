@@ -206,6 +206,9 @@ importers:
 
   .:
     devDependencies:
+      '@product-platform/browser-storage':
+        specifier: workspace:*
+        version: link:packages/browser-storage
       '@product-platform/browser-wasm':
         specifier: workspace:*
         version: link:packages/browser-wasm
@@ -239,6 +242,8 @@ importers:
       wabt:
         specifier: 'catalog:'
         version: 1.0.39
+
+  packages/browser-storage: {}
 
   packages/browser-wasm: {}
 

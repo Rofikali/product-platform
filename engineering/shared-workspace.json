@@ -21,6 +21,10 @@
     "web-workers": {
       "dependsOn": [],
       "check": "workers"
+    },
+    "browser-storage": {
+      "dependsOn": [],
+      "check": "storage"
     }
   },
   "status": "shared-packages-only"
