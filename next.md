@@ -59,3 +59,5 @@ Implemented initial bounded header screening for five image/PDF formats. Merged 
 
 ### WEB-04A — Actual shared workspace
 Four packages registered with root catalog and local links; aggregate dependency-aware CI prepared. Lockfile generation and exact CI evidence pending. No application transfer or deployment.
+
+Root lock generation rejected six automatic release-age exceptions; strict policy enabled and vue-tsc 3.3.14 selected for retest. No exceptions approved.
