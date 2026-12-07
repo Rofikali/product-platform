@@ -41,3 +41,5 @@ Local storage boundary: explicit IndexedDB opening, versioned records, atomic re
 Image pipeline: bounded PNG/JPEG metadata inspection, browser decode, exact crop/resize/orthogonal geometry, alpha handling, output MIME/size checks, pixel-level Chromium tests and reverse-dependency CI.
 
 Reuse-first migration: inspect existing feature contracts, preserve behavior and provenance, extract only measured common code; worker adapter uses bounded versioned binary envelope and real browser output parity.
+
+Private migration execution: review existing feature/test metadata, refresh exact pins, resolve rights/security, close dependency graph, verified local transfer receipt, baseline parity, incremental extraction, independent static artifacts and approved cutover.
