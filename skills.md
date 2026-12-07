@@ -21,3 +21,5 @@ Dependency closure: account for source imports, generated modules, test fixtures
 Verify scoped Git blob object IDs, SHA-256, mode, exact path inventory, local scan and approval evidence; keep receipt distinct from release approval.
 
 Test transfer orchestration end-to-end with synthetic command doubles and verify cleanup on denial; do not conflate command doubles with live integration.
+
+Source baseline maintenance: compare exact path/mode/blob identity, classify changed paths, refresh active manifests together, preserve historical CI evidence, and explicitly invalidate stale approval digests.

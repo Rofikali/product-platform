@@ -24,3 +24,5 @@ Dependency upgrade candidate: [standardization and acceptance gates](docs/archit
 [Scoped transfer mechanism](docs/architecture/SCOPED-TRANSFER.md): local reviewed web-only source transfer and integrity receipt.
 
 Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Reviewed precompiled WASM may be considered without adding Rust/C build tools.
+
+[Source readiness and migration blockers](docs/architecture/SOURCE-READINESS.md): current source pins, rights and security evidence, and the next real transfer gate.

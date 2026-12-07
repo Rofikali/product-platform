@@ -23,3 +23,5 @@ Do not treat held-file dispositions as approved imports. Preserve semantic test 
 Never auto-generate reviewed transfer approval or push imported files from public destination. Use the scoped local transfer only after actual review and recheck privacy before push.
 
 Treat precompiled WASM (including Rust-origin binaries) as third-party executable dependencies; inspect licence, provenance, exact hash, JS glue, CSP, bounds and browser acceptance. No Rust build authorization inferred from WASM use. Check source tree membership at transfer time, not only local inventory.
+
+Reconcile source-head drift by exact recursive tree comparison; refresh all active source pins and invalidate old transfer plans together. Historical build evidence remains attached to its original commit. Do not create repeated synthetic milestones in lieu of actual blocked application transfer.
