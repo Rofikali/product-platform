@@ -47,3 +47,5 @@ Private migration execution: review existing feature/test metadata, refresh exac
 Writing-release migration review: asset registry parity, observed import/test graph, offline integrity generation, research-test separation, exact source notices and owner review.
 
 IMGENGINE Free migration: route mapping, browser-worker dependency tracing, legacy test separation, Nuxt static artifact/CSP/notice verification, exact signed release evidence rebinding.
+
+Design migration: schema-aware validator boundary, generated-WASM provenance and ABI review, native-free parity, static Nuxt build, real editor/cross-browser export, storage consent and recovery.
