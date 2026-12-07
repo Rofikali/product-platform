@@ -3,6 +3,7 @@ import {pathToFileURL} from 'node:url';
 const graph=JSON.parse(readFileSync(new URL('../engineering/shared-workspace.json',import.meta.url),'utf8')).packages;
 const ids=Object.keys(graph).sort();
 const scoped=[
+ [/^scripts\/image-tools-/, 'image-tools'],
  [/^scripts\/browser-storage-/, 'browser-storage'],
  [/^fixtures\/web-workers\/|^scripts\/web-workers-/, 'web-workers'],
  [/^fixtures\/wasm\/|^scripts\/browser-wasm-(?:smoke|package-smoke|rehearsal)\.|^\.github\/workflows\/browser-wasm\.yml$/,'browser-wasm'],

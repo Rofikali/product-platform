@@ -218,6 +218,9 @@ importers:
       '@product-platform/file-validation':
         specifier: workspace:*
         version: link:packages/file-validation
+      '@product-platform/image-tools':
+        specifier: workspace:*
+        version: link:packages/image-tools
       '@product-platform/ui':
         specifier: workspace:*
         version: link:packages/ui
@@ -250,6 +253,12 @@ importers:
   packages/design-system: {}
 
   packages/file-validation: {}
+
+  packages/image-tools:
+    dependencies:
+      '@product-platform/file-validation':
+        specifier: workspace:*
+        version: link:../file-validation
 
   packages/ui:
     dependencies:
