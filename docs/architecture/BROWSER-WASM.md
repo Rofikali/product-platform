@@ -13,3 +13,5 @@ Migration change: exact whole-repository subtree import no longer matches active
 Security: WASM is executable code, not a substitute for input validation; restrict imports, bound memory/CPU, verify artifact SHA-256 and licence, use worker isolation/termination where appropriate, test CSP, failure handling, offline operation and browser fallback. Cloudflare serves static .wasm files, not a server runtime. No paid services or new production credentials.
 
 DEP-04 verified: PR #6 merged, run 47810576878 passed WAT assembly and Node/Chromium execution. See WEB-MIGRATION-SCOPE.md for exact candidate scope and Design interface inventory.
+
+Clarification: Rust-generated WASM is the same browser executable format as WAT-generated WASM. Static hosting can serve a reviewed precompiled binary and its matching JS glue without a Rust compiler or backend. This does not authorize Rust source development or compilation. Any candidate requires provenance/licence, integrity, ABI/exports, memory/resource bounds, CSP (only permit WASM evaluation where required), and product browser tests; no artifact selected or adopted by this clarification.

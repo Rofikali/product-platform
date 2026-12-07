@@ -1,0 +1,46 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,readdirSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
+const cli=fileURLToPath(new URL('./scoped-transfer.mjs',import.meta.url));
+const bytes=Buffer.from('export const demo = 42;\n'), sha=gitBlobId(bytes);
+const commit='a'.repeat(40),tree='b'.repeat(40);
+function run(scenario){
+ const outer=mkdtempSync(join(tmpdir(),'transfer-cli-')),root=join(outer,'repo'),bin=join(outer,'bin');
+ try{
+  mkdirSync(root);mkdirSync(bin);mkdirSync(join(root,'migration/scope'),{recursive:true});
+  const names=['imgengine','language-platform','design-platform'];
+  const raw=names.map(name=>JSON.stringify({name,commit,tree,entries:name==='language-platform'?[['public/demo.js','100644',sha,'candidate:web']]:[]}));
+  for(let i=0;i<names.length;i++)writeFileSync(join(root,'migration/scope',names[i]+'.json'),raw[i]);
+  const review=JSON.stringify({sources:[{name:'language-platform',held:[]}]});
+  writeFileSync(join(root,'migration/scope/dependency-review.json'),review);
+  const plan={status:scenario==='unreviewed'?'pending-not-authorized':'reviewed-for-local-transfer',inventorySha256:digest(Buffer.from(raw.join(''))),reviewSha256:digest(Buffer.from(review)),evidence:{scope:'synthetic scope',rights:'synthetic rights',security:'synthetic security',dependencyClosure:'synthetic closure'},sources:[{name:'language-platform',commit,tree,files:[{path:'public/demo.js',sha,mode:'100644'}]}]};
+  const planPath=join(outer,'plan.json');writeFileSync(planPath,JSON.stringify(plan));
+  const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'ignore'});
+  git('init','-b','migration/test');git('config','user.name','Synthetic');git('config','user.email','synthetic@example.invalid');git('add','.');git('commit','-m','fixture');git('remote','add','origin','https://github.com/Rofikali/product-platform.git');
+  for(const tool of ['gh','gitleaks'])writeFileSync(join(bin,tool),readFileSync(new URL('../fixtures/transfer/mock-'+tool+'.cjs',import.meta.url)),{mode:0o755});
+  writeFileSync(join(outer,'privacy'),'0');
+  const r=spawnSync(process.execPath,[cli,planPath],{cwd:root,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,SCENARIO:scenario,MOCK_STATE:outer,MOCK_COMMIT:commit,MOCK_TREE:tree,MOCK_SHA:sha,MOCK_BYTES:bytes.toString()}});
+  const calls=readFileSync(join(outer,'calls'),'utf8');
+  assert.ok(!readdirSync(root).some(x=>x.startsWith('.scoped-transfer-')),'staging cleaned');
+  if(scenario==='success'){
+   assert.equal(r.status,0,r.stderr);
+   assert.deepEqual(readFileSync(join(root,'apps/language-platform/public/demo.js')),bytes);
+   const receipt=JSON.parse(readFileSync(join(root,'migration/transfer-receipt.json')));
+   assert.equal(receipt.planSha256,digest(readFileSync(planPath)));
+   assert.equal(receipt.records[0].sha256,digest(bytes));
+   assert.ok(calls.includes('scanner:dir'));
+  }else{
+   assert.notEqual(r.status,0);
+   assert.ok(!existsSync(join(root,'apps')));
+   assert.ok(!existsSync(join(root,'migration/transfer-receipt.json')));
+   assert.ok(!(r.stderr+r.stdout).includes('synthetic-sensitive-marker'));
+   if(['public','unreviewed','drift','membership'].includes(scenario))assert.ok(!calls.includes('/blobs/'));
+  }
+ }finally{rmSync(outer,{recursive:true,force:true});}
+}
+for(const scenario of ['success','public','unreviewed','drift','membership','tamper','scanner','privacy-flip'])test('CLI synthetic '+scenario,()=>run(scenario));

@@ -21,3 +21,5 @@ Use the web-only metadata inventory as a review input, never as import authoriza
 Do not treat held-file dispositions as approved imports. Preserve semantic test assertions, exact release authorization and truthful engine status when adapting obsolete hooks.
 
 Never auto-generate reviewed transfer approval or push imported files from public destination. Use the scoped local transfer only after actual review and recheck privacy before push.
+
+Treat precompiled WASM (including Rust-origin binaries) as third-party executable dependencies; inspect licence, provenance, exact hash, JS glue, CSP, bounds and browser acceptance. No Rust build authorization inferred from WASM use. Check source tree membership at transfer time, not only local inventory.

@@ -68,8 +68,10 @@ export function validatePlan(plan, inventories, review, inventoryDigest, reviewD
       selected.push({source:source.name,commit:source.commit,tree:source.tree,path,mode,sha,dest});
     }
   }
-  const sorted=[...paths].sort();
-  for(let i=1;i<sorted.length;i++)assert.ok(!sorted[i].startsWith(sorted[i-1]+'/'),'file/directory collision');
+  for(const p of paths){
+    const parts=p.split('/');
+    for(let i=1;i<parts.length;i++)assert.ok(!paths.has(parts.slice(0,i).join('/')),'file/directory collision');
+  }
   return selected.sort((a,b)=>a.dest<b.dest?-1:a.dest>b.dest?1:0);
 }
 export function verifyBytes(bytes, expected) {
@@ -79,6 +81,7 @@ export function verifyBytes(bytes, expected) {
   return {size:bytes.length,sha256:digest(bytes)};
 }
 export function verifySnapshot(root, records) {
+  assert.ok(lstatSync(root).isDirectory()&&!lstatSync(root).isSymbolicLink(),'invalid snapshot root');
   const found=[];
   function walk(dir,base=''){
     for(const name of readdirSync(dir)){
