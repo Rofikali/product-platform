@@ -41,8 +41,9 @@ for id in "$@"; do
       node scripts/browser-storage-browser.mjs
       ;;
     image-tools)
-      node --test packages/image-tools/index.test.mjs
+      node --test packages/image-tools/index.test.mjs packages/image-tools/worker-protocol.test.mjs
       node scripts/image-tools-browser.mjs
+      node scripts/image-tools-worker-browser.mjs
       ;;
     *) echo 'Unknown package check'; exit 1 ;;
   esac

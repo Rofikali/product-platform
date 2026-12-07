@@ -259,6 +259,9 @@ importers:
       '@product-platform/file-validation':
         specifier: workspace:*
         version: link:../file-validation
+      '@product-platform/web-workers':
+        specifier: workspace:*
+        version: link:../web-workers
 
   packages/ui:
     dependencies:

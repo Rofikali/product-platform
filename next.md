@@ -71,4 +71,7 @@ Implemented dedicated worker lifecycle, binary protocol, cancellation/timeout an
 Implemented explicit versioned IndexedDB JSON records, bounded transactional writes, namespace and deletion. Sixth workspace package; merged PR #18 (2/2 checks, run 47821328289). Next: bounded browser image decoding/processing. No application adoption or transfer.
 
 ### WEB-07 — Shared image tools
-Implemented bounded PNG/JPEG decode and PNG/JPEG/WebP encode, crop, resize, rotation and quality. Seventh package registered with file-validation dependency. Exact CI pending. Next: worker-backed adapter and PDF scope. No product adoption or transfer.
+Implemented bounded PNG/JPEG decode and PNG/JPEG/WebP encode, crop, resize, rotation and quality. Seventh package registered with file-validation dependency. Merged PR #19 (2/2 checks, run 47822535387). Next: worker-backed adapter and reuse assessment. No product adoption or transfer.
+
+### WEB-07A — Image worker adapter
+Implemented adapter using shared worker lifecycle and image transforms; exact CI pending. Reuse-first checkpoint: inspect existing photo-sheet/PDF/document contracts instead of duplicating working features. Actual source transfer remains gated. No product adoption.
