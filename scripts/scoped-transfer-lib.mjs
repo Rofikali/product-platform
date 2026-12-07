@@ -9,8 +9,8 @@ export function gitBlobId(bytes) {
 }
 export function safePath(p) {
   assert.equal(typeof p,'string');
-  assert.ok(p && !p.startsWith('/') && !/[\x00-\x1f\\:]/.test(p), 'unsafe path');
-  assert.ok(p.split('/').every(x=>x && x!=='.' && x!=='..' && x.toLowerCase()!=='.git'), 'unsafe path segment');
+  assert.ok(p && !p.startsWith('/') && !/[\x00-\x1f\x7f\\:]/.test(p), 'unsafe path');
+  assert.ok(p.split('/').every(x=>x && x!=='.' && x!=='..' && !['.git','.gitleaksignore','.gitleaks.toml'].includes(x.toLowerCase())&&!/[. ]$/.test(x)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(x)), 'unsafe path segment');
   return p;
 }
 export function destination(name,path) {

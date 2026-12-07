@@ -89,4 +89,7 @@ Recorded 15 routes, 104 candidate/75 held dispositions and 149 observed referenc
 Recorded 62 candidates/9 held, 72 observed references, native-free validation candidate and storage policy conflict. Merged PR #24 (9/9 checks). No product build, parity, scan, rights clearance or transfer. Next: MIG-06 security/licensing evidence preparation and MIG-07 transfer guard hardening.
 
 ### MIG-06 — Security and rights evidence
-19 pinned references, four unresolved historical findings, expired exception not inherited, fresh root all-dependency audit and negative tests. Exact CI pending. No current product scoped scan, rights clearance or transfer. Next MIG-07 transfer guard hardening.
+19 pinned references, four unresolved historical findings, expired exception not inherited, fresh root all-dependency audit and negative tests. Merged PR #25 (10/10 checks; root audit zero known advisories). No current product scoped scan, rights clearance or transfer. Next MIG-07 transfer guard hardening.
+
+### MIG-07 — Signed transfer guard
+Implemented external owner-key signature and evidence binding, seven-day validity, aggregate bounds, explicit scanner config and deny-path tests. Exact CI pending. No real key/approval or source transfer. Next MIG-08 private execution preparation.

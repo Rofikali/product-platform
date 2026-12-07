@@ -8,5 +8,10 @@
     "security": "",
     "dependencyClosure": ""
   },
-  "sources": []
+  "sources": [],
+  "approval": {
+    "destination": "Rofikali/product-platform",
+    "issuedAt": "",
+    "expiresAt": ""
+  }
 }

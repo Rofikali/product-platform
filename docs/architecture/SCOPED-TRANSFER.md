@@ -11,3 +11,5 @@ After privacy, review and exact source pin checks, run node scripts/scoped-trans
 CI exercises synthetic only: plan validation, path exclusions, blob/mode verification, symlink and extra-file rejection, no actual app files. It does not verify gh connectivity, scanner execution, real review evidence or product dependency closure. No source content transferred while public. Existing legacy full-tree import stays disabled.
 
 MIG-04D: verify live tree path/mode/blob membership before fetching any blob, bind receipt to the exact plan bytes used, reject nested path conflicts and symlink roots. CLI tests use real local Git and synthetic gh/scanner command doubles; success and privacy/approval/drift/membership/tamper/scanner failures are simulated, not live service acceptance.
+
+MIG-07 supersedes the earlier single-argument command and arbitrary evidence-string gate. See [signed transfer guard](SIGNED-TRANSFER-GUARD.md) for exact CLI, externally trusted owner key, detached signature, evidence digests and bounds. No plan is approved.

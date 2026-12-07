@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {generateKeyPairSync,sign} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,readdirSync,rmSync} from 'node:fs';
@@ -19,12 +20,24 @@ function run(scenario){
   const review=JSON.stringify({sources:[{name:'language-platform',held:[]}]});
   writeFileSync(join(root,'migration/scope/dependency-review.json'),review);
   const plan={status:scenario==='unreviewed'?'pending-not-authorized':'reviewed-for-local-transfer',inventorySha256:digest(Buffer.from(raw.join(''))),reviewSha256:digest(Buffer.from(review)),evidence:{scope:'synthetic scope',rights:'synthetic rights',security:'synthetic security',dependencyClosure:'synthetic closure'},sources:[{name:'language-platform',commit,tree,files:[{path:'public/demo.js',sha,mode:'100644'}]}]};
-  const planPath=join(outer,'plan.json');writeFileSync(planPath,JSON.stringify(plan));
+  const evidenceDir=join(outer,'evidence');mkdirSync(evidenceDir);
+  for(const id of Object.keys(plan.evidence)){
+   const value=Buffer.from(plan.evidence[id]);writeFileSync(join(evidenceDir,id+'.txt'),value);plan.evidence[id]=digest(value);
+  }
+  plan.approval={destination:'Rofikali/product-platform',issuedAt:new Date(Date.now()-1000).toISOString(),expiresAt:new Date(Date.now()+(scenario==='expired'?-500:60000)).toISOString()};
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+  const keyPath=join(outer,'owner.pem'),signaturePath=join(outer,'plan.sig'),planPath=join(outer,'plan.json');
+  const fingerprint=digest(publicKey.export({type:'spki',format:'der'}));
+  writeFileSync(keyPath,publicKey.export({type:'spki',format:'pem'}));
+  const planBytes=Buffer.from(JSON.stringify(plan));writeFileSync(planPath,planBytes);
+  writeFileSync(signaturePath,sign(null,planBytes,privateKey));
+  if(scenario==='signature')writeFileSync(planPath,Buffer.concat([planBytes,Buffer.from('\n')]));
+  if(scenario==='evidence')writeFileSync(join(evidenceDir,'rights.txt'),'modified evidence');
   const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:'ignore'});
   git('init','-b','migration/test');git('config','user.name','Synthetic');git('config','user.email','synthetic@example.invalid');git('add','.');git('commit','-m','fixture');git('remote','add','origin','https://github.com/Rofikali/product-platform.git');
   for(const tool of ['gh','gitleaks'])writeFileSync(join(bin,tool),readFileSync(new URL('../fixtures/transfer/mock-'+tool+'.cjs',import.meta.url)),{mode:0o755});
   writeFileSync(join(outer,'privacy'),'0');
-  const r=spawnSync(process.execPath,[cli,planPath],{cwd:root,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,SCENARIO:scenario,MOCK_STATE:outer,MOCK_COMMIT:commit,MOCK_TREE:tree,MOCK_SHA:sha,MOCK_BYTES:bytes.toString()}});
+  const r=spawnSync(process.execPath,[cli,planPath,signaturePath,keyPath,scenario==='wrong-key'?'0'.repeat(64):fingerprint,evidenceDir],{cwd:root,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,SCENARIO:scenario,MOCK_STATE:outer,MOCK_COMMIT:commit,MOCK_TREE:tree,MOCK_SHA:sha,MOCK_BYTES:bytes.toString()}});
   const calls=readFileSync(join(outer,'calls'),'utf8');
   assert.ok(!readdirSync(root).some(x=>x.startsWith('.scoped-transfer-')),'staging cleaned');
   if(scenario==='success'){
@@ -33,14 +46,16 @@ function run(scenario){
    const receipt=JSON.parse(readFileSync(join(root,'migration/transfer-receipt.json')));
    assert.equal(receipt.planSha256,digest(readFileSync(planPath)));
    assert.equal(receipt.records[0].sha256,digest(bytes));
+   assert.equal(receipt.approval.keySha256,fingerprint);
+   assert.equal(receipt.approval.evidenceDigests.rights,plan.evidence.rights);
    assert.ok(calls.includes('scanner:dir'));
   }else{
    assert.notEqual(r.status,0);
    assert.ok(!existsSync(join(root,'apps')));
    assert.ok(!existsSync(join(root,'migration/transfer-receipt.json')));
    assert.ok(!(r.stderr+r.stdout).includes('synthetic-sensitive-marker'));
-   if(['public','unreviewed','drift','membership'].includes(scenario))assert.ok(!calls.includes('/blobs/'));
+   if(['public','unreviewed','drift','membership','signature','evidence','wrong-key','expired','scanner-version','size'].includes(scenario))assert.ok(!calls.includes('/blobs/'));
   }
  }finally{rmSync(outer,{recursive:true,force:true});}
 }
-for(const scenario of ['success','public','unreviewed','drift','membership','tamper','scanner','privacy-flip'])test('CLI synthetic '+scenario,()=>run(scenario));
+for(const scenario of ['success','public','unreviewed','drift','membership','tamper','scanner','privacy-flip','signature','evidence','wrong-key','expired','scanner-version','size'])test('CLI synthetic '+scenario,()=>run(scenario));
