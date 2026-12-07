@@ -51,3 +51,5 @@ IMGENGINE Free migration: route mapping, browser-worker dependency tracing, lega
 Design migration: schema-aware validator boundary, generated-WASM provenance and ABI review, native-free parity, static Nuxt build, real editor/cross-browser export, storage consent and recovery.
 
 Supply-chain review: exact source evidence references, historical versus current audit distinction, strict sanitized vulnerability counts, owner rights declaration versus independent clearance, no inherited exceptions.
+
+Transfer approval verification: external trust anchor, exact-byte signature, evidence digest binding, expiry and destination, scanner policy isolation, pre-fetch size bounds and synthetic negative-path tests.

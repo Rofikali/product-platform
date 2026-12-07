@@ -54,3 +54,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Design Platform candidate closure](docs/architecture/DESIGN-PLATFORM-CLOSURE.md): native-free validation candidate, editor/export preservation and storage policy reconciliation.
 
 [Security and rights evidence](docs/architecture/SECURITY-RIGHTS-REVIEW.md): exact source review references, unresolved findings and shared dependency audit.
+
+[Signed local transfer guard](docs/architecture/SIGNED-TRANSFER-GUARD.md): detached owner signature, external review evidence, bounded transfer and explicit scanner policy.
