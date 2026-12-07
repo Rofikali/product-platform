@@ -1,0 +1,38 @@
+name: Migration history preflight
+on:
+  push:
+    branches: [migration/history-preflight]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned scanner
+        shell: bash
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.24.2
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Check pinned histories and rehearse import
+        shell: bash
+        run: |
+          bash scripts/import-products.sh --preflight
+          while IFS=$'\t' read -r name sha tree; do
+            git log --format= --raw --no-renames -m "$sha" -- | awk '/^:/ && ($1==":160000" || $2=="160000"){bad=1} END{exit bad}' || { echo "$name historical gitlink requires review"; exit 1; }
+          done < migration/sources.tsv
+          git config user.name "Migration rehearsal"
+          git config user.email "migration-rehearsal@users.noreply.github.com"
+          git switch -c migration/rehearsal
+          while IFS=$'\t' read -r name sha tree; do
+            git subtree add --prefix="products/$name" "$sha"
+          done < migration/sources.tsv
+          bash scripts/verify-import.sh
+          echo "Local rehearsal only; no source code pushed or deployed."
