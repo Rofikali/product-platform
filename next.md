@@ -44,3 +44,6 @@ Merged PR #10 (2/2 checks); added synthetic CLI integration scenarios for privac
 
 ### MIG-04E — Source baseline refresh and readiness
 IMGENGINE advanced two documentation-only commits; active pins and per-file metadata refreshed. No candidate code changes. See docs/architecture/SOURCE-READINESS.md. Next gate is actual private scoped security/rights/dependency review and local transfer; do not generate more synthetic-only milestones to imply migration completion.
+
+### WEB-01 — Shared browser WASM package
+New original reusable runtime implementation and tests; exact CI evidence pending. No product adoption. Owner defers private visibility; source transfer gates remain unchanged. See docs/architecture/SHARED-BROWSER-WASM.md.

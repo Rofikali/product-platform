@@ -25,3 +25,5 @@ Never auto-generate reviewed transfer approval or push imported files from publi
 Treat precompiled WASM (including Rust-origin binaries) as third-party executable dependencies; inspect licence, provenance, exact hash, JS glue, CSP, bounds and browser acceptance. No Rust build authorization inferred from WASM use. Check source tree membership at transfer time, not only local inventory.
 
 Reconcile source-head drift by exact recursive tree comparison; refresh all active source pins and invalidate old transfer plans together. Historical build evidence remains attached to its original commit. Do not create repeated synthetic milestones in lieu of actual blocked application transfer.
+
+Owner defers private visibility change. New non-sensitive reusable web packages can be authored independently; no imported product sources or actual transfer while public. WASM loader is not a general sandbox; pin reviewed modules and require execution bounds and product acceptance before integration.

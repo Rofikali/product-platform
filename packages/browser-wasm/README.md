@@ -1,0 +1,5 @@
+# @product-platform/browser-wasm
+
+Private workspace package, dependency-free ESM plus TypeScript declarations. Use only with reviewed binaries and an independently trusted, pinned digest. Compile first; callers explicitly instantiate. Same-origin static fetch requires application/wasm, rejects redirects, limits streamed bytes to at most 4 MiB, applies a fetch timeout, and verifies SHA-256 and exact function-only exports. No imports permitted in this first profile.
+
+This is not a general wasm-bindgen adapter. Modules needing imported functions, memory exports or JS glue require a separately reviewed profile. Import-free and function-only does not prove absence of internal memory, start functions, infinite loops or excessive computation. Hash verification is not trust/provenance review. For computational modules use a dedicated Web Worker with termination and input/resource bounds; this package does not provide execution timeouts or sandbox enforcement. Browser CSP must permit WASM only where needed. No C/Rust build required. No product adoption or release implied.

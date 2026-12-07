@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/browser-wasm*'
       - 'fixtures/wasm/**'
+      - 'packages/browser-wasm/**'
       - 'engineering/dependencies/wasm-targets.json'
       - '.github/workflows/browser-wasm.yml'
   workflow_dispatch:
@@ -25,6 +26,7 @@ jobs:
         run: |
           bash -n scripts/browser-wasm-rehearsal.sh
           node --check scripts/browser-wasm-smoke.mjs
+          node --test packages/browser-wasm/index.test.mjs
           if git ls-files | grep -Ei '(^|/)(Cargo\.(toml|lock)|rust-toolchain(\.toml)?|CMakeLists\.txt)$|\.(rs|c|cc|cpp|h|hpp|a|so)$'; then
             echo 'Native source/build files are outside current scope'; exit 1
           fi
