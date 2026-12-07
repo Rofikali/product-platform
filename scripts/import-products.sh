@@ -2,6 +2,11 @@
 set -euo pipefail
 die(){ printf 'STOP: %s\n' "$*" >&2; exit 1; }
 mode="$*"
+# Whole-tree source import is superseded by the web-only owner scope.
+# Keep read-only preflight available; do not import native source into active tree.
+if test "$mode" = --import-reviewed; then
+  die "Whole-tree import suspended; reviewed web-only scope manifest required."
+fi
 case "$mode" in
   --preflight|--import-reviewed) ;;
   *) die "Use --preflight or --import-reviewed (after documented licence/history review).";;

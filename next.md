@@ -7,10 +7,10 @@ Status at bootstrap (2026-12-07): original repositories canonical, destination p
 | MIG-01 | Observed | Destination exists; private visibility still required |
 | MIG-02 | Partial | Baseline tree inventory done; full history secret/LFS/licence review pending |
 | MIG-03 | Prepared | Exact source commits and tree IDs pinned |
-| MIG-04–07 | Prepared, blocked | Local non-squashed subtree import and exact parity verification; private visibility + review gates |
+| MIG-04–07 | Scope revised, blocked | Allowlisted web-only migration and per-path parity; private visibility + rights/security gates |
 | MIG-08 | Pending | Inventory branches, tags, releases, PRs, issues, assets and original workflow evidence |
 | MIG-09 | Prepared | Bootstrap governance and read-only CI |
-| MIG-10–11 | Pending | Independent build parity, toolchain reconciliation, workspace decision |
+| MIG-10–11 | Pending | Independent web build parity and pnpm workspace; native integration deferred |
 | MIG-12–13 | Pending | Evidence-based shared UI/utilities/engine extraction |
 | MIG-14 | Pending | Root dependency-aware product workflows, required checks and isolation |
 | MIG-15–17 | Pending | Three independently verified static candidates, release and security acceptance |
@@ -23,6 +23,9 @@ Candidate dependency standardization probe: pnpm 12.26.0, Nuxt 4.7.1, Vue 3.5.47
 Verified rehearsal: root catalog, override reconciliation, shared lockfile and synthetic UI linkage passed (PR #4, run 47807547193). See docs/architecture/WORKSPACE-REHEARSAL.md. Real builds and source migration remain blocked/pending.
 
 ### DEP-03 — Development toolchain rehearsal
-Prepared synthetic TypeScript/Vue typecheck, Vitest and Chromium smoke with pinned candidate versions. Exact CI evidence pending. DEP-04 Rust/WASM remains next.
+Prepared synthetic TypeScript/Vue typecheck, Vitest and Chromium smoke with pinned candidate versions. Verified 4/4 checks; PR #5 merged. DEP-04 native-toolchain plan superseded by browser WASM-only owner decision.
 
 TypeScript 7.0.2 failed vue-tsc 3.4.1 in run 47809336704: ERR_PACKAGE_PATH_NOT_EXPORTED for typescript/lib/tsc; pnpm also reported a peer mismatch. Retest with TypeScript 6.0.3 (existing Design pin), strict peer checks, and unchanged Vue typecheck. The first temporary resolution also auto-generated minimumReleaseAgeExclude entries for newly released Volar/Vue tooling; these are not approved production exceptions. Review them before any production lockfile adoption. No source pins changed.
+
+### DEP-04 — Browser WASM (revised)
+WAT assembly and Node/Chromium smoke prepared. C/Rust/Cargo/wasm-pack excluded; no native integration until explicit owner direction. Design existing Rust-generated WASM dependency requires verified replacement or prebuilt artifact; do not remove build hooks blindly. Full-tree import suspended; new web-only scope manifest required. See docs/architecture/BROWSER-WASM.md.
