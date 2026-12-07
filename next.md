@@ -24,3 +24,5 @@ Verified rehearsal: root catalog, override reconciliation, shared lockfile and s
 
 ### DEP-03 — Development toolchain rehearsal
 Prepared synthetic TypeScript/Vue typecheck, Vitest and Chromium smoke with pinned candidate versions. Exact CI evidence pending. DEP-04 Rust/WASM remains next.
+
+TypeScript 7.0.2 failed vue-tsc 3.4.1 in run 47809336704: ERR_PACKAGE_PATH_NOT_EXPORTED for typescript/lib/tsc; pnpm also reported a peer mismatch. Retest with TypeScript 6.0.3 (existing Design pin), strict peer checks, and unchanged Vue typecheck. The first temporary resolution also auto-generated minimumReleaseAgeExclude entries for newly released Volar/Vue tooling; these are not approved production exceptions. Review them before any production lockfile adoption. No source pins changed.

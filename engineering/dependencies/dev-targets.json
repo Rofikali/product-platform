@@ -3,10 +3,16 @@
   "observed": "2026-12-07",
   "node": "24.23.0",
   "versions": {
-    "typescript": "7.0.2",
+    "typescript": "6.0.3",
     "vitest": "5.1.2",
     "vue-tsc": "3.4.1",
     "playwright": "1.65.2",
     "@playwright/test": "1.65.2"
+  },
+  "incompatibleLatest": {
+    "typescript": "7.0.2",
+    "vueTsc": "3.4.1",
+    "evidence": "47809336704",
+    "reason": "ERR_PACKAGE_PATH_NOT_EXPORTED: typescript/lib/tsc"
   }
 }

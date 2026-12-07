@@ -11,8 +11,8 @@ cd "$tmp/probe"
 npm install --prefix "$tmp/tool" --ignore-scripts --no-audit --no-fund "pnpm@$pm"
 pnpm_bin="$tmp/tool/node_modules/.bin/pnpm"
 test "$(cd "$tmp/tool" && "$pnpm_bin" --version)" = "$pm"
-"$pnpm_bin" install --lockfile-only --no-frozen-lockfile --ignore-scripts
-"$pnpm_bin" install --frozen-lockfile --ignore-scripts
+"$pnpm_bin" install --lockfile-only --no-frozen-lockfile --ignore-scripts --strict-peer-dependencies
+"$pnpm_bin" install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
 "$pnpm_bin" exec tsc --version
 "$pnpm_bin" exec vue-tsc --noEmit
 "$pnpm_bin" exec vitest run
