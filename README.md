@@ -14,3 +14,5 @@ Dependency upgrade candidate: [standardization and acceptance gates](docs/archit
 [Combined workspace rehearsal](docs/architecture/WORKSPACE-REHEARSAL.md): verify one catalog/lockfile without importing source.
 
 [Development toolchain rehearsal](docs/architecture/DEV-TOOLCHAIN.md): isolated compiler, unit and browser verification.
+
+**Current active scope:** HTML/CSS, JS/TS, Vue/Nuxt, pnpm and browser WASM only. C/Rust/Cargo/native builds deferred. [Browser WASM decision and migration boundary](docs/architecture/BROWSER-WASM.md). Existing source repositories preserved; whole-tree import suspended pending web-only scope.

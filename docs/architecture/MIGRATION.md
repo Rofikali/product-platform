@@ -1,6 +1,8 @@
-# ADR: staged global polyglot monorepo
+# ADR: staged monorepo migration (historical plan; superseded scope)
 
-Decision: import the exact source trees under products/{imgengine,language-platform,design-platform} using non-squashed Git subtree merges. Preserve originals and main ancestry. No immediate directory refactor, workspace unification or deployment.
+**Current owner scope:** C/Rust excluded from active work; full-tree import is suspended. See [Browser WASM ADR](BROWSER-WASM.md) for the required web-only migration and preserved original provenance. The historical procedure below is retained as evidence, not executable authorization.
+
+Original decision: import the exact source trees under products/{imgengine,language-platform,design-platform} using non-squashed Git subtree merges. Preserve originals and main ancestry. No immediate directory refactor, workspace unification or deployment.
 
 Baseline inspection (2026-12-07): destination main f76daa993afe753f5a79a470c507b45c6de017ef was public and contained README only. Source manifests are in migration/sources.tsv. Recursive Git tree inspection returned 973 IMGENGINE, 433 Language and 151 Design blobs (1,557 total), no current gitlinks or >25 MiB blobs; this is not a full historical, licensing or secret audit. IMGENGINE has .gitattributes and a sample environment file; Language has SOURCE-LICENSE.md. Review source-specific notices and rights; do not assume a licence from public visibility.
 
@@ -18,7 +20,7 @@ The script deliberately stops if source main advances. Refresh manifest and reru
 
 ## HLD and production boundaries
 
-One Git repo, independent product build graphs and release gates. Retain existing build tools and lockfiles until parity; then reconcile compatible pnpm dependencies, Cargo workspaces and shared UI/contracts incrementally. Root workflows must be deliberately ported (nested .github workflows do not run).
+One Git repo, independent product build graphs and release gates. Retain existing build tools and lockfiles until parity; then reconcile compatible pnpm dependencies, shared UI/contracts (native workspace consolidation deferred) incrementally. Root workflows must be deliberately ported (nested .github workflows do not run).
 
 | Product | Initial selected artifact path | Worker |
 |---|---|---|

@@ -1,0 +1,8 @@
+{
+  "status": "synthetic-candidate",
+  "wabt": "1.0.39",
+  "mode": "wat-to-wasm",
+  "nativeToolchain": false,
+  "playwright": "1.65.2",
+  "node": "24.23.0"
+}

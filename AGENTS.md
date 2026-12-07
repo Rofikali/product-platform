@@ -6,10 +6,12 @@ Use specification-led, harness-driven, dependency-aware engineering. Keep change
 
 Never push to an original source repository, force-push, squash/rebase the history-import PR, archive originals, change visibility, configure billing, create production credentials or deploy as part of source import. The destination must be private before import publication. Security findings block import; do not suppress them without documented review. Preserve source licence notices and provenance; no blanket relicensing. No source-code or secrets in logs or evidence reports.
 
-Keep initial static products independent: IMGENGINE Free, Language Platform and Design Platform. Pro/Studio and research are not production scope. Native code may be compiled for browser WASM where justified, not deployed as a server runtime. No paid services without owner authorization. CI must fail closed on unknown dependency impact. Original workflow definitions under product directories are inert until deliberately ported to root workflows.
+Keep initial static products independent: IMGENGINE Free, Language Platform and Design Platform. Pro/Studio and research are not production scope. No C/Rust/Cargo/native compiler or FFI development or build/test jobs now. Browser WASM remains allowed through WAT or reviewed prebuilt artifacts; do not build native code to generate WASM. Preserve existing originals; no full subtree import under the narrowed active scope. No paid services without owner authorization. CI must fail closed on unknown dependency impact. Original workflow definitions under product directories are inert until deliberately ported to root workflows.
 
 Use exact tested stable dependency pins and preserve current product release evidence. While the destination is public, only already-public dependency configuration files may be probed transiently; do not import source/history. Never treat candidate dependency resolution as full product acceptance.
 
 Shared workspace experiments while public must use only already-public configuration copies and synthetic fixtures; no source import, no application scripts or deploy. Unknown dependency-policy conflicts must stop the rehearsal.
 
 Do not relax typechecking or browser assertions to adopt newer versions. Synthetic toolchain tests are not product acceptance.
+
+Owner scope supersedes older native plans: see docs/architecture/BROWSER-WASM.md. Stop any whole-tree import; prepare an allowlisted web-only migration with explicit parity and retained original provenance.
