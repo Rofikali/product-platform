@@ -42,3 +42,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Shared browser storage](docs/architecture/SHARED-BROWSER-STORAGE.md): explicit versioned local JSON records with transactional budgets and deletion controls.
 
 [Shared image tools](docs/architecture/SHARED-IMAGE-TOOLS.md): bounded browser-native image decoding, crop, resize, rotation and encoding.
+
+[Image worker adapter and reuse-first checkpoint](docs/architecture/IMAGE-WORKER-ADAPTER.md): connect existing shared modules; prioritize actual source reuse over duplicate feature development.

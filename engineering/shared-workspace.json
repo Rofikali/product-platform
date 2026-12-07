@@ -28,7 +28,8 @@
     },
     "image-tools": {
       "dependsOn": [
-        "file-validation"
+        "file-validation",
+        "web-workers"
       ],
       "check": "images"
     }

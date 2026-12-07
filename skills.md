@@ -39,3 +39,5 @@ Browser worker lifecycle: dedicated module workers, owned transferable buffers, 
 Local storage boundary: explicit IndexedDB opening, versioned records, atomic readwrite budget checks, typed failure, close/versionchange, namespace deletion, reload and concurrent browser tests.
 
 Image pipeline: bounded PNG/JPEG metadata inspection, browser decode, exact crop/resize/orthogonal geometry, alpha handling, output MIME/size checks, pixel-level Chromium tests and reverse-dependency CI.
+
+Reuse-first migration: inspect existing feature contracts, preserve behavior and provenance, extract only measured common code; worker adapter uses bounded versioned binary envelope and real browser output parity.
