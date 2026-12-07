@@ -1,0 +1,61 @@
+/* Opt-in scope; no application-wide reset or external fonts. */
+:where(.pp-ui) {
+  color-scheme: light;
+  --pp-bg: #f8fafc;
+  --pp-surface: #ffffff;
+  --pp-text: #0f172a;
+  --pp-muted: #475569;
+  --pp-border: #64748b;
+  --pp-accent: #1d4ed8;
+  --pp-on-accent: #ffffff;
+  --pp-accent-hover: #1e40af;
+  --pp-focus: #1d4ed8;
+  --pp-danger: #b91c1c;
+  --pp-disabled-bg: #e2e8f0;
+  --pp-disabled-text: #475569;
+  --pp-font: system-ui, "Noto Sans Bengali", "Nirmala UI", sans-serif;
+  --pp-text-sm: 0.875rem;
+  --pp-text-base: 1rem;
+  --pp-text-lg: 1.25rem;
+  --pp-space-1: 0.25rem;
+  --pp-space-2: 0.5rem;
+  --pp-space-3: 0.75rem;
+  --pp-space-4: 1rem;
+  --pp-space-6: 1.5rem;
+  --pp-space-8: 2rem;
+  --pp-radius: 0.5rem;
+  --pp-control-min: 2.75rem;
+  --pp-content-max: 72rem;
+}
+@media (prefers-color-scheme: dark) {
+  :where(.pp-ui:not([data-theme]), .pp-ui[data-theme="auto"]) {
+    color-scheme: dark;
+    --pp-bg: #0f172a;
+    --pp-surface: #1e293b;
+    --pp-text: #f8fafc;
+    --pp-muted: #cbd5e1;
+    --pp-border: #94a3b8;
+    --pp-accent: #93c5fd;
+    --pp-on-accent: #0f172a;
+    --pp-accent-hover: #bfdbfe;
+    --pp-focus: #93c5fd;
+    --pp-danger: #fca5a5;
+    --pp-disabled-bg: #334155;
+    --pp-disabled-text: #cbd5e1;
+  }
+}
+:where(.pp-ui[data-theme="dark"]) {
+  color-scheme: dark;
+  --pp-bg: #0f172a;
+  --pp-surface: #1e293b;
+  --pp-text: #f8fafc;
+  --pp-muted: #cbd5e1;
+  --pp-border: #94a3b8;
+  --pp-accent: #93c5fd;
+  --pp-on-accent: #0f172a;
+  --pp-accent-hover: #bfdbfe;
+  --pp-focus: #93c5fd;
+  --pp-danger: #fca5a5;
+  --pp-disabled-bg: #334155;
+  --pp-disabled-text: #cbd5e1;
+}

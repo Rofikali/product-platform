@@ -46,4 +46,7 @@ Merged PR #10 (2/2 checks); added synthetic CLI integration scenarios for privac
 IMGENGINE advanced two documentation-only commits; active pins and per-file metadata refreshed. No candidate code changes. See docs/architecture/SOURCE-READINESS.md. Next gate is actual private scoped security/rights/dependency review and local transfer; do not generate more synthetic-only milestones to imply migration completion.
 
 ### WEB-01 — Shared browser WASM package
-New original reusable runtime implementation and tests; exact CI evidence pending. No product adoption. Owner defers private visibility; source transfer gates remain unchanged. See docs/architecture/SHARED-BROWSER-WASM.md.
+Merged PR #12 (2/2 checks, run 47815891116); new reusable WASM runtime and browser tests passed. No product adoption. Owner defers private visibility; source transfer gates remain unchanged. See docs/architecture/SHARED-BROWSER-WASM.md.
+
+### WEB-02 — Shared design system
+Implemented scoped CSS tokens, light/dark/auto themes, responsive primitives and Chromium acceptance checks. Exact CI evidence pending. No product adoption; private transfer remains gated.
