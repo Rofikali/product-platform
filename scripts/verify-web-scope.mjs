@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {classify} from './scope-policy.mjs';
+const read = p=>JSON.parse(readFileSync(p,'utf8'));
+const root=new URL('../migration/scope/',import.meta.url);
+const name=process.argv[2];
+assert.ok(['imgengine','language-platform','design-platform'].includes(name));
+const manifest=read(new URL(name+'.json',root));
+const summary=read(new URL('summary.json',root));
+const expected=summary.sources.find(x=>x.name===name);
+const source=read(process.argv[3]);
+const commit=read(process.argv[4]);
+assert.equal(summary.status,'inventory-only-not-authorized');
+assert.equal(manifest.status,'review-required');
+assert.equal(manifest.name,name);
+assert.equal(commit.sha,manifest.commit);
+assert.equal(commit.tree.sha,manifest.tree);
+assert.equal(source.sha,manifest.tree);
+assert.equal(source.truncated,false);
+const pinned=readFileSync(new URL('../migration/sources.tsv',import.meta.url),'utf8').trim().split('\n').map(x=>x.split('\t')).find(x=>x[0]===name);
+assert.deepEqual(pinned,[name,manifest.commit,manifest.tree]);
+const live=source.tree.filter(x=>x.type!=='tree').map(x=>[x.path,x.mode,x.sha,classify(name,x.path,x.mode)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+assert.deepEqual(manifest.entries,live);
+const seen=new Set();
+const counts={candidate:0,hold:0,excluded:0};
+for(const [path,mode,sha,state] of live){
+ assert.ok(path && !path.startsWith('/') && !path.split('/').some(x=>x==='..'||x==='.'||!x) && !/[\x00-\x1f\\]/.test(path));
+ assert.ok(!seen.has(path));seen.add(path);
+ assert.match(sha,/^[0-9a-f]{40}$/);
+ if(state.startsWith('candidate:'))assert.ok(['100644','100755'].includes(mode));
+ counts[state.split(':')[0]]++;
+}
+assert.deepEqual(expected,{name,commit:manifest.commit,tree:manifest.tree,total:live.length,...counts});
+console.log(JSON.stringify(expected));

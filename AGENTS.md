@@ -15,3 +15,5 @@ Shared workspace experiments while public must use only already-public configura
 Do not relax typechecking or browser assertions to adopt newer versions. Synthetic toolchain tests are not product acceptance.
 
 Owner scope supersedes older native plans: see docs/architecture/BROWSER-WASM.md. Stop any whole-tree import; prepare an allowlisted web-only migration with explicit parity and retained original provenance.
+
+Use the web-only metadata inventory as a review input, never as import authorization. Preserve held dependencies until reconciled; verify selected blob parity and source provenance after authorized transfer.
