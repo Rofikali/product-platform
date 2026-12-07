@@ -13,3 +13,5 @@ Existing history migration remains blocked by public visibility and unresolved s
 ## Registry evidence
 
 Run 47806656850 observed npm latest and latest-12 = 12.26.0; next-12 = 12.27.0. Use promoted stable 12.26.0 for the initial baseline; upstream 12.27.0 remains an unpromoted candidate. Nuxt latest = 4.7.1 and Vue latest = 3.5.47. First probe stopped after tool installation at the version check; the next attempt checks the executable outside the original manifest before testing the modified candidate. No lockfile acceptance yet.
+
+DEP-01 result: PR #3 merged; run 47806820948 passed all three candidate dependency resolution and frozen installations. Next gate: combined workspace rehearsal (DEP-02). No actual application builds or source upgrades yet.
