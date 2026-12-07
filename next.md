@@ -55,4 +55,7 @@ Implemented scoped CSS tokens, light/dark/auto themes, responsive primitives and
 Implemented six source components with typed props/models/events, CSS integration and browser test harness. Merged PR #14 (2/2 checks, run 47817624519); typecheck and Chromium passed. Next: bounded browser file validation, then independent workspace registration and affected-package CI. No product adoption.
 
 ### WEB-04 — Browser file screening
-Implemented initial bounded header screening for five image/PDF formats. Unit and Chromium CI evidence pending. No parser/decoder or product integration; private transfer remains gated.
+Implemented initial bounded header screening for five image/PDF formats. Merged PR #15 (2/2 checks, run 47818369322); unit and Chromium passed. No parser/decoder or product integration; private transfer remains gated.
+
+### WEB-04A — Actual shared workspace
+Four packages registered with root catalog and local links; aggregate dependency-aware CI prepared. Lockfile generation and exact CI evidence pending. No application transfer or deployment.

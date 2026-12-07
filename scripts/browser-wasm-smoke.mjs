@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import wabtFactory from 'wabt';
 import { chromium } from 'playwright';
@@ -32,6 +32,5 @@ try{
   },Array.from(bytes));
   assert.deepEqual(result,{valid:true,invalid:false,sum:42,zero:0});
 }finally{await browser.close();}
-writeFileSync('add.wasm',bytes);
 console.log('WAT assembly reproducible; Node and Chromium WASM execution passed; no C/Rust/Cargo build');
 console.log('WASM SHA-256 '+createHash('sha256').update(bytes).digest('hex'));

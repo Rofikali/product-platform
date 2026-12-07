@@ -31,3 +31,5 @@ Design system engineering: semantic CSS tokens, native controls, logical sizing,
 Shared UI verification: Vue SFC typechecking, compiled real-browser interaction, native modal focus and Escape, model and file event assertions, responsive layout, product-specific integration later.
 
 File boundary: all-or-nothing budget preflight, bounded header reads, explicit type policy, typed errors, independent semantic validation and decode limits, native browser File tests.
+
+Actual pnpm workspace: catalog pins, workspace:* links, reviewed frozen lockfile, reverse dependency closure and fail-closed change selection; one install/browser setup per affected run.
