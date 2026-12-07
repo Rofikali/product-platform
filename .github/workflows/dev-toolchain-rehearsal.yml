@@ -1,0 +1,30 @@
+name: Development toolchain rehearsal
+on:
+  push:
+    branches: [engineering/dev-toolchain-rehearsal]
+  pull_request:
+    paths:
+      - 'scripts/*dev-toolchain*'
+      - 'engineering/dependencies/dev-targets.json'
+      - '.github/workflows/dev-toolchain-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  toolchain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Syntax checks
+        run: |
+          bash -n scripts/dev-toolchain-rehearsal.sh
+          node --check scripts/prepare-dev-toolchain.mjs
+      - name: Candidate typecheck, unit and browser smoke
+        run: bash scripts/dev-toolchain-rehearsal.sh

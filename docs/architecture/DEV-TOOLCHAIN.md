@@ -1,0 +1,9 @@
+# DEP-03 — Development toolchain acceptance rehearsal
+
+DEP-02 merged as PR #4, f4e2538c82ed5e1681d9a19ff0ee8b29cf12556b; run 47807547193 passed shared catalog, lockfile and synthetic UI links. Candidate latest versions observed there: TypeScript 7.0.2, Vitest 5.1.2, vue-tsc 3.4.1, Playwright and @playwright/test 1.65.2. These are not yet product-approved pins.
+
+DEP-03 creates a temporary synthetic Vue/TS package, checks the frozen lockfile, checks a Vue single-file component, exercises typed unit logic and a local Vue runtime in Chromium. Node 24.23.0 and pnpm 12.26.0 remain the common rehearsal baseline. No imported product source, no secrets, no product modifications or deployment. Installation scripts remain disabled; explicit browser installation is a separate test prerequisite. TypeScript 7 is a major migration: a synthetic pass is not proof of Nuxt or product-wide type compatibility. Failure requires evidence-led correction or retaining the last compatible version, not weakening typechecking.
+
+DEP-04 next: record Rust stable release and installed toolchain, pin compatible Cargo/wasm-bindgen/wasm-pack versions, test synthetic Rust-to-WASM module and JS boundary on Ubuntu 24.04. Existing Design workspace declares rust-version 1.80 and resolver 2; treat minimum supported Rust separately from build toolchain. IMGENGINE Free native test exclusion stays in force. No production releases or source imports until existing gates are satisfied.
+
+TypeScript 7.0.2 failed vue-tsc 3.4.1 in run 47809336704: ERR_PACKAGE_PATH_NOT_EXPORTED for typescript/lib/tsc; pnpm also reported a peer mismatch. Retest with TypeScript 6.0.3 (existing Design pin), strict peer checks, and unchanged Vue typecheck. The first temporary resolution also auto-generated minimumReleaseAgeExclude entries for newly released Volar/Vue tooling; these are not approved production exceptions. Review them before any production lockfile adoption. No source pins changed.

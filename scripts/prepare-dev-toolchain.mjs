@@ -1,0 +1,14 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+const dir=resolve(process.argv[2]);
+const {versions}=JSON.parse(readFileSync(new URL('../engineering/dependencies/dev-targets.json',import.meta.url)));
+const base=JSON.parse(readFileSync(new URL('../engineering/dependencies/targets.json',import.meta.url))).versions;
+const put=(name,value)=>writeFileSync(resolve(dir,name),value);
+put('package.json',JSON.stringify({name:'dev-toolchain-rehearsal',private:true,type:'module',packageManager:'pnpm@'+base.pnpm,dependencies:{vue:base.vue},devDependencies:versions},null,2)+'\n');
+put('tsconfig.json',JSON.stringify({compilerOptions:{target:'ES2022',module:'ESNext',moduleResolution:'Bundler',strict:true,noEmit:true,skipLibCheck:true,lib:['ES2022','DOM']},include:['*.vue','counter.ts','counter.test.ts']},null,2)+'\n');
+put('counter.ts','export function add(a: number, b: number): number { return a + b; }\n');
+put('Counter.vue','<script setup lang="ts">\nimport { ref } from "vue";\nimport { add } from "./counter";\nconst count = ref(0);\nfunction increment() { count.value = add(count.value, 1); }\n</script>\n<template><button @click="increment">{{ count }}</button></template>\n');
+put('counter.test.ts','import { expect, test } from "vitest";\nimport { add } from "./counter";\ntest("typed arithmetic", () => expect(add(2, 3)).toBe(5));\n');
+put('playwright.config.ts','import { defineConfig } from "@playwright/test";\nexport default defineConfig({testMatch:"browser.spec.ts",workers:1,use:{browserName:"chromium"}});\n');
+put('browser.spec.ts','import { test, expect } from "@playwright/test";\nimport { readFileSync } from "node:fs";\ntest("Vue browser runtime", async ({page}) => { await page.setContent("<div id=app></div>"); await page.addScriptTag({content:readFileSync("node_modules/vue/dist/vue.global.prod.js","utf8")}); await page.evaluate(() => { const Vue = (globalThis as any).Vue; Vue.createApp({data:()=>({count:0}),template:"<button @click=\\"count++\\">{{ count }}</button>"}).mount("#app"); }); await page.getByRole("button").click(); await expect(page.getByRole("button")).toHaveText("1"); });\n');
+put('vitest.config.ts','import { defineConfig } from "vitest/config";\nexport default defineConfig({test:{include:["counter.test.ts"]}});\n');

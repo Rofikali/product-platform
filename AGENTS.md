@@ -11,3 +11,5 @@ Keep initial static products independent: IMGENGINE Free, Language Platform and 
 Use exact tested stable dependency pins and preserve current product release evidence. While the destination is public, only already-public dependency configuration files may be probed transiently; do not import source/history. Never treat candidate dependency resolution as full product acceptance.
 
 Shared workspace experiments while public must use only already-public configuration copies and synthetic fixtures; no source import, no application scripts or deploy. Unknown dependency-policy conflicts must stop the rehearsal.
+
+Do not relax typechecking or browser assertions to adopt newer versions. Synthetic toolchain tests are not product acceptance.
