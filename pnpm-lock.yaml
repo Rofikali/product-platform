@@ -218,6 +218,9 @@ importers:
       '@product-platform/ui':
         specifier: workspace:*
         version: link:packages/ui
+      '@product-platform/web-workers':
+        specifier: workspace:*
+        version: link:packages/web-workers
       '@vue/compiler-sfc':
         specifier: 'catalog:'
         version: 3.5.47
@@ -251,6 +254,8 @@ importers:
       vue:
         specifier: 3.5.47
         version: 3.5.47(typescript@6.0.3)
+
+  packages/web-workers: {}
 
 packages:
 

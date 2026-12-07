@@ -33,3 +33,5 @@ Shared UI verification: Vue SFC typechecking, compiled real-browser interaction,
 File boundary: all-or-nothing budget preflight, bounded header reads, explicit type policy, typed errors, independent semantic validation and decode limits, native browser File tests.
 
 Actual pnpm workspace: catalog pins, workspace:* links, reviewed frozen lockfile, reverse dependency closure and fail-closed change selection; one install/browser setup per affected run.
+
+Browser worker lifecycle: dedicated module workers, owned transferable buffers, saturation denial, abort/timeout cleanup, real browser infinite-task termination and recovery verification.

@@ -21,6 +21,7 @@
     "typescript": "catalog:",
     "vue-tsc": "catalog:",
     "playwright": "catalog:",
-    "wabt": "catalog:"
+    "wabt": "catalog:",
+    "@product-platform/web-workers": "workspace:*"
   }
 }

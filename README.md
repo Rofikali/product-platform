@@ -36,3 +36,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Browser file screening](docs/architecture/BROWSER-FILE-VALIDATION.md): bounded format and MIME screening with typed rejections; full decoding remains a consumer responsibility.
 
 [Actual shared pnpm workspace](docs/architecture/SHARED-WORKSPACE.md): four local packages, exact catalog, root lockfile and affected-package CI.
+
+[Shared Web Worker execution](docs/architecture/SHARED-WEB-WORKERS.md): dedicated local jobs, cancellation, timeout and bounded concurrency.
