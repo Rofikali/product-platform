@@ -1,0 +1,27 @@
+name: Dependency standardization probe
+on:
+  push:
+    branches: [engineering/dependency-standardization]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [imgengine, language-platform, design-platform]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate probe syntax
+        run: |
+          bash -n scripts/dependency-probe.sh
+          node --check scripts/prepare-dependency-probe.mjs
+      - name: Rehearse candidate resolution and frozen install
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: bash scripts/dependency-probe.sh "$SOURCE"
