@@ -31,7 +31,8 @@ try{
   const cropped=await transformImage(png,{crop:{x:1,y:0,width:1,height:2}});
   const resized=await transformImage(png,{width:4,height:6,rotation:270});
   const converted=await transformImage(jpeg,{format:'image/webp',quality:0.6});
-  const transparent=await new OffscreenCanvas(4,4).convertToBlob();
+  const transparentCanvas=new OffscreenCanvas(4,4);transparentCanvas.getContext('2d');
+  const transparent=await transparentCanvas.convertToBlob();
   const white=await transformImage(transparent,{format:'image/jpeg',quality:1});
   const whitePixel=(await pixels(white.blob)).slice(0,4);
   const code=async p=>{try{await p;return 'unexpected-success';}catch(e){return e.code;}};
