@@ -18,3 +18,5 @@ Dependency upgrade candidate: [standardization and acceptance gates](docs/archit
 **Current active scope:** HTML/CSS, JS/TS, Vue/Nuxt, pnpm and browser WASM only. C/Rust/Cargo/native builds deferred. [Browser WASM decision and migration boundary](docs/architecture/BROWSER-WASM.md). Existing source repositories preserved; whole-tree import suspended pending web-only scope.
 
 [Web-only migration inventory](docs/architecture/WEB-MIGRATION-SCOPE.md): candidate paths, held dependencies and exclusions.
+
+[Web dependency review](docs/architecture/WEB-DEPENDENCY-REVIEW.md): held-file dispositions, known dependencies and build gates.
