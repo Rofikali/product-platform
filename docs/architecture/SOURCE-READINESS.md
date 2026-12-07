@@ -19,3 +19,5 @@ Evidence: [IMGENGINE comparison](https://github.com/Rofikali/imgengine/compare/6
 
 ## Later baseline refresh (MIG-05)
 IMGENGINE advanced three documentation-only commits to 37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a (tree 613e427176323bb4926424f9bf7012e48a339be9). Ten Markdown blob changes, zero candidate changes, no path/mode change. Active pins refreshed; prior transfer plan digests invalidated. Read [reuse-first cutover](REUSE-FIRST-CUTOVER.md). No clearance inferred.
+
+MIG-06: [security and rights evidence](SECURITY-RIGHTS-REVIEW.md) records pinned review references and shared lock audit; no source security/rights clearance.

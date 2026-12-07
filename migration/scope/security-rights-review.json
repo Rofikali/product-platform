@@ -1,0 +1,201 @@
+{
+  "status": "evidence-only-not-authorized",
+  "reviewDate": "2026-12-07",
+  "sources": [
+    {
+      "name": "imgengine",
+      "commit": "37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a",
+      "tree": "613e427176323bb4926424f9bf7012e48a339be9",
+      "rights": "pending-exact-scope-review",
+      "security": "pending-current-scoped-scan",
+      "records": [
+        {
+          "path": "docs/releases/free/v1.0.0/owner-compliance-register.md",
+          "mode": "100644",
+          "blob": "40087ddc458d1cca413814e246509007213560c5",
+          "kind": "owner-assessment-policy",
+          "observation": "Owner-led assessment is not exact-artifact approval or independent legal clearance."
+        },
+        {
+          "path": "docs/releases/free/v1.0.0/release-dependency-security-gate.md",
+          "mode": "100644",
+          "blob": "4dd9afe0e13186ce6392c6d3d6f186b312571a67",
+          "kind": "audit-policy",
+          "observation": "Original development blocks high/critical; release blocks moderate and higher. Historical findings are not current audit results."
+        },
+        {
+          "path": "SECURITY.md",
+          "mode": "100644",
+          "blob": "1b3b3345594ff50465a01b71556b1aa7ccae7250",
+          "kind": "security-policy",
+          "observation": "Private reporting and sensitive-data exclusions."
+        },
+        {
+          "path": "imgengine-saas/frontend/free-static/licenses/Adobe-Core14-MustRead.html",
+          "mode": "100644",
+          "blob": "6dada97b1f761948b988eefd0de6a6ad743eb3c4",
+          "kind": "third-party-notice",
+          "observation": "Preserve exact notice and review font-data redistribution terms."
+        },
+        {
+          "path": "imgengine-saas/frontend/scripts/prepare-free-static.mjs",
+          "mode": "100644",
+          "blob": "e0e868e57501a49da7e3d5be398cde147e5998d3",
+          "kind": "notice-generation",
+          "observation": "Five PDF dependency notices and 14 font metric notices require actual artifact reconciliation."
+        },
+        {
+          "path": "imgengine-saas/frontend/package.json",
+          "mode": "100644",
+          "blob": "e4514db2e6a6cfde0217bf45e11db1a1587b9609",
+          "kind": "dependency-manifest",
+          "observation": "Original lock and overrides are baseline only."
+        }
+      ]
+    },
+    {
+      "name": "language-platform",
+      "commit": "2f99f2bbbb708a2d116ca03bc0779addc294e037",
+      "tree": "d686e704e0537d3e7fdbe80c19d40777dab4ec31",
+      "rights": "pending-exact-scope-review",
+      "security": "pending-current-scoped-scan",
+      "records": [
+        {
+          "path": "SOURCE-LICENSE.md",
+          "mode": "100644",
+          "blob": "4a060e06ffdda09aa1c8a54e6b766a16f021005e",
+          "kind": "source-policy",
+          "observation": "Owner retains project-owned rights; no general open-source license."
+        },
+        {
+          "path": "docs/releases/free/owner-provenance-2026-12-03.json",
+          "mode": "100644",
+          "blob": "6005ecd7d13bc7d7c81e2651cdec3354a6bd1d33",
+          "kind": "owner-declaration",
+          "observation": "Owner-reported control and AI-assisted provenance; no independent clearance."
+        },
+        {
+          "path": "docs/releases/free/owner-source-license-2026-12-03.json",
+          "mode": "100644",
+          "blob": "7adda672ef56967c8ef90f3cd332965e29d8afe4",
+          "kind": "owner-license-decision",
+          "observation": "No general source license; prior public-tree evidence only."
+        },
+        {
+          "path": "docs/releases/free/public-rights-delta-0115.json",
+          "mode": "100644",
+          "blob": "fcdd5902ba959f0ea14b10053bcaeaa346440cf0",
+          "kind": "rights-delta",
+          "observation": "Four changed public assets; review only, rights clearance pending."
+        },
+        {
+          "path": "docs/licensing/register.md",
+          "mode": "100644",
+          "blob": "189a44f545ab19dbc8549912d3d9a6d5ac92500d",
+          "kind": "rights-register",
+          "observation": "Prior owner-led policy and historical Linux installed inventory of 77 packages; 11 lacked conventional notices; not current full inventory."
+        },
+        {
+          "path": "docs/licensing/observed-upstream-notice-sources-0082.json",
+          "mode": "100644",
+          "blob": "41cd4d8b0c1dfeaf8e239bc97588523642aa0517",
+          "kind": "notice-leads",
+          "observation": "Upstream leads not proof of complete published package notices."
+        },
+        {
+          "path": "package.json",
+          "mode": "100644",
+          "blob": "73afb12644396924039dcb7a485c74f9fc02ce13",
+          "kind": "dependency-manifest",
+          "observation": "No browser runtime package dependency; deployment tooling separate."
+        }
+      ]
+    },
+    {
+      "name": "design-platform",
+      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "rights": "pending-exact-scope-review",
+      "security": "pending-current-scoped-scan",
+      "records": [
+        {
+          "path": "AGENTS.md",
+          "mode": "100644",
+          "blob": "4dd5bd8784a02c7e0e8dc505fa42ef107bb83815",
+          "kind": "governance",
+          "observation": "Rights, privacy, dependency and exact CI policies; not grant of source license."
+        },
+        {
+          "path": "Cargo.toml",
+          "mode": "100644",
+          "blob": "c2760cc1ce7a8baa09f553c19f2537f0d2f49557",
+          "kind": "native-license-metadata",
+          "observation": "MIT metadata applies to native workspace; not general web source rights."
+        },
+        {
+          "path": "docs/security/temporary-picomatch-exception.json",
+          "mode": "100644",
+          "blob": "091e57b442c5b60682eefb9a01e9b0dbae9bb6ff",
+          "kind": "historical-exception",
+          "observation": "Expired 2026-12-02; nonproduction only, no production authorization."
+        },
+        {
+          "path": ".github/workflows/security-audit.yml",
+          "mode": "100644",
+          "blob": "23d687740871e4bd119b836c324f109f11d30a77",
+          "kind": "audit-policy",
+          "observation": "Current original workflow restored unwaived high-level production audit; registry non-report is not proof of remediation."
+        },
+        {
+          "path": "docs/security/security-and-privacy-operations.md",
+          "mode": "100644",
+          "blob": "59075a3139c914636720b48ef4bada1e1eeec3f6",
+          "kind": "security-policy",
+          "observation": "Untrusted input, local storage, export, supply chain and incident requirements."
+        },
+        {
+          "path": "web/package.json",
+          "mode": "100644",
+          "blob": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f",
+          "kind": "dependency-manifest",
+          "observation": "Reconcile web-only exact lock and overrides; no native compilation."
+        }
+      ]
+    }
+  ],
+  "historicalScan": {
+    "source": "imgengine",
+    "runId": 47804731997,
+    "jobId": 146579595486,
+    "scanner": "gitleaks",
+    "version": "8.24.2",
+    "commitsScanned": 1027,
+    "potentialFindings": 4,
+    "classification": "unresolved",
+    "currentScopedScan": "not-run"
+  },
+  "historicalException": {
+    "source": "design-platform",
+    "expiresOn": "2026-12-02",
+    "status": "expired-not-inherited",
+    "currentWorkflow": "unwaived"
+  },
+  "gates": {
+    "scope": "pending",
+    "rights": "pending",
+    "security": "pending",
+    "dependencyClosure": "pending"
+  },
+  "policy": {
+    "development": "block-high-critical",
+    "publication": "block-moderate-high-critical",
+    "auditError": "block",
+    "exceptions": "none-inherited"
+  },
+  "limitations": [
+    "No actual credential values retrieved or exposed; no rotation or remediation established",
+    "No current product lockfile audit or source-content scanner run",
+    "No independent rights clearance or complete dependency closure",
+    "No source transfer or release authorization"
+  ]
+}

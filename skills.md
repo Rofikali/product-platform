@@ -49,3 +49,5 @@ Writing-release migration review: asset registry parity, observed import/test gr
 IMGENGINE Free migration: route mapping, browser-worker dependency tracing, legacy test separation, Nuxt static artifact/CSP/notice verification, exact signed release evidence rebinding.
 
 Design migration: schema-aware validator boundary, generated-WASM provenance and ABI review, native-free parity, static Nuxt build, real editor/cross-browser export, storage consent and recovery.
+
+Supply-chain review: exact source evidence references, historical versus current audit distinction, strict sanitized vulnerability counts, owner rights declaration versus independent clearance, no inherited exceptions.

@@ -52,3 +52,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [IMGENGINE Free candidate closure](docs/architecture/IMGENGINE-FREE-CLOSURE.md): 15 routes, browser-local feature reuse and build/test/release boundaries.
 
 [Design Platform candidate closure](docs/architecture/DESIGN-PLATFORM-CLOSURE.md): native-free validation candidate, editor/export preservation and storage policy reconciliation.
+
+[Security and rights evidence](docs/architecture/SECURITY-RIGHTS-REVIEW.md): exact source review references, unresolved findings and shared dependency audit.
