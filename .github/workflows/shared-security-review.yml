@@ -1,0 +1,43 @@
+name: Shared security review
+on:
+  pull_request:
+    paths:
+      - 'migration/scope/**'
+      - 'package.json'
+      - 'packages/**/package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'engineering/dependencies/**'
+      - 'scripts/shared-dependency-audit*'
+      - 'scripts/verify-security-rights-review.mjs'
+      - '.github/workflows/shared-security-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shared-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Review evidence and audit policy tests
+        run: |
+          node scripts/verify-security-rights-review.mjs
+          node --test scripts/shared-dependency-audit.test.mjs
+      - name: Install pinned pnpm
+        run: |
+          pm="$(jq -er .versions.pnpm engineering/dependencies/targets.json)"
+          npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund "pnpm@$pm"
+          echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Audit actual shared workspace lock
+        run: |
+          test "$(pnpm --version)" = "$(jq -er .versions.pnpm engineering/dependencies/targets.json)"
+          test -f pnpm-lock.yaml
+          node scripts/shared-dependency-audit.mjs
+          git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml

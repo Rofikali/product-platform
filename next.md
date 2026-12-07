@@ -86,4 +86,7 @@ Reviewed explicit 18 public assets, 18 test files and 10 tooling files, with not
 Recorded 15 routes, 104 candidate/75 held dispositions and 149 observed references; explicit legacy and release boundary reconciliation. Merged PR #23 (8/8 checks). No complete runtime closure, scan, rights clearance or transfer. Next: Design Platform validation/build review.
 
 ### MIG-05C — Design Platform candidate closure
-Recorded 62 candidates/9 held, 72 observed references, native-free validation candidate and storage policy conflict. Metadata CI pending. No product build, parity, scan, rights clearance or transfer. Next: MIG-06 security/licensing evidence preparation and MIG-07 transfer guard hardening.
+Recorded 62 candidates/9 held, 72 observed references, native-free validation candidate and storage policy conflict. Merged PR #24 (9/9 checks). No product build, parity, scan, rights clearance or transfer. Next: MIG-06 security/licensing evidence preparation and MIG-07 transfer guard hardening.
+
+### MIG-06 — Security and rights evidence
+19 pinned references, four unresolved historical findings, expired exception not inherited, fresh root all-dependency audit and negative tests. Exact CI pending. No current product scoped scan, rights clearance or transfer. Next MIG-07 transfer guard hardening.
