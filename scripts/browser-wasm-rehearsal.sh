@@ -20,4 +20,6 @@ jq -n --arg pm "$pm" --arg wabt "$wabt" --arg pw "$pw" '{name:"wasm-smoke",priva
 "$pnpm_bin" exec playwright install chromium
 cp "$root/scripts/browser-wasm-smoke.mjs" .
 node browser-wasm-smoke.mjs "$root/fixtures/wasm/add.wat"
+cp "$root/scripts/browser-wasm-package-smoke.mjs" .
+node browser-wasm-package-smoke.mjs "$root/packages/browser-wasm/index.mjs"
 sha256sum pnpm-lock.yaml
