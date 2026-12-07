@@ -1,0 +1,12 @@
+{
+  "name": "@product-platform/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./styles.css": "./styles.css"
+  }
+}

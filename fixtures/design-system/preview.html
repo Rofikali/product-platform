@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared design system test</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+<main class="pp-ui" data-theme="light">
+ <div class="pp-container pp-stack">
+  <h1>Product Platform</h1>
+  <div class="pp-grid">
+   <section class="pp-card pp-stack" id="first">
+    <h2>Writing tools</h2><p class="pp-muted" id="muted">অসমীয়া লিখনী</p>
+    <div class="pp-field"><label class="pp-label" for="title">Document title</label><input class="pp-input" id="title" aria-invalid="true" aria-describedby="error"><span class="pp-error" id="error">Enter a title.</span></div>
+    <button class="pp-button" id="primary" type="button">Continue</button>
+    <button class="pp-button" id="disabled" type="button" disabled>Unavailable</button>
+    <a class="pp-link" href="#second">View options</a>
+   </section>
+   <section class="pp-card pp-stack" id="second"><h2>Image tools</h2><p>averylongfilenamewithoutspacesaverylongfilenamewithoutspacesaverylongfilenamewithoutspaces.png</p></section>
+  </div>
+ </div>
+</main>
+<aside id="outside"><button type="button" class="pp-button">Outside scope</button></aside>
+</body></html>

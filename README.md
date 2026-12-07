@@ -28,3 +28,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Source readiness and migration blockers](docs/architecture/SOURCE-READINESS.md): current source pins, rights and security evidence, and the next real transfer gate.
 
 [Shared browser WASM package](docs/architecture/SHARED-BROWSER-WASM.md): restricted integrity-verified runtime, no native toolchain.
+
+[Shared design system](docs/architecture/SHARED-DESIGN-SYSTEM.md): scoped tokens, responsive CSS primitives, light/dark themes, no runtime dependencies.

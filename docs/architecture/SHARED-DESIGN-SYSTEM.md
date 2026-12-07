@@ -1,0 +1,7 @@
+# WEB-02 — Shared design system
+
+New original, opt-in dependency-free CSS package `@product-platform/design-system` for all three products, including the plain-static Language Platform. Separate semantic tokens and CSS primitives. Explicit light/dark and automatic system theme; logical layout sizing, 44 CSS px minimum control height at default root font, visible keyboard focus, native HTML form semantics. No remote fonts, global reset, Vue requirement, native build or external CSS framework. Default palette chosen as a neutral baseline pending owner/product design acceptance; not extracted from existing product sources.
+
+Browser fixture verifies selected text/foreground pairs meet 4.5:1 contrast, focus contrast >=3:1 against the card, keyboard focus order, disabled button behavior, label association, mobile reflow at 320 px in LTR/RTL, desktop columns, theme override/auto and scoped tokens. This is component-level testing, not complete accessibility conformance; Assamese font availability and actual screen-reader/physical-device/cross-browser acceptance remain product-specific gates. No product UI replaced, no application source copied or deployment.
+
+Next: shared Vue components that consume CSS primitives only when appropriate; preserve HTML-native consumers. Introduce real workspace registration after reviewed source migration or explicit independent package workspace decision. No premature rewriting of existing product UI or duplication of product-specific design systems. Existing privacy/rights/security gates remain.

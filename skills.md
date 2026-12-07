@@ -25,3 +25,5 @@ Test transfer orchestration end-to-end with synthetic command doubles and verify
 Source baseline maintenance: compare exact path/mode/blob identity, classify changed paths, refresh active manifests together, preserve historical CI evidence, and explicitly invalidate stale approval digests.
 
 Reusable WASM boundary: same-origin bounded fetch, exact digest and ABI checks before compilation, explicit instantiation, reviewed execution limits, Node and real browser tests.
+
+Design system engineering: semantic CSS tokens, native controls, logical sizing, theme isolation, text and focus contrast, keyboard and responsive browser tests.
