@@ -33,3 +33,5 @@ Source baseline refresh: IMGENGINE 262ff02d5faad2f1b5ad48304776206279d50b86 → 
 Language-first P3 preparatory review: see [Language writing candidate closure](LANGUAGE-WRITING-CLOSURE.md). It records observed asset/test/tooling edges, not approval or complete dependency closure.
 
 IMGENGINE P3 preparatory review: [Free candidate closure](IMGENGINE-FREE-CLOSURE.md); observed route, feature, test and release boundary evidence, not approval.
+
+Design P3 preparatory review: [Design Platform candidate closure](DESIGN-PLATFORM-CLOSURE.md). Native-free validation and storage policy require separate acceptance; ledger is not import approval.

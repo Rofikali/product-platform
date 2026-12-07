@@ -49,3 +49,5 @@ Follow P0–P12 in REUSE-FIRST-CUTOVER.md; do not treat reuse inventory as trans
 Keep Language Platform's explicit 18-asset static registry and 15-path offline integrity contract. Preserve writing assertions while separating excluded research-only tests and tooling; rebind original rights and release references. Observed closure ledgers do not authorize source transfer.
 
 IMGENGINE Free migration must preserve all 15 routes, existing target-size/DPI/PDF functionality, static-only generation, Free-specific tests, notices and signed exact-artifact release gates. Reconcile legacy homepage/API tests and root pins without weakening checks. Metadata review is not transfer authorization.
+
+Design migration must preserve active v1–5/v7/v8 contracts, staged v6 distinction, existing validation/geometry/export corpus and truthful engine status. Do not claim WASM parity from TypeScript tests; no native build. Resolve existing automatic storage versus opt-in policy explicitly, preserve recovery and portable export, never silently delete or migrate saves.

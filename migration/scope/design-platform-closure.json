@@ -1,0 +1,714 @@
+{
+  "status": "partial-observed-closure-not-authorized",
+  "source": "design-platform",
+  "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+  "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+  "records": [
+    {
+      "path": "fixtures/document-v1.json",
+      "mode": "100644",
+      "blob": "70b7758ac8f344613b3a1b835aa60afd82885248",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/document-v2-a4.json",
+      "mode": "100644",
+      "blob": "919581ec248c01d9f308e5429323b71704ce9d40",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/document-v3-background-image.json",
+      "mode": "100644",
+      "blob": "3219ba71007ddaf1ebeffe26d4a28da0495be3c8",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/document-v4-frames-grids.json",
+      "mode": "100644",
+      "blob": "f5b57b4f18a5d0c9a1579a3ac4d99cd84c7e2732",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/document-v5-semantic-table.json",
+      "mode": "100644",
+      "blob": "a1c0cf67523ffa9ee690c62112cb5135248b5da8",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/document-v8-multilingual.json",
+      "mode": "100644",
+      "blob": "d3f16d3341ac1edc7da530fd5e5c9ca151f547fc",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/text-layout-v1-cases.json",
+      "mode": "100644",
+      "blob": "d38d8b782e73ea15a51620b52ca50cc6f3a176c2",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/text-style-v1-cases.json",
+      "mode": "100644",
+      "blob": "aa94ab25a1beb5f4e7e34b496b521af05d751b80",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "fixtures/validation-cases-v1.json",
+      "mode": "100644",
+      "blob": "723a7db532e70eb1502da2a223f053f74b90ffcc",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/browser-tests/wasm-smoke.html",
+      "mode": "100644",
+      "blob": "769e51de64e91c4c6949f4bb08a661c56b1a3fe3",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "replace-wasm-boundary",
+      "note": "Five exported functions and fixture matrices are reference contracts, not native-free evidence."
+    },
+    {
+      "path": "web/components/editor/EditorCanvas.vue",
+      "mode": "100644",
+      "blob": "07808239e7501a1fcb5dcbb660aaf7cc8fe3228b",
+      "classification": "candidate:web",
+      "decision": "review-editor-boundaries",
+      "note": "Update engine and persistence disclosure only to reflect actual accepted behavior.",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/element-accessibility.ts",
+        "web/utils/local-typography.ts",
+        "web/utils/editor-typography-document.ts",
+        "web/utils/native-text-layout.ts"
+      ]
+    },
+    {
+      "path": "web/nuxt.config.ts",
+      "mode": "100644",
+      "blob": "1e38d24d618815ea7ce05ec5d8f2bca47d1cb11a",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "adapt-build-config",
+      "note": "Preserve root-level pages/components source layout; prove static generation."
+    },
+    {
+      "path": "web/package.json",
+      "mode": "100644",
+      "blob": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "adapt-build-config",
+      "note": "Replace native lifecycle hooks only after validation backend and parity acceptance; reconcile root catalog."
+    },
+    {
+      "path": "web/pages/index.vue",
+      "mode": "100644",
+      "blob": "e2e22cbd702630118f147e72f2b7ed9437bec521",
+      "classification": "candidate:web",
+      "decision": "review-editor-boundaries",
+      "note": "Retain editor behavior; reconcile autosave consent and truthful engine status before actual publication.",
+      "observedDependencies": [
+        "web/components/editor/EditorCanvas.vue",
+        "web/utils/editor-helpers.ts",
+        "web/utils/local-document-storage.ts",
+        "web/utils/document-history.ts",
+        "web/utils/element-layers.ts",
+        "web/utils/element-alignment.ts",
+        "web/utils/element-snapping.ts",
+        "web/utils/table-cells.ts",
+        "web/utils/document.ts",
+        "web/utils/background-image.ts",
+        "web/utils/document-validation.ts",
+        "web/utils/editor-typography-document.ts",
+        "web/utils/text-style-v1.ts",
+        "web/utils/templates.ts",
+        "web/utils/design-export.ts",
+        "web/utils/native-text-layout.ts"
+      ]
+    },
+    {
+      "path": "web/pnpm-lock.yaml",
+      "mode": "100644",
+      "blob": "175e0cd14f8ce96cacb062ba3862fa4b9446604b",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "preserve-original-reconcile",
+      "note": "Original lock remains baseline evidence; no nested lock."
+    },
+    {
+      "path": "web/scripts/editor-browser-smoke.mjs",
+      "mode": "100644",
+      "blob": "40596259b6ea5e92fcd6c6fd1141d2fb2dc15e2f",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "replace-wasm-boundary",
+      "note": "Existing test requires generated artifacts and real WASM engine status; retain original evidence, add separate explicit native-free profile with genuine TS status and all editor interaction assertions.",
+      "observedDependencies": [
+        "fixtures/document-v1.json"
+      ]
+    },
+    {
+      "path": "web/scripts/export-cross-browser.mjs",
+      "mode": "100644",
+      "blob": "6367e3414db2c2186740a23f2d89f307df030c95",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "adapt-cross-browser",
+      "note": "Retain Chromium/Firefox/WebKit export, multilingual v8 roundtrip and network checks; replace native build setup only after static acceptance.",
+      "observedDependencies": [
+        "fixtures/document-v8-multilingual.json"
+      ]
+    },
+    {
+      "path": "web/scripts/wasm-browser-smoke.mjs",
+      "mode": "100644",
+      "blob": "d6a5a26e3a040060409cf66498dccab7644836f3",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "replace-wasm-boundary",
+      "note": "Keep actual WASM evidence in original; do not label TS test as WASM proof.",
+      "observedDependencies": [
+        "web/browser-tests/wasm-smoke.html"
+      ]
+    },
+    {
+      "path": "web/tests/background-image.test.ts",
+      "mode": "100644",
+      "blob": "ee2d106c2f249da3c46552014d85cc80d423ba16",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/design-export.test.ts",
+      "mode": "100644",
+      "blob": "51f75f7a328faac3f2492e3e7b9b685c8ee55d2d",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/document-history.test.ts",
+      "mode": "100644",
+      "blob": "c08975f90b559e7b0b70b3269bca1ffe882e8dc0",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/document-v6.test.ts",
+      "mode": "100644",
+      "blob": "6aaac75a18d084388708f1e7794a93501eeef571",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/document-validation.test.ts",
+      "mode": "100644",
+      "blob": "fa2e7eed792f29f55bcc61a2750dc08521d8238b",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "fixtures/document-v1.json",
+        "fixtures/document-v3-background-image.json",
+        "fixtures/document-v5-semantic-table.json",
+        "web/utils/document-validation.ts"
+      ]
+    },
+    {
+      "path": "web/tests/document.test.ts",
+      "mode": "100644",
+      "blob": "b0e9caad85c4401e3f69fbd459f5a7db0c1a9b91",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/editor-helpers.test.ts",
+      "mode": "100644",
+      "blob": "9fdac637f05e68c1db083b14b9523da8f89d9fa9",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/editor-typography-document.test.ts",
+      "mode": "100644",
+      "blob": "6065c8cc8cd28092c0635a7daaadb26bff190fac",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "fixtures/document-v1.json",
+        "web/utils/editor-typography-document.ts",
+        "web/utils/document-history.ts",
+        "web/utils/document-validation.ts"
+      ]
+    },
+    {
+      "path": "web/tests/element-accessibility.test.ts",
+      "mode": "100644",
+      "blob": "edba36404fcdb35832cc92a653252e10083b67be",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/element-alignment.test.ts",
+      "mode": "100644",
+      "blob": "c7424f622738b907fab80d53d7db67661e261f9c",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/element-layers-history.test.ts",
+      "mode": "100644",
+      "blob": "100ee536aa5d5dedc0e789a26799171444b19b5b",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/element-layers.test.ts",
+      "mode": "100644",
+      "blob": "d59fdeadf5b25e58ffd13db05abe066c6e605721",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/element-snapping.test.ts",
+      "mode": "100644",
+      "blob": "7a2e1907480cc7b993cf38a4cd47076d31a707bf",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/foreground-image-decode.test.ts",
+      "mode": "100644",
+      "blob": "7e607f51e8dd9457cd9e2236b1dc718d56b1a8c5",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/foreground-image-placement.test.ts",
+      "mode": "100644",
+      "blob": "eb507cf473d73f92053b3058c01c6cbead81e3e3",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/foreground-image-v6.test.ts",
+      "mode": "100644",
+      "blob": "0b4cec0a91d628ccdf1a480394a278ee552c3519",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/foreground-image-v6.ts"
+      ]
+    },
+    {
+      "path": "web/tests/foreground-image.test.ts",
+      "mode": "100644",
+      "blob": "626fbf6087f3c673d3c885009527ee32cd2a7bb3",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/local-document-storage.test.ts",
+      "mode": "100644",
+      "blob": "62d64a7b9b7eaadf0074101b064a81f1f9df4567",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/local-typography.test.ts",
+      "mode": "100644",
+      "blob": "73c75b6c05495b9ef907900cb7d16ea621f857af",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/native-text-layout.test.ts",
+      "mode": "100644",
+      "blob": "109f430fe5c8b6d65533ed685bc25466cf973250",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/table-cells.test.ts",
+      "mode": "100644",
+      "blob": "7045690023353083156afbc6018afd20a8a234a3",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/templates.test.ts",
+      "mode": "100644",
+      "blob": "b958ad1641a3afe338d1878746a18d14f953a1c5",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/text-layout-document.test.ts",
+      "mode": "100644",
+      "blob": "28fe823baf312b59e3caa2bfd0612ea9f476228a",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "fixtures/text-layout-v1-cases.json",
+        "fixtures/document-v1.json",
+        "fixtures/document-v5-semantic-table.json",
+        "web/utils/native-text-layout.ts",
+        "web/utils/typography-document.ts",
+        "web/utils/text-layout-document.ts"
+      ]
+    },
+    {
+      "path": "web/tests/text-style-v1.test.ts",
+      "mode": "100644",
+      "blob": "0f1472263a6735a542050928c781f1448ea5b163",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/typography-document.test.ts",
+      "mode": "100644",
+      "blob": "a90452a426d82486eaed2b004800cd8cab5dd0aa",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/validation-parity.test.ts",
+      "mode": "100644",
+      "blob": "89093f5e88d7e3e5c0b0b8d17001700bc1b97a84",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "retain-review-web-check",
+      "note": "Existing test exercises TS parser against shared fixture; does not independently establish WASM equivalence.",
+      "observedDependencies": [
+        "fixtures/validation-cases-v1.json",
+        "web/utils/document.ts"
+      ]
+    },
+    {
+      "path": "web/tests/visual-references/exam-paper.svg",
+      "mode": "100644",
+      "blob": "6919821196f831da719eadf0ea779291cafa9af0",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tests/visual-references/shop-banner.svg",
+      "mode": "100644",
+      "blob": "ca3cb003c2e4aaaadb9a7f9a15d583cbab6cbd5d",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/tsconfig.json",
+      "mode": "100644",
+      "blob": "4b34df1571f7bfb636c02bbb718603cc2d9d1382",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/background-image.ts",
+      "mode": "100644",
+      "blob": "bf661783643389aaec192e9c3d50caaac5045685",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts"
+      ]
+    },
+    {
+      "path": "web/utils/design-export.ts",
+      "mode": "100644",
+      "blob": "6ef99a5e50df4f8ba470f09fe50ce459f3c11127",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/local-typography.ts",
+        "web/utils/native-text-layout.ts",
+        "web/utils/text-layout-document.ts",
+        "web/utils/text-style-v1.ts",
+        "web/utils/typography-document.ts"
+      ]
+    },
+    {
+      "path": "web/utils/document-history.ts",
+      "mode": "100644",
+      "blob": "d9492e2a66791ed90233f7d61ff5eb29f44d05c1",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/document-v6.ts",
+      "mode": "100644",
+      "blob": "0629247ca03a04ab8e45be4c61b244dc30f41554",
+      "classification": "candidate:web",
+      "decision": "retain-staged",
+      "note": "Staged v6 foreground raster schema is not admitted by active v1–5/7/8 editor boundary.",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/foreground-image-v6.ts"
+      ]
+    },
+    {
+      "path": "web/utils/document-validation.ts",
+      "mode": "100644",
+      "blob": "c45d4d3f334034cc0b87a513688ba19f6e63024d",
+      "classification": "hold:wasm-or-build-reconciliation",
+      "decision": "replace-wasm-boundary",
+      "note": "Existing TS validator is preferred candidate for native-free baseline, not established equivalence; propagate validation errors.",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/text-layout-document.ts",
+        "web/utils/typography-document.ts"
+      ]
+    },
+    {
+      "path": "web/utils/document.ts",
+      "mode": "100644",
+      "blob": "064b86d87a730e2a8fa07b110dd477a204cd870c",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/text-style-v1.ts",
+        "web/utils/native-text-layout.ts"
+      ]
+    },
+    {
+      "path": "web/utils/editor-helpers.ts",
+      "mode": "100644",
+      "blob": "799f301173bc832ad87aabd2ff41e3264a5e3609",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/editor-typography-document.ts",
+      "mode": "100644",
+      "blob": "ab568df9ae39609770c58bf4e1a5bcea92abd5d8",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/text-style-v1.ts",
+        "web/utils/typography-document.ts",
+        "web/utils/text-layout-document.ts",
+        "web/utils/native-text-layout.ts"
+      ]
+    },
+    {
+      "path": "web/utils/element-accessibility.ts",
+      "mode": "100644",
+      "blob": "9c4a1e6e4acd877327d812be2abe71e36836fd9c",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/element-alignment.ts",
+      "mode": "100644",
+      "blob": "919bacd4ab9e527df2e531a670561c64408d19fa",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/element-layers.ts",
+      "mode": "100644",
+      "blob": "06f7d5df999e62f6588a0f743213a1be7c8de324",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts"
+      ]
+    },
+    {
+      "path": "web/utils/element-snapping.ts",
+      "mode": "100644",
+      "blob": "90e5f78ec273286a4fc8aa2fd6a5c85a7c866e1d",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/element-alignment.ts"
+      ]
+    },
+    {
+      "path": "web/utils/foreground-image-decode.ts",
+      "mode": "100644",
+      "blob": "9da0e06448261731ac4bbb45eaff4feffdf6ca78",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/foreground-image.ts"
+      ]
+    },
+    {
+      "path": "web/utils/foreground-image-placement.ts",
+      "mode": "100644",
+      "blob": "20fbb985783b4ed1eb69337eb720b4a25b086f01",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/foreground-image-decode.ts"
+      ]
+    },
+    {
+      "path": "web/utils/foreground-image-v6.ts",
+      "mode": "100644",
+      "blob": "659237acc83913c1ffd8bb6294465b2a6d3aacfb",
+      "classification": "candidate:web",
+      "decision": "retain-staged",
+      "note": "Keep staged v6 validation and tests distinct from live import."
+    },
+    {
+      "path": "web/utils/foreground-image.ts",
+      "mode": "100644",
+      "blob": "ebd9dd89874a215eb856310f40f1ffa837b27b34",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/local-document-storage.ts",
+      "mode": "100644",
+      "blob": "f4c468522bdffb1696f34745eaab9659456b61d7",
+      "classification": "candidate:web",
+      "decision": "review-storage-policy",
+      "note": "Existing localStorage autosave may contain embedded image data; opt-in persistence policy conflicts. Preserve recovery/export, no silent rewrite or deletion."
+    },
+    {
+      "path": "web/utils/local-typography.ts",
+      "mode": "100644",
+      "blob": "6b3b8433ae41e39c5b7c484dc110310fb25a1fed",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/native-text-layout.ts",
+      "mode": "100644",
+      "blob": "e12ce8875d5ecde4f76e5fd6c7a8b6d74646480b",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/table-cells.ts",
+      "mode": "100644",
+      "blob": "1ffbe9f13e2bd77f06720f8f2e61fc21e24076c9",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts"
+      ]
+    },
+    {
+      "path": "web/utils/templates.ts",
+      "mode": "100644",
+      "blob": "50e7b4afbd7ba3f696413a2bea3643e303e34cd7",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts"
+      ]
+    },
+    {
+      "path": "web/utils/text-layout-document.ts",
+      "mode": "100644",
+      "blob": "ff6002b81b73006db2475d15463bb8d6d73d9306",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/native-text-layout.ts",
+        "web/utils/typography-document.ts"
+      ]
+    },
+    {
+      "path": "web/utils/text-style-v1.ts",
+      "mode": "100644",
+      "blob": "e4049ca677f0341efa08f4f267f831fba9783b79",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "web/utils/typography-document.ts",
+      "mode": "100644",
+      "blob": "78881d7466a9ad045e90a209d3c4a805f1c59673",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "web/utils/document.ts",
+        "web/utils/text-style-v1.ts"
+      ]
+    }
+  ],
+  "nativeBoundary": {
+    "generatedPaths": [
+      "web/generated/design-wasm/design_wasm.js",
+      "web/generated/design-wasm/design_wasm_bg.wasm"
+    ],
+    "originalSource": "crates/design-wasm/src/lib.rs",
+    "exports": [
+      "validate_document_json",
+      "validate_foreground_raster_data_url_v6",
+      "validate_text_style_v1_json",
+      "normalize_typography_document_json",
+      "normalize_text_layout_document_json"
+    ],
+    "observedActionsArtifacts": 0,
+    "buildHooks": [
+      "predev",
+      "prebuild",
+      "pretypecheck",
+      "pretest"
+    ],
+    "policy": "no-native-compilation",
+    "candidate": "typescript-baseline-pending-parity",
+    "reviewedPrebuilt": "not-established"
+  },
+  "validation": {
+    "activeInputVersions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8
+    ],
+    "stagedVersions": [
+      6
+    ],
+    "maxUtf8Bytes": 2000000,
+    "normalization": [
+      {
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "output": 5
+      },
+      {
+        "input": [
+          7
+        ],
+        "output": 7
+      },
+      {
+        "input": [
+          8
+        ],
+        "output": 8
+      }
+    ]
+  },
+  "storage": {
+    "status": "policy-reconciliation-required",
+    "original": "localStorage automatic saves including possible embedded raster data",
+    "target": "explicit opt-in only; preserve recovery/export and disclose actual storage behavior"
+  },
+  "remaining": [
+    "Full runtime dependency closure and source rights/current scan",
+    "Prove native-free validation equivalence using original accepted corpus and independent malformed/semantic cases; no silent fallback on rejection",
+    "Static build and real editor/cross-browser acceptance",
+    "Resolve storage consent and retention with owner; no automatic migration/deletion",
+    "Private destination and reviewed transfer plan"
+  ]
+}

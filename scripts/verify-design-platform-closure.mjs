@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>JSON.parse(readFileSync(new URL('../migration/scope/'+p,import.meta.url),'utf8'));
+const l=read('design-platform-closure.json'),i=read('design-platform.json');
+assert.equal(l.status,'partial-observed-closure-not-authorized');
+assert.equal(l.source,i.name);assert.equal(l.commit,i.commit);assert.equal(l.tree,i.tree);
+const entries=new Map(i.entries.map(e=>[e[0],e]));
+const paths=new Map(l.records.map(r=>[r.path,r]));
+assert.equal(paths.size,l.records.length);
+assert.deepEqual([...paths.keys()].sort(),i.entries.filter(e=>!e[3].startsWith('excluded:')).map(e=>e[0]).sort());
+assert.equal(l.records.filter(r=>r.classification==='candidate:web').length,62);
+assert.equal(l.records.filter(r=>r.classification.startsWith('hold:')).length,9);
+for(const r of l.records){
+ assert.deepEqual(entries.get(r.path),[r.path,r.mode,r.blob,r.classification]);
+ assert.ok(typeof r.decision==='string'&&r.decision.length>0);
+ for(const p of r.observedDependencies??[])assert.ok(paths.has(p),'missing observed edge '+p);
+}
+assert.ok(entries.get(l.nativeBoundary.originalSource)?.[3].startsWith('excluded:'));
+for(const p of l.nativeBoundary.generatedPaths)assert.ok(!entries.has(p));
+assert.equal(l.nativeBoundary.exports.length,5);
+assert.equal(l.nativeBoundary.policy,'no-native-compilation');
+assert.equal(l.nativeBoundary.reviewedPrebuilt,'not-established');
+assert.deepEqual(l.validation.activeInputVersions,[1,2,3,4,5,7,8]);
+assert.deepEqual(l.validation.stagedVersions,[6]);
+assert.equal(l.validation.maxUtf8Bytes,2000000);
+assert.equal(paths.get('web/utils/document-validation.ts').decision,'replace-wasm-boundary');
+assert.equal(paths.get('web/utils/local-document-storage.ts').decision,'review-storage-policy');
+assert.equal(l.storage.status,'policy-reconciliation-required');
+assert.ok(l.remaining.length>0);
+console.log('Design candidate metadata and observed edges verified; native-free validation and storage acceptance remain pending');

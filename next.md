@@ -83,4 +83,7 @@ Implemented adapter using shared worker lifecycle and image transforms; merged P
 Reviewed explicit 18 public assets, 18 test files and 10 tooling files, with notice/config and observed dependency edges. Merged PR #22 (7/7 checks). No complete dynamic closure, scan, rights clearance, source transfer or application acceptance. Next: IMGENGINE Free route/build review and Design validation reconciliation.
 
 ### MIG-05B — IMGENGINE Free candidate closure
-Recorded 15 routes, 104 candidate/75 held dispositions and 149 observed references; explicit legacy and release boundary reconciliation. Metadata CI pending. No complete runtime closure, scan, rights clearance or transfer. Next: Design Platform validation/build review.
+Recorded 15 routes, 104 candidate/75 held dispositions and 149 observed references; explicit legacy and release boundary reconciliation. Merged PR #23 (8/8 checks). No complete runtime closure, scan, rights clearance or transfer. Next: Design Platform validation/build review.
+
+### MIG-05C — Design Platform candidate closure
+Recorded 62 candidates/9 held, 72 observed references, native-free validation candidate and storage policy conflict. Metadata CI pending. No product build, parity, scan, rights clearance or transfer. Next: MIG-06 security/licensing evidence preparation and MIG-07 transfer guard hardening.

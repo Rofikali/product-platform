@@ -50,3 +50,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Language writing candidate closure](docs/architecture/LANGUAGE-WRITING-CLOSURE.md): explicit public assets and existing writing test/tooling dependencies; inspection only.
 
 [IMGENGINE Free candidate closure](docs/architecture/IMGENGINE-FREE-CLOSURE.md): 15 routes, browser-local feature reuse and build/test/release boundaries.
+
+[Design Platform candidate closure](docs/architecture/DESIGN-PLATFORM-CLOSURE.md): native-free validation candidate, editor/export preservation and storage policy reconciliation.
