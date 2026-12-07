@@ -27,7 +27,8 @@ function main(){
   const inventories=['imgengine','language-platform','design-platform'].map(n=>json('migration/scope/'+n+'.json'));
   const inventoryDigest=digest(Buffer.concat(inventories.map(i=>read('migration/scope/'+i.name+'.json'))));
   const reviewBytes=read('migration/scope/dependency-review.json');
-  const plan=JSON.parse(readFileSync(planPath));
+  const planBytes=readFileSync(planPath);
+  const plan=JSON.parse(planBytes);
   const records=validatePlan(plan,inventories,JSON.parse(reviewBytes),inventoryDigest,digest(reviewBytes));
   assert.ok(records.length>0);
   command('gitleaks',['version']);
@@ -37,6 +38,13 @@ function main(){
     const prefix='repos/Rofikali/'+name+'/git/';
     assert.equal(command('gh',['api',prefix+'refs/heads/main','--jq','.object.sha']),r.commit,'source main advanced');
     assert.equal(command('gh',['api',prefix+'commits/'+r.commit,'--jq','.tree.sha']),r.tree,'source tree mismatch');
+    const live=JSON.parse(command('gh',['api',prefix+'trees/'+r.tree+'?recursive=1']));
+    assert.equal(live.sha,r.tree);assert.equal(live.truncated,false);
+    const entries=new Map(live.tree.map(e=>[e.path,e]));
+    for(const item of records.filter(x=>x.source===name)){
+      const entry=entries.get(item.path);
+      assert.ok(entry&&entry.type==='blob'&&entry.sha===item.sha&&entry.mode===item.mode,'source path membership mismatch');
+    }
   }
   const stage=mkdtempSync(join(root,'.scoped-transfer-'));
   let promoted=false;
@@ -56,7 +64,8 @@ function main(){
     // Do not print scanner output; findings require local review. No exceptions.
     command('gitleaks',['dir','--redact=100','--exit-code=1',stage]);
     privateDestination();
-    const receipt={status:'local-parity-verified-not-release-approved',planSha256:digest(readFileSync(planPath)),records};
+    const receipt={status:'local-parity-verified-not-release-approved',planSha256:digest(planBytes),records};
+    assert.ok(!existsSync(join(root,'apps'))&&!existsSync(join(root,'migration/transfer-receipt.json')),'transfer destination appeared during review');
     renameSync(stage,join(root,'apps'));promoted=true;
     writeFileSync(join(root,'migration/transfer-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
     verifySnapshot(join(root,'apps'),records);

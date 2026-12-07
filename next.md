@@ -37,4 +37,7 @@ Verified exact metadata inventory (PR #7, run 47811709733); full-history PR #2 c
 Provisional dispositions for all 219 held entries, 11 observed edges, per-product build contracts verified (PR #8, run 47812794890). CI validates metadata coverage only. Actual dependency closure, security/rights, private transfer and application build tests remain pending. See docs/architecture/WEB-DEPENDENCY-REVIEW.md.
 
 ### MIG-04C — Scoped local transfer
-Prepared fail-closed local transfer, exact blob and mode parity, SHA-256 receipt, synthetic CI. Actual reviewed plan, private destination, scoped security/rights and dependency closure remain required. No actual source transfer. See docs/architecture/SCOPED-TRANSFER.md.
+Implemented and merged PR #9 (4/4 checks): fail-closed local transfer, exact blob and mode parity, SHA-256 receipt, synthetic CI. Actual reviewed plan, private destination, scoped security/rights and dependency closure remain required. No actual source transfer. See docs/architecture/SCOPED-TRANSFER.md.
+
+### MIG-04D — Transfer CLI regression tests
+Added synthetic CLI integration scenarios for privacy changes, approval, stale source, tree membership, tampered bytes and scanner failure. Actual review and private transfer remain blocked. No live source retrieved.

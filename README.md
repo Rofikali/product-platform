@@ -22,3 +22,5 @@ Dependency upgrade candidate: [standardization and acceptance gates](docs/archit
 [Web dependency review](docs/architecture/WEB-DEPENDENCY-REVIEW.md): held-file dispositions, known dependencies and build gates.
 
 [Scoped transfer mechanism](docs/architecture/SCOPED-TRANSFER.md): local reviewed web-only source transfer and integrity receipt.
+
+Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Reviewed precompiled WASM may be considered without adding Rust/C build tools.
