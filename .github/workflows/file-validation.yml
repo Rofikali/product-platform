@@ -1,0 +1,27 @@
+name: Browser file validation
+on:
+  pull_request:
+    paths:
+      - 'packages/file-validation/**'
+      - 'scripts/file-validation-*'
+      - 'engineering/dependencies/**'
+      - '.github/workflows/file-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - run: |
+          bash -n scripts/file-validation-check.sh
+          node --check scripts/file-validation-browser.mjs
+          bash scripts/file-validation-check.sh
