@@ -45,3 +45,5 @@ Reuse-first migration: inspect existing feature contracts, preserve behavior and
 Private migration execution: review existing feature/test metadata, refresh exact pins, resolve rights/security, close dependency graph, verified local transfer receipt, baseline parity, incremental extraction, independent static artifacts and approved cutover.
 
 Writing-release migration review: asset registry parity, observed import/test graph, offline integrity generation, research-test separation, exact source notices and owner review.
+
+IMGENGINE Free migration: route mapping, browser-worker dependency tracing, legacy test separation, Nuxt static artifact/CSP/notice verification, exact signed release evidence rebinding.

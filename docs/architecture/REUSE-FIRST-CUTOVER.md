@@ -31,3 +31,5 @@ Current tool boundary: GitHub connector can write text/tree/PRs but cannot run a
 Source baseline refresh: IMGENGINE 262ff02d5faad2f1b5ad48304776206279d50b86 → 37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a, tree 613e427176323bb4926424f9bf7012e48a339be9; three documentation-only commits, 10 Markdown blobs changed, zero candidate changes, unchanged paths/modes. Other source pins unchanged. Old plan digests invalidated; release approvals remain original exact-revision evidence.
 
 Language-first P3 preparatory review: see [Language writing candidate closure](LANGUAGE-WRITING-CLOSURE.md). It records observed asset/test/tooling edges, not approval or complete dependency closure.
+
+IMGENGINE P3 preparatory review: [Free candidate closure](IMGENGINE-FREE-CLOSURE.md); observed route, feature, test and release boundary evidence, not approval.
