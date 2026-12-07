@@ -1,0 +1,1630 @@
+{
+  "status": "partial-observed-closure-not-authorized",
+  "source": "imgengine",
+  "commit": "37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a",
+  "tree": "613e427176323bb4926424f9bf7012e48a339be9",
+  "routes": [
+    {
+      "route": "/",
+      "path": "imgengine-saas/frontend/free-static/pages/landing.vue"
+    },
+    {
+      "route": "/resize-image",
+      "path": "imgengine-saas/frontend/pages/resize-image.vue"
+    },
+    {
+      "route": "/crop-image",
+      "path": "imgengine-saas/frontend/pages/crop-image.vue"
+    },
+    {
+      "route": "/compress-image",
+      "path": "imgengine-saas/frontend/pages/compress-image.vue"
+    },
+    {
+      "route": "/rotate-image",
+      "path": "imgengine-saas/frontend/pages/rotate-image.vue"
+    },
+    {
+      "route": "/convert-image",
+      "path": "imgengine-saas/frontend/pages/convert-image.vue"
+    },
+    {
+      "route": "/photo-sheet",
+      "path": "imgengine-saas/frontend/pages/photo-sheet.vue"
+    },
+    {
+      "route": "/signature-maker",
+      "path": "imgengine-saas/frontend/pages/signature-maker.vue"
+    },
+    {
+      "route": "/application-photo",
+      "path": "imgengine-saas/frontend/pages/application-photo.vue"
+    },
+    {
+      "route": "/image-to-pdf",
+      "path": "imgengine-saas/frontend/pages/image-to-pdf.vue"
+    },
+    {
+      "route": "/about",
+      "path": "imgengine-saas/frontend/free-static/pages/about.vue"
+    },
+    {
+      "route": "/contact",
+      "path": "imgengine-saas/frontend/free-static/pages/contact.vue"
+    },
+    {
+      "route": "/privacy",
+      "path": "imgengine-saas/frontend/free-static/pages/privacy.vue"
+    },
+    {
+      "route": "/terms",
+      "path": "imgengine-saas/frontend/free-static/pages/terms.vue"
+    },
+    {
+      "route": "/support",
+      "path": "imgengine-saas/frontend/free-static/pages/support.vue"
+    }
+  ],
+  "records": [
+    {
+      "path": "docs/releases/free/v1.0.0/CLOUDFLARE_LAUNCH_GATE_AND_SMOKE_TEST.md",
+      "mode": "100644",
+      "blob": "fd5b08a5a2b22d0621f3f6c4f82b451ebfa2d5bc",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/CLOUDFLARE_PAGES_RELEASE_PLAYBOOK.md",
+      "mode": "100644",
+      "blob": "2695a1cb3e7ca0e563f465e4cf808271afd34a24",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/CODEX_PUBLICATION_HANDOFF.md",
+      "mode": "100644",
+      "blob": "b6676d9798427e4921900754053fcb0ae51564f0",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/DRAFT_RELEASE_NOTES.md",
+      "mode": "100644",
+      "blob": "67f758911160182726f6471e602d22f6bf0579d3",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md",
+      "mode": "100644",
+      "blob": "359d7a1cd133f41ae60cd403cec90e5bcc0059e1",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/F5_RC_ARCHIVE_01.md",
+      "mode": "100644",
+      "blob": "975eb8a9ddc990b32cd9932cecb46b5a7d642bff",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/F5_RC_EVID_01.md",
+      "mode": "100644",
+      "blob": "65350c4f01a078a87bf98cacfded52e1ff4ddd6a",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/F5_SUPPLY_05_REMEDIATION_EVIDENCE.md",
+      "mode": "100644",
+      "blob": "527527a5c6c379d92aa1bd790e6ad8e14de94dfa",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/HOST_ON_CLOUDFLARE_A_TO_Z.md",
+      "mode": "100644",
+      "blob": "c5e94f1cc0c2bb88ddc9134e2bb4cb1665092fcf",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/README.md",
+      "mode": "100644",
+      "blob": "8d5da65f9b96cd4f1037ed34883655cbd26f5349",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/WORKERS_STATIC_PUBLICATION_PLAN.md",
+      "mode": "100644",
+      "blob": "b0087a49b0c15d43a312ae63c43d6efef7e80437",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/dependency-advisory-review-2026-11-20.md",
+      "mode": "100644",
+      "blob": "58f36f7b369ddcb81d74cd3552a785162721940d",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/dependency-remediation-handoff.md",
+      "mode": "100644",
+      "blob": "1e42b9831eba98d20699c54d57fcb0c232ddb853",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/deployment-runbook.md",
+      "mode": "100644",
+      "blob": "d6e25e849909b33412b908a0a33e9d0694d03806",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/evidence-matrix.md",
+      "mode": "100644",
+      "blob": "893260e8525dd2f69ba581931ca6a36d77019cfd",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/operator-review.md",
+      "mode": "100644",
+      "blob": "92a4878d453fc5faf7093b2734a9de5efc8dd386",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/owner-compliance-register.md",
+      "mode": "100644",
+      "blob": "40087ddc458d1cca413814e246509007213560c5",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/release-dependency-security-gate.md",
+      "mode": "100644",
+      "blob": "4dd9afe0e13186ce6392c6d3d6f186b312571a67",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/release-manifest.json",
+      "mode": "100644",
+      "blob": "ceebe112b73e248c8fc01b30d6f55885664c6833",
+      "classification": "hold:release-evidence",
+      "decision": "rebind-release-contract"
+    },
+    {
+      "path": "docs/releases/free/v1.0.0/static-only-contract.md",
+      "mode": "100644",
+      "blob": "f71a5624f70e6efe299a5c3b0204db1e8233d7af",
+      "classification": "hold:release-evidence",
+      "decision": "preserve-original-evidence"
+    },
+    {
+      "path": "imgengine-saas/frontend/.gitignore",
+      "mode": "100644",
+      "blob": "aaa9103e44aac113d36d72f6358fb95a3f857843",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/AGENTS.md",
+      "mode": "100644",
+      "blob": "d55cfceed4320df3c7621d4638cf8c0be592dde3",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/app.vue",
+      "mode": "100644",
+      "blob": "42ade704e152c14d9ef02ad8523380ec15851f33",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/assets/css/tokens.css",
+        "imgengine-saas/frontend/free-static/site/FreeSiteHeader.vue",
+        "imgengine-saas/frontend/free-static/site/FreeSiteFooter.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/assets/css/tokens.css",
+      "mode": "100644",
+      "blob": "7515349c71616bed500ef9569bfc4bccfcce8f55",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/components/ServerRenderApp.vue",
+      "mode": "100644",
+      "blob": "ec0952bad372317e3d31ff09e4766fd8c828f59c",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/components/SheetCropEditor.vue",
+      "mode": "100644",
+      "blob": "92ad47d3d470ed4dcf36b2603d9d7e7d58f15b5c",
+      "classification": "candidate:web",
+      "decision": "review-legacy-module",
+      "note": "Confirm reachable Free crop UI before inclusion."
+    },
+    {
+      "path": "imgengine-saas/frontend/components/SheetRenderPanel.vue",
+      "mode": "100644",
+      "blob": "8fe478feaba224ebb905a87dd5900000bd5d1380",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+      "mode": "100644",
+      "blob": "9c16700f7e1d0090847a9f3a0915682d45466e50",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+      "mode": "100644",
+      "blob": "97f9007fb41787397134469f5e9307d818c2b479",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/components/free/FreePhotoSheetEditor.vue",
+      "mode": "100644",
+      "blob": "4f5ba45c5408ca994846a948a271ae8d5717f403",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeToolLinks.vue",
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/composables/useLocalSheet.ts",
+        "imgengine-saas/frontend/utils/local-sheet.ts",
+        "imgengine-saas/frontend/utils/local-sheet-settings.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/components/free/FreeToolLinks.vue",
+      "mode": "100644",
+      "blob": "a3b44f0bdbdb55debe446f09598f8c3df634a172",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useImgengineApi.test.ts",
+      "mode": "100644",
+      "blob": "1f9b9203d5df923618c0500fda3e7d9eca39cb53",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useImgengineApi.ts",
+      "mode": "100644",
+      "blob": "7ec8ca4e8ce54d3c443271df2987d13336d92d24",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useLayoutRenderWorkflow.ts",
+      "mode": "100644",
+      "blob": "7f69839caf08b439bd6411a4f99e5eb59a2590b5",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useLocalCompress.ts",
+      "mode": "100644",
+      "blob": "4f22772b33cb9fd90f03e9774c4e7b0c7d60c1da",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-compress.ts",
+        "imgengine-saas/frontend/utils/local-target-jpeg.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/workers/local-compress.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useLocalConvert.ts",
+      "mode": "100644",
+      "blob": "de3c2b31f05bac0aa2a03778dfb83a0b482e3f24",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-convert.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useLocalResize.ts",
+      "mode": "100644",
+      "blob": "77132d41fa95429e60216c882876a0d71bb7c045",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-crop.ts",
+        "imgengine-saas/frontend/utils/local-rotate.ts",
+        "imgengine-saas/frontend/utils/local-canvas-fallback.ts",
+        "imgengine-saas/frontend/workers/local-resize.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useLocalSheet.test.ts",
+      "mode": "100644",
+      "blob": "ef89047dac375d1f40dd4075cab8d59faeffc1b1",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useLocalSheet.ts",
+      "mode": "100644",
+      "blob": "7621f92a988f5304a98ba0423fdd156b1d0112b9",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-sheet-source.ts",
+        "imgengine-saas/frontend/utils/local-sheet-worker.ts",
+        "imgengine-saas/frontend/utils/local-sheet.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useRenderWorkflow.test.ts",
+      "mode": "100644",
+      "blob": "d3e6a205858e263f281f440fcce24d5257db1983",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useRenderWorkflow.ts",
+      "mode": "100644",
+      "blob": "5870ee48df6ed889504e3270487579a90191ffcb",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useSheetRenderWorkflow.test.ts",
+      "mode": "100644",
+      "blob": "796ae6ff6cbb783551ddafdb76a37107c41ffef9",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/composables/useSheetRenderWorkflow.ts",
+      "mode": "100644",
+      "blob": "ba635e4bdc91f339e15615b8bd1275e4615813a0",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/docker-entrypoint.sh",
+      "mode": "100644",
+      "blob": "da9469b1ab892cb54e1bf2ee2b665782d40205fa",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/config/products.ts",
+      "mode": "100644",
+      "blob": "5cafa3c1d44075dd5fcde87415f65afa42e6e190",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/config/tools.ts",
+      "mode": "100644",
+      "blob": "2b76133bbc9c5d7cff57b7b47e193b2ca27a5182",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/empty-server/.gitkeep",
+      "mode": "100644",
+      "blob": "4d04eb442c6536cf87c220d9c597a589836626e0",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/licenses/Adobe-Core14-MustRead.html",
+      "mode": "100644",
+      "blob": "6dada97b1f761948b988eefd0de6a6ad743eb3c4",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/pages/about.vue",
+      "mode": "100644",
+      "blob": "75e1d9874bbfd19939a90ec0f0653635caa510a6",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/pages/contact.vue",
+      "mode": "100644",
+      "blob": "7df043834bd62b550cb6460f2e9565bac649130c",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/site/FreeNoticeContact.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/pages/landing.vue",
+      "mode": "100644",
+      "blob": "2f33b051e0e59c7f154bf2bd77130f1347f31ae3",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/config/tools.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/pages/privacy.vue",
+      "mode": "100644",
+      "blob": "9fa92f5167b94496bf5fc131a4d2cea1ef88ba10",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/site/FreeNoticeContact.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/pages/support.vue",
+      "mode": "100644",
+      "blob": "dc2f49c8095310472ad2afbdf089a8128830c2e7",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/site/FreeNoticeContact.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/pages/terms.vue",
+      "mode": "100644",
+      "blob": "b873496bcd6325557ab4a72f1a6703363387e4aa",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/site/FreeNoticeContact.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/site/FreeNoticeContact.vue",
+      "mode": "100644",
+      "blob": "4bb42729b34dd1154b25e8be741fbe9b1fbedefe",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/site/FreeSiteFooter.vue",
+      "mode": "100644",
+      "blob": "c4411f0938dd512e7b9dce94dada39146cf1cbc1",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/config/tools.ts",
+        "imgengine-saas/frontend/free-static/config/products.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/free-static/site/FreeSiteHeader.vue",
+      "mode": "100644",
+      "blob": "f4ce6cf13dbdb00cec542b60fc17692dd59923a9",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/config/tools.ts",
+        "imgengine-saas/frontend/free-static/config/products.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/nuxt.config.ts",
+      "mode": "100644",
+      "blob": "c08fd38de18fc969e363c76051f487bab3876ff9",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config",
+      "observedDependencies": [
+        "imgengine-saas/frontend/free-static/empty-server/.gitkeep",
+        "imgengine-saas/frontend/free-static/pages/landing.vue",
+        "imgengine-saas/frontend/pages/resize-image.vue",
+        "imgengine-saas/frontend/pages/crop-image.vue",
+        "imgengine-saas/frontend/pages/compress-image.vue",
+        "imgengine-saas/frontend/pages/rotate-image.vue",
+        "imgengine-saas/frontend/pages/convert-image.vue",
+        "imgengine-saas/frontend/pages/photo-sheet.vue",
+        "imgengine-saas/frontend/pages/signature-maker.vue",
+        "imgengine-saas/frontend/pages/application-photo.vue",
+        "imgengine-saas/frontend/pages/image-to-pdf.vue",
+        "imgengine-saas/frontend/free-static/pages/about.vue",
+        "imgengine-saas/frontend/free-static/pages/contact.vue",
+        "imgengine-saas/frontend/free-static/pages/privacy.vue",
+        "imgengine-saas/frontend/free-static/pages/terms.vue",
+        "imgengine-saas/frontend/free-static/pages/support.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/package.json",
+      "mode": "100644",
+      "blob": "e4514db2e6a6cfde0217bf45e11db1a1587b9609",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config",
+      "note": "Existing Nuxt 4.6.4, Vue 3.5.44, pdf-lib 1.17.1; reconcile shared catalog and lock, do not assume upgraded parity."
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/application-photo.vue",
+      "mode": "100644",
+      "blob": "4f3f6815b6f3f88ac42c1e456da448d2e117fbee",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/utils/local-sheet-source.ts",
+        "imgengine-saas/frontend/utils/local-application-photo.ts",
+        "imgengine-saas/frontend/utils/local-application-photo-worker.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/compress-image.vue",
+      "mode": "100644",
+      "blob": "5987ac436eb42aebf43e92b64ceb123fb2c8fdf1",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/composables/useLocalCompress.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/convert-image.vue",
+      "mode": "100644",
+      "blob": "9dc8fa14f495f39d001566a4a1b66b171fa65cd2",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/composables/useLocalConvert.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/crop-image.vue",
+      "mode": "100644",
+      "blob": "1aa11d8ed5e6a1ccd9ab459a02448a956805b995",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/composables/useLocalResize.ts",
+        "imgengine-saas/frontend/utils/local-crop.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/image-to-pdf.vue",
+      "mode": "100644",
+      "blob": "bf18f75c86c38cc6a82578f0499a7606dcdb6030",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/utils/local-image-pdf.ts",
+        "imgengine-saas/frontend/utils/local-image-pdf-worker.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/index.vue",
+      "mode": "100644",
+      "blob": "5fdf1b1a64936ea1109368ec5d1a41da8d68c2d9",
+      "classification": "candidate:web",
+      "decision": "replace-home",
+      "note": "Preserve Free landing route; original index uses held ServerRenderApp, not a Free implementation."
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/photo-sheet.vue",
+      "mode": "100644",
+      "blob": "b1e5a07ce9d5c8d3a6d0477b0d7dfbdea90ff766",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreePhotoSheetEditor.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/resize-image.vue",
+      "mode": "100644",
+      "blob": "2d909c741454a0fc2f7b93487b75fc33d8a24c95",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/composables/useLocalResize.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/rotate-image.vue",
+      "mode": "100644",
+      "blob": "dce2b3e6b738315e4793a5bb88c2fe7ec5aec72a",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/composables/useLocalResize.ts",
+        "imgengine-saas/frontend/utils/local-rotate.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/pages/signature-maker.vue",
+      "mode": "100644",
+      "blob": "d97ca940ff9af48daf0a21a784faaf319e05cf61",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/components/free/FreeEditorFeedback.vue",
+        "imgengine-saas/frontend/components/free/FreeLocalFilePicker.vue",
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-compress.ts",
+        "imgengine-saas/frontend/utils/local-target-jpeg.ts",
+        "imgengine-saas/frontend/utils/local-signature.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.compress.config.ts",
+      "mode": "100644",
+      "blob": "6a382c616805d78bbc3b1400ab06a3a77d1c7da5",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config"
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.config.ts",
+      "mode": "100644",
+      "blob": "bbd5c1c42aca8c01b61ed4401ecc60d709706f19",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config",
+      "note": "Base config starts .output/server/index.mjs; Free config overrides server and test selection. Do not run server."
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.convert.config.ts",
+      "mode": "100644",
+      "blob": "e237077dba42eacfeefb495ede1bb1809609dc5f",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config"
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.crop.config.ts",
+      "mode": "100644",
+      "blob": "c1cab91e2d5b166e94934c0ba06ceac8ca792678",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config"
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.free-static.config.ts",
+      "mode": "100644",
+      "blob": "d9d6915f8b9bf2798f452330f478ef2e0fe7ab80",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config",
+      "observedDependencies": [
+        "imgengine-saas/frontend/playwright.local-tools.config.ts",
+        "imgengine-saas/frontend/tests/browser/static-payload.ts",
+        "imgengine-saas/frontend/scripts/serve-free-static.mjs"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.live.config.ts",
+      "mode": "100644",
+      "blob": "4de063c6bef87d28a80d85a10dc83cc7c03b4e91",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.local-tools.config.ts",
+      "mode": "100644",
+      "blob": "c09b78e2a5736e2e86b78e0d6c72f8fdf2a099c8",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config",
+      "observedDependencies": [
+        "imgengine-saas/frontend/playwright.config.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.parity.config.ts",
+      "mode": "100644",
+      "blob": "94f8c19abdff7dd7735338f5fd9ffa202c919c10",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.resize.config.ts",
+      "mode": "100644",
+      "blob": "739ef1146edf8af3d337e15bc279609c5e30f060",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config"
+    },
+    {
+      "path": "imgengine-saas/frontend/playwright.rotate.config.ts",
+      "mode": "100644",
+      "blob": "623c7f09489004de3575ba911cdd9c7cd60940e1",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config"
+    },
+    {
+      "path": "imgengine-saas/frontend/pnpm-lock.yaml",
+      "mode": "100644",
+      "blob": "74d4c82bab667bf99430bf5ee5efd6037bdd3c29",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "preserve-original-reconcile",
+      "note": "Original lock is baseline evidence; generate reviewed shared lock rather than nesting."
+    },
+    {
+      "path": "imgengine-saas/frontend/pnpm-workspace.yaml",
+      "mode": "100644",
+      "blob": "ba5f54c006b078ec71c53d75f6cfc7b2965e1e91",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "preserve-original-reconcile",
+      "note": "Reconcile original overrides and policy at root."
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/check-free-pdf-render.mjs",
+      "mode": "100644",
+      "blob": "a210ae2814c5fd60da909b0cbfbc1261635fa550",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/check-free-publication-ready.mjs",
+      "mode": "100644",
+      "blob": "05ddcdc1871a2cbf287b22c4c55e85819cf7b39f",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/verify-free-static.mjs",
+        "imgengine-saas/frontend/free-static/pages/privacy.vue",
+        "imgengine-saas/frontend/free-static/pages/terms.vue",
+        "imgengine-saas/frontend/free-static/pages/support.vue",
+        "imgengine-saas/frontend/free-static/site/FreeNoticeContact.vue"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/check-free-publication-ready.node-check.mjs",
+      "mode": "100644",
+      "blob": "f55081128f8d725693f51a76e4d5551ccd30276e",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/check-free-release-dependencies.mjs",
+      "mode": "100644",
+      "blob": "b3a635864a1f332874d08e7b60a7d4132e34460a",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/check-production-audit.mjs"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/check-free-release-dependencies.node-check.mjs",
+      "mode": "100644",
+      "blob": "d4dce6260927fa27c274b48e938f4e55a41838ad",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/check-production-audit.mjs",
+      "mode": "100644",
+      "blob": "b9d49e469bcc8e739f30a2eb9d4c853607445161",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/check-production-audit.node-check.mjs",
+      "mode": "100644",
+      "blob": "5466425acaa3612e80dfbd358029fbae0a2a55b6",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/free-security-headers.mjs",
+      "mode": "100644",
+      "blob": "37d8863ee6a90b7f6f8996a5208ea74119c528ca",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/free-security-headers.node-check.mjs",
+      "mode": "100644",
+      "blob": "80cea5f453dcd51e5bb637d2db26cce523eac370",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/measure-free-static-assets.mjs",
+      "mode": "100644",
+      "blob": "e11e3a247493bb502f58be73fc0251416479e133",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/measure-free-static-assets.node-check.mjs",
+      "mode": "100644",
+      "blob": "6321ab82ff782baae1934d346c377796957a0f1c",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/prepare-free-static.mjs",
+      "mode": "100644",
+      "blob": "e0e868e57501a49da7e3d5be398cde147e5998d3",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/free-security-headers.mjs",
+        "imgengine-saas/frontend/scripts/verify-free-static.mjs",
+        "imgengine-saas/frontend/free-static/licenses/Adobe-Core14-MustRead.html"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/run-free-static-browser-matrix.mjs",
+      "mode": "100644",
+      "blob": "ff0545fd6d7386564ccf84eed38741be442b441e",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check",
+      "observedDependencies": [
+        "imgengine-saas/frontend/playwright.free-static.config.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/run-free-static-browser-parallel-experiment.mjs",
+      "mode": "100644",
+      "blob": "071a342b0a0047aed78c5375748938c14c160afd",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/run-free-static-browser-parallel-experiment.node-test.mjs",
+      "mode": "100644",
+      "blob": "d5d6ce2ca95d09fd3c8f8e95de093e4179abac65",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/serve-free-static.mjs",
+      "mode": "100644",
+      "blob": "21674e050b2b016b05240eb0ac19851f7b685039",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/free-security-headers.mjs"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/verify-free-deployment-approval.mjs",
+      "mode": "100644",
+      "blob": "1d5442e47a80188a7df82af0923f8089a7db13ea",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/write-free-static-archive.mjs",
+        "imgengine-saas/frontend/scripts/check-free-publication-ready.mjs"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/verify-free-deployment-approval.node-test.mjs",
+      "mode": "100644",
+      "blob": "105c8239f15896da09048b5278ca5afdc470fabc",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/verify-free-static.mjs",
+      "mode": "100644",
+      "blob": "851bdd650a3ce995d063db50f414ff83a5eabf71",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/free-security-headers.mjs"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/verify-free-static.node-check.mjs",
+      "mode": "100644",
+      "blob": "6ceb1ec276cf61b3d614ca1235e103bf44b0c312",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/write-free-browser-sbom.mjs",
+      "mode": "100644",
+      "blob": "d7cfdd24fb8b9297af818267cc26a00fa2eb560c",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "retain-review-web-check"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/write-free-candidate-evidence.mjs",
+      "mode": "100644",
+      "blob": "3bf7946a4a2b93e9b53802b42593c697ae72cf7d",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/verify-free-static.mjs"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/write-free-candidate-evidence.node-test.mjs",
+      "mode": "100644",
+      "blob": "2c8468679bb2c367e8c3874e002938a2969b02f5",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract"
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/write-free-static-archive.mjs",
+      "mode": "100644",
+      "blob": "652996655e14402718d0dc1dc0d9aba7bd1b1712",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract",
+      "observedDependencies": [
+        "imgengine-saas/frontend/scripts/verify-free-static.mjs"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/scripts/write-free-static-archive.node-test.mjs",
+      "mode": "100644",
+      "blob": "f17b4853d7b5e611eb34d675cb450f6b710eaba3",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "rebind-release-contract"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/crop-parity.spec.ts",
+      "mode": "100644",
+      "blob": "1de78c87ab4138575b58a8c6af77b5cc4cb7d2b5",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/free-static.spec.ts",
+      "mode": "100644",
+      "blob": "74a5c8e64d33c11ea617226dc904ac94fea7cd26",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-application-photo.spec.ts",
+      "mode": "100644",
+      "blob": "67e7e3d578937c2a13aa49e8f087f6b164394db9",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-compress.spec.ts",
+      "mode": "100644",
+      "blob": "e11710d3d932558619118831f1daf8f7e7fc8a03",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-convert.spec.ts",
+      "mode": "100644",
+      "blob": "3d2ee4eab0f6340db3f742de9bec8d604aba7315",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-crop.spec.ts",
+      "mode": "100644",
+      "blob": "06239d48d55c38b2de4666ed5eda704f1430a132",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-image-pdf.spec.ts",
+      "mode": "100644",
+      "blob": "2a3f7245ba9837c77d5b5b2c50f7c089f556a794",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-picker-check.ts",
+      "mode": "100644",
+      "blob": "e728efc21b6ec066a757ce203e88cd065b862e18",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-resize.spec.ts",
+      "mode": "100644",
+      "blob": "6010ee804c3ccd917164d2701f2869057c4ff022",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-rotate.spec.ts",
+      "mode": "100644",
+      "blob": "40c3dedc7be4b534626ca4286b0db9659f8c4025",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-sheet.spec.ts",
+      "mode": "100644",
+      "blob": "3b4004216c793adb280871e511fb463996f817e9",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/local-signature.spec.ts",
+      "mode": "100644",
+      "blob": "cb7835f8d6c6ec9928bcb614edc9a314bff60758",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/orientation.ts",
+      "mode": "100644",
+      "blob": "0aeeda13266ba4e260bcd352213cf362dd08d5e6",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/sheet-crop-live.spec.ts",
+      "mode": "100644",
+      "blob": "158726c37c27052214ae3389510b1924dad1e1e3",
+      "classification": "hold:legacy-api-or-governance",
+      "decision": "defer-legacy"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/sheet-crop.spec.ts",
+      "mode": "100644",
+      "blob": "70077585e2af77b914c6cf90965302dbe49497f8",
+      "classification": "candidate:web",
+      "decision": "review-legacy-test",
+      "note": "Default Playwright configuration uses server output; verify Free applicability."
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/static-payload.ts",
+      "mode": "100644",
+      "blob": "dee63869abf1c9bc285598e4038243b413a350d4",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tests/browser/tool-navigation.spec.ts",
+      "mode": "100644",
+      "blob": "4e119d379c54683ce45aa0e5afcc96299789c737",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/tsconfig.json",
+      "mode": "100644",
+      "blob": "4b34df1571f7bfb636c02bbb718603cc2d9d1382",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config"
+    },
+    {
+      "path": "imgengine-saas/frontend/types/api.ts",
+      "mode": "100644",
+      "blob": "4a68931602e85969b37667a26b07571a3add643a",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/api-boundary-security.test.ts",
+      "mode": "100644",
+      "blob": "350116b741d92c0bcee7a363f00374cdcb35aee2",
+      "classification": "candidate:web",
+      "decision": "preserve-original-reconcile",
+      "note": "Original checks read excluded server/api/render.post.ts and deferred useImgengineApi.ts; retain original assertions there, add equivalent Free-only artifact isolation checks after transfer."
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/api-errors.test.ts",
+      "mode": "100644",
+      "blob": "f14059d7f0aa2b26167a75bd3272197b97ead9fa",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/api-errors.ts",
+      "mode": "100644",
+      "blob": "0888fd87931f434c64e73a06b9ee79159f0d26cb",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/crop-editor.test.ts",
+      "mode": "100644",
+      "blob": "4c8249d171e174a8f3bb4b39976ea3d82f612603",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/crop-editor.ts",
+      "mode": "100644",
+      "blob": "62953a00dac9c5e2012e8a41cc950131e5efcb84",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/crop-preview.test.ts",
+      "mode": "100644",
+      "blob": "1f5acb5d65e524924bd97b8699e21895e8718d84",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/crop-preview.ts",
+      "mode": "100644",
+      "blob": "6d0f2b0789340a9ed45a7e86528f596663593467",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/crop-editor.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-application-photo-worker.ts",
+      "mode": "100644",
+      "blob": "7403d1e28c912cb12efac32279325d670e3f1101",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-application-photo.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-compress.ts",
+        "imgengine-saas/frontend/utils/local-target-jpeg.ts",
+        "imgengine-saas/frontend/workers/local-application-photo.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-application-photo.test.ts",
+      "mode": "100644",
+      "blob": "b1d73bf7fa44ec567936bb5b894e53ea807becfc",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-application-photo.ts",
+      "mode": "100644",
+      "blob": "92cb59bda42da73883c6fa16c1a4992472356750",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-target-jpeg.ts",
+        "imgengine-saas/frontend/utils/local-compress.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-canvas-fallback.ts",
+      "mode": "100644",
+      "blob": "d18b9d7dbc3288b0ef035d7745b024e944ca2ba3",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-crop.ts",
+        "imgengine-saas/frontend/utils/local-rotate.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-compress.test.ts",
+      "mode": "100644",
+      "blob": "e3320708eda4a4b4d839e3f45fc4ebe957772081",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-compress.ts",
+      "mode": "100644",
+      "blob": "acbc588688969d8cf6f693d40159ee53c3cb8272",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-convert.test.ts",
+      "mode": "100644",
+      "blob": "df7fce8e8fed97b669eeced376792a5ed3176304",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-convert.ts",
+      "mode": "100644",
+      "blob": "fd9320feec983e4a983445699e24e3bf6f5d0274",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-crop.test.ts",
+      "mode": "100644",
+      "blob": "43f2d4606666c0d9047a1fcfd846a3ee07e44add",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-crop.ts",
+      "mode": "100644",
+      "blob": "76cc7383461fd5c6e29eb9178ad4a7e9bbfb5b25",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-image-pdf-render.ts",
+      "mode": "100644",
+      "blob": "0405dd297bbce0e9852ddb4118380f013502feea",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-image-pdf.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-image-pdf-worker.ts",
+      "mode": "100644",
+      "blob": "f4029aae9d64c2eb7fa3e4a8bee42dd4a9c3730c",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-image-pdf.ts",
+        "imgengine-saas/frontend/workers/local-image-pdf.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-image-pdf.test.ts",
+      "mode": "100644",
+      "blob": "5e5c0071d4639143c1f0a20ad95704a75e296073",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-image-pdf.ts",
+      "mode": "100644",
+      "blob": "ffac6c7c4717076d0903e9e9eadb477bc1dff166",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-resize.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-resize.test.ts",
+      "mode": "100644",
+      "blob": "2afb7f86552711c76e5441dc598527079464448b",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-resize.ts",
+      "mode": "100644",
+      "blob": "819e6e628ba8c39ad42aeefcb2aba53ff0e54293",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-rotate.test.ts",
+      "mode": "100644",
+      "blob": "79ceeefa44d89b47be8b426878ac9244d506d856",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-rotate.ts",
+      "mode": "100644",
+      "blob": "ac58a131f3f2d7a3f9c52b4a7cde0a5cb44d9363",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-density.test.ts",
+      "mode": "100644",
+      "blob": "03fb1689617269052cdfdb6dbc055ac38feed669",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-density.ts",
+      "mode": "100644",
+      "blob": "774906324b1c58c87b9dab1c9de1dfaac4cdbc8f",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-sheet.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-png.test.ts",
+      "mode": "100644",
+      "blob": "3875a8a8a3e859c198a1cb3a22876951111ca036",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-png.ts",
+      "mode": "100644",
+      "blob": "4fc5c73834b4711a5700d1e63214aa3d8474481b",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-sheet-density.ts",
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-sheet.ts",
+        "imgengine-saas/frontend/utils/local-sheet-render.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-render.test.ts",
+      "mode": "100644",
+      "blob": "b8f933b32fd9df6ef52c3cf92ca987d3c85f8406",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-render.ts",
+      "mode": "100644",
+      "blob": "40e8bfe07c7c892e5c93882f70ad5062986c340c",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-sheet.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/crop-editor.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-settings.test.ts",
+      "mode": "100644",
+      "blob": "fb5078fb836d22765d08280bdf9c079b8b3ac286",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-settings.ts",
+      "mode": "100644",
+      "blob": "b3b7215533a8165fecc984213750dfa731868c1e",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-sheet.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-source.test.ts",
+      "mode": "100644",
+      "blob": "9fc8c1ced292b8ca7d835c4502c8c09a259487b6",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-source.ts",
+      "mode": "100644",
+      "blob": "c65407d8bd94b49d5ba1daf9ff4bb568934f11c0",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/crop-preview.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-worker.test.ts",
+      "mode": "100644",
+      "blob": "76bf6f113e0324eae2044d52aef1c4551e9ad004",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet-worker.ts",
+      "mode": "100644",
+      "blob": "ea625c8c2884e23e5ef4c865b307d93af00585b8",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-sheet.ts",
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-sheet-png.ts",
+        "imgengine-saas/frontend/workers/local-sheet.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet.test.ts",
+      "mode": "100644",
+      "blob": "f84686adb53fd4fc1040265021914df5792c4226",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-sheet.ts",
+      "mode": "100644",
+      "blob": "d0910893224f7aa9a61939fd2f90606fd903ffdc",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-signature.test.ts",
+      "mode": "100644",
+      "blob": "cc4b97fb10f6e75b2aac11d95fd2ed78b8256748",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-signature.ts",
+      "mode": "100644",
+      "blob": "1a9716ffd69574ed87ae1b73348de195ad0cf609",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-target-jpeg.test.ts",
+      "mode": "100644",
+      "blob": "bc018ebfaddceb38c7448f7a82d43854f1b2e36d",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/local-target-jpeg.ts",
+      "mode": "100644",
+      "blob": "b4b5b3a0391ab6c79420507f4a3f4ec9775bf5b0",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-compress.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/render-form.test.ts",
+      "mode": "100644",
+      "blob": "a336fd1dcf6a70fdb895464fdd71a08c791b66c6",
+      "classification": "candidate:web",
+      "decision": "review-legacy-test",
+      "note": "Imports render-form; confirm Free reachability before selection."
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/render-form.ts",
+      "mode": "100644",
+      "blob": "0a38ef0db2ca7026584cdcbca1dbb0917937c2e9",
+      "classification": "candidate:web",
+      "decision": "review-legacy-module",
+      "note": "Retain only if needed by reviewed Free graph."
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/sheet-crop.test.ts",
+      "mode": "100644",
+      "blob": "b15c8d09cee1766f54b1be7020cbb6a6f9139075",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/utils/sheet-crop.ts",
+      "mode": "100644",
+      "blob": "3cc089ad25a528684b0062f5319f208b7ba114e6",
+      "classification": "candidate:web",
+      "decision": "candidate-review"
+    },
+    {
+      "path": "imgengine-saas/frontend/vitest.config.ts",
+      "mode": "100644",
+      "blob": "fde42d278a152e23d5890cc42c55b74b8eff538b",
+      "classification": "hold:build-and-test-reconciliation",
+      "decision": "adapt-build-config",
+      "note": "Broad glob includes legacy API tests; explicit Free-only test selection needed."
+    },
+    {
+      "path": "imgengine-saas/frontend/workers/local-application-photo.ts",
+      "mode": "100644",
+      "blob": "b1930c642587c2c04193ff392071d682f6b6717f",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-application-photo.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/workers/local-compress.ts",
+      "mode": "100644",
+      "blob": "b970c84c43a818b5c95eb50779c36a073760263f",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-compress.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/workers/local-image-pdf.ts",
+      "mode": "100644",
+      "blob": "47189a5f5ca974e622dd7c8043ce9132f6bbd5a4",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-image-pdf-render.ts",
+        "imgengine-saas/frontend/utils/local-image-pdf.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/workers/local-resize.ts",
+      "mode": "100644",
+      "blob": "62f8bbfce0231de8f8c57b1bad7b88206587ec6a",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-resize.ts",
+        "imgengine-saas/frontend/utils/local-crop.ts",
+        "imgengine-saas/frontend/utils/local-rotate.ts"
+      ]
+    },
+    {
+      "path": "imgengine-saas/frontend/workers/local-sheet.ts",
+      "mode": "100644",
+      "blob": "1bca7ab5fcf4e4bdc2a7fd768964f2ebe43d93dd",
+      "classification": "candidate:web",
+      "decision": "candidate-review",
+      "observedDependencies": [
+        "imgengine-saas/frontend/utils/local-sheet-png.ts",
+        "imgengine-saas/frontend/utils/local-sheet.ts"
+      ]
+    },
+    {
+      "path": "wrangler.free-static.json",
+      "mode": "100644",
+      "blob": "c80a3acf32dfa3c5d61a9340dfe0165cc60e9275",
+      "classification": "hold:release-evidence",
+      "decision": "adapt-static-config"
+    }
+  ],
+  "boundaries": [
+    {
+      "from": "imgengine-saas/frontend/pages/index.vue",
+      "to": "imgengine-saas/frontend/components/ServerRenderApp.vue",
+      "action": "replace-home"
+    },
+    {
+      "from": "imgengine-saas/frontend/utils/api-boundary-security.test.ts",
+      "to": "imgengine-saas/frontend/composables/useImgengineApi.ts",
+      "action": "preserve-original-reconcile"
+    },
+    {
+      "from": "imgengine-saas/frontend/utils/api-boundary-security.test.ts",
+      "to": "imgengine-saas/frontend/server/api/render.post.ts",
+      "action": "preserve-original-reconcile"
+    },
+    {
+      "from": "imgengine-saas/frontend/scripts/check-free-publication-ready.mjs",
+      "to": "docs/releases/free/v1.0.0/release-manifest.json",
+      "action": "rebind-release-contract"
+    },
+    {
+      "from": "imgengine-saas/frontend/scripts/verify-free-deployment-approval.mjs",
+      "to": "wrangler.free-static.json",
+      "action": "rebind-release-contract"
+    }
+  ],
+  "externalDependencies": [
+    {
+      "name": "pdf-lib",
+      "version": "1.17.1",
+      "consumer": "imgengine-saas/frontend/utils/local-image-pdf-render.ts",
+      "status": "original-pin-review-required"
+    }
+  ],
+  "remaining": [
+    "Complete runtime and dynamic dependency closure; inspect candidate files not directly reviewed",
+    "Rebind root configuration, release evidence, signed deployment approval and notices",
+    "Reconcile dependency security and licences; inspect excluded publisher tool and workflows",
+    "Verify exact scoped transfer, static artifact, real browser tests and product parity; private destination required"
+  ]
+}

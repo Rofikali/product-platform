@@ -80,4 +80,7 @@ Implemented adapter using shared worker lifecycle and image transforms; merged P
 18 existing feature/test references inspected and pinned; IMGENGINE documentation-only drift reconciled. P0 metadata CI passed (PR #21, 10/10). P1 privacy; P2 security/rights; P3 closure/plan; P4 local transfer; P5 baseline PR; P6–P8 Language/IMGENGINE/Design acceptance; P9 incremental shared adoption; P10 artifact and CI; P11 approved deployment; P12 explicit cutover. Do not duplicate existing features. See docs/architecture/REUSE-FIRST-CUTOVER.md. No actual transfer or release.
 
 ### MIG-05A — Language writing candidate closure
-Reviewed explicit 18 public assets, 18 test files and 10 tooling files, with notice/config and observed dependency edges. Metadata CI pending. No complete dynamic closure, scan, rights clearance, source transfer or application acceptance. Next: IMGENGINE Free route/build review and Design validation reconciliation.
+Reviewed explicit 18 public assets, 18 test files and 10 tooling files, with notice/config and observed dependency edges. Merged PR #22 (7/7 checks). No complete dynamic closure, scan, rights clearance, source transfer or application acceptance. Next: IMGENGINE Free route/build review and Design validation reconciliation.
+
+### MIG-05B — IMGENGINE Free candidate closure
+Recorded 15 routes, 104 candidate/75 held dispositions and 149 observed references; explicit legacy and release boundary reconciliation. Metadata CI pending. No complete runtime closure, scan, rights clearance or transfer. Next: Design Platform validation/build review.

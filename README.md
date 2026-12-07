@@ -48,3 +48,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Reuse-first migration and private cutover roadmap](docs/architecture/REUSE-FIRST-CUTOVER.md): 18 source references and gated path to independent product acceptance and publication.
 
 [Language writing candidate closure](docs/architecture/LANGUAGE-WRITING-CLOSURE.md): explicit public assets and existing writing test/tooling dependencies; inspection only.
+
+[IMGENGINE Free candidate closure](docs/architecture/IMGENGINE-FREE-CLOSURE.md): 15 routes, browser-local feature reuse and build/test/release boundaries.

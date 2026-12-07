@@ -1,0 +1,17 @@
+# MIG-05B — IMGENGINE Free candidate closure (partial)
+
+Read-only review at 37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a, tree 613e427176323bb4926424f9bf7012e48a339be9. Destination public by owner decision. Exact metadata coverage of 104 candidate and 75 held entries; 149 observed dependency references across 53 source paths (including configuration/asset references, not exhaustive runtime import graph). Five explicit boundary references. Other candidate/held classifications remain provisional; no approved plan, source copy or application build.
+
+## Preserve the current product
+
+15-route static contract: home, nine browser-local tools, five information routes. Normal index renders deferred ServerRenderApp. Free config replaces it with existing landing, uses empty server directory, clears private runtime settings, disables prefetch, fails on unexpected routes, and generates license notices. Preserve existing crop/resize/rotate, quality and target-size compression, conversion, physical-unit photo-sheet planner with PNG density metadata, signature and application photo tools, and existing pdf-lib image-to-PDF worker. Current shared image package is not feature parity: worker frame caps are lower than original PDF and sheet output limits. Do not replace working implementations merely to standardize. Original pins Nuxt 4.6.4 / Vue 3.5.44 / pdf-lib 1.17.1; reconcile root catalog and actual build/security parity before changing versions.
+
+## Build and test migration
+
+- Keep Free-only generation and post-processing; no server runtime, 200.html fallback, API routes or server-backed dev/start in public artifact. Preserve true 404, compiled CSP headers, asset budgets and license output.
+- Default Vitest glob is not sufficient: api-boundary-security.test.ts explicitly reads excluded server proxy and deferred API composable. Preserve original test evidence; replace with Free-specific boundary checks in migrated app rather than stub missing server files. Review legacy render-form and sheet-crop tests/components before selecting. Preserve local browser and unit test coverage.
+- Free Playwright config inherits local-tools/base config, overrides server with static server and selects local tools, navigation, static tests. Adapt root references without reverting to original server output. Retain matrix and privacy/geometry/cancellation tests.
+- Preparation explicitly reconciles five PDF-related packages and 14 font metric notices, copies Adobe terms, checks licenses and deterministic payload metadata. Preserve checks; regenerate/review new dependency inventory and hashes, not old approval.
+- Publication check reads original-relative release manifest and exact notice digests. Deployment approval verifies signed artifact and trusted public key, exact source/Worker/config. Rebind to monorepo paths and new artifact; no inherited release authorization. Original Wrangler config and excluded publisher tooling remain evidence until reviewed. Preserve moderate-or-higher release dependency audit gate. No actual deploy.
+
+The ledger validates metadata and observed edges only. Review remaining dynamic imports, Nuxt auto-discovery, complete test closure, source rights, current scoped scan and historical findings before real transfer. No C/Rust, no original repo changes, no publication. Next MIG-05C Design validation/build closure. PR #22 merged 59e72b2c140a91d17bda693cf9aa8c3f28ab7cf0 (7/7).

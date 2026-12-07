@@ -47,3 +47,5 @@ Prefer migrating existing verified product functionality to reimplementing it. S
 Follow P0–P12 in REUSE-FIRST-CUTOVER.md; do not treat reuse inventory as transfer approval. Preserve working existing feature implementations and test contracts. Verify private destination, rights/security and dependency closure before local transfer; no native build or production release by implication. Owner-led product acceptance order Language Platform, IMGENGINE Free, Design Platform.
 
 Keep Language Platform's explicit 18-asset static registry and 15-path offline integrity contract. Preserve writing assertions while separating excluded research-only tests and tooling; rebind original rights and release references. Observed closure ledgers do not authorize source transfer.
+
+IMGENGINE Free migration must preserve all 15 routes, existing target-size/DPI/PDF functionality, static-only generation, Free-specific tests, notices and signed exact-artifact release gates. Reconcile legacy homepage/API tests and root pins without weakening checks. Metadata review is not transfer authorization.
