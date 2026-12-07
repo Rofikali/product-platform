@@ -46,7 +46,7 @@ jobs:
       - name: Rehearse pinned imports locally
         shell: bash
         run: |
-          test "$(gh repo view Rofikali/product-platform --json visibility --jq .visibility)" = PRIVATE
+          test "$(gh api repos/Rofikali/product-platform --jq .private)" = true
           git config user.name "Migration rehearsal"
           git config user.email "migration-rehearsal@users.noreply.github.com"
           git switch -c migration/rehearsal
