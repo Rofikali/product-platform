@@ -38,3 +38,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Actual shared pnpm workspace](docs/architecture/SHARED-WORKSPACE.md): four local packages, exact catalog, root lockfile and affected-package CI.
 
 [Shared Web Worker execution](docs/architecture/SHARED-WEB-WORKERS.md): dedicated local jobs, cancellation, timeout and bounded concurrency.
+
+[Shared browser storage](docs/architecture/SHARED-BROWSER-STORAGE.md): explicit versioned local JSON records with transactional budgets and deletion controls.

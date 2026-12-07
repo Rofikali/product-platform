@@ -35,3 +35,5 @@ File boundary: all-or-nothing budget preflight, bounded header reads, explicit t
 Actual pnpm workspace: catalog pins, workspace:* links, reviewed frozen lockfile, reverse dependency closure and fail-closed change selection; one install/browser setup per affected run.
 
 Browser worker lifecycle: dedicated module workers, owned transferable buffers, saturation denial, abort/timeout cleanup, real browser infinite-task termination and recovery verification.
+
+Local storage boundary: explicit IndexedDB opening, versioned records, atomic readwrite budget checks, typed failure, close/versionchange, namespace deletion, reload and concurrent browser tests.
