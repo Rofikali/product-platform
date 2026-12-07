@@ -40,7 +40,7 @@ try{
  assert.equal(await field.getAttribute('aria-invalid'),null);
  assert.equal(await page.getByRole('alert').count(),0);
  await page.getByLabel('Choose images').setInputFiles([{name:'a.png',mimeType:'image/png',buffer:Buffer.from('synthetic')},{name:'b.png',mimeType:'image/png',buffer:Buffer.from('synthetic')}]);
- assert.equal(await page.getByRole('status').textContent(),'a.png, b.png');
+ assert.equal(await page.locator('.pp-notice[role="status"]').textContent(),'a.png, b.png');
  const trigger=page.getByRole('button',{name:'Open options'}),dialog=page.getByRole('dialog',{name:'Options'});
  await trigger.click();await dialog.waitFor();
  assert.equal(await page.locator('#submitted').textContent(),'0');
