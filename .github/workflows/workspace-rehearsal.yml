@@ -1,0 +1,30 @@
+name: Global workspace rehearsal
+on:
+  push:
+    branches: [engineering/workspace-rehearsal]
+  pull_request:
+    paths:
+      - 'scripts/*workspace-rehearsal*'
+      - 'engineering/dependencies/**'
+      - '.github/workflows/workspace-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Validate rehearsal scripts
+        run: |
+          bash -n scripts/workspace-rehearsal.sh
+          node --check scripts/prepare-workspace-rehearsal.mjs
+      - name: Rehearse root catalog and shared lockfile
+        run: bash scripts/workspace-rehearsal.sh
