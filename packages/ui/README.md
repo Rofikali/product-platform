@@ -1,0 +1,7 @@
+# @product-platform/ui
+
+Private Vue 3 SFC package, built on the scoped CSS design system. Import design-system/styles.css and ui/styles.css at the application shell. Use a .pp-ui wrapper. Source exports are intended for Vue/Nuxt-aware bundlers, not direct plain HTML imports. Vue 3.5.47 is the pinned candidate peer. No new runtime library other than the already chosen Vue framework.
+
+PpButton (native, defaults to type=button; busy disables), PpCard (section; consumer supplies heading), PpTextField (required string v-model; label, help/error associations, native validation), PpFilePicker (native input, emits File[] only; accept is a hint, not security validation; consumer validates contents and handles lifecycle), PpDialog (controlled native modal via boolean v-model, labelled by title, Escape/close sync, native focus handling), PpNotice (status/alert semantics; consumer decides when to announce). No file reading, upload, HTML injection, persistent state or network request. Dialog must remain within the themed shell; do not use for nested modal stacks without separate verification. Visible Close label is an initial English default; localization and actual assistive technology checks remain pending.
+
+Source SFC typecheck, compiled browser fixture, interaction and focus tests are not proof of Nuxt application integration or full accessibility conformance. Language Platform can keep using CSS and native HTML without Vue. No source migration or deployment.

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {parse,compileScript} from '@vue/compiler-sfc';
+import ts from 'typescript';
+import {chromium} from 'playwright';
+const root=process.cwd();
+const routes=new Map();
+function serve(path,body,type='text/javascript'){routes.set(path,{body,type});}
+const compile=(path)=>{
+ const source=readFileSync(path,'utf8');
+ const {descriptor,errors}=parse(source,{filename:path});assert.deepEqual(errors,[]);
+ const result=compileScript(descriptor,{id:path,inlineTemplate:true});
+ const js=ts.transpileModule(result.content,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+ serve('/'+path,js);
+};
+for(const name of readdirSync('packages/ui/components'))if(name.endsWith('.vue'))compile('packages/ui/components/'+name);
+compile('fixtures/ui/Preview.vue');
+serve('/packages/ui/index',readFileSync('packages/ui/index.ts','utf8'));
+serve('/vue.mjs',readFileSync('node_modules/vue/dist/vue.runtime.esm-browser.prod.js'));
+serve('/tokens.css',readFileSync('packages/design-system/tokens.css'),'text/css');
+serve('/design.css',readFileSync('packages/design-system/styles.css'),'text/css');
+serve('/ui.css',readFileSync('packages/ui/styles.css'),'text/css');
+serve('/main.mjs',"import {createApp} from 'vue';import Preview from './fixtures/ui/Preview.vue';createApp(Preview).mount('#app');");
+serve('/','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UI test</title><link rel="stylesheet" href="/design.css"><link rel="stylesheet" href="/ui.css"><script type="importmap">{"imports":{"vue":"/vue.mjs"}}</script><div id="app"></div><script type="module" src="/main.mjs"></script></html>','text/html');
+const server=createServer((req,res)=>{const item=routes.get(req.url);if(!item){res.writeHead(404).end();return;}res.writeHead(200,{'Content-Type':item.type}).end(item.body);});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:320,height:800}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ const field=page.getByRole('textbox',{name:'Document title'});
+ await field.waitFor();
+ assert.equal(await field.getAttribute('aria-invalid'),'true');
+ const described=await field.getAttribute('aria-describedby');assert.equal(described.split(' ').length,2);
+ assert.equal(await page.getByRole('alert').count(),1);
+ await field.fill('অসমীয়া');assert.equal(await page.locator('#title-value').textContent(),'অসমীয়া');
+ assert.equal(await field.getAttribute('aria-invalid'),null);
+ assert.equal(await page.getByRole('alert').count(),0);
+ await page.getByLabel('Choose images').setInputFiles([{name:'a.png',mimeType:'image/png',buffer:Buffer.from('synthetic')},{name:'b.png',mimeType:'image/png',buffer:Buffer.from('synthetic')}]);
+ assert.equal(await page.getByRole('status').textContent(),'a.png, b.png');
+ const trigger=page.getByRole('button',{name:'Open options'}),dialog=page.getByRole('dialog',{name:'Options'});
+ await trigger.click();await dialog.waitFor();
+ assert.equal(await page.locator('#submitted').textContent(),'0');
+ assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Close');
+ await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'open');
+ await trigger.click();await dialog.getByRole('button',{name:'Close'}).click();await dialog.waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ assert.equal(await page.locator('#submitted').textContent(),'1');
+ const process=page.getByRole('button',{name:'Process'});
+ await process.click();assert.equal(await process.isDisabled(),true);assert.equal(await process.getAttribute('aria-busy'),'true');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ console.log('Six compiled Vue components: form, file events, status, native modal, focus, busy state and mobile reflow passed');
+}finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

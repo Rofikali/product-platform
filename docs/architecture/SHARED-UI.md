@@ -1,0 +1,5 @@
+# WEB-03 — Shared Vue UI
+
+Original private source package @product-platform/ui (six Vue SFCs); uses WEB-02 CSS tokens and scoped primitives. Vue 3.5.47 peer; no other runtime library introduced. Native HTML semantics, accessible names, controlled string/boolean models, explicit form button types, file selection events without reading or uploading, native modal focus and Escape behavior, status/alert roles. No app or native source imported. Language remains framework-independent.
+
+CI uses exact candidate pnpm, Vue/compiler-sfc, TS 6.0.3, vue-tsc and Playwright. Typecheck and compile real SFCs, serve a local browser fixture, test text binding, form behavior, two synthetic file events, dialog focus and dismissal, busy/disabled state, notice roles and 320px reflow. No claim of Nuxt build parity, full WCAG conformance or actual product integration. English dialog label is a provisional default; localization, cross-browser and actual application acceptance remain. File picker accept is not validation; next independent package should validate bounded browser file inputs. No deployment, original repository changes, or privacy gate bypass.
