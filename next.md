@@ -20,4 +20,7 @@ Status at bootstrap (2026-12-07): original repositories canonical, destination p
 Candidate dependency standardization probe: pnpm 12.26.0, Nuxt 4.7.1, Vue 3.5.47. See docs/architecture/DEPENDENCY-STANDARDIZATION.md. Existing source pins unchanged; resolution/frozen-install passed 3/3 (PR #3, run 47806820948). Product build acceptance and root workspace remain gated. Destination privacy and historical scan blockers are not cleared by this task.
 
 ### DEP-02 — Combined workspace rehearsal
-Prepared: root catalog, override reconciliation, shared lockfile and synthetic UI linkage checks; exact CI evidence pending. See docs/architecture/WORKSPACE-REHEARSAL.md. Real builds and source migration remain blocked/pending.
+Verified rehearsal: root catalog, override reconciliation, shared lockfile and synthetic UI linkage passed (PR #4, run 47807547193). See docs/architecture/WORKSPACE-REHEARSAL.md. Real builds and source migration remain blocked/pending.
+
+### DEP-03 — Development toolchain rehearsal
+Prepared synthetic TypeScript/Vue typecheck, Vitest and Chromium smoke with pinned candidate versions. Exact CI evidence pending. DEP-04 Rust/WASM remains next.

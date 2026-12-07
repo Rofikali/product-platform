@@ -12,3 +12,5 @@ Initial deployment scope: three independent assets-only static websites on Cloud
 Dependency upgrade candidate: [standardization and acceptance gates](docs/architecture/DEPENDENCY-STANDARDIZATION.md). No production pins changed by the probe.
 
 [Combined workspace rehearsal](docs/architecture/WORKSPACE-REHEARSAL.md): verify one catalog/lockfile without importing source.
+
+[Development toolchain rehearsal](docs/architecture/DEV-TOOLCHAIN.md): isolated compiler, unit and browser verification.
