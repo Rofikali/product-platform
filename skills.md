@@ -5,3 +5,5 @@
 - Build: retain each original toolchain and lockfile initially; establish independent reproducible builds before reconciling pnpm/Cargo workspaces.
 - Release: exact source and artifact evidence, independent static asset allowlists, browser acceptance, manual release authorization, rollback. No production deployment from migration branches.
 - Finance/management: use free-tier infrastructure subject to limits; retain product-specific cost centres and release ownership. Record evidence, hypotheses, unresolved risks and measurable improvements.
+
+Dependency standardization: inspect upstream stable versions, migrate package-manager configuration, preserve security overrides, regenerate and verify lockfiles, then run independent product builds and browser/security acceptance before adoption. Do not introduce frameworks just to align versions.

@@ -8,3 +8,5 @@ Migration candidate for IMGENGINE, Language Platform and Design Platform. The or
 - [Engineering instructions](AGENTS.md)
 
 Initial deployment scope: three independent assets-only static websites on Cloudflare Workers Free; no Pro/Studio, backend, native binaries or research deployment. Shared components are extracted only after import parity. No deployment is enabled here.
+
+Dependency upgrade candidate: [standardization and acceptance gates](docs/architecture/DEPENDENCY-STANDARDIZATION.md). No production pins changed by the probe.
