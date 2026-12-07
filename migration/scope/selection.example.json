@@ -1,0 +1,13 @@
+{
+  "status": "example-only-not-reviewed",
+  "sources": [
+    {
+      "name": "language-platform",
+      "files": [
+        {
+          "path": "public/index.html"
+        }
+      ]
+    }
+  ]
+}

@@ -41,9 +41,13 @@ export function validatePlan(plan, inventories, review, inventoryDigest, reviewD
   for(const key of ['scope','rights','security','dependencyClosure']){
     assert.ok(typeof plan.evidence?.[key]==='string' && plan.evidence[key].trim().length>=8,'missing review evidence: '+key);
   }
-  assert.ok(Array.isArray(plan.sources)&&plan.sources.length>0);
+  return selectRecords(plan.sources,inventories,review);
+}
+// Structural selection only; not approval or authorization.
+export function selectRecords(sources,inventories,review) {
+  assert.ok(Array.isArray(sources)&&sources.length>0);
   const selected=[], names=new Set(), paths=new Set();
-  for(const source of plan.sources){
+  for(const source of sources){
     assert.ok(!names.has(source.name),'duplicate source');names.add(source.name);
     const inventory=inventories.find(x=>x.name===source.name);
     assert.ok(inventory,'unknown inventory');

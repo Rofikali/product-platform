@@ -92,4 +92,7 @@ Recorded 62 candidates/9 held, 72 observed references, native-free validation ca
 19 pinned references, four unresolved historical findings, expired exception not inherited, fresh root all-dependency audit and negative tests. Merged PR #25 (10/10 checks; root audit zero known advisories). No current product scoped scan, rights clearance or transfer. Next MIG-07 transfer guard hardening.
 
 ### MIG-07 — Signed transfer guard
-Implemented external owner-key signature and evidence binding, seven-day validity, aggregate bounds, explicit scanner config and deny-path tests. Exact CI pending. No real key/approval or source transfer. Next MIG-08 private execution preparation.
+Implemented external owner-key signature and evidence binding, seven-day validity, aggregate bounds, explicit scanner config and deny-path tests. Merged PR #26 (10/10; 14/14 synthetic CLI scenarios). No real key/approval or source transfer. Next MIG-08 private execution preparation.
+
+### MIG-08 — Local migration execution preparation
+Added non-authorizing explicit-selection draft helper, signed-plan local receipt verification, synthetic tests and Ubuntu execution runbook. Exact CI pending. Actual private review, current scan, rights/closure, owner key and approval, transfer and integration remain pending. Next: resolve concrete review gaps; no repetitive paperwork milestones.
