@@ -1,0 +1,7 @@
+# Engineering skills and verification
+
+- Git: pinned source commits, non-squashed subtree imports, exact tree comparison, ancestry checks and object integrity. Never claim branch/tag/issue/release migration from main-only ancestry.
+- Security: private destination, historical secret scanning with redacted output, LFS/submodule/large-object review, licence and provenance review, least-privilege credentials.
+- Build: retain each original toolchain and lockfile initially; establish independent reproducible builds before reconciling pnpm/Cargo workspaces.
+- Release: exact source and artifact evidence, independent static asset allowlists, browser acceptance, manual release authorization, rollback. No production deployment from migration branches.
+- Finance/management: use free-tier infrastructure subject to limits; retain product-specific cost centres and release ownership. Record evidence, hypotheses, unresolved risks and measurable improvements.

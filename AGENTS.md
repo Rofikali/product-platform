@@ -1,0 +1,9 @@
+# Global engineering instructions
+
+This is a staged migration candidate. Do not treat it as canonical until cutover is explicitly accepted. Follow nested product instructions after import, resolve conflicts explicitly, and do not rewrite imported source history.
+
+Use specification-led, harness-driven, dependency-aware engineering. Keep changes bounded, review exact-head evidence, and update README.md, AGENTS.md, skills.md, next.md and applicable architecture/security/release records for substantive changes. Reuse existing documents instead of duplicating them.
+
+Never push to an original source repository, force-push, squash/rebase the history-import PR, archive originals, change visibility, configure billing, create production credentials or deploy as part of source import. The destination must be private before import publication. Security findings block import; do not suppress them without documented review. Preserve source licence notices and provenance; no blanket relicensing. No source-code or secrets in logs or evidence reports.
+
+Keep initial static products independent: IMGENGINE Free, Language Platform and Design Platform. Pro/Studio and research are not production scope. Native code may be compiled for browser WASM where justified, not deployed as a server runtime. No paid services without owner authorization. CI must fail closed on unknown dependency impact. Original workflow definitions under product directories are inert until deliberately ported to root workflows.
