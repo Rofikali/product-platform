@@ -49,4 +49,7 @@ IMGENGINE advanced two documentation-only commits; active pins and per-file meta
 Merged PR #12 (2/2 checks, run 47815891116); new reusable WASM runtime and browser tests passed. No product adoption. Owner defers private visibility; source transfer gates remain unchanged. See docs/architecture/SHARED-BROWSER-WASM.md.
 
 ### WEB-02 — Shared design system
-Implemented scoped CSS tokens, light/dark/auto themes, responsive primitives and Chromium acceptance checks. Exact CI evidence pending. No product adoption; private transfer remains gated.
+Implemented scoped CSS tokens, light/dark/auto themes, responsive primitives and Chromium acceptance checks. Merged PR #13 (2/2 checks, run 47816631525). No product adoption; private transfer remains gated.
+
+### WEB-03 — Shared Vue UI
+Implemented six source components with typed props/models/events, CSS integration and browser test harness. Exact CI evidence pending. Next: bounded browser file validation, then independent workspace registration and affected-package CI. No product adoption.

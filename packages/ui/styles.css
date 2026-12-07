@@ -1,0 +1,27 @@
+/* Requires @product-platform/design-system/styles.css at the application shell. */
+:where(.pp-ui .pp-dialog) {
+  color: var(--pp-text);
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius);
+  padding: var(--pp-space-6);
+  inline-size: min(32rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  overflow: auto;
+}
+:where(.pp-ui .pp-dialog)::backdrop { background: rgb(0 0 0 / 0.55); }
+:where(.pp-ui .pp-notice) {
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius);
+  padding: var(--pp-space-3);
+  background: var(--pp-surface);
+}
+:where(.pp-ui .pp-file)::file-selector-button {
+  font: inherit;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius);
+  background: var(--pp-surface);
+  color: var(--pp-text);
+  padding: var(--pp-space-1) var(--pp-space-2);
+  margin-inline-end: var(--pp-space-2);
+}

@@ -29,3 +29,5 @@ Reconcile source-head drift by exact recursive tree comparison; refresh all acti
 Owner defers private visibility change. New non-sensitive reusable web packages can be authored independently; no imported product sources or actual transfer while public. WASM loader is not a general sandbox; pin reviewed modules and require execution bounds and product acceptance before integration.
 
 Shared UI must be opt-in, semantic, keyboard-accessible and responsive; keep product branding separate and use browser evidence for contrast, focus and mobile layout. No external fonts or new runtime dependencies without review. Do not claim complete accessibility compliance from component checks.
+
+Shared Vue components must preserve native HTML semantics, default non-submit buttons, explicit accessible names, truthful status and controlled dialog state. File selection must not read/upload or claim validation; validate at the consumer boundary. Plain-static consumers do not need Vue.
