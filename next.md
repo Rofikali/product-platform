@@ -40,4 +40,7 @@ Provisional dispositions for all 219 held entries, 11 observed edges, per-produc
 Implemented and merged PR #9 (4/4 checks): fail-closed local transfer, exact blob and mode parity, SHA-256 receipt, synthetic CI. Actual reviewed plan, private destination, scoped security/rights and dependency closure remain required. No actual source transfer. See docs/architecture/SCOPED-TRANSFER.md.
 
 ### MIG-04D — Transfer CLI regression tests
-Added synthetic CLI integration scenarios for privacy changes, approval, stale source, tree membership, tampered bytes and scanner failure. Actual review and private transfer remain blocked. No live source retrieved.
+Merged PR #10 (2/2 checks); added synthetic CLI integration scenarios for privacy changes, approval, stale source, tree membership, tampered bytes and scanner failure. Actual review and private transfer remain blocked. No live source retrieved.
+
+### MIG-04E — Source baseline refresh and readiness
+IMGENGINE advanced two documentation-only commits; active pins and per-file metadata refreshed. No candidate code changes. See docs/architecture/SOURCE-READINESS.md. Next gate is actual private scoped security/rights/dependency review and local transfer; do not generate more synthetic-only milestones to imply migration completion.

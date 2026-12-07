@@ -14,12 +14,12 @@
   "sources": [
     {
       "name": "imgengine",
-      "commit": "669f8f54d9db41ff5cdb098482782edca8af8446",
-      "tree": "99b9c33804217ad3c4907e357f13d076c14536b5",
+      "commit": "262ff02d5faad2f1b5ad48304776206279d50b86",
+      "tree": "44ff416e3a721bee1275abb46b7f2dc0c5e55ebc",
       "held": [
         {
           "path": "docs/releases/free/v1.0.0/CLOUDFLARE_LAUNCH_GATE_AND_SMOKE_TEST.md",
-          "sha": "05d54097d61b4e53088a5a65aeb541281fc16b43",
+          "sha": "46fca8569054421782ef7b1443a41c757ca5ffca",
           "action": "preserve-original-evidence"
         },
         {
@@ -29,7 +29,7 @@
         },
         {
           "path": "docs/releases/free/v1.0.0/CODEX_PUBLICATION_HANDOFF.md",
-          "sha": "665bc8b3b778c360e0dead1fe5400f7a6ce6558a",
+          "sha": "61265801e80654cd426cb81a7c4b9bcf8a3b15f7",
           "action": "preserve-original-evidence"
         },
         {
@@ -69,7 +69,7 @@
         },
         {
           "path": "docs/releases/free/v1.0.0/WORKERS_STATIC_PUBLICATION_PLAN.md",
-          "sha": "5ee7b1e15a3c9167d1af21e185810f87b8480b85",
+          "sha": "1ae757d86fcc67490eed6b39717f5490e91a8aab",
           "action": "preserve-original-evidence"
         },
         {
@@ -89,7 +89,7 @@
         },
         {
           "path": "docs/releases/free/v1.0.0/evidence-matrix.md",
-          "sha": "700a3af090494f93a41bc7c8b2bf53d57adcf352",
+          "sha": "26856664e0e4b96e0f5d8b6ceb9364abb60e566e",
           "action": "preserve-original-evidence"
         },
         {
@@ -99,7 +99,7 @@
         },
         {
           "path": "docs/releases/free/v1.0.0/owner-compliance-register.md",
-          "sha": "41a05da4ef9baaab93965f6bf7bb176ea28cf410",
+          "sha": "ea19dcb79e6f966a9b2acc457bd2f4b6c2448e50",
           "action": "preserve-original-evidence"
         },
         {
