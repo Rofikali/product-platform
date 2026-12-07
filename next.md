@@ -28,4 +28,7 @@ Prepared synthetic TypeScript/Vue typecheck, Vitest and Chromium smoke with pinn
 TypeScript 7.0.2 failed vue-tsc 3.4.1 in run 47809336704: ERR_PACKAGE_PATH_NOT_EXPORTED for typescript/lib/tsc; pnpm also reported a peer mismatch. Retest with TypeScript 6.0.3 (existing Design pin), strict peer checks, and unchanged Vue typecheck. The first temporary resolution also auto-generated minimumReleaseAgeExclude entries for newly released Volar/Vue tooling; these are not approved production exceptions. Review them before any production lockfile adoption. No source pins changed.
 
 ### DEP-04 — Browser WASM (revised)
-WAT assembly and Node/Chromium smoke prepared. C/Rust/Cargo/wasm-pack excluded; no native integration until explicit owner direction. Design existing Rust-generated WASM dependency requires verified replacement or prebuilt artifact; do not remove build hooks blindly. Full-tree import suspended; new web-only scope manifest required. See docs/architecture/BROWSER-WASM.md.
+WAT assembly and Node/Chromium smoke passed (PR #6; run 47810576878; all three checks passed). C/Rust/Cargo/wasm-pack excluded; no native integration until explicit owner direction. Design existing Rust-generated WASM dependency requires verified replacement or prebuilt artifact; do not remove build hooks blindly. Full-tree import suspended; new web-only scope manifest required. See docs/architecture/BROWSER-WASM.md.
+
+### MIG-04A — Web-only scope inventory
+Prepared exact metadata inventory, candidate/hold/exclude classification and independent CI parity check. Source import not authorized; dependency closure, rights/security and private destination remain gates. See docs/architecture/WEB-MIGRATION-SCOPE.md.

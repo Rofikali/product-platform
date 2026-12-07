@@ -1,0 +1,38 @@
+name: Web-only migration inventory
+on:
+  pull_request:
+    paths:
+      - 'migration/scope/**'
+      - 'scripts/scope-policy*'
+      - 'scripts/verify-web-scope.mjs'
+      - '.github/workflows/web-scope.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Verify inventory policy and exact source metadata
+        shell: bash
+        run: |
+          node --test scripts/scope-policy.test.mjs
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          while IFS=$'\t' read -r name sha tree; do
+            case "$name" in imgengine|language-platform|design-platform) ;; *) exit 1;; esac
+            gh api "repos/Rofikali/$name/git/commits/$sha" > "$tmp/commit.json"
+            gh api "repos/Rofikali/$name/git/trees/$tree?recursive=1" > "$tmp/tree.json"
+            node scripts/verify-web-scope.mjs "$name" "$tmp/tree.json" "$tmp/commit.json"
+          done < migration/sources.tsv
+          echo 'Metadata only; no source contents, history, import or deployment.'

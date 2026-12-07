@@ -13,3 +13,5 @@ Workspace reconciliation: root catalogs and overrides, explicit conflict resolut
 Verify compiler and test-runner major upgrades with synthetic checks, then actual affected application builds and browser tests; preserve minimum supported native toolchain separately.
 
 Browser WASM: WAT or reviewed prebuilt modules, validate bytes/imports/exports, bounded execution, integrity, browser tests and fallback. No C/Rust/Cargo or native CI in current scope.
+
+Scoped migration: classify exact path/mode/blob records, verify pinned tree parity, review dependency closure and security/licences, then import only authorized paths.

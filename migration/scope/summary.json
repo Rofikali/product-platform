@@ -1,0 +1,32 @@
+{
+  "status": "inventory-only-not-authorized",
+  "sources": [
+    {
+      "name": "imgengine",
+      "commit": "669f8f54d9db41ff5cdb098482782edca8af8446",
+      "tree": "99b9c33804217ad3c4907e357f13d076c14536b5",
+      "total": 973,
+      "candidate": 104,
+      "hold": 75,
+      "excluded": 794
+    },
+    {
+      "name": "language-platform",
+      "commit": "2f99f2bbbb708a2d116ca03bc0779addc294e037",
+      "tree": "d686e704e0537d3e7fdbe80c19d40777dab4ec31",
+      "total": 433,
+      "candidate": 19,
+      "hold": 135,
+      "excluded": 279
+    },
+    {
+      "name": "design-platform",
+      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "total": 151,
+      "candidate": 62,
+      "hold": 9,
+      "excluded": 80
+    }
+  ]
+}
