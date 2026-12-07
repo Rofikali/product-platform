@@ -17,6 +17,10 @@
         "design-system"
       ],
       "check": "ui"
+    },
+    "web-workers": {
+      "dependsOn": [],
+      "check": "workers"
     }
   },
   "status": "shared-packages-only"

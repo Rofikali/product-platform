@@ -6,7 +6,7 @@ test "$(pnpm --version)" = "$(jq -er .versions.pnpm engineering/dependencies/tar
 node --test scripts/workspace-impact.test.mjs
 node scripts/verify-shared-workspace.mjs
 if test "$#" = 1 && test "$1" = --all; then
-  set -- browser-wasm design-system file-validation ui
+  set -- browser-wasm design-system file-validation ui web-workers
 fi
 if test "$#" = 0; then
   echo 'No shared runtime checks affected; graph verification passed.'
@@ -31,6 +31,10 @@ for id in "$@"; do
     ui)
       pnpm exec vue-tsc --noEmit -p tsconfig.shared-ui.json
       node scripts/shared-ui-browser.mjs
+      ;;
+    web-workers)
+      node --test packages/web-workers/index.test.mjs
+      node scripts/web-workers-browser.mjs
       ;;
     *) echo 'Unknown package check'; exit 1 ;;
   esac

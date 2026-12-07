@@ -1,0 +1,7 @@
+# WEB-05 — Shared dedicated Web Worker execution
+
+Implement original @product-platform/web-workers for browser-local computation. Single-job module workers; same-origin trusted URL, explicit binary request/response protocol, owned input copy transferred, concurrency 2 default / 4 max, no queue, 16 MiB maximum input/output, timeout/AbortSignal/close, consistent typed errors and unconditional termination/cleanup. Dedicated workers rather than reuse prioritize isolation and predictable cancellation; pool reuse requires measured evidence. Caller controls policy and product-specific bounds.
+
+Node policy tests and real Chromium fixture exercise a nonterminating worker, event-loop responsiveness, abort, saturation, crash, protocol, byte caps and recovery. Worker is not an adversarial sandbox, cannot enforce a hard memory ceiling and timers may be delayed by browser scheduling. Output cap is post-receipt. Future WASM/decoder consumers must bound internal memory and input/decoded sizes; no automatic WASM integration. No C/Rust, no new third-party runtime dependency, no original source transfer or deployment. No claim of cross-browser or product acceptance.
+
+Register fifth workspace package with no external dependencies; update graph, root workspace links, lockfile local importer and full/affected checks. Local-only lock additions must pass existing frozen install. Prior PR #16 merged at cb4e6c7efffdb20db059463a3c44540f1100de7b, 8/8 checks (aggregate run 47819741073). Legacy workflows remain enabled until branch protection can be verified.
