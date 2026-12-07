@@ -1,2 +1,10 @@
-# product-platform
-Global polyglot monorepo for IMGENGINE, Language Platform, Design Platform and shared engineering infrastructure.
+# Product Platform
+
+Migration candidate for IMGENGINE, Language Platform and Design Platform. The original repositories remain canonical until independent cutover acceptance. This bootstrap contains migration infrastructure, not imported products.
+
+- [Migration runbook](docs/architecture/MIGRATION.md)
+- [Source baseline](migration/sources.tsv)
+- [Task registry](next.md)
+- [Engineering instructions](AGENTS.md)
+
+Initial deployment scope: three independent assets-only static websites on Cloudflare Workers Free; no Pro/Studio, backend, native binaries or research deployment. Shared components are extracted only after import parity. No deployment is enabled here.

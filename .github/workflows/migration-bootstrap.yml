@@ -1,0 +1,33 @@
+name: Migration bootstrap
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check scripts and source manifest
+        shell: bash
+        run: |
+          bash -n scripts/import-products.sh
+          bash -n scripts/verify-import.sh
+          awk -F '\t' 'NF != 3 || length($2)!=40 || length($3)!=40 || $2 !~ /^[0-9a-f]+$/ || $3 !~ /^[0-9a-f]+$/ {exit 1} {if (seen[$1]++) exit 1} END {if (NR != 3) exit 1}' migration/sources.tsv
+      - name: Verify initial import when present
+        shell: bash
+        run: |
+          if test -d products; then
+            bash scripts/verify-import.sh
+          else
+            echo 'Bootstrap only: no imported products; no release authorization.'
+          fi
+# This parity gate is intentionally strict during migration. Replace it with
+# independent product build checks in a reviewed PR before editing product trees.
