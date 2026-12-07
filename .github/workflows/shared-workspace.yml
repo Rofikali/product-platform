@@ -25,14 +25,8 @@ jobs:
           pm="$(jq -er .versions.pnpm engineering/dependencies/targets.json)"
           npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund "pnpm@$pm"
           echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Generate candidate lockfile if missing (review required)
-        if: ${{ hashFiles('pnpm-lock.yaml') == '' }}
-        run: |
-          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts --strict-peer-dependencies
-          node -e "const b=require('fs').readFileSync('pnpm-lock.yaml').toString('base64');for(let i=0;i<b.length;i+=800)console.log('LOCKFILE_B64:'+String(i/800).padStart(4,'0')+':'+b.slice(i,i+800))"
-          git diff --exit-code -- pnpm-workspace.yaml package.json
-          echo 'Candidate lockfile requires review and commit before acceptance'
-          exit 1
+      - name: Require committed lockfile
+        run: test -f pnpm-lock.yaml
       - name: Select and verify affected shared packages
         shell: bash
         env:
