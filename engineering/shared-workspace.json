@@ -1,0 +1,23 @@
+{
+  "packages": {
+    "browser-wasm": {
+      "dependsOn": [],
+      "check": "wasm"
+    },
+    "design-system": {
+      "dependsOn": [],
+      "check": "css"
+    },
+    "file-validation": {
+      "dependsOn": [],
+      "check": "files"
+    },
+    "ui": {
+      "dependsOn": [
+        "design-system"
+      ],
+      "check": "ui"
+    }
+  },
+  "status": "shared-packages-only"
+}

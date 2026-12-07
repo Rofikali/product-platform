@@ -5,7 +5,7 @@
   "versions": {
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "vue-tsc": "3.4.1",
+    "vue-tsc": "3.3.14",
     "playwright": "1.65.2",
     "@playwright/test": "1.65.2"
   },
@@ -14,5 +14,9 @@
     "vueTsc": "3.4.1",
     "evidence": "47809336704",
     "reason": "ERR_PACKAGE_PATH_NOT_EXPORTED: typescript/lib/tsc"
+  },
+  "pendingPromotion": {
+    "vue-tsc": "3.4.1",
+    "reason": "Previously passed synthetic/browser tests, but root lock generation run 47819253795 requested six automatic minimumReleaseAgeExclude entries for vue-tsc 3.4.1, @vue/language-core 3.4.1 and four Volar 2.4.33 packages. Do not approve exceptions implicitly. Retest existing Design pin 3.3.14 under strict release-age policy."
   }
 }

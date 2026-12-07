@@ -12,5 +12,8 @@
   },
   "sideEffects": [
     "*.css"
-  ]
+  ],
+  "dependencies": {
+    "@product-platform/design-system": "workspace:*"
+  }
 }

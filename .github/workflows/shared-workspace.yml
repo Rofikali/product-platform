@@ -1,0 +1,50 @@
+name: Shared workspace CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shared-workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install pinned pnpm
+        shell: bash
+        run: |
+          pm="$(jq -er .versions.pnpm engineering/dependencies/targets.json)"
+          npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund "pnpm@$pm"
+          echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Require committed lockfile
+        run: test -f pnpm-lock.yaml
+      - name: Select and verify affected shared packages
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          bash -n scripts/check-shared-workspace.sh
+          base="$BEFORE"
+          if test "$EVENT" = pull_request; then base="$PR_BASE"; fi
+          if test "$EVENT" = workflow_dispatch || ! [[ "$base" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            bash scripts/check-shared-workspace.sh --all
+          else
+            changes="$(mktemp)"
+            trap 'rm -f -- "$changes"' EXIT
+            git diff --no-renames --name-only -z "$base" HEAD > "$changes"
+            selected="$(node scripts/workspace-impact.mjs < "$changes")"
+            echo "Affected: ${selected:-none}"
+            read -ra ids <<< "$selected"
+            bash scripts/check-shared-workspace.sh "${ids[@]}"
+          fi

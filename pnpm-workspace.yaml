@@ -1,0 +1,14 @@
+packages:
+  - packages/*
+catalog:
+  vue: 3.5.47
+  '@vue/compiler-sfc': 3.5.47
+  typescript: 6.0.3
+  vue-tsc: 3.3.14
+  playwright: 1.65.2
+  wabt: 1.0.39
+strictPeerDependencies: true
+ignoreScripts: true
+allowBuilds: {}
+
+minimumReleaseAgeStrict: true

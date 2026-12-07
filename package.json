@@ -1,0 +1,26 @@
+{
+  "name": "product-platform",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "24.23.0",
+    "pnpm": "12.26.0"
+  },
+  "scripts": {
+    "test:shared": "bash scripts/check-shared-workspace.sh --all",
+    "check:workspace": "node scripts/verify-shared-workspace.mjs"
+  },
+  "devDependencies": {
+    "@product-platform/browser-wasm": "workspace:*",
+    "@product-platform/design-system": "workspace:*",
+    "@product-platform/file-validation": "workspace:*",
+    "@product-platform/ui": "workspace:*",
+    "vue": "catalog:",
+    "@vue/compiler-sfc": "catalog:",
+    "typescript": "catalog:",
+    "vue-tsc": "catalog:",
+    "playwright": "catalog:",
+    "wabt": "catalog:"
+  }
+}

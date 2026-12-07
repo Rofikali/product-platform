@@ -33,3 +33,5 @@ Shared UI must be opt-in, semantic, keyboard-accessible and responsive; keep pro
 Shared Vue components must preserve native HTML semantics, default non-submit buttons, explicit accessible names, truthful status and controlled dialog state. File selection must not read/upload or claim validation; validate at the consumer boundary. Plain-static consumers do not need Vue.
 
 Browser file selection is not validation. Enforce count and encoded byte limits before reads, explicit per-tool allowlists, bounded header screening, actual decoder/parser validation and decoded resource limits. Never treat filenames, MIME or magic bytes alone as proof of safe content. Do not log filenames or contents.
+
+Keep shared package graph, manifests, catalog and committed lockfile synchronized. Use frozen installs with lifecycle scripts disabled and strict peers; unknown path impact runs all checks. Preserve stable always-triggered aggregate CI and explicit reverse-dependency verification; do not infer product build acceptance.
