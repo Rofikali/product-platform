@@ -43,3 +43,5 @@ Image pipeline: bounded PNG/JPEG metadata inspection, browser decode, exact crop
 Reuse-first migration: inspect existing feature contracts, preserve behavior and provenance, extract only measured common code; worker adapter uses bounded versioned binary envelope and real browser output parity.
 
 Private migration execution: review existing feature/test metadata, refresh exact pins, resolve rights/security, close dependency graph, verified local transfer receipt, baseline parity, incremental extraction, independent static artifacts and approved cutover.
+
+Writing-release migration review: asset registry parity, observed import/test graph, offline integrity generation, research-test separation, exact source notices and owner review.

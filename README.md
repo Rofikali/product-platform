@@ -46,3 +46,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Image worker adapter and reuse-first checkpoint](docs/architecture/IMAGE-WORKER-ADAPTER.md): connect existing shared modules; prioritize actual source reuse over duplicate feature development.
 
 [Reuse-first migration and private cutover roadmap](docs/architecture/REUSE-FIRST-CUTOVER.md): 18 source references and gated path to independent product acceptance and publication.
+
+[Language writing candidate closure](docs/architecture/LANGUAGE-WRITING-CLOSURE.md): explicit public assets and existing writing test/tooling dependencies; inspection only.

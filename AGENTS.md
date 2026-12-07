@@ -45,3 +45,5 @@ Image processing must screen encoded input, verify header dimensions before deco
 Prefer migrating existing verified product functionality to reimplementing it. Shared packages are candidates for incremental adoption after parity; avoid speculative duplicate photo-sheet/PDF/document implementations. Preserve public-transfer gate, source provenance and actual rights/security review. Worker adapters must bound binary framing and explicitly verify real worker behavior.
 
 Follow P0–P12 in REUSE-FIRST-CUTOVER.md; do not treat reuse inventory as transfer approval. Preserve working existing feature implementations and test contracts. Verify private destination, rights/security and dependency closure before local transfer; no native build or production release by implication. Owner-led product acceptance order Language Platform, IMGENGINE Free, Design Platform.
+
+Keep Language Platform's explicit 18-asset static registry and 15-path offline integrity contract. Preserve writing assertions while separating excluded research-only tests and tooling; rebind original rights and release references. Observed closure ledgers do not authorize source transfer.
