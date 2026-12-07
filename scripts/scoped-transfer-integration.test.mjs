@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
+import {verifyReceipt,loadMetadata,draftPlan} from './scoped-transfer-review.mjs';
 const cli=fileURLToPath(new URL('./scoped-transfer.mjs',import.meta.url));
 const bytes=Buffer.from('export const demo = 42;\n'), sha=gitBlobId(bytes);
 const commit='a'.repeat(40),tree='b'.repeat(40);
@@ -49,6 +50,16 @@ function run(scenario){
    assert.equal(receipt.approval.keySha256,fingerprint);
    assert.equal(receipt.approval.evidenceDigests.rights,plan.evidence.rights);
    assert.ok(calls.includes('scanner:dir'));
+   const meta=loadMetadata(root);
+   const draft=draftPlan({sources:[{name:'language-platform',files:[{path:'public/demo.js'}]}]},meta);
+   assert.equal(draft.inventorySha256,plan.inventorySha256);
+   assert.equal(draft.status,'pending-not-authorized');
+   const check=()=>verifyReceipt(root,planPath,signaturePath,keyPath,fingerprint,evidenceDir);
+   assert.equal(check().files,1);
+   const file=join(root,'apps/language-platform/public/demo.js');
+   writeFileSync(file,'tampered');assert.throws(check);writeFileSync(file,bytes);
+   const receiptPath=join(root,'migration/transfer-receipt.json');
+   receipt.records[0].source='imgengine';writeFileSync(receiptPath,JSON.stringify(receipt));assert.throws(check);
   }else{
    assert.notEqual(r.status,0);
    assert.ok(!existsSync(join(root,'apps')));

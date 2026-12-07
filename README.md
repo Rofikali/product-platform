@@ -56,3 +56,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Security and rights evidence](docs/architecture/SECURITY-RIGHTS-REVIEW.md): exact source review references, unresolved findings and shared dependency audit.
 
 [Signed local transfer guard](docs/architecture/SIGNED-TRANSFER-GUARD.md): detached owner signature, external review evidence, bounded transfer and explicit scanner policy.
+
+[Local migration execution runbook](docs/architecture/MIGRATION-EXECUTION-RUNBOOK.md): non-authorizing draft generation, owner-only signing and receipt verification.

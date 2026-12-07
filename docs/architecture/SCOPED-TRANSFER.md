@@ -13,3 +13,5 @@ CI exercises synthetic only: plan validation, path exclusions, blob/mode verific
 MIG-04D: verify live tree path/mode/blob membership before fetching any blob, bind receipt to the exact plan bytes used, reject nested path conflicts and symlink roots. CLI tests use real local Git and synthetic gh/scanner command doubles; success and privacy/approval/drift/membership/tamper/scanner failures are simulated, not live service acceptance.
 
 MIG-07 supersedes the earlier single-argument command and arbitrary evidence-string gate. See [signed transfer guard](SIGNED-TRANSFER-GUARD.md) for exact CLI, externally trusted owner key, detached signature, evidence digests and bounds. No plan is approved.
+
+MIG-08: use [execution runbook](MIGRATION-EXECUTION-RUNBOOK.md) for explicit selection draft, external owner-only signature, local receipt verification and index review. Draft is never authorization; no automated source retrieval or approval by helper.
