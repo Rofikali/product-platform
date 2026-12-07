@@ -1,0 +1,12 @@
+{
+  "status": "pending-not-authorized",
+  "inventorySha256": "",
+  "reviewSha256": "",
+  "evidence": {
+    "scope": "",
+    "rights": "",
+    "security": "",
+    "dependencyClosure": ""
+  },
+  "sources": []
+}

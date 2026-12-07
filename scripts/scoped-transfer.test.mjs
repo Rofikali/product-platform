@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,chmodSync,symlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {digest,gitBlobId,safePath,destination,validatePlan,verifyBytes,verifySnapshot} from './scoped-transfer-lib.mjs';
+const bytes=Buffer.from('export const x = 1;\n'), sha=gitBlobId(bytes);
+const inventory={name:'language-platform',commit:'a'.repeat(40),tree:'b'.repeat(40),entries:[['public/app.js','100644',sha,'candidate:web'],['research/a.js','100644',sha,'excluded:research'],['infra/check.mjs','100644',sha,'hold:build-and-test-reconciliation']]};
+const review={sources:[{name:inventory.name,held:[{path:'infra/check.mjs',sha,action:'adapt-web-check'}]}]};
+const plan=()=>({status:'reviewed-for-local-transfer',inventorySha256:'i',reviewSha256:'r',evidence:{scope:'scope review',rights:'rights review',security:'security review',dependencyClosure:'closure review'},sources:[{name:inventory.name,commit:inventory.commit,tree:inventory.tree,files:[{path:'public/app.js',sha,mode:'100644'}]}]});
+const verify=p=>validatePlan(p,[inventory],review,'i','r');
+test('valid exact plan and blob',()=>{const r=verify(plan())[0];assert.equal(r.dest,'language-platform/public/app.js');assert.equal(verifyBytes(bytes,r).sha256,digest(bytes));});
+test('reject unreviewed status, stale metadata, missing evidence',()=>{for(const change of [p=>p.status='pending',p=>p.inventorySha256='wrong',p=>delete p.evidence.rights,p=>p.sources[0].commit='wrong']){const p=plan();change(p);assert.throws(()=>verify(p));}});
+test('reject excluded, tampered, duplicate and unresolved held paths',()=>{for(const change of [p=>p.sources[0].files[0].path='research/a.js',p=>p.sources[0].files[0].sha='bad',p=>p.sources[0].files.push(p.sources[0].files[0]),p=>p.sources[0].files[0].path='infra/check.mjs']){const p=plan();change(p);assert.throws(()=>verify(p));}});
+test('path policy rejects traversal, server, native and credentials',()=>{for(const p of ['../a','/a','a/../b','a/.git/x','a\\b','a//b'])assert.throws(()=>safePath(p));for(const p of ['imgengine-saas/frontend/server/api.ts','imgengine-saas/frontend/a.rs','imgengine-saas/frontend/.env'])assert.throws(()=>destination('imgengine',p));});
+test('exact snapshot rejects modifications, extras, symlink, mode drift',()=>{const root=mkdtempSync(join(tmpdir(),'transfer-test-'));try{const r=verify(plan())[0];Object.assign(r,verifyBytes(bytes,r));const path=join(root,r.dest);mkdirSync(join(root,'language-platform/public'),{recursive:true});writeFileSync(path,bytes);chmodSync(path,0o644);verifySnapshot(root,[r]);chmodSync(path,0o755);assert.throws(()=>verifySnapshot(root,[r]));chmodSync(path,0o644);writeFileSync(path,'wrong');assert.throws(()=>verifySnapshot(root,[r]));writeFileSync(path,bytes);writeFileSync(join(root,'extra'),'x');assert.throws(()=>verifySnapshot(root,[r]));rmSync(join(root,'extra'));symlinkSync(path,join(root,'link'));assert.throws(()=>verifySnapshot(root,[r]));}finally{rmSync(root,{recursive:true,force:true});}});
+test('reject LFS pointer and tampered bytes',()=>{const p=Buffer.from('version https://git-lfs.github.com/spec/v1\n');assert.throws(()=>verifyBytes(p,{sha:gitBlobId(p)}));assert.throws(()=>verifyBytes(Buffer.from('wrong'),{sha}));});
