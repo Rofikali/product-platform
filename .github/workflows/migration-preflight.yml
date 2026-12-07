@@ -7,6 +7,10 @@ permissions:
   contents: read
 jobs:
   history:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [imgengine, language-platform, design-platform]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -21,17 +25,36 @@ jobs:
         run: |
           go install github.com/zricethezav/gitleaks/v8@v8.24.2
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      - name: Check pinned histories and rehearse import
+      - name: Audit isolated source history
+        shell: bash
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: |
+          bash -n scripts/audit-source-history.sh
+          bash scripts/audit-source-history.sh "$SOURCE"
+  rehearsal:
+    needs: history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rehearse pinned imports locally
         shell: bash
         run: |
-          bash scripts/import-products.sh --preflight
-          while IFS=$'\t' read -r name sha tree; do
-            git log --format= --raw --no-renames -m "$sha" -- | awk '/^:/ && ($1==":160000" || $2=="160000"){bad=1} END{exit bad}' || { echo "$name historical gitlink requires review"; exit 1; }
-          done < migration/sources.tsv
+          test "$(gh repo view Rofikali/product-platform --json visibility --jq .visibility)" = PRIVATE
           git config user.name "Migration rehearsal"
           git config user.email "migration-rehearsal@users.noreply.github.com"
           git switch -c migration/rehearsal
           while IFS=$'\t' read -r name sha tree; do
+            case "$name" in imgengine|language-platform|design-platform) ;; *) exit 1;; esac
+            git fetch --no-tags "https://github.com/Rofikali/$name.git" "refs/heads/main:refs/remotes/migration-source/$name"
+            test "$(git rev-parse "refs/remotes/migration-source/$name")" = "$sha"
+            test "$(git rev-parse "$sha^{tree}")" = "$tree"
             git subtree add --prefix="products/$name" "$sha"
           done < migration/sources.tsv
           bash scripts/verify-import.sh
