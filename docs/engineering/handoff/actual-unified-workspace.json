@@ -1,0 +1,38 @@
+{
+  "id": "actual-unified-workspace",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Actual imported source single-lock diagnostic, no root lock replacement or deployment.",
+  "baseline": "aaea33267a05c839d4ceea501fc75decf68e2205",
+  "objective": "Resolve a single lock against actual apps and shared packages; test actual source rather than manifests alone.",
+  "changes": [
+    "Construct actual temporary workspace, standardize pinned dependencies and preserve reviewed overrides.",
+    "Frozen install, strict audit, notices, shared links, actual product unit and static build checks; capture successful exact lock."
+  ],
+  "decisions": [
+    {
+      "decision": "Use actual imported sources, current root dependency target and strict no-waiver policy.",
+      "reason": "Identify real compatibility before replacing proven independent locks."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Real unified lock and application builds",
+      "evidence": "Exact-head CI pending."
+    }
+  ],
+  "risks": [
+    "Strict peer/advisory/release-age checks may block; do not bypass.",
+    "Single-lock source build is not full browser parity, rights clearance or deployment authorization."
+  ],
+  "rollback": "Close or revert candidate PR; no app or root lock changed.",
+  "next": [
+    {
+      "task": "Adopt exact single lock after actual candidate and full parity",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual lock and reviewed configuration, product browser/notice/CI acceptance, no native scripts."
+    }
+  ]
+}

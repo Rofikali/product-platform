@@ -1,0 +1,23 @@
+name: Actual single-lock workspace candidate
+on:
+  pull_request:
+    paths: ['scripts/actual-unified-workspace.mjs', '.github/workflows/actual-unified-workspace.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Actual three-product single lock, strict audit and static build
+        run: node scripts/actual-unified-workspace.mjs
+      - name: No application or lock mutation
+        run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
