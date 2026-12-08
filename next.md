@@ -111,3 +111,6 @@ Added exact installed notice hashes and per-package missing-notice/registry lead
 
 ### MIG-09E — Upstream notice review
 Nine gap records, five exact-version text leads, two family-version leads, two incomplete texts. Exact CI pending. No artifact-level licensing clearance. Next prioritize actual selected-source review and private transfer, plus decision on original Design vulnerabilities; do not manufacture completion.
+
+### MIG-09F — Actionable original dependency advisory diagnostics
+Prepared sanitized per-advisory identifiers, package identities, severity and version ranges for original nonempty locks; distinct package counts and existing threshold preserved. Regression tests and live pinned-lock CI pending. No remediation, original edits, transfer or release authorization. Next use verified findings to select minimum compatible fixes in the canonical Design repository only with its separate migration/change-control boundary respected.

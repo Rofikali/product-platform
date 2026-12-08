@@ -67,3 +67,5 @@ Product dependency diagnostics must verify exact source configuration bytes, avo
 Dependency notice diagnostics must bind exact package identities and notice file hashes to the candidate lock digest; registry metadata and README headings are leads, not license clearance. No automatic license exception or actual product publication without redistributed artifact review.
 
 Bind upstream notice leads to exact revisions, distinguish package from family version, and preserve conflicting notices for review. No blanket clearance from MIT declarations, gitHead, or version tags; actual redistribution and binary obligations remain separate.
+
+For original lock diagnostics, emit only bounded advisory identifiers, package identities, severity and version ranges. Do not log raw registry reports, finding paths, URLs or descriptions. Distinguish advisory counts from distinct packages; a proposed range is not a verified fix. Never modify original source pins or weaken release gates implicitly.

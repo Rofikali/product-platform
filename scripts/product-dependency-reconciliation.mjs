@@ -4,6 +4,7 @@ import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 import {assessAudit} from './shared-dependency-audit.mjs';
+import {remediationSummary} from './advisory-remediation.mjs';
 import {inventoryInstalled,githubLead} from './dependency-notice-review.mjs';
 const root=resolve(new URL('..',import.meta.url).pathname);
 const json=p=>JSON.parse(readFileSync(p));
@@ -27,10 +28,11 @@ function manager(version){
  cmd('npm',['install','--prefix',dir,'--ignore-scripts','--no-audit','--no-fund','pnpm@'+version],dir);
  const bin=join(dir,'node_modules/.bin/pnpm');assert.equal(cmd(bin,['--version'],dir),version);return bin;
 }
-function audit(bin,cwd){
+function audit(bin,cwd,{details=false}={}){
  const r=spawnSync(bin,['audit','--json'],{cwd,encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024,env:{...process.env,CI:'true'}});
  assert.ok(!r.error&&!r.signal,'audit unavailable');
- const a=assessAudit(r.stdout,r.status,{release:true});return {counts:a.counts,publicationThresholdBlocked:a.blocked};
+ const a=details?remediationSummary(r.stdout,r.status):assessAudit(r.stdout,r.status,{release:true});
+ const {blocked,...rest}=a;return {...rest,publicationThresholdBlocked:blocked};
 }
 for(const s of config.sources){
  const pin=target.sources.find(x=>x.name===s.name);assert.equal(s.commit,pin.commit);
@@ -53,7 +55,7 @@ if(mode==='originals'){
    assert.ok(/^importers:\s+\.: \{\}\s*$/m.test(lock.toString()),'unexpected empty lock');
    console.log('ORIGINAL '+s.name+' '+JSON.stringify({status:'empty-application-lock-no-audit-required',deploymentTooling:'not-covered'}));continue;
   }
-  const result=audit(bin,dir);
+  const result=audit(bin,dir,{details:true});
   assert.deepEqual(readFileSync(join(dir,'pnpm-lock.yaml')),lock);
   console.log('ORIGINAL '+s.name+' '+JSON.stringify(result));
  }

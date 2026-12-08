@@ -5,6 +5,8 @@ on:
       - 'engineering/dependencies/**'
       - 'scripts/product-dependency-reconciliation.mjs'
       - 'scripts/dependency-notice-review*'
+      - 'scripts/advisory-remediation*'
+      - 'scripts/shared-dependency-audit.mjs'
       - '.github/workflows/product-dependency-reconciliation.yml'
   workflow_dispatch:
 permissions:
@@ -26,7 +28,7 @@ jobs:
           node-version: '24.23.0'
           package-manager-cache: false
       - name: Notice review regression tests
-        run: node --test scripts/dependency-notice-review.test.mjs
+        run: node --test scripts/dependency-notice-review.test.mjs scripts/advisory-remediation.test.mjs scripts/shared-dependency-audit.test.mjs
       - name: Audit or reconcile exact public dependency configuration only
         env:
           MODE: ${{ matrix.mode }}

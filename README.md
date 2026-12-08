@@ -68,3 +68,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Dependency notice review](docs/architecture/DEPENDENCY-NOTICE-REVIEW.md): exact installed license/notice evidence and upstream review leads.
 
 [Upstream notice review](docs/architecture/UPSTREAM-NOTICE-REVIEW.md): nine exact-version notice gap records and immutable upstream evidence.
+
+Original dependency diagnostics now include sanitized per-advisory remediation leads, without changing canonical locks or approving publication.

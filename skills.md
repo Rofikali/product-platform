@@ -65,3 +65,5 @@ Product dependency reconciliation: exact original lock audits, temporary combine
 Notice review: hash installed regular notice files, classify alternative/README leads, validate exact-version registry metadata, retain actual artifact-level attribution and source-obligation review.
 
 Upstream notice reconciliation: immutable manifest/notice blob identity, exact version and package-family distinction, installed README parity, conflicting and incomplete notice handling.
+
+Advisory triage: distinguish registry metadata severity counts, advisory records and unique affected packages; allowlist bounded identities and version ranges, reject malformed positive reports, validate remediation against actual canonical dependency graph and product tests.
