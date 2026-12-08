@@ -171,8 +171,8 @@
     },
     {
       "source": "design-platform",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+      "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
       "path": "web/utils/design-export.ts",
       "mode": "100644",
       "blob": "6ef99a5e50df4f8ba470f09fe50ce459f3c11127",
@@ -183,8 +183,8 @@
     },
     {
       "source": "design-platform",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+      "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
       "path": "web/utils/document-validation.ts",
       "mode": "100644",
       "blob": "c45d4d3f334034cc0b87a513688ba19f6e63024d",
@@ -195,8 +195,8 @@
     },
     {
       "source": "design-platform",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+      "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
       "path": "web/tests/design-export.test.ts",
       "mode": "100644",
       "blob": "51f75f7a328faac3f2492e3e7b9b685c8ee55d2d",
@@ -207,8 +207,8 @@
     },
     {
       "source": "design-platform",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+      "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
       "path": "web/scripts/export-cross-browser.mjs",
       "mode": "100644",
       "blob": "6367e3414db2c2186740a23f2d89f307df030c95",

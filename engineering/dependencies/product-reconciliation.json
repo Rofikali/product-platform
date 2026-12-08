@@ -40,16 +40,16 @@
     {
       "name": "design-platform",
       "dir": "web/",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
       "pnpm": "10.11.0",
       "files": [
         {
           "path": "package.json",
-          "sha": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f"
+          "sha": "8dae53e934b657c8928c47944afc852147a77b4c"
         },
         {
           "path": "pnpm-lock.yaml",
-          "sha": "175e0cd14f8ce96cacb062ba3862fa4b9446604b"
+          "sha": "e1a2080dec924a318deae8e5697974907576e4d7"
         }
       ]
     }

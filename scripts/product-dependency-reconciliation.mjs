@@ -64,7 +64,7 @@ if(mode==='originals'){
  const s=config.sources.find(x=>x.name==='design-platform');
  const p=json(join(originals,s.name,'package.json'));
  const originalDirect={dependencies:p.dependencies,devDependencies:p.devDependencies,optionalDependencies:p.optionalDependencies};
- assert.deepEqual(p.pnpm,{overrides:{'node-forge':'1.4.2'}});
+ assert.deepEqual(p.pnpm,{overrides:{'node-forge':'1.4.2','@mapbox/node-pre-gyp>tar':'8.0.2'}});
  const ws=join(work,mode);mkdirSync(ws);
  const bin=manager(target.versions.pnpm);
  delete p.scripts;delete p.pnpm;p.packageManager='pnpm@'+target.versions.pnpm;
@@ -79,10 +79,10 @@ if(mode==='originals'){
  const direct={dependencies:p.dependencies,devDependencies:p.devDependencies,optionalDependencies:p.optionalDependencies};
  const manifest=JSON.stringify(p,null,2)+'\n';
  writeFileSync(join(ws,'package.json'),manifest);
- const policy={packages:[],overrides:{'node-forge':'1.4.4'},strictPeerDependencies:true,ignoreScripts:true,allowBuilds:{},minimumReleaseAgeStrict:true};
+ const policy={packages:[],overrides:{'node-forge':'1.4.4','@mapbox/node-pre-gyp>tar':'8.0.2'},strictPeerDependencies:true,ignoreScripts:true,allowBuilds:{},minimumReleaseAgeStrict:true};
  const policyBytes=JSON.stringify(policy,null,2)+'\n';
  writeFileSync(join(ws,'pnpm-workspace.yaml'),policyBytes);
- // Fresh resolution with exact original direct pins; never force major transitive overrides.
+ // Retain the exact canonical parent-scoped tar override for diagnostics only; no new forced major override.
  cmd(bin,['install','--lockfile-only','--no-frozen-lockfile','--ignore-scripts'],ws);
  assert.equal(readFileSync(join(ws,'pnpm-workspace.yaml'),'utf8'),policyBytes,'unreviewed workspace policy mutation');
  const lock=readFileSync(join(ws,'pnpm-lock.yaml'));

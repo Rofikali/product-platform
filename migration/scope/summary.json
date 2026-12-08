@@ -21,12 +21,12 @@
     },
     {
       "name": "design-platform",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
-      "total": 151,
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+      "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
+      "total": 154,
       "candidate": 62,
       "hold": 9,
-      "excluded": 80
+      "excluded": 83
     }
   ]
 }

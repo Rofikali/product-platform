@@ -76,3 +76,5 @@ Standalone Design security remediation rehearsal isolates dependency resolution 
 Compare standalone Design original and standardized direct pins and inspect sanitized residual dependency parent declarations before proposing any canonical change.
 
 Design source drift detected after PR #35; [source readiness](docs/architecture/SOURCE-READINESS.md) records the stale baseline and required exact tree reconciliation. Existing audits are historical, not current source clearance.
+
+Design baseline metadata refreshed after verified recursive drift; fresh exact-lock audits and changed held-path closure review remain required. No source transfer approval.
