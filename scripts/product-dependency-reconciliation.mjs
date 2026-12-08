@@ -6,6 +6,7 @@ import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 import {assessAudit} from './shared-dependency-audit.mjs';
 import {remediationSummary} from './advisory-remediation.mjs';
 import {inventoryInstalled,githubLead} from './dependency-notice-review.mjs';
+import {collectParentLeads} from './dependency-parent-leads.mjs';
 const root=resolve(new URL('..',import.meta.url).pathname);
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
@@ -13,7 +14,7 @@ const config=read('engineering/dependencies/product-reconciliation.json');
 const target=read('engineering/dependencies/targets.json');
 const dev=read('engineering/dependencies/dev-targets.json');
 const work=resolve(process.argv[2]??'');
-assert.ok(process.argv.length===4&&['originals','candidate','design-remediation'].includes(process.argv[3]));
+assert.ok(process.argv.length===4&&['originals','candidate','design-remediation','design-standardized'].includes(process.argv[3]));
 assert.ok(!work.startsWith(root+'/')&&work!==root,'external temp directory required');
 const mode=process.argv[3];
 const tools=join(work,'tools'),originals=join(work,'originals');
@@ -59,15 +60,23 @@ if(mode==='originals'){
   assert.deepEqual(readFileSync(join(dir,'pnpm-lock.yaml')),lock);
   console.log('ORIGINAL '+s.name+' '+JSON.stringify(result));
  }
- }else if(mode==='design-remediation'){
+ }else if(mode==='design-remediation'||mode==='design-standardized'){
  const s=config.sources.find(x=>x.name==='design-platform');
  const p=json(join(originals,s.name,'package.json'));
  const originalDirect={dependencies:p.dependencies,devDependencies:p.devDependencies,optionalDependencies:p.optionalDependencies};
  assert.deepEqual(p.pnpm,{overrides:{'node-forge':'1.4.2'}});
- const ws=join(work,'design-remediation');mkdirSync(ws);
+ const ws=join(work,mode);mkdirSync(ws);
  const bin=manager(target.versions.pnpm);
  delete p.scripts;delete p.pnpm;p.packageManager='pnpm@'+target.versions.pnpm;
  assert.deepEqual({dependencies:p.dependencies,devDependencies:p.devDependencies,optionalDependencies:p.optionalDependencies},originalDirect);
+ if(mode==='design-standardized'){
+  const versions={nuxt:target.versions.nuxt,vue:target.versions.vue,...dev.versions};
+  for(const group of ['dependencies','devDependencies','optionalDependencies'])for(const name of Object.keys(p[group]??{})){
+   assert.ok(Object.hasOwn(versions,name),'unreviewed direct dependency');
+   p[group][name]=versions[name];
+  }
+ }
+ const direct={dependencies:p.dependencies,devDependencies:p.devDependencies,optionalDependencies:p.optionalDependencies};
  const manifest=JSON.stringify(p,null,2)+'\n';
  writeFileSync(join(ws,'package.json'),manifest);
  const policy={packages:[],overrides:{'node-forge':'1.4.4'},strictPeerDependencies:true,ignoreScripts:true,allowBuilds:{},minimumReleaseAgeStrict:true};
@@ -82,15 +91,16 @@ if(mode==='originals'){
  assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
  assert.equal(readFileSync(join(ws,'package.json'),'utf8'),manifest);
  assert.equal(readFileSync(join(ws,'pnpm-workspace.yaml'),'utf8'),policyBytes);
- for(const group of Object.values(originalDirect))for(const [name,version] of Object.entries(group??{})){
+ for(const group of Object.values(direct))for(const [name,version] of Object.entries(group??{})){
   assert.match(version,/^[0-9]+\.[0-9]+\.[0-9]+$/);
   assert.equal(json(join(ws,'node_modules',name,'package.json')).version,version);
  }
  const records=inventoryInstalled(join(ws,'node_modules/.pnpm'));
  const watched=['cross-spawn','tar','minimatch','node-forge','terser'];
  const observed=Object.fromEntries(watched.map(name=>[name,records.filter(r=>r.name===name).map(r=>r.version).sort()]));
+ const parentLeads=collectParentLeads(join(ws,'node_modules/.pnpm'),new Set(['tar','minimatch']));
  const result=audit(bin,ws,{details:true});
- console.log('DESIGN_REMEDIATION '+JSON.stringify({sourceCommit:s.commit,lockSha256:digest(lock),packages:records.length,directPins:originalDirect,observedLinuxVersions:observed,...result}));
+ console.log('DESIGN_REMEDIATION '+JSON.stringify({mode,sourceCommit:s.commit,lockSha256:digest(lock),packages:records.length,directPins:direct,observedLinuxVersions:observed,parentLeads,...result}));
  assert.equal(readFileSync(join(ws,'pnpm-workspace.yaml'),'utf8'),policyBytes);
  assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
 }else{

@@ -72,3 +72,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 Original dependency diagnostics now include sanitized per-advisory remediation leads, without changing canonical locks or approving publication.
 
 Standalone Design security remediation rehearsal isolates dependency resolution from the combined workspace while retaining original direct versions; no canonical changes or app builds.
+
+Compare standalone Design original and standardized direct pins and inspect sanitized residual dependency parent declarations before proposing any canonical change.

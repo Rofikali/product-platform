@@ -69,3 +69,5 @@ Upstream notice reconciliation: immutable manifest/notice blob identity, exact v
 Advisory triage: distinguish registry metadata severity counts, advisory records and unique affected packages; allowlist bounded identities and version ranges, reject malformed positive reports, validate remediation against actual canonical dependency graph and product tests.
 
 Security remediation experiment: hold original direct versions constant, isolate the reviewed override and package-manager policy, freshly resolve and frozen-install without lifecycle hooks, inspect affected package versions, compare fresh audit, then require independent app acceptance before adoption.
+
+Residual dependency analysis: compare isolated direct-pin variants, retain exact lock digests, inspect installed parent dependency declarations (not resolved edge proof), distinguish observed package identities from advisory metadata, and require real product compatibility before promotion.

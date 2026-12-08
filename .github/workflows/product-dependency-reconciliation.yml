@@ -6,6 +6,7 @@ on:
       - 'scripts/product-dependency-reconciliation.mjs'
       - 'scripts/dependency-notice-review*'
       - 'scripts/advisory-remediation*'
+      - 'scripts/dependency-parent-leads*'
       - 'scripts/shared-dependency-audit.mjs'
       - '.github/workflows/product-dependency-reconciliation.yml'
   workflow_dispatch:
@@ -18,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [originals, candidate, design-remediation]
+        mode: [originals, candidate, design-remediation, design-standardized]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,7 +29,7 @@ jobs:
           node-version: '24.23.0'
           package-manager-cache: false
       - name: Notice review regression tests
-        run: node --test scripts/dependency-notice-review.test.mjs scripts/advisory-remediation.test.mjs scripts/shared-dependency-audit.test.mjs
+        run: node --test scripts/dependency-notice-review.test.mjs scripts/advisory-remediation.test.mjs scripts/shared-dependency-audit.test.mjs scripts/dependency-parent-leads.test.mjs
       - name: Audit or reconcile exact public dependency configuration only
         env:
           MODE: ${{ matrix.mode }}
