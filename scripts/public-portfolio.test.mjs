@@ -31,3 +31,8 @@ test('owner-authorized Language baseline permits exactly its verified paths and 
  assert.throws(()=>verifyPortfolio(c,manifest,[...paths,receipt]));
  assert.throws(()=>verifyPortfolio(fixture(),manifest,[...paths,receipt],paths));
 });
+
+test('two reviewed baseline receipts admit only exact verified application paths',()=>{
+ const c={...fixture(),status:'public-monorepo-language-design-baselines'},paths=Array.from({length:127},(_,i)=>'apps/'+(i<43?'language-platform':'design-platform')+'/file'+i),receipts=['migration/public-language-baseline.json','migration/public-design-baseline.json'];
+ assert.equal(verifyPortfolio(c,manifest,[...paths,...receipts],paths).length,3);assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts,'apps/imgengine-free/extra.js'],paths));assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts],paths.slice(1)));assert.throws(()=>verifyPortfolio(c,manifest,paths,paths));
+});

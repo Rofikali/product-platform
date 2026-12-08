@@ -1,0 +1,40 @@
+{
+  "name": "design-platform-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "dev": "nuxt dev --host 0.0.0.0",
+    "build": "nuxt build",
+    "preview": "nuxt preview --host 0.0.0.0",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "build:wasm": "cd ../crates/design-wasm && wasm-pack build --target web --out-dir ../../web/generated/design-wasm --out-name design_wasm --release",
+    "test:wasm-browser": "node scripts/wasm-browser-smoke.mjs",
+    "test:editor-browser": "node scripts/editor-browser-smoke.mjs",
+    "predev": "pnpm run build:wasm",
+    "prebuild": "pnpm run build:wasm",
+    "pretypecheck": "pnpm run build:wasm",
+    "pretest": "pnpm run build:wasm",
+    "test:export-cross-browser": "node scripts/export-cross-browser.mjs",
+    "build:static": "node scripts/build-static.mjs"
+  },
+  "dependencies": {
+    "nuxt": "4.7.1",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vue-tsc": "3.3.14",
+    "vitest": "5.1.0",
+    "playwright": "1.65.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "node-forge": "1.4.4",
+      "@mapbox/node-pre-gyp>tar": "8.0.2",
+      "readdir-glob>minimatch": "11.0.10"
+    }
+  }
+}
