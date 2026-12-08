@@ -101,4 +101,7 @@ Added non-authorizing explicit-selection draft helper, signed-plan local receipt
 Shared scanner adapter, official release checksum verification and real scanner synthetic controls. Merged PR #28 (4/4; five actual scanner controls). Actual product scan and historical credential remediation remain pending. No source transfer. Next: concrete selected-content and rights review, subject to existing gates.
 
 ### MIG-09B — Local preapproval source scan
-Historical logs aggregate only; alerts endpoint unavailable; all three source pins match. Shared retrieval and local-only selected-content scan with external clean report, no source promotion. Exact CI pending. Actual product scan, historical classification/remediation and rights/closure still pending. Next actual private review and exact dependency/licensing reconciliation.
+Historical logs aggregate only; alerts endpoint unavailable; all three source pins match. Shared retrieval and local-only selected-content scan with external clean report, no source promotion. Merged PR #29 (4/4; 33/33 migration tests). Actual product scan, historical classification/remediation and rights/closure still pending. Next actual private review and exact dependency/licensing reconciliation.
+
+### MIG-09C — Product dependency reconciliation
+Original lock diagnostics and temporary combined workspace frozen install/license metadata inventory. Exact CI pending. No actual app builds, source transfer, licensing or release clearance. Address concrete findings before acceptance.

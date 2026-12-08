@@ -61,3 +61,5 @@ Use MIG-08 runbook and explicit selection draft helper; never generate real appr
 Transfer scanner changes must preserve shared production adapter and real clean/positive/override controls. Never log synthetic markers or actual credentials; upstream checksum is not independent provenance and scanner acceptance is not product clearance.
 
 Collect current selected-content scan evidence before signing via local-only preapproval review, not a public CI source fetch. Preserve historical findings separately; never treat an unsigned clean scan report as clearance. Reuse transfer tree/blob/scanner checks and keep actual transfer private gate intact.
+
+Product dependency diagnostics must verify exact source configuration bytes, avoid application source and lifecycle scripts, retain strict release age/peer controls, report actual advisory counts and distinguish installed license metadata from redistributed notice clearance.

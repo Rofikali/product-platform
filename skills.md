@@ -59,3 +59,5 @@ Local migration execution: explicit path selection, metadata-bound pending draft
 Scanner acceptance: versioned binary checksum verification, actual synthetic positive/negative controls, explicit config isolation and no target-size skipping, sanitized failure and cleanup.
 
 Preapproval source security review: exact external selection, private temporary staging, shared bounded Git blob retrieval, scan before signing, hash-bound external clean report, no source promotion.
+
+Product dependency reconciliation: exact original lock audits, temporary combined workspace, strict pinned catalog/override controls, frozen install and Linux installed notice inventory.
