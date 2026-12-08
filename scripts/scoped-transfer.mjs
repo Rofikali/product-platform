@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,renameSync,rmSync,chmod
 import {resolve,join,dirname} from 'node:path';
 import {digest,validatePlan,verifyBytes,verifySnapshot} from './scoped-transfer-lib.mjs';
 import {verifyApproval} from './scoped-transfer-approval.mjs';
+import {verifyScannerVersion,scanSnapshot,SCANNER_VERSION} from './scoped-transfer-scanner.mjs';
 const MAX_TOTAL=128*1024*1024, MAX_FILES=512;
 function present(path){try{lstatSync(path);return true;}catch(e){if(e.code==='ENOENT')return false;throw e;}}
 
@@ -33,7 +34,7 @@ function main(){
   const {plan,planBytes,approval}=verifyApproval(root,planPath,...process.argv.slice(3));
   const records=validatePlan(plan,inventories,JSON.parse(reviewBytes),inventoryDigest,digest(reviewBytes));
   assert.ok(records.length>0&&records.length<=MAX_FILES,'selection count exceeds bound');
-  assert.equal(command('gitleaks',['version']),'8.24.2','reviewed scanner version required');
+  verifyScannerVersion();
   let total=0;
   // Check exact public source main and commit-to-tree linkage. No source history fetched.
   for(const name of new Set(records.map(r=>r.source))){
@@ -70,15 +71,11 @@ function main(){
     }
     verifySnapshot(stage,records);
     // Do not print scanner output; findings require local review. No exceptions.
-    const config=join(work,'scanner.toml'),ignore=join(work,'.gitleaksignore');
-    writeFileSync(config,'[extend]\nuseDefault = true\n',{flag:'wx',mode:0o600});
-    writeFileSync(ignore,'',{flag:'wx',mode:0o600});
-    const env={...process.env};delete env.GITLEAKS_CONFIG;delete env.GITLEAKS_CONFIG_TOML;
-    command('gitleaks',['dir','--config',config,'--gitleaks-ignore-path',ignore,'--ignore-gitleaks-allow','--redact=100','--exit-code=1',stage],{cwd:work,env});
+    scanSnapshot(work,stage);
     verifySnapshot(stage,records);
     privateDestination();
     assert.ok(Date.now()<Date.parse(approval.expiresAt),'approval expired during transfer');
-    const receipt={status:'local-parity-verified-not-release-approved',planSha256:digest(planBytes),approval,scanner:{version:'8.24.2',scope:'selected-current-bytes'},records};
+    const receipt={status:'local-parity-verified-not-release-approved',planSha256:digest(planBytes),approval,scanner:{version:SCANNER_VERSION,scope:'selected-current-bytes'},records};
     assert.ok(!present(join(root,'apps'))&&!present(join(root,'migration/transfer-receipt.json')),'transfer destination appeared during review');
     renameSync(stage,join(root,'apps'));
     writeFileSync(join(root,'migration/transfer-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});

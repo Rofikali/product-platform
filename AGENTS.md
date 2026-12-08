@@ -57,3 +57,5 @@ Security/rights evidence is not approval. Preserve unresolved historical finding
 Never create or substitute a real owner approval key or sign on the owner's behalf. Verify detached exact-plan Ed25519 signature using independently trusted fingerprint, evidence hashes, destination and expiry before transfer. Signature does not establish factual review. Use pinned scanner with explicit config/ignore controls and bounded selection; never bypass privacy, rights or security gates.
 
 Use MIG-08 runbook and explicit selection draft helper; never generate real approval, select all candidates automatically, or stage external keys/evidence. Verify receipt against exact signed plan before any baseline commit, inspect index bytes/modes and recheck privacy before authorized push. No additional paperwork-only milestones to imply actual migration.
+
+Transfer scanner changes must preserve shared production adapter and real clean/positive/override controls. Never log synthetic markers or actual credentials; upstream checksum is not independent provenance and scanner acceptance is not product clearance.
