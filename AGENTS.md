@@ -69,3 +69,5 @@ Dependency notice diagnostics must bind exact package identities and notice file
 Bind upstream notice leads to exact revisions, distinguish package from family version, and preserve conflicting notices for review. No blanket clearance from MIT declarations, gitHead, or version tags; actual redistribution and binary obligations remain separate.
 
 For original lock diagnostics, emit only bounded advisory identifiers, package identities, severity and version ranges. Do not log raw registry reports, finding paths, URLs or descriptions. Distinguish advisory counts from distinct packages; a proposed range is not a verified fix. Never modify original source pins or weaken release gates implicitly.
+
+Design standalone remediation rehearsal must retain exact original direct pins and test fresh dependency resolution with the reviewed node-forge 1.4.4 override; no forced major transitive upgrade, lifecycle scripts or original repo modification. Compare observed Linux versions and fresh advisory counts; a clean diagnostic does not establish app compatibility or release acceptance.
