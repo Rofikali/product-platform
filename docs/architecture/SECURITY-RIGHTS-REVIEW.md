@@ -19,3 +19,4 @@ Add actual pnpm audit --json against current root lock, all dependency scope inc
 ## Next gates
 
 MIG-07 harden transfer plan evidence: bind review records to exact selection, source pins and plan digest, prevent self-authored placeholder approvals, scanner/version and scope validation, safe local promotion. Actual private owner/reviewer evidence, current content scan, full dependency closure and private destination still pending. No app transfer or deployment. PR #24 merged e972d464053595bae6ec9232e2904e5871186ba2 (9/9).
+Design baseline metadata refreshed to 89c108543b84eb54ef89f13220620d1982491cbc. Original #182 production JS and Rust audits passed at its protected head; strict publication audit and actual selected-content review remain required. No historical exception inherited or security clearance established.
