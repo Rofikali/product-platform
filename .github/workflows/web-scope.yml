@@ -5,6 +5,7 @@ on:
       - 'migration/scope/**'
       - 'scripts/scope-policy*'
       - 'scripts/verify-web-scope.mjs'
+      - 'scripts/verify-source-drift*'
       - '.github/workflows/web-scope.yml'
   workflow_dispatch:
 permissions:
@@ -26,7 +27,7 @@ jobs:
       - name: Verify inventory policy and exact source metadata
         shell: bash
         run: |
-          node --test scripts/scope-policy.test.mjs
+          node --test scripts/scope-policy.test.mjs scripts/verify-source-drift.test.mjs
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
           while IFS=$'\t' read -r name sha tree; do
@@ -36,3 +37,16 @@ jobs:
             node scripts/verify-web-scope.mjs "$name" "$tmp/tree.json" "$tmp/commit.json"
           done < migration/sources.tsv
           echo 'Metadata only; no source contents, history, import or deployment.'
+      - name: Reconcile observed Design source drift (metadata only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          old_tree="$(awk -F '\t' '$1=="design-platform" {print $3}' migration/sources.tsv)"
+          next_commit=89c108543b84eb54ef89f13220620d1982491cbc
+          gh api "repos/Rofikali/design-platform/git/commits/$next_commit" > "$tmp/next-commit.json"
+          next_tree="$(jq -er .tree.sha "$tmp/next-commit.json")"
+          gh api "repos/Rofikali/design-platform/git/trees/$old_tree?recursive=1" > "$tmp/old.json"
+          gh api "repos/Rofikali/design-platform/git/trees/$next_tree?recursive=1" > "$tmp/new.json"
+          node scripts/verify-source-drift.mjs design-platform "$tmp/old.json" "$tmp/new.json" "$tmp/next-commit.json" "$next_commit"

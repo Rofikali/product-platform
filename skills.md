@@ -71,3 +71,5 @@ Advisory triage: distinguish registry metadata severity counts, advisory records
 Security remediation experiment: hold original direct versions constant, isolate the reviewed override and package-manager policy, freshly resolve and frozen-install without lifecycle hooks, inspect affected package versions, compare fresh audit, then require independent app acceptance before adoption.
 
 Residual dependency analysis: compare isolated direct-pin variants, retain exact lock digests, inspect installed parent dependency declarations (not resolved edge proof), distinguish observed package identities from advisory metadata, and require real product compatibility before promotion.
+
+Source drift reconciliation: verify pinned old recursive tree against committed inventory, compare complete untruncated new metadata including added/removed/mode/blob changes, classify by scope, refresh active pins together only after review; no source import or stale security evidence reuse.
