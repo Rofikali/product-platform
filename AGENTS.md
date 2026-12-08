@@ -71,3 +71,5 @@ Bind upstream notice leads to exact revisions, distinguish package from family v
 For original lock diagnostics, emit only bounded advisory identifiers, package identities, severity and version ranges. Do not log raw registry reports, finding paths, URLs or descriptions. Distinguish advisory counts from distinct packages; a proposed range is not a verified fix. Never modify original source pins or weaken release gates implicitly.
 
 Design standalone remediation rehearsal must retain exact original direct pins and test fresh dependency resolution with the reviewed node-forge 1.4.4 override; no forced major transitive upgrade, lifecycle scripts or original repo modification. Compare observed Linux versions and fresh advisory counts; a clean diagnostic does not establish app compatibility or release acceptance.
+
+For residual Design advisories compare isolated original-direct and reviewed standardized-direct resolutions, with identical manager/override policy. Parent manifest declarations are leads, not verified resolved graph edges; do not log raw manifests or force incompatible transitive major overrides. No application import or release.
