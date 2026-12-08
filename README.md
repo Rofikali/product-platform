@@ -74,3 +74,5 @@ Original dependency diagnostics now include sanitized per-advisory remediation l
 Standalone Design security remediation rehearsal isolates dependency resolution from the combined workspace while retaining original direct versions; no canonical changes or app builds.
 
 Compare standalone Design original and standardized direct pins and inspect sanitized residual dependency parent declarations before proposing any canonical change.
+
+Design source drift detected after PR #35; [source readiness](docs/architecture/SOURCE-READINESS.md) records the stale baseline and required exact tree reconciliation. Existing audits are historical, not current source clearance.
