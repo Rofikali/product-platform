@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "অসমীয়া লিখন — Language Platform",
+  "short_name": "অসমীয়া লিখন",
+  "lang": "as",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f7f4",
+  "theme_color": "#26775b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

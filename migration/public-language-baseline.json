@@ -1,0 +1,276 @@
+{
+  "schema": 1,
+  "status": "owner-authorized-existing-public-language-baseline-not-release-approved",
+  "source": "Rofikali/language-platform",
+  "commit": "2f99f2bbbb708a2d116ca03bc0779addc294e037",
+  "tree": "d686e704e0537d3e7fdbe80c19d40777dab4ec31",
+  "scan": {
+    "run": 48054469376,
+    "job": 147436267709,
+    "head": "8b8275dfcdb3dfb66542010c642de30bc80f3c97",
+    "version": "8.24.2",
+    "files": 48,
+    "bytes": 213796,
+    "inventorySha256": "b6cd8a559a2584931a587b11292e93fcf74256a8d10e0a1ebbb9eb0141d9bd85"
+  },
+  "records": [
+    {
+      "path": "SOURCE-LICENSE.md",
+      "mode": "100644",
+      "sha": "4a060e06ffdda09aa1c8a54e6b766a16f021005e",
+      "size": 1299
+    },
+    {
+      "path": "infra/cache-transition.mjs",
+      "mode": "100644",
+      "sha": "db1217e7378507a6d9e144d736c3c90045442a79",
+      "size": 2175
+    },
+    {
+      "path": "infra/docx-office-smoke.mjs",
+      "mode": "100644",
+      "sha": "7e691f94752b8f45510b124ff262efdf28a86131",
+      "size": 2395
+    },
+    {
+      "path": "infra/http-smoke.mjs",
+      "mode": "100644",
+      "sha": "b81300eb21a0f02c1453e5f4dbc34f3315a139f7",
+      "size": 3978
+    },
+    {
+      "path": "infra/offline-update-smoke.mjs",
+      "mode": "100644",
+      "sha": "4f4a262cf35c4d250f181f32dc47ff42092c20d4",
+      "size": 22054
+    },
+    {
+      "path": "infra/page-network-evidence.mjs",
+      "mode": "100644",
+      "sha": "1fab46c2bcc5f546e4f77531393b8311e9c7f397",
+      "size": 1111
+    },
+    {
+      "path": "infra/preview-http-policy.mjs",
+      "mode": "100644",
+      "sha": "f66ea99d37c910019d63a99960055d6e5dae8bba",
+      "size": 502
+    },
+    {
+      "path": "infra/serve.mjs",
+      "mode": "100644",
+      "sha": "f2e43f5f06f4ce560ce435b57b7ef33198c8fd44",
+      "size": 1719
+    },
+    {
+      "path": "infra/shell-integrity.mjs",
+      "mode": "100644",
+      "sha": "ca9709d4d93d03721d55b32d6555baaec31cf68c",
+      "size": 1454
+    },
+    {
+      "path": "public/_headers",
+      "mode": "100644",
+      "sha": "1e0831e0ea5ff16297c3ebbf27f5c289fa3f9f5a",
+      "size": 445
+    },
+    {
+      "path": "public/app.js",
+      "mode": "100644",
+      "sha": "67103a2f57234f93c3276fefa64b2aa0daff1fc5",
+      "size": 19689
+    },
+    {
+      "path": "public/document-search.js",
+      "mode": "100644",
+      "sha": "e2c4df13dc4c046369ca79dfecd2ab97acd4b780",
+      "size": 2066
+    },
+    {
+      "path": "public/document-templates.js",
+      "mode": "100644",
+      "sha": "b89f87ad4db40347afaa95fedcfca1430ee14413",
+      "size": 2043
+    },
+    {
+      "path": "public/documents.js",
+      "mode": "100644",
+      "sha": "908b7b3b7d1be536003084b009a8ea71ba62cb16",
+      "size": 4621
+    },
+    {
+      "path": "public/docx-export.js",
+      "mode": "100644",
+      "sha": "8f6ab7185134e0d93e97b41d4e1657b6c999a05a",
+      "size": 3548
+    },
+    {
+      "path": "public/icon.svg",
+      "mode": "100644",
+      "sha": "cce63b10c07ea2185383d74a4c4c6df5c40ef725",
+      "size": 335
+    },
+    {
+      "path": "public/index.html",
+      "mode": "100644",
+      "sha": "126423419a0b44531a57313de4b9c82ddc8959da",
+      "size": 32169
+    },
+    {
+      "path": "public/keyboard.js",
+      "mode": "100644",
+      "sha": "1fc27cb178f682c707fd175550b13a78ba3083f9",
+      "size": 1025
+    },
+    {
+      "path": "public/manifest.webmanifest",
+      "mode": "100644",
+      "sha": "54e2fccf278e13e86d57d6ae964bf26254d900ec",
+      "size": 412
+    },
+    {
+      "path": "public/offline-policy.js",
+      "mode": "100644",
+      "sha": "d9448c9809215f0476410374e26756ca47d8b05a",
+      "size": 1352
+    },
+    {
+      "path": "public/offline.js",
+      "mode": "100644",
+      "sha": "d86cb4435e4f2d312e05af9a577e563a66951b87",
+      "size": 2197
+    },
+    {
+      "path": "public/shell-integrity.js",
+      "mode": "100644",
+      "sha": "4aac4e7d5a56fe2e516096730a809477413f052e",
+      "size": 1486
+    },
+    {
+      "path": "public/static-assets.js",
+      "mode": "100644",
+      "sha": "d2fd480bc38bb909d15a471ac4b694cfff8eb382",
+      "size": 1129
+    },
+    {
+      "path": "public/style.css",
+      "mode": "100644",
+      "sha": "a0dba3cbedd6d6e97ffe06c46cd962df714be759",
+      "size": 5377
+    },
+    {
+      "path": "public/sw.js",
+      "mode": "100644",
+      "sha": "183784b3fa17cc405d8fe766ff1d138ddb553685",
+      "size": 1328
+    },
+    {
+      "path": "public/text.js",
+      "mode": "100644",
+      "sha": "9432ac94218b3040ae8dd4818fcf081277de85df",
+      "size": 1955
+    },
+    {
+      "path": "public/transliteration.js",
+      "mode": "100644",
+      "sha": "531c9354a2b522722aaa54ee9d46726d666ebf33",
+      "size": 5787
+    },
+    {
+      "path": "tests/cache-miss.test.js",
+      "mode": "100644",
+      "sha": "c5cfa3dd72efa7e42087a80438d6dd6100e4c0f9",
+      "size": 1399
+    },
+    {
+      "path": "tests/cache-transition.test.js",
+      "mode": "100644",
+      "sha": "2a3b1498c7abb1e75615511c90a1b6bca9ac8190",
+      "size": 2673
+    },
+    {
+      "path": "tests/custom-dictionary-file.test.js",
+      "mode": "100644",
+      "sha": "9a0a3d5ac77b0d61d6324e9c6458b60b82ef4353",
+      "size": 1397
+    },
+    {
+      "path": "tests/custom-lexicon.test.js",
+      "mode": "100644",
+      "sha": "6847fa31971c92d7b83a3beaccf2b6c620c2b113",
+      "size": 2704
+    },
+    {
+      "path": "tests/document-search.test.js",
+      "mode": "100644",
+      "sha": "ec0c33db220e8f30570ed780e7c224485bb67270",
+      "size": 2822
+    },
+    {
+      "path": "tests/document-templates.test.js",
+      "mode": "100644",
+      "sha": "7f7f0c0e4a525ac64bc371eec01a72654c79e17a",
+      "size": 1740
+    },
+    {
+      "path": "tests/docx-export.test.js",
+      "mode": "100644",
+      "sha": "ac406336778f274de5135eff5550dd0a12303ab9",
+      "size": 4266
+    },
+    {
+      "path": "tests/editor-history.test.js",
+      "mode": "100644",
+      "sha": "789500af3f3094dd205125280f1dc3b0c63a01a1",
+      "size": 2292
+    },
+    {
+      "path": "tests/offline.test.js",
+      "mode": "100644",
+      "sha": "a27cb4481968c611ff6b067689a2195b2b3b9d6c",
+      "size": 1149
+    },
+    {
+      "path": "tests/ranked-suggestions.test.js",
+      "mode": "100644",
+      "sha": "1f2e26299cd6dfce179854d867bbb6453811e8af",
+      "size": 3498
+    },
+    {
+      "path": "tests/shell-integrity.test.js",
+      "mode": "100644",
+      "sha": "0cfa5fbd56babb923ef4ed48922d9315e72370aa",
+      "size": 1293
+    },
+    {
+      "path": "tests/static-assets.test.js",
+      "mode": "100644",
+      "sha": "2eef0eed606a52acaff26c64259d2e62f6f3fc04",
+      "size": 1779
+    },
+    {
+      "path": "tests/transliteration.test.js",
+      "mode": "100644",
+      "sha": "fb6342fdf24a49e74583fcce6c994a006d5379f7",
+      "size": 2320
+    },
+    {
+      "path": "tests/unicode-editor.test.js",
+      "mode": "100644",
+      "sha": "1f1b1dfbb52641dd60da27cb0acd1f7d75e76522",
+      "size": 2572
+    },
+    {
+      "path": "tests/unicode-inspection.test.js",
+      "mode": "100644",
+      "sha": "6e9472a9e2cb3c4ebac01d651bced037532a450c",
+      "size": 2834
+    },
+    {
+      "path": "tests/unsaved-tracker.test.js",
+      "mode": "100644",
+      "sha": "a5a189b38ff96c75f17c6266a6ac886f0fb91aba",
+      "size": 863
+    }
+  ]
+}

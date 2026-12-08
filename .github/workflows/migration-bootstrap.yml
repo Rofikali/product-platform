@@ -33,6 +33,12 @@ jobs:
           node --test scripts/public-transfer.test.mjs
           node --test scripts/public-language-review.test.mjs
           node scripts/public-language-review.mjs
+      - name: Verify imported Language application
+        if: ${{ hashFiles('apps/language-platform/public/index.html') != '' }}
+        working-directory: apps/language-platform
+        run: |
+          node --test --test-reporter=tap tests/*.test.js
+          node infra/http-smoke.mjs
       - name: Verify live source metadata on manual main run
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
@@ -44,7 +50,7 @@ jobs:
           if test -d products; then
             bash scripts/verify-import.sh
           else
-            echo 'Bootstrap only: no imported products; no release authorization.'
+            echo 'No legacy products tree; no release authorization.'
           fi
 # This parity gate is intentionally strict during migration. Replace it with
 # independent product build checks in a reviewed PR before editing product trees.

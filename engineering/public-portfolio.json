@@ -1,5 +1,5 @@
 {
-  "status": "public-federated-no-import",
+  "status": "public-monorepo-language-baseline",
   "visibility": "public",
   "paidServicesAuthorized": false,
   "sourceTransferAuthorized": false,

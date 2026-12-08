@@ -23,3 +23,11 @@ test('reviewed public mode admits only verified exact app paths and receipt',()=
  assert.throws(()=>verifyPortfolio(c,manifest,[p,receipt]));assert.throws(()=>verifyPortfolio(c,manifest,[p,receipt,'apps/extra'],[p]));
  assert.throws(()=>verifyPortfolio({...c,publicImportKeySha256:null},manifest,[p,receipt],[p]));assert.throws(()=>verifyPortfolio(fixture(),manifest,[p,receipt],[p]));
 });
+
+test('owner-authorized Language baseline permits exactly its verified paths and receipt, never private artifacts',()=>{
+ const c={...fixture(),status:'public-monorepo-language-baseline'},paths=Array.from({length:43},(_,i)=>'apps/language-platform/public/'+i+'.js'),receipt='migration/public-language-baseline.json';
+ assert.equal(verifyPortfolio(c,manifest,[...paths,receipt],paths).length,3);
+ for(const bad of [[...paths,receipt,'apps/extra'],[...paths,receipt,'migration/transfer-receipt.json'],paths])assert.throws(()=>verifyPortfolio(c,manifest,bad,paths));
+ assert.throws(()=>verifyPortfolio(c,manifest,[...paths,receipt]));
+ assert.throws(()=>verifyPortfolio(fixture(),manifest,[...paths,receipt],paths));
+});
