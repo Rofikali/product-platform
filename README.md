@@ -96,3 +96,7 @@ Current migration checkpoint: PR #38 merged; all three original source heads mat
 [Superseding Design portfolio observation](docs/engineering/PORTFOLIO-ACCEPTANCE.md#2026-12-08--superseding-design-portfolio-observation): exact-main native-free static CI and candidate CSP passed; historical private-migration pins require explicit reconciliation, not automatic promotion.
 
 Shared image processing hardening: direct transforms capture invocation-time pixel/byte limits, crop, geometry and encoder settings across asynchronous decode; regression CI required. See [image tools contract](docs/architecture/SHARED-IMAGE-TOOLS.md).
+
+## Owner-approved public monorepo direction
+
+[Public consolidation and first Language review set](docs/architecture/PUBLIC-MONOREPO-CONSOLIDATION.md). Actual source reuse is the priority; 19 exact Language paths are prepared for private review, not yet imported. Preserve original repositories and separate public promotion and deployment gates.
