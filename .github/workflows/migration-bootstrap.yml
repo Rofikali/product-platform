@@ -29,6 +29,8 @@ jobs:
         run: |
           node --test scripts/public-portfolio.test.mjs
           node scripts/public-portfolio.mjs
+          node --check scripts/public-transfer.mjs
+          node --test scripts/public-transfer.test.mjs
           node --test scripts/public-language-review.test.mjs
           node scripts/public-language-review.mjs
       - name: Verify live source metadata on manual main run

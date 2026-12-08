@@ -22,5 +22,6 @@
       "release": "independent",
       "worker": "design-platform"
     }
-  ]
+  ],
+  "publicImportKeySha256": null
 }

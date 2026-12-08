@@ -16,3 +16,10 @@ test('reject live drift and unavailable/invalid ref',()=>{
  assert.throws(()=>verifyLiveHeads(pins,()=> 'c'.repeat(40)));
  assert.throws(()=>verifyLiveHeads(pins,()=> ''));
 });
+
+test('reviewed public mode admits only verified exact app paths and receipt',()=>{
+ const c={...fixture(),status:'public-monorepo-reviewed-import',publicImportKeySha256:'e'.repeat(64)},p='apps/language-platform/public/demo.js',receipt='migration/public-transfer-receipt.json';
+ assert.equal(verifyPortfolio(c,manifest,[p,receipt],[p]).length,3);
+ assert.throws(()=>verifyPortfolio(c,manifest,[p,receipt]));assert.throws(()=>verifyPortfolio(c,manifest,[p,receipt,'apps/extra'],[p]));
+ assert.throws(()=>verifyPortfolio({...c,publicImportKeySha256:null},manifest,[p,receipt],[p]));assert.throws(()=>verifyPortfolio(fixture(),manifest,[p,receipt],[p]));
+});
