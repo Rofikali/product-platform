@@ -70,3 +70,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Upstream notice review](docs/architecture/UPSTREAM-NOTICE-REVIEW.md): nine exact-version notice gap records and immutable upstream evidence.
 
 Original dependency diagnostics now include sanitized per-advisory remediation leads, without changing canonical locks or approving publication.
+
+Standalone Design security remediation rehearsal isolates dependency resolution from the combined workspace while retaining original direct versions; no canonical changes or app builds.
