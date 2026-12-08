@@ -7,7 +7,8 @@
   "objective": "Complete actual selected web source consolidation of all three products.",
   "changes": [
     "Copy 134 scanned IMGENGINE Free paths, 133 exact original blobs and one validated test fixture adaptation.",
-    "Extend exact source receipt/index gate to three baselines; frozen original lock, unit/guard/static build/audit/browser acceptance."
+    "Extend exact source receipt/index gate to three baselines; frozen original lock, unit/guard/static build/audit/browser acceptance.",
+    "Correct stale parallel experiment count 124 to 180; isolate original frontend basename; fresh real full imported source scan."
   ],
   "decisions": [
     {
@@ -35,6 +36,16 @@
       "status": "pending",
       "claim": "Actual import CI",
       "evidence": "Exact-head checks pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Actual imported IMGENGINE unit suite",
+      "evidence": "48059605736/job 147453934875: 148/148 tests in 22 files."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial guard suite",
+      "evidence": "64/66: stale 124 count, actual 180; directory basename contract. Correct both without suppressing checks."
     }
   ],
   "risks": [

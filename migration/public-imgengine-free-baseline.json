@@ -392,7 +392,7 @@
     {
       "path": "imgengine-saas/frontend/scripts/run-free-static-browser-parallel-experiment.node-test.mjs",
       "mode": "100644",
-      "sha": "d5d6ce2ca95d09fd3c8f8e95de093e4179abac65",
+      "sha": "8580a7871b96fe3333d4e86f39f6db45f9b6d961",
       "size": 2320
     },
     {
@@ -833,5 +833,11 @@
       "sha": "1bca7ab5fcf4e4bdc2a7fd768964f2ebe43d93dd",
       "size": 591
     }
-  ]
+  ],
+  "countAdaptation": {
+    "path": "imgengine-saas/frontend/scripts/run-free-static-browser-parallel-experiment.node-test.mjs",
+    "originalBlob": "d5d6ce2ca95d09fd3c8f8e95de093e4179abac65",
+    "adaptedBlob": "8580a7871b96fe3333d4e86f39f6db45f9b6d961",
+    "reason": "Correct stale invocation count: 2 Chromium invocations plus 89 Firefox plus 89 WebKit = 180; preserve all shard assertions"
+  }
 }
