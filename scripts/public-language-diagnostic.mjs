@@ -42,7 +42,7 @@ function main(){
    }else console.log('LANGUAGE_TEST '+JSON.stringify(summary));
    assert.equal(result.status,0,'selected source diagnostic failed; inspect privately');
   };
-  run(['--test',...tests],'writing-unit-tests');
+  run(['--test','--test-reporter=tap',...tests],'writing-unit-tests');
   run(['infra/http-smoke.mjs'],'local-http-smoke');
   verifySnapshot(stage,records);
   console.log('Read-only actual selected-source scan and bounded test subset passed; no source, artifacts, findings, or approval published.');

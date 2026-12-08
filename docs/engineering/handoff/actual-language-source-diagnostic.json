@@ -25,6 +25,16 @@
       "status": "pending",
       "claim": "Actual selected source scan and original tests",
       "evidence": "Exact PR CI pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Actual selected-source Gitleaks scan and byte parity",
+      "evidence": "48054229823/job 147435448139: 48 files/213796 bytes, inventory SHA-256 b6cd8a559a2584931a587b11292e93fcf74256a8d10e0a1ebbb9eb0141d9bd85."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial test count diagnostic",
+      "evidence": "Writing test process exited 0 but default reporter did not match TAP count parser. HTTP smoke not run; explicit TAP reporter correction requires fresh CI."
     }
   ],
   "risks": [
