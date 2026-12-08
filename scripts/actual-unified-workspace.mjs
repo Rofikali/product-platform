@@ -56,7 +56,13 @@ try{
  checked('npm',['install','--prefix',tool,'--ignore-scripts','--no-audit','--no-fund','pnpm@'+target.pnpm],temp);
  env.PATH=join(tool,'node_modules','.bin')+delimiter+env.PATH;
  assert.equal(checked('pnpm',['--version'],ws,{},true),target.pnpm);
- checked('pnpm',['install','--lockfile-only','--no-frozen-lockfile','--ignore-scripts'],ws);
+ const receipt=read('migration/unified-workspace-candidate/receipt.json');
+ assert.equal(receipt.status,'captured-actual-source-candidate-not-approved');
+ assert.equal(digest(policyBytes),receipt.lock.policySha256);
+ assert.deepEqual(manifests,receipt.lock.manifests);
+ const captured=readFileSync(join(root,'migration/unified-workspace-candidate/pnpm-lock.yaml'));
+ assert.equal(captured.length,receipt.lock.bytes);assert.equal(digest(captured),receipt.lock.sha256);
+ writeFileSync(join(ws,'pnpm-lock.yaml'),captured);
  assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes,'policy mutation refused');
  const lock=readFileSync(join(ws,'pnpm-lock.yaml'));
  assert.ok(!/minimumReleaseAgeExclude|auditConfig|ignoreCves|ignoreGhsas|https?:\/\/[^\s/'"]+@|_authToken|_auth:/.test(lock.toString()),'unreviewed waiver or credential-shaped registry URL');
@@ -71,6 +77,7 @@ try{
  console.log('UNIFIED_AUDIT '+JSON.stringify(report));assert.ok(!report.blocked,'moderate-or-higher advisory blocks candidate');
  const notices=inventoryInstalled(join(ws,'node_modules/.pnpm'));
  console.log('UNIFIED_NOTICES '+JSON.stringify({packages:notices.length,conventional:notices.filter(x=>x.notices.length).length,missingConventional:notices.filter(x=>!x.notices.length).length,status:'review-leads-only'}));
+ for(const n of notices.filter(x=>!x.notices.length))console.log('UNIFIED_NOTICE_LEAD '+JSON.stringify({name:n.name,version:n.version,license:n.license,status:n.status}));
  const node=(args,cwd,extra={})=>checked(process.execPath,args,cwd,extra);
  const pm=(args,cwd,extra={})=>checked('pnpm',args,cwd,extra);
  const lang=join(ws,paths[2]);node(['--test',...readdirSync(join(lang,'tests')).filter(x=>x.endsWith('.test.js')).map(x=>'tests/'+x)],lang);node(['infra/http-smoke.mjs'],lang);
@@ -87,8 +94,13 @@ try{
  for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
  assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
  console.log('UNIFIED_ACTUAL_SOURCE_PASS; one candidate lock, actual web source build and tests, no production authorization');
- // Lock is public package metadata only. Transfer via bounded base64 parts, never raw registry/audit output.
- const b64=lock.toString('base64'),size=12000;assert.ok(b64.length<2*1024*1024);
- const parts=Math.ceil(b64.length/size);
- for(let i=0;i<parts;i++)console.log('UNIFIED_LOCK_PART '+(i+1)+'/'+parts+' '+b64.slice(i*size,(i+1)*size));
+ // Actual browser parity on the exact captured common lock; no native build hooks.
+ pm(['exec','playwright','install','--with-deps','chromium','firefox','webkit'],ws);
+ pm(['exec','playwright','test','--config','playwright.free-static.config.ts','--project=desktop-chromium'],img,{...im,IMGENGINE_STATIC_E2E:'1'});
+ const chrome=checked(process.execPath,['--input-type=module','-e',"import {chromium} from 'playwright';console.log(chromium.executablePath())"],design,dp,true);
+ node(['scripts/native-free-static-csp.mjs',join(temp,'design-headers.txt')],design,dp);
+ node(['scripts/editor-browser-smoke.mjs','--static'],design,{...dp,CHROME_BIN:chrome});
+ node(['scripts/export-cross-browser.mjs','--static'],design,dp);
+ assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),captured);
+ console.log('UNIFIED_CAPTURED_LOCK_BROWSER_PASS; exact lock, desktop Chromium IMGENGINE and Design cross-browser, not production approval');
 }finally{rmSync(temp,{recursive:true,force:true});}

@@ -7,7 +7,8 @@
   "objective": "Resolve a single lock against actual apps and shared packages; test actual source rather than manifests alone.",
   "changes": [
     "Construct actual temporary workspace, standardize pinned dependencies and preserve reviewed overrides.",
-    "Frozen install, strict audit, notices, shared links, actual product unit and static build checks; capture successful exact lock."
+    "Frozen install, strict audit, notices, shared links, actual product unit and static build checks; capture successful exact lock.",
+    "Capture successful exact lock bytes and bind policy/manifests; actual browser parity on frozen lock."
   ],
   "decisions": [
     {
@@ -20,6 +21,16 @@
       "status": "pending",
       "claim": "Real unified lock and application builds",
       "evidence": "Exact-head CI pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Actual common lock and three product source tests/builds",
+      "evidence": "48062521827/job 147464000923; 208699 bytes, SHA-256 4aafbea209bddd9e476f19bd253000e05079b8891b7efa5b4a2586f8c957352b, 479 packages, zero advisories, all three actual static outputs."
+    },
+    {
+      "status": "pending",
+      "claim": "Captured exact lock frozen replay and browser parity",
+      "evidence": "Fresh CI required; root lock untouched."
     }
   ],
   "risks": [
