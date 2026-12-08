@@ -132,3 +132,6 @@ Compared all nine exact sanitized gap records from prior run 47983807746 and ref
 
 ### Current critical path — P1–P4 (blocked)
 Issue #39 tracks actual private destination, historical credential classification/remediation, exact selected-source review and signing/transfer. All three canonical heads match recorded pins at inspection on 2026-12-08. No additional speculative preparation milestone eligible absent changed evidence or a concrete defect. Owner decision remains deferred. Resume on actual private review evidence; then Language, IMGENGINE Free and Design acceptance in order. No release or cutover by implication.
+
+### Engineering continuity mandate (owner direction 2026-12-08)
+PR #40 merged a25eb9edd7dc7e5f19ed1303498ac6a49ae148f1 (2/2 workflows). New standard, structured blocked checkpoint, record verifier and regression CI prepared; exact-head CI pending. All substantive work must remain reconstructable without chat history. No change to critical path issue #39; resume actual migration when owner-controlled evidence is available.
