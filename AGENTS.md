@@ -95,3 +95,5 @@ For async browser image jobs, capture normalized resource budgets and geometry/e
 Owner explicitly approves public web-only consolidation on 2026-12-08, conditional on security, rights and dependency checks. Follow PUBLIC-MONOREPO-CONSOLIDATION.md. Existing private transfer and tracked-path no-import gates remain unchanged until a separately reviewed public promotion implementation and exact source evidence are ready. Do not publish unreviewed source even on a branch, create owner signatures, or infer deployment consent.
 
 Public snapshot promotion uses scripts/public-transfer.mjs only with actual external reviewed evidence, real scanner and independently trusted owner fingerprint registered in a prior reviewed PR. Public status may change only with exact signed verified snapshot receipt; preserve private guard, no automatic push, release or owner-key fabrication.
+
+PUB-MIG-03 permits bounded read-only CI diagnostic on exact already-public Language closure only, with sanitized output, no source artifacts, no inherited credentials in tests and cleanup. Historical secrets and private approval evidence stay external; no implied import authorization.

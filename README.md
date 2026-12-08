@@ -102,3 +102,5 @@ Shared image processing hardening: direct transforms capture invocation-time pix
 [Public consolidation and first Language review set](docs/architecture/PUBLIC-MONOREPO-CONSOLIDATION.md). Actual source reuse is the priority; 19 exact Language paths are prepared for private review, not yet imported. Preserve original repositories and separate public promotion and deployment gates.
 
 [Public snapshot transfer gate](docs/architecture/PUBLIC-MONOREPO-CONSOLIDATION.md#pub-mig-02--distinct-public-snapshot-and-receipt-gate): exact signed public intent, full Language closure, scanner/parity and previously registered owner fingerprint required; no application published yet.
+
+Actual Language source diagnostic now runs the real scanner and selected existing writing tests in temporary Linux CI storage without publishing application files or findings. See PUB-MIG-03 in the public consolidation contract.
