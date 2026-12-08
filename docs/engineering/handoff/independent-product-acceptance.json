@@ -1,0 +1,78 @@
+{
+  "id": "independent-product-acceptance",
+  "date": "2026-12-08",
+  "status": "blocked",
+  "scope": "Read-only independent product acceptance reconciliation and portfolio documentation; no original writes, new native builds, public source transfer or deployment.",
+  "baseline": "089cf7c4a956dd05d080fc8f12cb4e3dc58bfc88",
+  "objective": "Preserve exact product release evidence and route future agents to real remaining work.",
+  "changes": [
+    "Verified integrated PR #42 main checks.",
+    "Reconciled current original main heads and CI outcomes.",
+    "Read actual Language readiness output and Design historical static smoke; verified IMGENGINE documentation-only source delta.",
+    "Documented exact release boundaries in PORTFOLIO-ACCEPTANCE.md."
+  ],
+  "decisions": [
+    {
+      "decision": "Prioritize actual independent product gates rather than more shared dependency experiments.",
+      "reason": "Existing clean diagnostic and product CI do not resolve release authority, physical acceptance or legal/operational gaps."
+    },
+    {
+      "decision": "Treat Design static feasibility as historical native-assisted evidence.",
+      "reason": "Exact checked-out SHA differs from main and workflow used wasm-pack; cannot infer native-free acceptance."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Product Platform integrated main three workflows passed.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/47996831303; runs 47996831273 and 47996831289"
+    },
+    {
+      "status": "passed",
+      "claim": "Language 404 tests and review-only readiness output.",
+      "evidence": "https://github.com/Rofikali/language-platform/actions/runs/47647432347/job/146075483412"
+    },
+    {
+      "status": "passed",
+      "claim": "IMGENGINE current main 12 jobs and historical artifact source comparison.",
+      "evidence": "https://github.com/Rofikali/imgengine/actions/runs/47820357254; https://github.com/Rofikali/imgengine/compare/262ff02d5faad2f1b5ad48304776206279d50b86...37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a"
+    },
+    {
+      "status": "passed",
+      "claim": "Historical Design static editor fixture with existing native toolchain.",
+      "evidence": "https://github.com/Rofikali/design-platform/actions/runs/47989659362/job/147218549521"
+    },
+    {
+      "status": "not-run",
+      "claim": "Current native-free Design static acceptance and actual hosted releases.",
+      "evidence": "No scoped implementation or exact deployment authority in this work."
+    }
+  ],
+  "risks": [
+    "Five Language gates pending; no presumed legal exemption.",
+    "IMGENGINE artifact source differs from main despite documentation-only delta; approval absent.",
+    "Design native-free validation boundary and strict release audit remain open.",
+    "Provider/account entitlements and actual expenditure not certified."
+  ],
+  "rollback": "Revert documentation through reviewed Git history if inaccurate; retain exact historical evidence. No code or deployment changes in original products.",
+  "next": [
+    {
+      "task": "Resolve Language pending gates",
+      "status": "blocked",
+      "owner": "Language owner and authorized reviewers",
+      "acceptance": "Actual source/privacy/security/hosting/authorization gate evidence and exact release authorization."
+    },
+    {
+      "task": "Complete IMGENGINE actual release evidence",
+      "status": "blocked",
+      "owner": "IMGENGINE owner and reviewers",
+      "acceptance": "Manual acceptance, legal/account evidence, current artifact provenance and signed authorization."
+    },
+    {
+      "task": "Design native-free static profile",
+      "status": "pending",
+      "owner": "Design maintainers",
+      "acceptance": "Reconcile current lane, separately scoped implementation preserving tests, no native compilation, truthful validation status and static browser acceptance."
+    }
+  ]
+}
