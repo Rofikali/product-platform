@@ -19,7 +19,7 @@ try{
  const marker=['gh','p','_'].join('')+randomBytes(18).toString('hex');
  fixture('clean','ordinary sample text\n')();
  console.log('PASS: real scanner accepts clean sample');
- const reject=scan=>assert.throws(scan,e=>e.message==='SCANNER_REJECTED_OR_UNAVAILABLE');
+ const reject=scan=>assert.throws(scan,e=>e.message==='SCANNER_FINDING');
  reject(fixture('positive','token = '+marker+'\n'));
  console.log('PASS: real scanner rejects fabricated credential marker');
  reject(fixture('inline','token = '+marker+' # gitleaks:allow\n'));
