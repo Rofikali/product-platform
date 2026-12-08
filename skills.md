@@ -63,3 +63,5 @@ Preapproval source security review: exact external selection, private temporary 
 Product dependency reconciliation: exact original lock audits, temporary combined workspace, strict pinned catalog/override controls, frozen install and Linux installed notice inventory.
 
 Notice review: hash installed regular notice files, classify alternative/README leads, validate exact-version registry metadata, retain actual artifact-level attribution and source-obligation review.
+
+Upstream notice reconciliation: immutable manifest/notice blob identity, exact version and package-family distinction, installed README parity, conflicting and incomplete notice handling.
