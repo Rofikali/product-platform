@@ -104,3 +104,7 @@ Shared image processing hardening: direct transforms capture invocation-time pix
 [Public snapshot transfer gate](docs/architecture/PUBLIC-MONOREPO-CONSOLIDATION.md#pub-mig-02--distinct-public-snapshot-and-receipt-gate): exact signed public intent, full Language closure, scanner/parity and previously registered owner fingerprint required; no application published yet.
 
 Actual Language source diagnostic now runs the real scanner and selected existing writing tests in temporary Linux CI storage without publishing application files or findings. See PUB-MIG-03 in the public consolidation contract.
+
+## Actual imported Language application
+
+Existing Language writing source and tests are in `apps/language-platform/`. Run `cd apps/language-platform && node --test tests/*.test.js && node infra/http-smoke.mjs`. See PUB-MIG-04 in [public consolidation](docs/architecture/PUBLIC-MONOREPO-CONSOLIDATION.md). No production release authorization.

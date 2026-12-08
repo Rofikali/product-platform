@@ -1,0 +1,56 @@
+{
+  "id": "actual-language-baseline-import",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Actual already-public Language runtime, retained tests and tools; no deployment.",
+  "baseline": "9db71e8ef94e432fe0f08b1bd947e226464c8c8a",
+  "objective": "Import actual existing app instead of additional preparation.",
+  "changes": [
+    "Copy 43 exact original blobs into apps/language-platform.",
+    "Bind source receipt and index parity; run retained original tests and HTTP smoke.",
+    "Document narrow owner-delegated public copy; preserve signed/private lane."
+  ],
+  "decisions": [
+    {
+      "decision": "Use reviewed owner-delegated PR for this exact already-public snapshot, not extra agent-created signature.",
+      "reason": "Explicit public consolidation authorization, actual scan and provenance; no invented owner signature."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Actual source scan and tests",
+      "evidence": "48054469376/job 147436267709: 48 clean files, 74/74 tests and HTTP smoke."
+    },
+    {
+      "status": "passed",
+      "claim": "Destination tree parity",
+      "evidence": "43 paths/159252 bytes at tree eaf4e434fe49a01355a9b1f72bd2738c4bccce93."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual import PR CI",
+      "evidence": "Exact-head checks pending."
+    }
+  ],
+  "risks": [
+    "Five mixed/root files omitted; full browser, Office and offline history acceptance pending.",
+    "Original deployment notices and IMGENGINE historical findings unresolved.",
+    "No legal certification or release approval."
+  ],
+  "rollback": "Revert import PR; originals untouched; public copies cannot be guaranteed erased from history.",
+  "next": [
+    {
+      "task": "Verify actual imported baseline CI",
+      "status": "eligible",
+      "owner": "Product Platform engineer",
+      "acceptance": "Git parity, retained tests and HTTP smoke pass."
+    },
+    {
+      "task": "IMGENGINE Free and Design actual imports",
+      "status": "pending",
+      "owner": "Migration engineer",
+      "acceptance": "Exact scoped security/rights/dependency checks before reviewed import."
+    }
+  ]
+}

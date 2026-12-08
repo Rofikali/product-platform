@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {access,readFile} from 'node:fs/promises';import {SHELL,CACHE_NAME,cachePath,ownedOldCache} from '../public/offline-policy.js';
+const origin='https://example.test';
+test('offline cache only exact GET static paths',()=>{for(const p of SHELL)assert.equal(cachePath(origin+p,'GET',origin),p);for(const [url,method] of [[origin+'/app.js?text=private','GET'],[origin+'/app.js','POST'],[origin+'/models/a.onnx','GET'],['https://other.test/app.js','GET'],[origin+'/document.txt','GET']])assert.equal(cachePath(url,method,origin),null);});
+test('cache cleanup scoped to older owned caches',()=>{assert.equal(ownedOldCache(CACHE_NAME),false);assert.equal(ownedOldCache('other-app'),false);assert.equal(ownedOldCache('language-platform-shell-old'),true);});
+test('offline shell assets exist; manifest and scope valid',async()=>{for(const p of SHELL)await access('public'+(p==='/'?'/index.html':p));const m=JSON.parse(await readFile('public/manifest.webmanifest','utf8'));assert.equal(m.start_url,'/');assert.equal(m.scope,'/');assert.equal(m.lang,'as');assert.ok(m.icons.length);});

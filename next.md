@@ -162,3 +162,7 @@ PR #46 integrated 3/3 workflows passed at 078d74f10f1b5bdc0cc11ddb6599b218055bcc
 PR #47 integrated main 63b1e186da13e401ecfadd7aacd6f4d3104b5a08 passed three workflows (48053780069, 48053779978, 48053780095). Run real checksum-verified scanner on all 48 observed Language paths and original retained tests plus HTTP smoke in isolated temporary standard Linux runner. Exact-head results pending; no source import or owner key. Remaining mixed/research tests, root adaptation, rights and independent signing remain actual gates.
 
 Initial exact-head diagnostic run 48054229823/job 147435448139: real scanner positive/negative fixtures passed, actual 48 selected paths/213796 bytes clean, inventory SHA-256 b6cd8a559a2584931a587b11292e93fcf74256a8d10e0a1ebbb9eb0141d9bd85. Original 16-file writing test process exited 0 but test-count parser failed on default reporter; HTTP smoke not reached. Explicit TAP reporter correction, rerun required. No source clearance or import inferred.
+
+### PUB-MIG-04 — actual Language code import
+
+PR #48 integrated 3/3 passed. 43 original Language files (159252 bytes) copied with verified Git blob/mode parity; import CI pending. Five mixed/root files retained in original only. Next: adapt omitted writing checks, reconcile offline/browser/Office acceptance; scan actual IMGENGINE Free and Design independently, resolve historical IMGENGINE findings and notices, reconcile Design drift. No deployment or original repository deletion.

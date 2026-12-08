@@ -95,3 +95,5 @@ Public consolidation: start with exact live tree and explicit runtime review set
 Public baseline verification: distinguish signed public purpose from private transfer, validate complete Language closure, perform fresh local selected-content scan and source parity, verify previously registered fingerprint, exact receipt and staged blob/mode. CI cannot prove factual review or prevent initial public exposure.
 
 Actual public-source diagnostic: verify exact live Git identities, scan temporary selected bytes with suppression-resistant pinned Gitleaks, run explicitly selected existing tests with sanitized environment/output and verify snapshot again. Never upload source or private findings; distinguish actual diagnostic from approval.
+
+Actual Language baseline: copy exact already-public Git blobs from clean 48-file diagnostic; verify 43 selected paths and staged byte/mode parity, run 74 retained writing tests and HTTP smoke. Preserve original rights and no native/research/deployment dependency transfer.

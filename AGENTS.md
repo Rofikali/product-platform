@@ -97,3 +97,5 @@ Owner explicitly approves public web-only consolidation on 2026-12-08, condition
 Public snapshot promotion uses scripts/public-transfer.mjs only with actual external reviewed evidence, real scanner and independently trusted owner fingerprint registered in a prior reviewed PR. Public status may change only with exact signed verified snapshot receipt; preserve private guard, no automatic push, release or owner-key fabrication.
 
 PUB-MIG-03 permits bounded read-only CI diagnostic on exact already-public Language closure only, with sanitized output, no source artifacts, no inherited credentials in tests and cleanup. Historical secrets and private approval evidence stay external; no implied import authorization.
+
+PUB-MIG-04: owner-authorized already-public Language baseline only; exact 43 scanned source paths and Git bytes/modes permitted under narrow public Language receipt. This supersedes extra agent-authored signature requirement only for this snapshot; never fabricate a signature or waive private/sensitive source review or deployment approval. Preserve original source license/canonical rights references and immutable baseline.
