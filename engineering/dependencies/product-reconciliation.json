@@ -1,0 +1,63 @@
+{
+  "status": "diagnostic-not-approved",
+  "sources": [
+    {
+      "name": "imgengine",
+      "dir": "imgengine-saas/frontend/",
+      "commit": "37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a",
+      "pnpm": "10.34.9",
+      "files": [
+        {
+          "path": "package.json",
+          "sha": "e4514db2e6a6cfde0217bf45e11db1a1587b9609"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "sha": "74d4c82bab667bf99430bf5ee5efd6037bdd3c29"
+        },
+        {
+          "path": "pnpm-workspace.yaml",
+          "sha": "ba5f54c006b078ec71c53d75f6cfc7b2965e1e91"
+        }
+      ]
+    },
+    {
+      "name": "language-platform",
+      "dir": "",
+      "commit": "2f99f2bbbb708a2d116ca03bc0779addc294e037",
+      "pnpm": "10.32.0",
+      "files": [
+        {
+          "path": "package.json",
+          "sha": "73afb12644396924039dcb7a485c74f9fc02ce13"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "sha": "9b60ae1782d6de40a88f604fe40efd8a127d3418"
+        }
+      ]
+    },
+    {
+      "name": "design-platform",
+      "dir": "web/",
+      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+      "pnpm": "10.11.0",
+      "files": [
+        {
+          "path": "package.json",
+          "sha": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "sha": "175e0cd14f8ce96cacb062ba3862fa4b9446604b"
+        }
+      ]
+    }
+  ],
+  "policy": {
+    "candidate": "existing-reviewed-catalog",
+    "scripts": "disabled",
+    "waivers": "none",
+    "licenses": "installed-linux-metadata-and-notice-leads-only"
+  }
+}
