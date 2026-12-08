@@ -1,0 +1,56 @@
+{
+  "id": "public-snapshot-transfer-gate",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "First Language baseline public snapshot controls; no actual source, key registration or deployment.",
+  "baseline": "078d74f10f1b5bdc0cc11ddb6599b218055bcc2a",
+  "objective": "Enable reviewed public application transfer without disabling private or tracked-path safeguards.",
+  "changes": [
+    "Implement distinct signed public transfer CLI using existing scanner, source and parity adapters.",
+    "Verify exact public receipt, full Language closure, pre-registered trusted owner fingerprint and Git index parity in bootstrap.",
+    "Add synthetic regression and root/architecture documentation."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep fingerprint null until genuine owner registration; no self-authored approval.",
+      "reason": "Prevent synthetic or self-generated key from authorizing publication."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #46 integrated main",
+      "evidence": "48052560580, 48052560581, 48052560597 all passed."
+    },
+    {
+      "status": "pending",
+      "claim": "Public transfer synthetic and full PR CI",
+      "evidence": "Await exact-head checks."
+    },
+    {
+      "status": "unavailable",
+      "claim": "Real selected-source scan and approval",
+      "evidence": "No gh, Gitleaks or direct GitHub DNS in local runtime; no owner signed exact evidence."
+    }
+  ],
+  "risks": [
+    "CI is not a prepublication security boundary and cannot attest factual review.",
+    "Receipt freezes baseline until reviewed product adaptation policy; source remains unpublished.",
+    "No independent legal/security certification."
+  ],
+  "rollback": "Revert bounded public transfer code and docs before any import; original private guard remains unchanged.",
+  "next": [
+    {
+      "task": "Actual owner review and fingerprint registration, full selected-source scan",
+      "status": "blocked",
+      "owner": "Owner and competent migration reviewer",
+      "acceptance": "Genuine exact signed plan and reviewed external evidence, actual scanner and trust anchor."
+    },
+    {
+      "task": "Import real Language baseline",
+      "status": "blocked",
+      "owner": "Migration engineer",
+      "acceptance": "Verified local source receipt, exact index parity and approved import PR."
+    }
+  ]
+}

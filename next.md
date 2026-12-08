@@ -152,3 +152,7 @@ Actual shared-package defect: direct image transform read geometry/options again
 ### PUB-MIG-01 — public consolidation direction approved (2026-12-08)
 
 Owner approved actual web-only monorepo consolidation. PR #45 merged at 41ee0f87d0c43cd9fa8d540b1140c3df96f0180d; exact-head three CI jobs passed. First Language 19-path runtime/license review set verified against live tree and connector blob identities; 88263 bytes. See [public migration contract](docs/architecture/PUBLIC-MONOREPO-CONSOLIDATION.md). Actual Gitleaks scan, historical finding remediation, rights/notice and dependency/test closure, distinct public promotion and exact signed authorization pending; no apps imported. Existing no-import and private-transfer guards remain active; next perform real local review rather than speculative shared packages. IMGENGINE Free then Design; original repos retained. No deployment.
+
+### PUB-MIG-02 — public snapshot transfer controls (2026-12-08)
+
+PR #46 integrated 3/3 workflows passed at 078d74f10f1b5bdc0cc11ddb6599b218055bcc2a. Implement distinct public CLI and signed receipt/index gate; require complete 48-record Language closure minimum, actual external review, trusted fingerprint (currently null), scanner and no overwrites. Existing private CLI unchanged. Synthetic acceptance pending exact CI; actual import still blocked on real reviewed evidence/key and local environment. Do not repeat preparation in lieu of actual scan.

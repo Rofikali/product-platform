@@ -91,3 +91,5 @@ Portfolio drift triage: compare canonical commits, inspect exact-main workflow j
 Async policy consistency: exercise caller mutation immediately after invoking a browser transform, verify original crop pixels, dimensions and MIME, and assert an originally over-budget output is still rejected after caller raises its limit. Do not claim hostile-JS isolation.
 
 Public consolidation: start with exact live tree and explicit runtime review set, bind path/mode/blob to inventory and closure, use local preapproval scanner outside checkout, complete rights and test/tooling closure, then require separately reviewed public transfer controls and exact signed approval. Preserve original source and no native builds or paid services.
+
+Public baseline verification: distinguish signed public purpose from private transfer, validate complete Language closure, perform fresh local selected-content scan and source parity, verify previously registered fingerprint, exact receipt and staged blob/mode. CI cannot prove factual review or prevent initial public exposure.
