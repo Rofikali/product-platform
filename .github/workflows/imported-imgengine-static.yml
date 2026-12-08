@@ -1,0 +1,74 @@
+name: Imported IMGENGINE Free static acceptance
+on:
+  pull_request:
+    paths: ['apps/imgengine-free/**', '.github/workflows/imported-imgengine-static.yml', 'scripts/public-imgengine-free-baseline.mjs', 'migration/public-imgengine-free-baseline.json']
+  push:
+    branches: [main]
+    paths: ['apps/imgengine-free/**', '.github/workflows/imported-imgengine-static.yml', 'scripts/public-imgengine-free-baseline.mjs', 'migration/public-imgengine-free-baseline.json']
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install exact original package manager
+        run: |
+          npm install --prefix "$RUNNER_TEMP/img-pnpm" --ignore-scripts --no-audit --no-fund pnpm@10.34.9
+          echo "$RUNNER_TEMP/img-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Verify exact scanned source and isolate original lock
+        run: |
+          node --input-type=module -e "import {verifyImgengineBaseline} from './scripts/public-imgengine-free-baseline.mjs'; console.log('Exact IMGENGINE Free files:',verifyImgengineBaseline(process.cwd()).length)"
+          mkdir -p "$RUNNER_TEMP/img-import"
+          cp -a apps/imgengine-free "$RUNNER_TEMP/img-import/frontend"
+      - name: Verify official versioned scanner release checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXXXX")"
+          cd "$dir"
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.24.2
+          archive=gitleaks_8.24.2_linux_x64.tar.gz
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/$archive" -o "$archive"
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/gitleaks_8.24.2_checksums.txt" -o checksums.txt
+          awk -v f="$archive" '$2 == f {print}' checksums.txt > selected.sha256
+          test "$(wc -l < selected.sha256)" = 1
+          sha256sum --check --strict selected.sha256
+          tar -xzf "$archive" -- gitleaks
+          test "$(./gitleaks version)" = 8.24.2
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Rescan actual imported source including corrected test
+        run: |
+          node --input-type=module -e "import {mkdtempSync,cpSync,rmSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';import {verifyScannerVersion,scanSnapshot} from './scripts/scoped-transfer-scanner.mjs';const w=mkdtempSync(join(tmpdir(),'img-import-scan-'));try{const stage=join(w,'snapshot');cpSync('apps/imgengine-free',stage,{recursive:true});verifyScannerVersion();scanSnapshot(w,stage);console.log('Actual imported 134-file source scan clean');}finally{rmSync(w,{recursive:true,force:true});}"
+      - name: Frozen install, prepare static types, original retained unit and guard tests
+        env:
+          IMGENGINE_FREE_STATIC_BUILD: '1'
+        run: |
+          cd "$RUNNER_TEMP/img-import/frontend"
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm exec nuxt prepare
+          pnpm exec vitest run
+          node --test scripts/*.node-check.mjs scripts/run-free-static-browser-parallel-experiment.node-test.mjs
+      - name: Strict production dependency audit, static build and artifact verification
+        env:
+          IMGENGINE_FREE_STATIC_BUILD: '1'
+        run: |
+          cd "$RUNNER_TEMP/img-import/frontend"
+          node scripts/check-free-release-dependencies.mjs
+          pnpm run build:free-static
+          pnpm run verify:free-static
+      - name: Install Chromium
+        run: cd "$RUNNER_TEMP/img-import/frontend" && pnpm exec playwright install --with-deps chromium
+      - name: Original Free static desktop Chromium suite
+        env:
+          IMGENGINE_STATIC_E2E: '1'
+        run: |
+          cd "$RUNNER_TEMP/img-import/frontend"
+          pnpm exec playwright test --config playwright.free-static.config.ts --project=desktop-chromium

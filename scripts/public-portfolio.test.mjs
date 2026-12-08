@@ -36,3 +36,8 @@ test('two reviewed baseline receipts admit only exact verified application paths
  const c={...fixture(),status:'public-monorepo-language-design-baselines'},paths=Array.from({length:127},(_,i)=>'apps/'+(i<43?'language-platform':'design-platform')+'/file'+i),receipts=['migration/public-language-baseline.json','migration/public-design-baseline.json'];
  assert.equal(verifyPortfolio(c,manifest,[...paths,...receipts],paths).length,3);assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts,'apps/imgengine-free/extra.js'],paths));assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts],paths.slice(1)));assert.throws(()=>verifyPortfolio(c,manifest,paths,paths));
 });
+
+test('three reviewed baselines admit only exact verified source and all three receipts',()=>{
+ const c={...fixture(),status:'public-monorepo-three-baselines'},paths=Array.from({length:261},(_,i)=>'apps/'+(i<43?'language-platform':i<127?'design-platform':'imgengine-free')+'/file'+i),receipts=['migration/public-language-baseline.json','migration/public-design-baseline.json','migration/public-imgengine-free-baseline.json'];
+ assert.equal(verifyPortfolio(c,manifest,[...paths,...receipts],paths).length,3);assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts,'apps/extra'],paths));assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts],paths.slice(1)));assert.throws(()=>verifyPortfolio(c,manifest,paths,paths));
+});

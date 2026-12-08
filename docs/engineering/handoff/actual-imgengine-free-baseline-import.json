@@ -1,0 +1,71 @@
+{
+  "id": "actual-imgengine-free-baseline-import",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Actual already-public IMGENGINE Free frontend baseline; no deployment.",
+  "baseline": "ca41ec9e43a576e2cc677df8580c365c68e510a3",
+  "objective": "Complete actual selected web source consolidation of all three products.",
+  "changes": [
+    "Copy 134 scanned IMGENGINE Free paths, 133 exact original blobs and one validated test fixture adaptation.",
+    "Extend exact source receipt/index gate to three baselines; frozen original lock, unit/guard/static build/audit/browser acceptance.",
+    "Correct stale parallel experiment count 124 to 180; isolate original frontend basename; fresh real full imported source scan."
+  ],
+  "decisions": [
+    {
+      "decision": "Adapt confirmed synthetic UUID test to runtime generation; never suppress scanner findings.",
+      "reason": "Exact source context/report match and fresh clean full scan; original negative assertion retained."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Actual selected current-content scan and strict lock audit",
+      "evidence": "48058365179/job 147449679388: 134 files/672690 bytes, one synthetic fixture adapted, fresh full scan clean, zero known production advisories."
+    },
+    {
+      "status": "passed",
+      "claim": "Destination Git tree parity",
+      "evidence": "01887a493cf0eefdc5a42632f0a02ff31b23798d; 134 paths, exact source/adapted blob identities."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial diagnostic unit sequence",
+      "evidence": "Original unit command exit 1 before static prepare; fresh actual imported test run required."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual import CI",
+      "evidence": "Exact-head checks pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Actual imported IMGENGINE unit suite",
+      "evidence": "48059605736/job 147453934875: 148/148 tests in 22 files."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial guard suite",
+      "evidence": "64/66: stale 124 count, actual 180; directory basename contract. Correct both without suppressing checks."
+    }
+  ],
+  "risks": [
+    "Historical IMGENGINE credential findings unresolved; no history imported, no deployment.",
+    "Full imported cross-browser matrix, native-free static integration and common dependency lock reconciliation remain separate acceptance work.",
+    "Original notices and rights retained; no legal certification."
+  ],
+  "rollback": "Revert bounded import PR; original repositories untouched; public source copies cannot be guaranteed erased.",
+  "next": [
+    {
+      "task": "Verify actual imported IMGENGINE Free baseline",
+      "status": "eligible",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact parity and selected unit, guard, static, strict audit and Chromium CI pass."
+    },
+    {
+      "task": "Monorepo adaptation and independent release",
+      "status": "pending",
+      "owner": "Product Platform and owner",
+      "acceptance": "Separate common lock integration and product release gates, historical credential remediation and exact artifact authorization."
+    }
+  ]
+}
