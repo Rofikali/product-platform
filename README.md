@@ -82,3 +82,7 @@ Design baseline metadata refreshed after verified recursive drift; fresh exact-l
 Refreshed candidate notice-gap binding checks the exact lock/inventory digest, all nine gap records and historical upstream evidence. No redistribution clearance.
 
 Current migration checkpoint: PR #38 merged; all three original source heads matched recorded baselines on 2026-12-08. [Issue #39](https://github.com/Rofikali/product-platform/issues/39) tracks actual private review and transfer. No imported products or release authorization.
+
+## Engineering continuity
+
+[Engineering handoff standard](docs/engineering/ENGINEERING-HANDOFF.md) defines the onboarding order, documentation ownership, structured work records, CI gate and decision/evidence expectations. [Current migration checkpoint](docs/engineering/handoff/private-migration-checkpoint.json) identifies the verified baseline and real blocked work. Start with these and next.md rather than relying on conversation history.

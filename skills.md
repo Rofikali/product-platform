@@ -79,3 +79,5 @@ Synchronize source inventories, summary, held/reuse/closure/security references 
 Notice evidence refresh: compare sanitized gap records across actual CI runs, preserve historical upstream ledger, bind exact new lock/inventory digests and verify missing notice identity/README parity at runtime; require review on drift.
 
 Blocked-work management: verify source heads and exact CI, distinguish dependency diagnostics from application acceptance, consolidate owner-controlled gates into a single actionable issue, and avoid repeated speculative work. Never post credentials or private review evidence in public issues.
+
+Engineering continuity: document baseline, objective, bounded changes, decisions/alternatives, verification evidence, risks, rollback and owner/acceptance of next actions; use structured handoff records and exact CI evidence. Preserve history, avoid duplicate documentation, keep sensitive records external and never confuse documentation structure validation with factual approval.

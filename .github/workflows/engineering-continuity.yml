@@ -1,0 +1,40 @@
+name: Engineering continuity
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  documentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Validate engineering record and changes
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          node --test scripts/engineering-continuity.test.mjs
+          if test "$EVENT" = pull_request; then
+            [[ "$PR_BASE" =~ ^[0-9a-f]{40}$ ]]
+            git cat-file -e "$PR_BASE^{commit}"
+            tmp="$(mktemp -d)"
+            trap 'rm -rf -- "$tmp"' EXIT
+            git diff --no-renames --name-only -z "$PR_BASE" HEAD > "$tmp/changed"
+            git diff --no-renames --diff-filter=A --name-only -z "$PR_BASE" HEAD > "$tmp/added"
+            node scripts/engineering-continuity.mjs "$tmp/changed" "$tmp/added"
+          else
+            node scripts/engineering-continuity.mjs
+          fi

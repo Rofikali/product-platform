@@ -1,0 +1,94 @@
+{
+  "id": "private-migration-checkpoint",
+  "date": "2026-12-08",
+  "status": "blocked",
+  "scope": "Product Platform shared workspace and migration preparation; no product source import, original changes, native compilation or deployment.",
+  "baseline": "Product Platform main a25eb9edd7dc7e5f19ed1303498ac6a49ae148f1 (PR #40 merged).",
+  "objective": "Preserve verified work and the exact critical path for future engineers and agents.",
+  "changes": [
+    "Seven shared packages implemented and dependency diagnostics verified in preceding PRs.",
+    "PR #37 refreshed Design baseline and exact audit inputs.",
+    "PR #38 bound refreshed notice evidence to candidate lock and inventory.",
+    "PR #40 recorded issue #39 as actual owner-controlled critical path.",
+    "This PR proposes a durable engineering continuity standard, structured records and CI checks; exact-head acceptance pending."
+  ],
+  "decisions": [
+    {
+      "decision": "Reuse original products rather than reimplement functioning features.",
+      "reason": "Preserve proven behavior, reduce duplication and maintenance cost; incremental shared adoption only after parity."
+    },
+    {
+      "decision": "Keep destination public until owner changes visibility; no actual transfer now.",
+      "reason": "Existing owner decision and source-transfer security gate; generic repository permissions do not replace exact signed approval."
+    },
+    {
+      "decision": "Keep C/Rust/native build work deferred; browser WASM permitted through WAT or reviewed prebuilt artifacts.",
+      "reason": "Owner scope, bounded static architecture and reduced toolchain complexity."
+    },
+    {
+      "decision": "Use a structured evidence record with existing docs instead of a duplicate engineering wiki.",
+      "reason": "Durable handoff, bounded review cost and reproducible continuation without chat context."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #37: 15 workflows/18 jobs; refreshed original Design seven advisories, combined zero.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/47994447139"
+    },
+    {
+      "status": "passed",
+      "claim": "PR #38: eight workflows/11 jobs; nine matched notice gaps, 479 installed identities, zero combined reported advisories.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/47994811738"
+    },
+    {
+      "status": "passed",
+      "claim": "PR #40: both CI workflows passed and merge verified.",
+      "evidence": "https://github.com/Rofikali/product-platform/pull/40; runs 47995153387 and 47995153446; main a25eb9edd7dc7e5f19ed1303498ac6a49ae148f1"
+    },
+    {
+      "status": "pending",
+      "claim": "New continuity workflow and regression checks.",
+      "evidence": "Exact PR head and integration evidence not yet available."
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual product source scan and independent application acceptance.",
+      "evidence": "Blocked by private review and signed transfer prerequisites; issue #39."
+    }
+  ],
+  "risks": [
+    "Destination public at last inspection; no actual app transfer.",
+    "Four historical potential credential findings remain unclassified; no raw values in records.",
+    "Nine notice gaps remain review leads, not artifact redistribution clearance.",
+    "Original Design five moderate/two low advisories; standalone two moderate; combined diagnostic clean is not actual app acceptance.",
+    "Free-tier usage/entitlements and applicable legal obligations must be reviewed before publication."
+  ],
+  "rollback": "Revert the documentation/CI policy PR through normal reviewed Git history if defective; preserve previous evidence and original repositories. No transferred source or production deployment to roll back.",
+  "next": [
+    {
+      "task": "Complete private destination and actual source security/rights review",
+      "status": "blocked",
+      "owner": "Repository owner and authorized reviewer",
+      "acceptance": "Issue #39 P1–P3 evidence complete; actual findings classified/remediated; private destination verified."
+    },
+    {
+      "task": "Execute signed scoped transfer",
+      "status": "blocked",
+      "owner": "Owner and authorized migration engineer",
+      "acceptance": "Exact signed plan, reviewed evidence, live source/visibility verification, verified local receipt and baseline PR."
+    },
+    {
+      "task": "Independent product acceptance Language → IMGENGINE Free → Design",
+      "status": "pending",
+      "owner": "Product maintainers",
+      "acceptance": "Preserved behavior, actual static builds, browser/security/rights tests and independent exact artifacts."
+    },
+    {
+      "task": "Cloudflare Workers Free publication and canonical cutover",
+      "status": "pending",
+      "owner": "Owner and release engineer",
+      "acceptance": "Separate explicit artifact approval, free entitlements, deployment smoke, rollback and explicit cutover."
+    }
+  ]
+}
