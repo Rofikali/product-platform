@@ -44,6 +44,8 @@ export function verifyPublicBundle(bundle,fingerprint,metadata,closure,root){
  assert.ok(typeof bundle.publicKeyPem==='string'&&bundle.publicKeyPem.length<=8192&&bundle.publicKeyPem.startsWith('-----BEGIN PUBLIC KEY-----'));
  const key=createPublicKey(bundle.publicKeyPem);
  assert.equal(key.asymmetricKeyType,'ed25519');assert.equal(digest(key.export({type:'spki',format:'der'})),fingerprint);
+ assert.equal(bundle.publicKeyPem,key.export({type:'spki',format:'pem'}),'public key must be canonical PEM');
+ assert.ok(typeof bundle.signatureBase64==='string'&&bundle.signatureBase64.length===88);
  const sig=Buffer.from(bundle.signatureBase64,'base64');assert.equal(sig.length,64);assert.equal(sig.toString('base64'),bundle.signatureBase64);
  assert.ok(verify(null,bytes,key,sig),'invalid publication signature');
  const plan=JSON.parse(bytes);

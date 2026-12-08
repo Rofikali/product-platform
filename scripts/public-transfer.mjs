@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createPublicKey} from 'node:crypto';
 import {readFileSync,writeFileSync,lstatSync,realpathSync,mkdtempSync,mkdirSync,rmSync,renameSync} from 'node:fs';
 import {join,resolve,relative,isAbsolute} from 'node:path';
 import {verifyApproval} from './scoped-transfer-approval.mjs';
@@ -35,7 +36,7 @@ function main(){
   scanSnapshot(work,stage);verifySnapshot(stage,records);
   verifySourceTrees(records);publicDestination();verifySnapshot(stage,records);
   const scannedAt=new Date().toISOString();assert.ok(Date.parse(scannedAt)<Date.parse(approval.expiresAt));
-  const bundle={schema:1,status:'public-local-parity-verified-not-release-approved',planBase64:planBytes.toString('base64'),signatureBase64:readFileSync(sig).toString('base64'),publicKeyPem:readFileSync(key,'utf8'),scannedAt,scanner:{version:SCANNER_VERSION,scope:'selected-current-bytes'},records};
+  const bundle={schema:1,status:'public-local-parity-verified-not-release-approved',planBase64:planBytes.toString('base64'),signatureBase64:readFileSync(sig).toString('base64'),publicKeyPem:createPublicKey(readFileSync(key)).export({type:'spki',format:'pem'}),scannedAt,scanner:{version:SCANNER_VERSION,scope:'selected-current-bytes'},records};
   verifyPublicBundle(bundle,fingerprint,metadata,closure,stage);
   assert.ok(absent(apps)&&absent(receipt),'destination appeared');
   // Atomic local snapshot promotion requires review directory on same filesystem.
