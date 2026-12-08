@@ -6,10 +6,11 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readPublicBundle,bundlePath} from './public-transfer-verify.mjs';
 import {verifyLanguageBaseline,languageReceipt} from './public-language-baseline.mjs';
 import {verifyDesignBaseline,designReceipt} from './public-design-baseline.mjs';
+import {verifyImgengineBaseline,imgengineReceipt} from './public-imgengine-free-baseline.mjs';
 const names=['imgengine','language-platform','design-platform'];
 const sha=/^[0-9a-f]{40}$/;
 export function verifyPortfolio(config,manifest,tracked,verifiedPaths=[]){
- assert.ok(['public-federated-no-import','public-monorepo-reviewed-import','public-monorepo-language-baseline','public-monorepo-language-design-baselines'].includes(config.status));
+ assert.ok(['public-federated-no-import','public-monorepo-reviewed-import','public-monorepo-language-baseline','public-monorepo-language-design-baselines','public-monorepo-three-baselines'].includes(config.status));
  assert.ok(config.publicImportKeySha256==null||/^[0-9a-f]{64}$/.test(config.publicImportKeySha256));
  assert.equal(config.visibility,'public');
  assert.equal(config.paidServicesAuthorized,false);
@@ -24,8 +25,11 @@ export function verifyPortfolio(config,manifest,tracked,verifiedPaths=[]){
  assert.deepEqual(pins.map(p=>p[0]),names);
  for(const p of pins){assert.equal(p.length,3);assert.match(p[1],sha);assert.match(p[2],sha);}
  assert.ok(!tracked.some(p=>/^products(?:\/|$)/.test(p)||p==='migration/transfer-receipt.json'),'private transfer artifacts forbidden');
- const imported=tracked.filter(p=>/^apps(?:\/|$)/.test(p)||p===bundlePath||p===languageReceipt||p===designReceipt).sort();
+ const imported=tracked.filter(p=>/^apps(?:\/|$)/.test(p)||p===bundlePath||p===languageReceipt||p===designReceipt||p===imgengineReceipt).sort();
  if(config.status==='public-federated-no-import')assert.deepEqual(imported,[]);
+ else if(config.status==='public-monorepo-three-baselines'){
+  assert.equal(verifiedPaths.length,261);assert.deepEqual(imported,[languageReceipt,designReceipt,imgengineReceipt,...verifiedPaths].sort(),'exact three reviewed baselines only');
+ }
  else if(config.status==='public-monorepo-language-design-baselines'){
   assert.equal(verifiedPaths.length,127);assert.deepEqual(imported,[languageReceipt,designReceipt,...verifiedPaths].sort(),'exact reviewed Language and Design baselines only');
  }
@@ -55,14 +59,14 @@ function main(){
  const config=JSON.parse(readFileSync(join(root,'engineering/public-portfolio.json'),'utf8'));
  const tracked=command('git',['ls-files','-z']).split('\0').filter(Boolean);
  let verified=[];
- if(config.status==='public-monorepo-reviewed-import'||config.status==='public-monorepo-language-baseline'||config.status==='public-monorepo-language-design-baselines'){
+ if(config.status==='public-monorepo-reviewed-import'||config.status==='public-monorepo-language-baseline'||config.status==='public-monorepo-language-design-baselines'||config.status==='public-monorepo-three-baselines'){
   if(config.status==='public-monorepo-reviewed-import'&&process.env.GITHUB_EVENT_NAME==='pull_request'){
    const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),base=event.pull_request.base.sha;
    assert.match(base,sha);
    const previous=JSON.parse(command('git',['show',base+':engineering/public-portfolio.json']));
    assert.equal(previous.publicImportKeySha256,config.publicImportKeySha256,'register trusted owner key in reviewed base before import');
   }
-  const records=config.status==='public-monorepo-language-design-baselines'?[...verifyLanguageBaseline(root),...verifyDesignBaseline(root)]:config.status==='public-monorepo-language-baseline'?verifyLanguageBaseline(root):readPublicBundle(root,config.publicImportKeySha256);
+  const records=config.status==='public-monorepo-three-baselines'?[...verifyLanguageBaseline(root),...verifyDesignBaseline(root),...verifyImgengineBaseline(root)]:config.status==='public-monorepo-language-design-baselines'?[...verifyLanguageBaseline(root),...verifyDesignBaseline(root)]:config.status==='public-monorepo-language-baseline'?verifyLanguageBaseline(root):readPublicBundle(root,config.publicImportKeySha256);
   const index=new Map(command('git',['ls-files','--stage','-z','--','apps']).split('\0').filter(Boolean).map(line=>{
    const m=/^([0-9]{6}) ([0-9a-f]{40}) 0\t(.+)$/.exec(line);assert.ok(m,'invalid staged app entry');return [m[3],{mode:m[1],sha:m[2]}];
   }));
