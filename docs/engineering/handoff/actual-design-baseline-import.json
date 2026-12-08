@@ -35,6 +35,16 @@
       "status": "pending",
       "claim": "Actual import CI",
       "evidence": "Exact-head static build and browser evidence pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Actual imported Design static build and unit/guard tests",
+      "evidence": "48058044774/job 147448576145: 287/287 unit tests, 8/8 guards, 15 files/297877 bytes, 0 source maps, original lock."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial imported CSP check",
+      "evidence": "Browser not installed before CSP generation; corrected workflow order, no app/lock change."
     }
   ],
   "risks": [

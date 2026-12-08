@@ -38,7 +38,6 @@ jobs:
           node --test scripts/build-profile.check.mjs scripts/native-free-static-evidence.check.mjs scripts/native-free-static-csp.check.mjs
           node scripts/minimatch-parent-probe.mjs 11.0.10
           node scripts/build-static.mjs
-          node scripts/native-free-static-csp.mjs "$RUNNER_TEMP/design-import-headers.txt"
       - name: Audit exact production lock
         run: |
           cd "$RUNNER_TEMP/design-import/web"
@@ -49,6 +48,8 @@ jobs:
           AUDIT_STATUS="$status" AUDIT_FILE="$RUNNER_TEMP/design-audit.json" node --input-type=module -e "import {readFileSync} from 'node:fs'; import {auditSummary} from './scripts/native-free-static-evidence.mjs'; const a=auditSummary(JSON.parse(readFileSync(process.env.AUDIT_FILE)),Number(process.env.AUDIT_STATUS)); console.log(JSON.stringify(a.counts)); if(a.publicationThresholdBlocked)process.exit(1)"
       - name: Install browser engines
         run: cd "$RUNNER_TEMP/design-import/web" && pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Generate detached candidate security headers
+        run: cd "$RUNNER_TEMP/design-import/web" && node scripts/native-free-static-csp.mjs "$RUNNER_TEMP/design-import-headers.txt"
       - name: Original static editor and cross-browser export
         run: |
           cd "$RUNNER_TEMP/design-import/web"
