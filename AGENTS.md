@@ -63,3 +63,5 @@ Transfer scanner changes must preserve shared production adapter and real clean/
 Collect current selected-content scan evidence before signing via local-only preapproval review, not a public CI source fetch. Preserve historical findings separately; never treat an unsigned clean scan report as clearance. Reuse transfer tree/blob/scanner checks and keep actual transfer private gate intact.
 
 Product dependency diagnostics must verify exact source configuration bytes, avoid application source and lifecycle scripts, retain strict release age/peer controls, report actual advisory counts and distinguish installed license metadata from redistributed notice clearance.
+
+Dependency notice diagnostics must bind exact package identities and notice file hashes to the candidate lock digest; registry metadata and README headings are leads, not license clearance. No automatic license exception or actual product publication without redistributed artifact review.

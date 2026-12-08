@@ -61,3 +61,5 @@ Scanner acceptance: versioned binary checksum verification, actual synthetic pos
 Preapproval source security review: exact external selection, private temporary staging, shared bounded Git blob retrieval, scan before signing, hash-bound external clean report, no source promotion.
 
 Product dependency reconciliation: exact original lock audits, temporary combined workspace, strict pinned catalog/override controls, frozen install and Linux installed notice inventory.
+
+Notice review: hash installed regular notice files, classify alternative/README leads, validate exact-version registry metadata, retain actual artifact-level attribution and source-obligation review.
