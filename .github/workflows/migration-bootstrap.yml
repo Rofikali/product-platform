@@ -21,6 +21,19 @@ jobs:
           bash -n scripts/import-products.sh
           bash -n scripts/verify-import.sh
           awk -F '\t' 'NF != 3 || length($2)!=40 || length($3)!=40 || $2 !~ /^[0-9a-f]+$/ || $3 !~ /^[0-9a-f]+$/ {exit 1} {if (seen[$1]++) exit 1} END {if (NR != 3) exit 1}' migration/sources.tsv
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Verify public portfolio boundaries
+        run: |
+          node --test scripts/public-portfolio.test.mjs
+          node scripts/public-portfolio.mjs
+      - name: Verify live source metadata on manual main run
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/public-portfolio.mjs --live
       - name: Verify initial import when present
         shell: bash
         run: |

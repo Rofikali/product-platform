@@ -86,3 +86,7 @@ Current migration checkpoint: PR #38 merged; all three original source heads mat
 ## Engineering continuity
 
 [Engineering handoff standard](docs/engineering/ENGINEERING-HANDOFF.md) defines the onboarding order, documentation ownership, structured work records, CI gate and decision/evidence expectations. [Current migration checkpoint](docs/engineering/handoff/private-migration-checkpoint.json) identifies the verified baseline and real blocked work. Start with these and next.md rather than relying on conversation history.
+
+## Current operating model — public, zero paid services
+
+[Public Free operating mode](docs/architecture/PUBLIC-FREE-OPERATING-MODE.md) supersedes the immediate private migration plan. Product Platform is the shared engineering workspace; three original repositories remain independent canonical products. Public source consolidation is not authorized. Manual metadata check: node scripts/public-portfolio.mjs --live (authenticated gh); no source fetch or deployment.
