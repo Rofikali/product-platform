@@ -25,6 +25,12 @@ jobs:
           - product: imgengine-free
             node: '24.23.0'
             args: '--install-browsers --browser=mobile-chromium'
+          - product: imgengine-free
+            node: '24.23.0'
+            args: '--install-browsers --browser=desktop-firefox'
+          - product: imgengine-free
+            node: '24.23.0'
+            args: '--install-browsers --browser=desktop-webkit'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -48,5 +54,11 @@ jobs:
         run: |
           read -ra flags <<< "$FLAGS"
           node scripts/product-workspace.mjs accept "$PRODUCT" "${flags[@]}"
+      - name: Verify actual Language candidate export
+        if: matrix.product == 'language-platform'
+        run: |
+          node scripts/product-workspace.mjs build language-platform
+          test -f dist/language-platform/public/index.html
+          test -f dist/language-platform/candidate.json
       - name: Ensure no source or lock mutation
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"

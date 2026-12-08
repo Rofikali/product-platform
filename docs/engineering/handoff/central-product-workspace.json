@@ -7,7 +7,8 @@
   "objective": "Make imported applications usable from one root with safe web-only commands and actual acceptance.",
   "changes": [
     "Add root product list/check/build/accept commands, exact profile registry, temporary workspace and candidate artifact inventory.",
-    "Restore original scanned Language browser smoke in root acceptance, run writing-only offline and Office checks, Design cross-browser and IMGENGINE mobile Chromium."
+    "Restore original scanned Language browser smoke in root acceptance, run writing-only offline and Office checks, Design cross-browser and IMGENGINE mobile Chromium.",
+    "Correct Language browser harness call by exact staged research-tail removal and add original isolated Firefox/WebKit matrix plus real Language export."
   ],
   "decisions": [
     {
@@ -25,6 +26,16 @@
       "status": "pending",
       "claim": "New root command and actual acceptance",
       "evidence": "Exact-head CI pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Initial root Language unit, shell and HTTP",
+      "evidence": "48061457090/job 147460302737: 74/74, shell integrity and HTTP passed."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial Language browser CLI invocation",
+      "evidence": "Original harness rejects one argument; corrected exact staged tail removal; no writing assertion changed."
     }
   ],
   "risks": [

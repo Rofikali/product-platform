@@ -78,8 +78,11 @@ function build(args){
    if(action==='accept'){
     const original=readFileSync(join(root,'tests/product-acceptance/language-browser-smoke.mjs'));
     assert.equal(gitBlobId(original),config.languageBrowser.blob);
-    writeFileSync(join(cwd,'infra/browser-smoke.mjs'),original,{flag:'wx'});
-    node('infra/browser-smoke.mjs','--writing-only');
+    const source=original.toString('utf8'),researchTail="if(process.argv.length===2)await import('./xlit-worker-browser-smoke.mjs');";
+    assert.ok(source.trimEnd().endsWith(researchTail),'unexpected research boundary');
+    const writingOnly=source.slice(0,source.lastIndexOf(researchTail));
+    writeFileSync(join(cwd,'infra/browser-smoke.mjs'),writingOnly,{flag:'wx'});
+    node('infra/browser-smoke.mjs');
     node('infra/offline-update-smoke.mjs');
     node('infra/docx-office-smoke.mjs');
    }
