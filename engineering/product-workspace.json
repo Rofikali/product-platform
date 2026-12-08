@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "status": "centralized-isolated-locks-not-release-approved",
+  "products": {
+    "language-platform": {
+      "source": "apps/language-platform",
+      "node": "24.23.0",
+      "pnpm": null,
+      "stage": "language-platform",
+      "cwd": ".",
+      "output": "public"
+    },
+    "imgengine-free": {
+      "source": "apps/imgengine-free",
+      "node": "24.23.0",
+      "pnpm": "10.34.9",
+      "stage": "frontend",
+      "cwd": ".",
+      "output": ".output/public",
+      "lockSha256": "90bf51af745ca94b2febe250d3ac3256df5ed131d3009dd171d695f7efff8b37"
+    },
+    "design-platform": {
+      "source": "apps/design-platform",
+      "node": "22.23.5",
+      "pnpm": "10.11.0",
+      "stage": "design-platform",
+      "cwd": "web",
+      "output": ".output/public",
+      "lockSha256": "9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0"
+    }
+  },
+  "languageBrowser": {
+    "source": "Rofikali/language-platform",
+    "commit": "2f99f2bbbb708a2d116ca03bc0779addc294e037",
+    "blob": "cf476591a08a9a50a18d3bb8a24064f7fde639b8",
+    "scanRun": 48054469376,
+    "scanJob": 147436267709
+  }
+}

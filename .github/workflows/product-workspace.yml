@@ -1,0 +1,64 @@
+name: Product workspace acceptance
+on:
+  pull_request:
+    paths: ['scripts/product-workspace*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+  push:
+    branches: [main]
+    paths: ['scripts/product-workspace*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: language-platform
+            node: '24.23.0'
+            args: ''
+          - product: design-platform
+            node: '22.23.5'
+            args: '--install-browsers'
+          - product: imgengine-free
+            node: '24.23.0'
+            args: '--install-browsers --browser=mobile-chromium'
+          - product: imgengine-free
+            node: '24.23.0'
+            args: '--install-browsers --browser=desktop-firefox'
+          - product: imgengine-free
+            node: '24.23.0'
+            args: '--install-browsers --browser=desktop-webkit'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Root orchestration regression
+        run: node --test scripts/product-workspace.test.mjs
+      - name: Language browser and Office prerequisites
+        if: matrix.product == 'language-platform'
+        run: |
+          command -v google-chrome
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core
+      - name: Actual root acceptance command
+        env:
+          PRODUCT: ${{ matrix.product }}
+          FLAGS: ${{ matrix.args }}
+        run: |
+          read -ra flags <<< "$FLAGS"
+          node scripts/product-workspace.mjs accept "$PRODUCT" "${flags[@]}"
+      - name: Verify actual Language candidate export
+        if: matrix.product == 'language-platform'
+        run: |
+          node scripts/product-workspace.mjs build language-platform
+          test -f dist/language-platform/public/index.html
+          test -f dist/language-platform/candidate.json
+      - name: Ensure no source or lock mutation
+        run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"

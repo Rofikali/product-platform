@@ -9,7 +9,11 @@
   },
   "scripts": {
     "test:shared": "bash scripts/check-shared-workspace.sh --all",
-    "check:workspace": "node scripts/verify-shared-workspace.mjs"
+    "check:workspace": "node scripts/verify-shared-workspace.mjs",
+    "product:list": "node scripts/product-workspace.mjs list",
+    "product:check": "node scripts/product-workspace.mjs check",
+    "product:build": "node scripts/product-workspace.mjs build",
+    "product:accept": "node scripts/product-workspace.mjs accept"
   },
   "devDependencies": {
     "@product-platform/browser-wasm": "workspace:*",
