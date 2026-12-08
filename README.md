@@ -78,3 +78,5 @@ Compare standalone Design original and standardized direct pins and inspect sani
 Design source drift detected after PR #35; [source readiness](docs/architecture/SOURCE-READINESS.md) records the stale baseline and required exact tree reconciliation. Existing audits are historical, not current source clearance.
 
 Design baseline metadata refreshed after verified recursive drift; fresh exact-lock audits and changed held-path closure review remain required. No source transfer approval.
+
+Refreshed candidate notice-gap binding checks the exact lock/inventory digest, all nine gap records and historical upstream evidence. No redistribution clearance.

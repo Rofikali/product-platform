@@ -77,3 +77,5 @@ For residual Design advisories compare isolated original-direct and reviewed sta
 Observed Design source drift (89c108543b84eb54ef89f13220620d1982491cbc) changes dependency and browser-test evidence. Do not treat prior Design baseline as current; exact recursive metadata reconciliation and simultaneous active pin/closure review required before transfer. Existing selected-source live-head guard remains mandatory. Keep prior audit evidence historical; no blind adoption of canonical native hooks or overrides.
 
 Design active metadata refresh to 89c108543b84eb54ef89f13220620d1982491cbc retains the canonical parent-scoped tar override only in isolated diagnostics. Do not introduce it into production without actual native-free product compatibility and strict release audit. Re-review the three changed held paths; historical notices and audits remain bound to old locks.
+
+Bind installed notice-gap evidence to the exact candidate lock and inventory digest. A changed lock, inventory or upstream identity coverage must stop the diagnostic for explicit re-review; never silently carry notice clearance forward. No new application source or release approval.
