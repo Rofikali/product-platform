@@ -96,6 +96,8 @@ try{
  console.log('UNIFIED_ACTUAL_SOURCE_PASS; one candidate lock, actual web source build and tests, no production authorization');
  // Actual browser parity on the exact captured common lock; no native build hooks.
  pm(['exec','playwright','install','--with-deps','chromium','firefox','webkit'],ws);
+ cpSync(join(root,'scripts/unified-storage-probe.mjs'),join(img,'scripts/unified-storage-probe.mjs'));
+ node(['scripts/unified-storage-probe.mjs'],img,im);
  pm(['exec','playwright','test','--config','playwright.free-static.config.ts','--project=desktop-chromium'],img,{...im,IMGENGINE_STATIC_E2E:'1'});
  const chrome=checked(process.execPath,['--input-type=module','-e',"import {chromium} from 'playwright';console.log(chromium.executablePath())"],design,dp,true);
  node(['scripts/native-free-static-csp.mjs',join(temp,'design-headers.txt')],design,dp);
