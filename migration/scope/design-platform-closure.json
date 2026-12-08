@@ -1,8 +1,8 @@
 {
   "status": "partial-observed-closure-not-authorized",
   "source": "design-platform",
-  "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-  "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+  "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+  "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
   "records": [
     {
       "path": "fixtures/document-v1.json",
@@ -101,10 +101,10 @@
     {
       "path": "web/package.json",
       "mode": "100644",
-      "blob": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f",
+      "blob": "8dae53e934b657c8928c47944afc852147a77b4c",
       "classification": "hold:wasm-or-build-reconciliation",
       "decision": "adapt-build-config",
-      "note": "Replace native lifecycle hooks only after validation backend and parity acceptance; reconcile root catalog."
+      "note": "Replace native lifecycle hooks only after validation backend and parity acceptance; reconcile root catalog. Updated canonical bytes at 89c1085; previous observations are historical; re-review exact changed assertions/configuration during private closure review. Canonical Nuxt 4.7.1 and scoped tar 8.0.2 override require explicit review."
     },
     {
       "path": "web/pages/index.vue",
@@ -135,18 +135,18 @@
     {
       "path": "web/pnpm-lock.yaml",
       "mode": "100644",
-      "blob": "175e0cd14f8ce96cacb062ba3862fa4b9446604b",
+      "blob": "e1a2080dec924a318deae8e5697974907576e4d7",
       "classification": "hold:wasm-or-build-reconciliation",
       "decision": "preserve-original-reconcile",
-      "note": "Original lock remains baseline evidence; no nested lock."
+      "note": "Original lock remains baseline evidence; no nested lock. Updated canonical bytes at 89c1085; previous observations are historical; re-review exact changed assertions/configuration during private closure review. Canonical Nuxt 4.7.1 and scoped tar 8.0.2 override require explicit review."
     },
     {
       "path": "web/scripts/editor-browser-smoke.mjs",
       "mode": "100644",
-      "blob": "40596259b6ea5e92fcd6c6fd1141d2fb2dc15e2f",
+      "blob": "3196f0ed67094f9a737cce2a15664d3f66da91a7",
       "classification": "hold:wasm-or-build-reconciliation",
       "decision": "replace-wasm-boundary",
-      "note": "Existing test requires generated artifacts and real WASM engine status; retain original evidence, add separate explicit native-free profile with genuine TS status and all editor interaction assertions.",
+      "note": "Existing test requires generated artifacts and real WASM engine status; retain original evidence, add separate explicit native-free profile with genuine TS status and all editor interaction assertions. Updated canonical bytes at 89c1085; previous observations are historical; re-review exact changed assertions/configuration during private closure review. Canonical remediation record describes separate text and width undo/redo transactions; retain both assertions.",
       "observedDependencies": [
         "fixtures/document-v1.json"
       ]

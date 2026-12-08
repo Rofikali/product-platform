@@ -113,17 +113,17 @@
     },
     {
       "name": "design-platform",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+      "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
       "rights": "pending-exact-scope-review",
       "security": "pending-current-scoped-scan",
       "records": [
         {
           "path": "AGENTS.md",
           "mode": "100644",
-          "blob": "4dd5bd8784a02c7e0e8dc505fa42ef107bb83815",
+          "blob": "dd5b9aa4905f6613748eff23c211048c0fed4a4a",
           "kind": "governance",
-          "observation": "Rights, privacy, dependency and exact CI policies; not grant of source license."
+          "observation": "Rights, privacy, dependency and exact CI policies; not grant of source license. Refreshed metadata; current exact-scope review pending. Updated original governance is not independent rights clearance."
         },
         {
           "path": "Cargo.toml",
@@ -156,9 +156,9 @@
         {
           "path": "web/package.json",
           "mode": "100644",
-          "blob": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f",
+          "blob": "8dae53e934b657c8928c47944afc852147a77b4c",
           "kind": "dependency-manifest",
-          "observation": "Reconcile web-only exact lock and overrides; no native compilation."
+          "observation": "Reconcile web-only exact lock and overrides; no native compilation. Refreshed metadata; current exact-scope review pending. Scoped tar override is canonical diagnostic evidence, not Product Platform acceptance."
         }
       ]
     }

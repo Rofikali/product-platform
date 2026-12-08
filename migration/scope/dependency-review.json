@@ -1078,8 +1078,8 @@
     },
     {
       "name": "design-platform",
-      "commit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-      "tree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+      "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+      "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
       "held": [
         {
           "path": "web/browser-tests/wasm-smoke.html",
@@ -1093,17 +1093,17 @@
         },
         {
           "path": "web/package.json",
-          "sha": "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f",
+          "sha": "8dae53e934b657c8928c47944afc852147a77b4c",
           "action": "adapt-build-config"
         },
         {
           "path": "web/pnpm-lock.yaml",
-          "sha": "175e0cd14f8ce96cacb062ba3862fa4b9446604b",
+          "sha": "e1a2080dec924a318deae8e5697974907576e4d7",
           "action": "adapt-build-config"
         },
         {
           "path": "web/scripts/editor-browser-smoke.mjs",
-          "sha": "40596259b6ea5e92fcd6c6fd1141d2fb2dc15e2f",
+          "sha": "3196f0ed67094f9a737cce2a15664d3f66da91a7",
           "action": "replace-wasm-boundary"
         },
         {

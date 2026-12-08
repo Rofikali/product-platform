@@ -1,0 +1,282 @@
+{
+  "status": "metadata-drift-review-not-approved",
+  "name": "design-platform",
+  "previousCommit": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+  "previousTree": "121a8c964fb0c5b5096dc647d71e0c7e269fc6f4",
+  "commit": "89c108543b84eb54ef89f13220620d1982491cbc",
+  "tree": "f2147df38ddaba52ebe38f2cb126a17b454d073f",
+  "previousTotal": 151,
+  "total": 154,
+  "changed": [
+    {
+      "path": "AGENTS.md",
+      "old": [
+        "AGENTS.md",
+        "100644",
+        "4dd5bd8784a02c7e0e8dc505fa42ef107bb83815",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "AGENTS.md",
+        "100644",
+        "dd5b9aa4905f6613748eff23c211048c0fed4a4a",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "Cargo.lock",
+      "old": [
+        "Cargo.lock",
+        "100644",
+        "89fab2f4ef441a7ad332900c9d49720e8eeac47f",
+        "excluded:native-or-out-of-scope-language"
+      ],
+      "next": [
+        "Cargo.lock",
+        "100644",
+        "7e8d521412a2ae4f0208ff158ecd0ba29c675a3e",
+        "excluded:native-or-out-of-scope-language"
+      ]
+    },
+    {
+      "path": "README.md",
+      "old": [
+        "README.md",
+        "100644",
+        "65e529af0bc98bfbd8f23a746211f772eeb8f65c",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "README.md",
+        "100644",
+        "ef5e36c856e2da22df67fd70c8564dff663b1573",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "SKILLS.md",
+      "old": [
+        "SKILLS.md",
+        "100644",
+        "8bbe0d540ff3806ae270e77cd92dae6ab7aaaf64",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "SKILLS.md",
+        "100644",
+        "99e9bd891a04ca8dbd7499b9b65a1a07351e0115",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/engineering/agent-continuation-runbook.md",
+      "old": [
+        "docs/engineering/agent-continuation-runbook.md",
+        "100644",
+        "abe00d9cc753bbb908f7a451c0a5108cf1d406bc",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "docs/engineering/agent-continuation-runbook.md",
+        "100644",
+        "7cd31d4e6fdccd0d5fa0483d1ba433e003085249",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/engineering/decision-status-register.md",
+      "old": [
+        "docs/engineering/decision-status-register.md",
+        "100644",
+        "76b626ad860133ddc5157f15e0fd5ce272f0ec4d",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "docs/engineering/decision-status-register.md",
+        "100644",
+        "7e7d82d94487e1719d079dd80817ff782eeac861",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/engineering/documentation-map.md",
+      "old": [
+        "docs/engineering/documentation-map.md",
+        "100644",
+        "d57a7b7ee6b5769a792af991b92e1b85774e93aa",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "docs/engineering/documentation-map.md",
+        "100644",
+        "05f9d26615b85d9546049cd6a556540c3a24c1d8",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/engineering/feature-delivery-policy.md",
+      "old": [
+        "docs/engineering/feature-delivery-policy.md",
+        "100644",
+        "8c0ab69045700725c2a3168d51f98d9e44cdd42a",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "docs/engineering/feature-delivery-policy.md",
+        "100644",
+        "60b58167584b99b5e6110129d6dc2f053f2685c3",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/engineering/harness-continuation.md",
+      "old": null,
+      "next": [
+        "docs/engineering/harness-continuation.md",
+        "100644",
+        "714453457026e6ab1eb47a6fe5056011e400c47b",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/engineering/hourly-autopilot.md",
+      "old": [
+        "docs/engineering/hourly-autopilot.md",
+        "100644",
+        "c2588c86d132ddeef883daba877be2f9fd5f11fa",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "docs/engineering/hourly-autopilot.md",
+        "100644",
+        "9a1e566f1d000be5677eb0e9edb43317df1af35e",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/engineering/milestone-record.json",
+      "old": [
+        "docs/engineering/milestone-record.json",
+        "100644",
+        "d71ae0d37e54906fcb94bc7da955e332a71e5d6e",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "docs/engineering/milestone-record.json",
+        "100644",
+        "28d6c9065659eb851867bdcb57ce6f506e216f48",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/product/vector-shape-specification.md",
+      "old": null,
+      "next": [
+        "docs/product/vector-shape-specification.md",
+        "100644",
+        "f5dfc65b07d90b6382956953763b2229238036e6",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "docs/security/dp-sec-185-remediation.md",
+      "old": null,
+      "next": [
+        "docs/security/dp-sec-185-remediation.md",
+        "100644",
+        "a72546c29a4622f8e06c7d213d637aed5bd62506",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "next.md",
+      "old": [
+        "next.md",
+        "100644",
+        "ac0ca7c08274c5155c2e56ef6f45d014ac57cf4a",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "next.md",
+        "100644",
+        "30d598155b33e6d7e7740a0a492eaba91f0ac83a",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "scripts/feature-pr-budget-check.mjs",
+      "old": [
+        "scripts/feature-pr-budget-check.mjs",
+        "100644",
+        "cc190ce0fe3ccd5dcf4918c7f090d25a5f1e9f45",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "scripts/feature-pr-budget-check.mjs",
+        "100644",
+        "a3a79a9aab082c03d080defc06313da90b7fbf56",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "scripts/tests/feature-pr-budget-check.test.mjs",
+      "old": [
+        "scripts/tests/feature-pr-budget-check.test.mjs",
+        "100644",
+        "47321d6df90e23caf9d273ca096f95df0ba59bfb",
+        "excluded:original-governance-and-evidence"
+      ],
+      "next": [
+        "scripts/tests/feature-pr-budget-check.test.mjs",
+        "100644",
+        "4e6db2dc37e17885abbd0fa5b44e09a2346b1066",
+        "excluded:original-governance-and-evidence"
+      ]
+    },
+    {
+      "path": "web/package.json",
+      "old": [
+        "web/package.json",
+        "100644",
+        "a4889fa4e484ee9efd14ba69aebb46e11b1cf12f",
+        "hold:wasm-or-build-reconciliation"
+      ],
+      "next": [
+        "web/package.json",
+        "100644",
+        "8dae53e934b657c8928c47944afc852147a77b4c",
+        "hold:wasm-or-build-reconciliation"
+      ]
+    },
+    {
+      "path": "web/pnpm-lock.yaml",
+      "old": [
+        "web/pnpm-lock.yaml",
+        "100644",
+        "175e0cd14f8ce96cacb062ba3862fa4b9446604b",
+        "hold:wasm-or-build-reconciliation"
+      ],
+      "next": [
+        "web/pnpm-lock.yaml",
+        "100644",
+        "e1a2080dec924a318deae8e5697974907576e4d7",
+        "hold:wasm-or-build-reconciliation"
+      ]
+    },
+    {
+      "path": "web/scripts/editor-browser-smoke.mjs",
+      "old": [
+        "web/scripts/editor-browser-smoke.mjs",
+        "100644",
+        "40596259b6ea5e92fcd6c6fd1141d2fb2dc15e2f",
+        "hold:wasm-or-build-reconciliation"
+      ],
+      "next": [
+        "web/scripts/editor-browser-smoke.mjs",
+        "100644",
+        "3196f0ed67094f9a737cce2a15664d3f66da91a7",
+        "hold:wasm-or-build-reconciliation"
+      ]
+    }
+  ]
+}

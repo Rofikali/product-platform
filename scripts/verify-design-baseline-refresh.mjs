@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=name=>JSON.parse(readFileSync(new URL('../migration/scope/'+name+'.json',import.meta.url)));
+const delta=read('design-baseline-refresh'),inv=read('design-platform');
+assert.equal(delta.status,'metadata-drift-review-not-approved');
+assert.equal(delta.name,inv.name);assert.equal(delta.commit,inv.commit);assert.equal(delta.tree,inv.tree);
+assert.equal(delta.total,inv.entries.length);
+const entries=new Map(inv.entries.map(e=>[e[0],e]));
+assert.equal(delta.changed.length,19);
+assert.equal(new Set(delta.changed.map(x=>x.path)).size,19);
+for(const row of delta.changed)assert.deepEqual(entries.get(row.path)??null,row.next);
+assert.equal(delta.changed.filter(x=>x.old===null).length,3);
+assert.equal(delta.changed.filter(x=>x.next?.[3].startsWith('hold:')).length,3);
+console.log('Archived Design delta matches refreshed metadata; no transfer authorization');
