@@ -67,7 +67,14 @@ export function planTransform(source,options={}){
   outputWidth:rotation%180?height:width,outputHeight:rotation%180?width:height});
 }
 export async function transformImage(blob,options={}){
+ // Capture resource limits and geometry before any asynchronous file reads.
+ // A caller may reuse or mutate its options object while decoding is pending.
  const p=policy(options);
+ const crop=options.crop;
+ const snapshot={...p,
+  crop:crop&&typeof crop==='object'?{x:crop.x,y:crop.y,width:crop.width,height:crop.height}:crop,
+  width:options.width,height:options.height,rotation:options.rotation,
+  format:options.format,quality:options.quality};
  if(typeof globalThis.createImageBitmap!=='function'||typeof globalThis.OffscreenCanvas!=='function')fail('UNAVAILABLE');
  let kind,mime;
  try{[{kind,mime}]=await screenFiles([blob],{allowed:['png','jpeg'],maxFiles:1,maxFileBytes:p.maxInputBytes,maxTotalBytes:p.maxInputBytes});}
@@ -84,7 +91,7 @@ export async function transformImage(blob,options={}){
   dimensions(bitmap.width,bitmap.height,p.maxPixels,p.maxSide);
   // EXIF can exchange axes. Reject other header/decoder disagreements.
   if(!((bitmap.width===header.width&&bitmap.height===header.height)||(kind==='jpeg'&&bitmap.width===header.height&&bitmap.height===header.width)))fail('DIMENSION_MISMATCH');
-  const plan=planTransform(bitmap,options);
+  const plan=planTransform(bitmap,snapshot);
   canvas=new OffscreenCanvas(plan.outputWidth,plan.outputHeight);
   const ctx=canvas.getContext('2d');
   if(!ctx)fail('UNAVAILABLE');

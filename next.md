@@ -144,3 +144,7 @@ See docs/engineering/PORTFOLIO-ACCEPTANCE.md. Language 404/404, five named pendi
 
 ### Public portfolio — Design material source advancement (2026-12-08)
 PR #43 integrated 3/3 workflows passed. Design main 07100cae537fd5aba05580dd128c44d9f22920e4 is 27 commits ahead of the private migration pin; #195/#198/#199/#200 merged, six exact-main jobs passed including native-free static acceptance. See [superseding observation](docs/engineering/PORTFOLIO-ACCEPTANCE.md#2026-12-08--superseding-design-portfolio-observation). Private transfer remains deferred; live drift guard must reject stale Design pin until full coupled inventory review. No partial pin update or source import. Independent Design privacy/storage and provider artifact/header acceptance remain next in its canonical lane; Language and IMGENGINE actual owner/release gates remain priorities. No new deployment, spending or native work. This documentation PR acceptance pending.
+
+### WEB-07 follow-up — asynchronous image policy consistency (2026-12-08)
+
+Actual shared-package defect: direct image transform read geometry/options again after async decode, allowing an in-flight output policy change. Capture invocation-time policy and independent crop values; browser regression covers changed crop/rotation/MIME and raised pixel budget. Exact-head and integrated CI pending. No changes to canonical products, private transfer, dependency pins or release authorization. Prior PR #44 merged at 6e868c107b9dc9d2d9b5936ccdaa585cacda6fdf; integrated workflows 48050330600, 48050330537 and 48050330454 passed.

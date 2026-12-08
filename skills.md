@@ -87,3 +87,5 @@ Public portfolio operations: distinguish free hosting from private feature/compu
 Portfolio acceptance: inspect actual exact-main CI and release report, separate historical artifact/source evidence from current authorization, classify intentionally skipped jobs, verify source delta, distinguish native-assisted static feasibility from native-free compatibility. Route next actions to canonical product governance.
 
 Portfolio drift triage: compare canonical commits, inspect exact-main workflow jobs and sanitized artifact evidence; supersede dated public observations while retaining deferred migration pins until full recursive metadata and closure reconciliation. Separate native-free static profile from legacy WASM builds and detached CSP candidate from provider-enforced release headers.
+
+Async policy consistency: exercise caller mutation immediately after invoking a browser transform, verify original crop pixels, dimensions and MIME, and assert an originally over-budget output is still rejected after caller raises its limit. Do not claim hostile-JS isolation.

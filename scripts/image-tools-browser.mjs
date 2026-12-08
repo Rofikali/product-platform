@@ -36,9 +36,19 @@ try{
   const white=await transformImage(transparent,{format:'image/jpeg',quality:1});
   const whitePixel=(await pixels(white.blob)).slice(0,4);
   const code=async p=>{try{await p;return 'unexpected-success';}catch(e){return e.code;}};
+  // Mutation immediately after invocation must not change the accepted job.
+  const mutable={maxPixels:4,crop:{x:1,y:0,width:1,height:2},rotation:0,format:'image/png'};
+  const pending=transformImage(png,mutable);
+  mutable.crop.x=0;mutable.rotation=90;mutable.format='image/jpeg';mutable.maxPixels=1;
+  const captured=await pending;
+  const limit={maxPixels:4,width:3,height:2};
+  const rejectedJob=code(transformImage(png,limit));
+  limit.maxPixels=100; // Original output exceeds its original budget.
+  const capturedLimit=await rejectedJob;
   const large=new Uint8Array(await png.arrayBuffer());new DataView(large.buffer).setUint32(16,99999);
   const invalid=png.slice(0,24,'image/png');
   return {rotation:await pixels(rotated.blob),crop:await pixels(cropped.blob),size:[resized.width,resized.height],
+    captured:{size:[captured.width,captured.height],mime:captured.mime,pixels:await pixels(captured.blob)},capturedLimit,
     mime:converted.mime,convertedPixels:(await pixels(converted.blob)).length,whitePixel,
     large:await code(transformImage(new Blob([large],{type:'image/png'}))),
     corrupt:await code(transformImage(invalid)),pixelLimit:await code(transformImage(png,{maxPixels:3})),
@@ -46,10 +56,12 @@ try{
  });
  assert.deepEqual(result.rotation,[0,0,255,255,255,0,0,255,255,255,255,255,0,255,0,255]);
  assert.deepEqual(result.crop,[0,255,0,255,255,255,255,255]);
+ assert.deepEqual(result.captured,{size:[1,2],mime:'image/png',pixels:[0,255,0,255,255,255,255,255]});
+ assert.equal(result.capturedLimit,'PIXEL_LIMIT');
  assert.deepEqual(result.size,[6,4]);assert.equal(result.mime,'image/webp');assert.equal(result.convertedPixels,16);
  assert.ok(result.whitePixel.slice(0,3).every(x=>x>=250)&&result.whitePixel[3]===255);
  assert.equal(result.large,'DIMENSION_LIMIT');assert.equal(result.corrupt,'DECODE_FAILED');assert.equal(result.pixelLimit,'PIXEL_LIMIT');
  assert.equal(result.outputLimit,'OUTPUT_TOO_LARGE');assert.equal(result.unsupported,'INPUT_REJECTED');
  assert.deepEqual(external,[]);
- console.log('Image tools: real PNG/JPEG decode, exact crop/rotation pixels, resize, WebP/JPEG encode, alpha flattening and bounded rejection passed');
+ console.log('Image tools: real PNG/JPEG decode, exact crop/rotation pixels, resize, WebP/JPEG encode, alpha flattening, invocation-time option snapshot and bounded rejection passed');
 }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

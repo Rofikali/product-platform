@@ -1,0 +1,50 @@
+{
+  "id": "image-transform-option-snapshot",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Shared image-tools direct transform and existing real-browser regression; no canonical product changes.",
+  "baseline": "6e868c107b9dc9d2d9b5936ccdaa585cacda6fdf",
+  "objective": "Keep pixel policy and requested output geometry stable across asynchronous image reads and decode.",
+  "changes": [
+    "Capture normalized resource bounds and supported geometry/encoder fields before first await; copy crop coordinates.",
+    "Add browser mutation and over-budget output regression; update architecture, package and root documentation."
+  ],
+  "decisions": [
+    {
+      "decision": "Use explicit invocation-time field snapshot, not a new dependency or API.",
+      "reason": "Preserve existing option defaults, geometry/encoder validation and worker protocol while eliminating asynchronous re-reads."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Previous Product Platform integrated main workflows",
+      "evidence": "48050330600, 48050330537, 48050330454 at 6e868c107b9dc9d2d9b5936ccdaa585cacda6fdf"
+    },
+    {
+      "status": "pending",
+      "claim": "New browser mutation regression and full applicable CI",
+      "evidence": "Exact-head CI not yet run; source review only."
+    }
+  ],
+  "risks": [
+    "Not a hostile JavaScript sandbox or hard decoder memory cap.",
+    "Product-specific integration still requires independent compatibility and release evidence.",
+    "No paid resource, hosting or native build change."
+  ],
+  "rollback": "Revert this bounded PR; prior asynchronous mutation behavior would return.",
+  "next": [
+    {
+      "task": "Verify real-browser regression and existing workspace gates",
+      "status": "eligible",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact-head PR checks and integrated main checks pass, no weakened assertions."
+    },
+    {
+      "task": "Independent product release gates",
+      "status": "pending",
+      "owner": "Canonical release engineers and owner",
+      "acceptance": "Actual canonical product acceptance and separate release authorization."
+    }
+  ]
+}
