@@ -39,6 +39,16 @@
       "status": "failed",
       "claim": "Design isolated retained tests",
       "evidence": "Same run unit command exit 1; add sanitized JSON diagnostic, no waived tests."
+    },
+    {
+      "status": "failed",
+      "claim": "Second IMGENGINE real scan",
+      "evidence": "48057379500/job 147446288272: one generic-api-key:test finding; known candidate test context reviewed; exact finding match pending."
+    },
+    {
+      "status": "failed",
+      "claim": "Second Design diagnostic",
+      "evidence": "48057379500/job 147446288839: real scan and production audit passed; test command exit 1 before canonical typecheck."
     }
   ],
   "risks": [
