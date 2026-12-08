@@ -57,3 +57,5 @@ Transfer approval verification: external trust anchor, exact-byte signature, evi
 Local migration execution: explicit path selection, metadata-bound pending drafts, owner-only Ed25519 signing, signed-plan receipt comparison, local snapshot parity and staged-index review.
 
 Scanner acceptance: versioned binary checksum verification, actual synthetic positive/negative controls, explicit config isolation and no target-size skipping, sanitized failure and cleanup.
+
+Preapproval source security review: exact external selection, private temporary staging, shared bounded Git blob retrieval, scan before signing, hash-bound external clean report, no source promotion.
