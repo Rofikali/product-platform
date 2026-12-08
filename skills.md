@@ -55,3 +55,5 @@ Supply-chain review: exact source evidence references, historical versus current
 Transfer approval verification: external trust anchor, exact-byte signature, evidence digest binding, expiry and destination, scanner policy isolation, pre-fetch size bounds and synthetic negative-path tests.
 
 Local migration execution: explicit path selection, metadata-bound pending drafts, owner-only Ed25519 signing, signed-plan receipt comparison, local snapshot parity and staged-index review.
+
+Scanner acceptance: versioned binary checksum verification, actual synthetic positive/negative controls, explicit config isolation and no target-size skipping, sanitized failure and cleanup.

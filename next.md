@@ -95,4 +95,7 @@ Recorded 62 candidates/9 held, 72 observed references, native-free validation ca
 Implemented external owner-key signature and evidence binding, seven-day validity, aggregate bounds, explicit scanner config and deny-path tests. Merged PR #26 (10/10; 14/14 synthetic CLI scenarios). No real key/approval or source transfer. Next MIG-08 private execution preparation.
 
 ### MIG-08 — Local migration execution preparation
-Added non-authorizing explicit-selection draft helper, signed-plan local receipt verification, synthetic tests and Ubuntu execution runbook. Exact CI pending. Actual private review, current scan, rights/closure, owner key and approval, transfer and integration remain pending. Next: resolve concrete review gaps; no repetitive paperwork milestones.
+Added non-authorizing explicit-selection draft helper, signed-plan local receipt verification, synthetic tests and Ubuntu execution runbook. Merged PR #27 (10/10; 23/23 migration tests). Actual private review, current scan, rights/closure, owner key and approval, transfer and integration remain pending. Next: resolve concrete review gaps; no repetitive paperwork milestones.
+
+### MIG-09A — Actual scanner acceptance
+Shared scanner adapter, official release checksum verification and real scanner synthetic controls. Exact CI pending. Actual product scan and historical credential remediation remain pending. No source transfer. Next: concrete selected-content and rights review, subject to existing gates.

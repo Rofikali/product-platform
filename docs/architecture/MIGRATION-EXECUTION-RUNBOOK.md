@@ -89,3 +89,5 @@ Receipt verification requires still-valid approval, exact current inventory/revi
 ## 5. After baseline import
 
 Language first, then IMGENGINE Free, then Design. Separate changes for static configuration, root lock reconciliation, original test preservation, native-free validation, offline integrity, notice/SBOM generation, product acceptance and independent exact-artifact release authorization. See REUSE-FIRST-CUTOVER.md. CI in this PR verifies draft and receipt helpers with synthetic local data, not live scanner/approval/actual import. No new dependencies. Further preparatory milestones should address concrete blockers rather than create repetitive paperwork; actual source transfer still requires private destination and evidence.
+
+MIG-09A: before actual transfer, also run node scripts/scoped-transfer-real-scanner.acceptance.mjs with the reviewed Gitleaks binary. See REAL-SCANNER-ACCEPTANCE.md for scope and limitations. This is separate from the mocked transfer tests.
