@@ -148,3 +148,7 @@ PR #43 integrated 3/3 workflows passed. Design main 07100cae537fd5aba05580dd128c
 ### WEB-07 follow-up — asynchronous image policy consistency (2026-12-08)
 
 Actual shared-package defect: direct image transform read geometry/options again after async decode, allowing an in-flight output policy change. Capture invocation-time policy and independent crop values; browser regression covers changed crop/rotation/MIME and raised pixel budget. Exact-head and integrated CI pending. No changes to canonical products, private transfer, dependency pins or release authorization. Prior PR #44 merged at 6e868c107b9dc9d2d9b5936ccdaa585cacda6fdf; integrated workflows 48050330600, 48050330537 and 48050330454 passed.
+
+### PUB-MIG-01 — public consolidation direction approved (2026-12-08)
+
+Owner approved actual web-only monorepo consolidation. PR #45 merged at 41ee0f87d0c43cd9fa8d540b1140c3df96f0180d; exact-head three CI jobs passed. First Language 19-path runtime/license review set verified against live tree and connector blob identities; 88263 bytes. See [public migration contract](docs/architecture/PUBLIC-MONOREPO-CONSOLIDATION.md). Actual Gitleaks scan, historical finding remediation, rights/notice and dependency/test closure, distinct public promotion and exact signed authorization pending; no apps imported. Existing no-import and private-transfer guards remain active; next perform real local review rather than speculative shared packages. IMGENGINE Free then Design; original repos retained. No deployment.

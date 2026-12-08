@@ -1,0 +1,20 @@
+# Public monorepo consolidation — owner-approved direction
+
+2026-12-08: Owner explicitly approves public monorepo consolidation of IMGENGINE Free, Language Platform and Design Platform; import existing web codebases after security, licensing and dependency checks; exclude C/Rust/native development; preserve browser WASM where verified, keep originals intact, zero paid services, documentation, PR review and verified merges. This supersedes the federated-only strategic direction, not the private transfer guard or exact publication/release approvals. The active tracked-path enforcement remains no-import until a separately reviewed public transfer implementation and exact approved source receipt are ready. Do not publish source on a public branch merely to run a scan.
+
+## First actual source review — Language Platform
+
+Pinned canonical main 2f99f2bbbb708a2d116ca03bc0779addc294e037, tree d686e704e0537d3e7fdbe80c19d40777dab4ec31. A fresh complete untruncated recursive tree shows exactly 18 public files plus SOURCE-LICENSE.md (19 regular files, 88263 bytes). Each connector-reported blob identity matched the live tree; all 19 contents were retrieved for read-only review, no LFS pointers. Explicit static asset registry matches the 18 public files. A narrow private-key/GitHub/AWS token-pattern check reported no matches, but is NOT the required scanner or independent source-byte hash verification. Local runtime has no gh or Gitleaks and cannot resolve github.com. No source bytes have been copied to Product Platform. Original source-license policy retains rights and references exact owner decision and rights register; no blanket relicensing. Original rights delta and register remain pending independent exact-scope review. The candidate contains no native files, history, or runtime packages; test/tooling closure and rights references must be resolved before a full app baseline import. Current source selection is the static runtime review set, not a complete build/test acceptance packet.
+
+The new manifest and verifier bind these files to the existing inventory and observed closure. The verifier only emits an explicit non-authorizing selection; it cannot mark gates passed. The previously implemented local preapproval scanner can scan this set without changing destination visibility or publishing any source. In a trusted Ubuntu environment, after this PR merges, use a clean checkout and an external private evidence directory. Review and install the pinned scanner per MIG-08; do not paste credentials. Commands (from Product Platform root):
+
+```bash
+set -euo pipefail
+umask 077
+REVIEW=$(mktemp -d "$HOME/product-platform-public-review.XXXXXXXX")
+node scripts/public-language-review.mjs --selection > "$REVIEW/selection.json"
+node scripts/scoped-transfer-review.mjs draft "$REVIEW/selection.json" "$REVIEW/plan.json"
+node scripts/scoped-transfer-preapproval-scan.mjs "$REVIEW/selection.json" "$REVIEW"
+```
+
+A clean report is selected current-content evidence only. Classify historical findings privately and rotate/revoke real credentials; do not publish raw findings. Review exact notice and rights evidence including linked owner record/register, resolve remaining test and tooling dependencies, and bind all approved paths to a reviewed exact plan. The old scoped-transfer.mjs remains private-only and must not be invoked for public promotion. Next implement a distinct reviewed public promotion and CI receipt policy with exact signed public-destination intent, path and blob parity, scanner and review evidence, fail-closed drift, and no overwrites; no owner key may be fabricated. First source PR should copy actual verified Language runtime and required test/tooling closure, not a rewritten app; IMGENGINE Free and Design follow with their own exact scope. Existing originals remain canonical pending explicit cutover. Design live 07100cae537fd5aba05580dd128c44d9f22920e4 differs from deferred private pin; reconcile full new tree before selection. Do not mix legacy native jobs into public import. No hosting, credential creation, paid service or deployment.

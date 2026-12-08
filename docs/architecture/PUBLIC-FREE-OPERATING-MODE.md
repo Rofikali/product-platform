@@ -25,3 +25,7 @@ The migration bootstrap check verifies the public portfolio configuration, exact
 Active priority: work on real original product acceptance and shared integration only with applicable product authorization, preserve public repository protections, review costs before each release and keep future public consolidation separately gated. See issue #39 for deferred transfer and next.md for current portfolio priorities.
 
 Current independent product evidence is indexed in [PORTFOLIO-ACCEPTANCE.md](../engineering/PORTFOLIO-ACCEPTANCE.md). Historical static smoke or clean diagnostics do not authorize production or establish native-free acceptance. No public consolidation decision inferred.
+
+## Superseding owner direction — 2026-12-08
+
+Owner explicitly approves conditional public codebase consolidation. See [public consolidation contract](PUBLIC-MONOREPO-CONSOLIDATION.md). Federated-only direction is superseded; existing enforcement stays no-import until public promotion implementation and exact reviewed evidence are ready. No private guard bypass, release or spend.

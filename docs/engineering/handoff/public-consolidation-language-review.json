@@ -1,0 +1,60 @@
+{
+  "id": "public-consolidation-language-review",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Owner-approved public web-only direction and exact first Language runtime review set; no publication or deployment.",
+  "baseline": "41ee0f87d0c43cd9fa8d540b1140c3df96f0180d; Language 2f99f2bbbb708a2d116ca03bc0779addc294e037",
+  "objective": "Move from federated portfolio to actual reuse of existing apps after real review.",
+  "changes": [
+    "Record explicit owner decision; add exact 19-path metadata manifest, verifier and negative tests to migration CI.",
+    "Provide executable external local scan command using existing scanner adapter; retain no-import and private promotion guards."
+  ],
+  "decisions": [
+    {
+      "decision": "Review Language first with exact runtime and license scope.",
+      "reason": "Smallest canonical static app; 18 explicit assets and source-license file; test closure remains separate."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Live recursive tree and connector blob identities",
+      "evidence": "d686e704e0537d3e7fdbe80c19d40777dab4ec31; 19 regular paths, 88263 bytes, no LFS pointers; all reported IDs matched."
+    },
+    {
+      "status": "unavailable",
+      "claim": "Required real local Gitleaks and independent byte verification",
+      "evidence": "Local runtime lacks gh and gitleaks and cannot resolve github.com; narrow pattern inspection is not scanner clearance."
+    },
+    {
+      "status": "pending",
+      "claim": "New review verifier and CI",
+      "evidence": "Await exact-head CI."
+    }
+  ],
+  "risks": [
+    "Historical potential credential findings not remediated.",
+    "Rights/notice and complete dependency/test closure remain pending; no source publication."
+  ],
+  "rollback": "Revert bounded policy/manifest/verifier PR without changing private transfer controls or original repositories.",
+  "next": [
+    {
+      "task": "Run actual external selected-content scan and complete rights/test closure",
+      "status": "eligible",
+      "owner": "Owner and competent migration reviewer",
+      "acceptance": "Private scanner report, exact selected paths and evidence reviewed."
+    },
+    {
+      "task": "Implement distinct public promotion and receipt gate",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Tested fail-closed public intent and exact signed plan verification; no bypass."
+    },
+    {
+      "task": "Import actual Language baseline",
+      "status": "blocked",
+      "owner": "Migration engineer",
+      "acceptance": "Reviewed exact source and test closure, successful scanner and parity checks, separate public approval and CI."
+    }
+  ]
+}

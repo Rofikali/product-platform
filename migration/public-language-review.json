@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "status": "owner-authorized-direction-review-pending-no-import",
+  "destination": "Rofikali/product-platform",
+  "visibility": "public",
+  "paidServicesAuthorized": false,
+  "sourceHistoryAuthorized": false,
+  "productionDeploymentAuthorized": false,
+  "source": "language-platform",
+  "commit": "2f99f2bbbb708a2d116ca03bc0779addc294e037",
+  "tree": "d686e704e0537d3e7fdbe80c19d40777dab4ec31",
+  "files": [
+    {
+      "path": "SOURCE-LICENSE.md",
+      "mode": "100644",
+      "sha": "4a060e06ffdda09aa1c8a54e6b766a16f021005e",
+      "size": 1299
+    },
+    {
+      "path": "public/_headers",
+      "mode": "100644",
+      "sha": "1e0831e0ea5ff16297c3ebbf27f5c289fa3f9f5a",
+      "size": 445
+    },
+    {
+      "path": "public/app.js",
+      "mode": "100644",
+      "sha": "67103a2f57234f93c3276fefa64b2aa0daff1fc5",
+      "size": 19689
+    },
+    {
+      "path": "public/document-search.js",
+      "mode": "100644",
+      "sha": "e2c4df13dc4c046369ca79dfecd2ab97acd4b780",
+      "size": 2066
+    },
+    {
+      "path": "public/document-templates.js",
+      "mode": "100644",
+      "sha": "b89f87ad4db40347afaa95fedcfca1430ee14413",
+      "size": 2043
+    },
+    {
+      "path": "public/documents.js",
+      "mode": "100644",
+      "sha": "908b7b3b7d1be536003084b009a8ea71ba62cb16",
+      "size": 4621
+    },
+    {
+      "path": "public/docx-export.js",
+      "mode": "100644",
+      "sha": "8f6ab7185134e0d93e97b41d4e1657b6c999a05a",
+      "size": 3548
+    },
+    {
+      "path": "public/icon.svg",
+      "mode": "100644",
+      "sha": "cce63b10c07ea2185383d74a4c4c6df5c40ef725",
+      "size": 335
+    },
+    {
+      "path": "public/index.html",
+      "mode": "100644",
+      "sha": "126423419a0b44531a57313de4b9c82ddc8959da",
+      "size": 32169
+    },
+    {
+      "path": "public/keyboard.js",
+      "mode": "100644",
+      "sha": "1fc27cb178f682c707fd175550b13a78ba3083f9",
+      "size": 1025
+    },
+    {
+      "path": "public/manifest.webmanifest",
+      "mode": "100644",
+      "sha": "54e2fccf278e13e86d57d6ae964bf26254d900ec",
+      "size": 412
+    },
+    {
+      "path": "public/offline-policy.js",
+      "mode": "100644",
+      "sha": "d9448c9809215f0476410374e26756ca47d8b05a",
+      "size": 1352
+    },
+    {
+      "path": "public/offline.js",
+      "mode": "100644",
+      "sha": "d86cb4435e4f2d312e05af9a577e563a66951b87",
+      "size": 2197
+    },
+    {
+      "path": "public/shell-integrity.js",
+      "mode": "100644",
+      "sha": "4aac4e7d5a56fe2e516096730a809477413f052e",
+      "size": 1486
+    },
+    {
+      "path": "public/static-assets.js",
+      "mode": "100644",
+      "sha": "d2fd480bc38bb909d15a471ac4b694cfff8eb382",
+      "size": 1129
+    },
+    {
+      "path": "public/style.css",
+      "mode": "100644",
+      "sha": "a0dba3cbedd6d6e97ffe06c46cd962df714be759",
+      "size": 5377
+    },
+    {
+      "path": "public/sw.js",
+      "mode": "100644",
+      "sha": "183784b3fa17cc405d8fe766ff1d138ddb553685",
+      "size": 1328
+    },
+    {
+      "path": "public/text.js",
+      "mode": "100644",
+      "sha": "9432ac94218b3040ae8dd4818fcf081277de85df",
+      "size": 1955
+    },
+    {
+      "path": "public/transliteration.js",
+      "mode": "100644",
+      "sha": "531c9354a2b522722aaa54ee9d46726d666ebf33",
+      "size": 5787
+    }
+  ],
+  "scope": "First static runtime and source-license review set only; test/tooling and rights references remain separate.",
+  "gates": {
+    "selectedContentScanner": "pending",
+    "rightsAndNotices": "pending",
+    "dependencyAndTestClosure": "pending",
+    "publicTransferImplementation": "pending",
+    "exactPublicationApproval": "pending"
+  }
+}
