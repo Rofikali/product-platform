@@ -60,3 +60,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Local migration execution runbook](docs/architecture/MIGRATION-EXECUTION-RUNBOOK.md): non-authorizing draft generation, owner-only signing and receipt verification.
 
 [Real scanner acceptance](docs/architecture/REAL-SCANNER-ACCEPTANCE.md): actual versioned scanner binary tests using synthetic positive and negative controls.
+
+[Preapproval source scan](docs/architecture/PREAPPROVAL-SOURCE-SCAN.md): local current-content evidence before signing, with no source promotion.

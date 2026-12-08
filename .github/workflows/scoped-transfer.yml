@@ -23,6 +23,6 @@ jobs:
           package-manager-cache: false
       - run: |
           node --check scripts/scoped-transfer.mjs
-          node --test scripts/scoped-transfer.test.mjs scripts/scoped-transfer-approval.test.mjs scripts/scoped-transfer-review.test.mjs scripts/scoped-transfer-integration.test.mjs
+          node --test scripts/scoped-transfer.test.mjs scripts/scoped-transfer-approval.test.mjs scripts/scoped-transfer-review.test.mjs scripts/scoped-transfer-integration.test.mjs scripts/scoped-transfer-preapproval.test.mjs
           test ! -d apps
           node -e "const p=require('./migration/scope/transfer-plan.example.json');if(p.status!=='pending-not-authorized'||p.sources.length)process.exit(1)"

@@ -59,3 +59,5 @@ Never create or substitute a real owner approval key or sign on the owner's beha
 Use MIG-08 runbook and explicit selection draft helper; never generate real approval, select all candidates automatically, or stage external keys/evidence. Verify receipt against exact signed plan before any baseline commit, inspect index bytes/modes and recheck privacy before authorized push. No additional paperwork-only milestones to imply actual migration.
 
 Transfer scanner changes must preserve shared production adapter and real clean/positive/override controls. Never log synthetic markers or actual credentials; upstream checksum is not independent provenance and scanner acceptance is not product clearance.
+
+Collect current selected-content scan evidence before signing via local-only preapproval review, not a public CI source fetch. Preserve historical findings separately; never treat an unsigned clean scan report as clearance. Reuse transfer tree/blob/scanner checks and keep actual transfer private gate intact.
