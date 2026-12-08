@@ -1,0 +1,59 @@
+name: Remaining actual web source review
+on:
+  pull_request:
+    paths:
+      - 'migration/remaining-public-web-review.json'
+      - 'scripts/remaining-public-web-diagnostic.mjs'
+      - '.github/workflows/remaining-web-source-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: imgengine
+            node: '24.23.0'
+            pnpm: '10.34.9'
+          - product: design-platform
+            node: '22.23.5'
+            pnpm: '10.11.0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Verify official versioned scanner release checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXXXX")"
+          cd "$dir"
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.24.2
+          archive=gitleaks_8.24.2_linux_x64.tar.gz
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/$archive" -o "$archive"
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/gitleaks_8.24.2_checksums.txt" -o checksums.txt
+          awk -v f="$archive" '$2 == f {print}' checksums.txt > selected.sha256
+          test "$(wc -l < selected.sha256)" = 1
+          sha256sum --check --strict selected.sha256
+          tar -xzf "$archive" -- gitleaks
+          test "$(./gitleaks version)" = 8.24.2
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Install exact original pnpm without scripts
+        env:
+          PM: ${{ matrix.pnpm }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/review-pnpm" --ignore-scripts --no-audit --no-fund "pnpm@$PM"
+          echo "$RUNNER_TEMP/review-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Scan actual source and verify web-only build and dependency threshold
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT: ${{ matrix.product }}
+        run: node scripts/remaining-public-web-diagnostic.mjs "$PRODUCT"

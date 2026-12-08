@@ -1,0 +1,42 @@
+{
+  "id": "remaining-web-source-review",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Actual remaining already-public web-only diagnostic; no import yet.",
+  "baseline": "89b395270786220d014036845e4b28e9b4e81c95",
+  "objective": "Verify exact source, dependencies and native-free builds before importing both remaining applications.",
+  "changes": [
+    "Exact current source selections for both apps; real scan and native-free original-lock diagnostic in parallel CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Retain original dependency locks for isolated diagnostics; do not standardize during source import.",
+      "reason": "Preserve working behavior and measure actual compatibility."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Actual Language import integrated CI",
+      "evidence": "48055888744, 48055888338, 48055888299 success."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual remaining source scans, strict audits and static tests",
+      "evidence": "Exact-head CI pending."
+    }
+  ],
+  "risks": [
+    "Historical IMGENGINE findings and rights/notice dispositions remain open.",
+    "Original source repos intact; no production release or legal certification."
+  ],
+  "rollback": "Revert diagnostic workflow and selection; no app source changed.",
+  "next": [
+    {
+      "task": "Import actual clean reviewed web-only snapshots",
+      "status": "pending",
+      "owner": "Migration engineer",
+      "acceptance": "Actual exact selected-source evidence and applicable rights/dependency checks; verified import PR."
+    }
+  ]
+}
