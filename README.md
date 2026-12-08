@@ -92,3 +92,5 @@ Current migration checkpoint: PR #38 merged; all three original source heads mat
 [Public Free operating mode](docs/architecture/PUBLIC-FREE-OPERATING-MODE.md) supersedes the immediate private migration plan. Product Platform is the shared engineering workspace; three original repositories remain independent canonical products. Public source consolidation is not authorized. Manual metadata check: node scripts/public-portfolio.mjs --live (authenticated gh); no source fetch or deployment.
 
 [Independent product acceptance checkpoint](docs/engineering/PORTFOLIO-ACCEPTANCE.md): actual original CI evidence, exact Language gate states, IMGENGINE historical artifact identity and Design native-assisted static feasibility limitations.
+
+[Superseding Design portfolio observation](docs/engineering/PORTFOLIO-ACCEPTANCE.md#2026-12-08--superseding-design-portfolio-observation): exact-main native-free static CI and candidate CSP passed; historical private-migration pins require explicit reconciliation, not automatic promotion.
