@@ -1,0 +1,50 @@
+{
+  "id": "actual-language-source-diagnostic",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Actual already-public Language source read-only diagnostic, no source publication or secret history review.",
+  "baseline": "63b1e186da13e401ecfadd7aacd6f4d3104b5a08",
+  "objective": "Execute real source scan and existing writing tests despite unavailable local scanner/network.",
+  "changes": [
+    "Run exact 48-path selection and real scanner on standard Linux runner, no source artifacts or raw findings.",
+    "Run 16 original retained test files and HTTP smoke with sanitized environment and output; verify original snapshot."
+  ],
+  "decisions": [
+    {
+      "decision": "Use bounded public CI for already-public source only.",
+      "reason": "Local tools unavailable; avoid publication or disclosure of private review records. Never run historical secret review in public CI."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #47 integrated main workflows",
+      "evidence": "48053780069, 48053779978, 48053780095."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual selected source scan and original tests",
+      "evidence": "Exact PR CI pending."
+    }
+  ],
+  "risks": [
+    "Actual scan is not legal clearance or historical remediation.",
+    "Selected subset does not include mixed research, root, browser, Office or all canonical release checks.",
+    "Owner exact publication signature and trusted key absent."
+  ],
+  "rollback": "Revert workflow and diagnostic script; no source copy or production change.",
+  "next": [
+    {
+      "task": "Inspect actual scan and selected test evidence",
+      "status": "eligible",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact run results and explicit limits."
+    },
+    {
+      "task": "Complete actual reviewed import",
+      "status": "blocked",
+      "owner": "Owner and migration engineer",
+      "acceptance": "Complete closure/rights evidence, trusted fingerprint and signed exact source plan; local or verified transfer."
+    }
+  ]
+}

@@ -156,3 +156,7 @@ Owner approved actual web-only monorepo consolidation. PR #45 merged at 41ee0f87
 ### PUB-MIG-02 — public snapshot transfer controls (2026-12-08)
 
 PR #46 integrated 3/3 workflows passed at 078d74f10f1b5bdc0cc11ddb6599b218055bcc2a. Implement distinct public CLI and signed receipt/index gate; require complete 48-record Language closure minimum, actual external review, trusted fingerprint (currently null), scanner and no overwrites. Existing private CLI unchanged. Synthetic acceptance pending exact CI; actual import still blocked on real reviewed evidence/key and local environment. Do not repeat preparation in lieu of actual scan.
+
+### PUB-MIG-03 — actual Language source diagnostic
+
+PR #47 integrated main 63b1e186da13e401ecfadd7aacd6f4d3104b5a08 passed three workflows (48053780069, 48053779978, 48053780095). Run real checksum-verified scanner on all 48 observed Language paths and original retained tests plus HTTP smoke in isolated temporary standard Linux runner. Exact-head results pending; no source import or owner key. Remaining mixed/research tests, root adaptation, rights and independent signing remain actual gates.

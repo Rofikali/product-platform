@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/scoped-transfer*'
+      - 'scripts/public-language-diagnostic.mjs'
       - '.github/workflows/real-scanner-acceptance.yml'
   workflow_dispatch:
 permissions:
@@ -37,3 +38,7 @@ jobs:
           echo "$dir" >> "$GITHUB_PATH"
       - name: Test actual scanner with synthetic files
         run: node scripts/scoped-transfer-real-scanner.acceptance.mjs
+      - name: Scan actual selected Language source without publishing source or findings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/public-language-diagnostic.mjs
