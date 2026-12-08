@@ -75,3 +75,5 @@ Residual dependency analysis: compare isolated direct-pin variants, retain exact
 Source drift reconciliation: verify pinned old recursive tree against committed inventory, compare complete untruncated new metadata including added/removed/mode/blob changes, classify by scope, refresh active pins together only after review; no source import or stale security evidence reuse.
 
 Synchronize source inventories, summary, held/reuse/closure/security references and dependency probes atomically using verified recursive tree delta; preserve prior observations as historical and re-audit new exact lock under strict publication threshold.
+
+Notice evidence refresh: compare sanitized gap records across actual CI runs, preserve historical upstream ledger, bind exact new lock/inventory digests and verify missing notice identity/README parity at runtime; require review on drift.

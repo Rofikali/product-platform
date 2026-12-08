@@ -7,6 +7,7 @@ import {assessAudit} from './shared-dependency-audit.mjs';
 import {remediationSummary} from './advisory-remediation.mjs';
 import {inventoryInstalled,githubLead} from './dependency-notice-review.mjs';
 import {collectParentLeads} from './dependency-parent-leads.mjs';
+import {verifyNoticeGapBinding} from './notice-gap-binding.mjs';
 const root=resolve(new URL('..',import.meta.url).pathname);
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
@@ -159,6 +160,8 @@ if(mode==='originals'){
  const reportBytes=JSON.stringify(report,null,2)+'\n';
  writeFileSync(join(work,'candidate-notice-inventory.json'),reportBytes,{flag:'wx',mode:0o600});
  console.log('NOTICE_INVENTORY '+JSON.stringify({sha256:digest(Buffer.from(reportBytes)),identities:records.length,conventional:records.length-missing.length,alternativeLeads:missing.filter(x=>x.alternatives.length||x.readmeLeads.length).length,upstreamRequired:missing.filter(x=>!x.alternatives.length&&!x.readmeLeads.length).length}));
+ const binding=verifyNoticeGapBinding(read('engineering/dependencies/notice-gap-binding.json'),read('engineering/dependencies/upstream-notice-review.json'),report,digest(Buffer.from(reportBytes)));
+ console.log('NOTICE_GAP_BINDING '+JSON.stringify(binding));
  const result=audit(bin,ws);
  console.log('CANDIDATE '+JSON.stringify({lockSha256:digest(lock),packages:records.length,licenseCounts:licenses,missingConventionalNotices:missing.length,...result}));
  // No source builds; advisory findings remain diagnostic, not clearance.

@@ -7,6 +7,7 @@ on:
       - 'scripts/dependency-notice-review*'
       - 'scripts/advisory-remediation*'
       - 'scripts/dependency-parent-leads*'
+      - 'scripts/notice-gap-binding*'
       - 'scripts/shared-dependency-audit.mjs'
       - '.github/workflows/product-dependency-reconciliation.yml'
   workflow_dispatch:
@@ -29,7 +30,7 @@ jobs:
           node-version: '24.23.0'
           package-manager-cache: false
       - name: Notice review regression tests
-        run: node --test scripts/dependency-notice-review.test.mjs scripts/advisory-remediation.test.mjs scripts/shared-dependency-audit.test.mjs scripts/dependency-parent-leads.test.mjs
+        run: node --test scripts/dependency-notice-review.test.mjs scripts/advisory-remediation.test.mjs scripts/shared-dependency-audit.test.mjs scripts/dependency-parent-leads.test.mjs scripts/notice-gap-binding.test.mjs
       - name: Audit or reconcile exact public dependency configuration only
         env:
           MODE: ${{ matrix.mode }}

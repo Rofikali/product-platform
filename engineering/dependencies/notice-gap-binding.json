@@ -1,0 +1,176 @@
+{
+  "status": "gap-evidence-rebound-not-clearance",
+  "previous": {
+    "sourceRun": 47983807746,
+    "lockSha256": "60688b43df58490c54981091b678671bb0be35db3f56c12ba1d876bf994f20da",
+    "inventorySha256": "d8f62a6e2e118cc23297b84316f2aa6bd0e77d677c2de389a3753d75ecfcfc0a"
+  },
+  "current": {
+    "sourceRun": 47994447139,
+    "lockSha256": "90cf4a14baf5b035760e9fd329b9d69e33916ee9f867ddc2b2128e889eb11582",
+    "inventorySha256": "7645ee0e971e007fbf605d809c05b18dda1ac9f1af71b51f81f07cbb5a86f592",
+    "identities": 479,
+    "conventional": 470
+  },
+  "missingConventionalNotices": [
+    {
+      "name": "@cloudflare/kv-asset-handler",
+      "version": "0.4.2",
+      "license": "MIT OR Apache-2.0",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [],
+      "status": "upstream-notice-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT OR Apache-2.0",
+        "repository": "https://github.com/cloudflare/workers-sdk",
+        "gitHead": null
+      }
+    },
+    {
+      "name": "@esbuild/linux-x64",
+      "version": "0.28.2",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [],
+      "status": "upstream-notice-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": "https://github.com/evanw/esbuild",
+        "gitHead": "609683d892977362a0f99026cb74b96263d728a9"
+      }
+    },
+    {
+      "name": "@parcel/watcher-wasm",
+      "version": "2.6.0",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [
+        {
+          "path": "README.md",
+          "size": 7721,
+          "sha256": "3295df15a4adf12bff737a30337e9f964f1d1b260787141b45d6872798294a42"
+        }
+      ],
+      "status": "alternative-notice-lead-review-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": "https://github.com/parcel-bundler/watcher",
+        "gitHead": "b46c53feb075c9dfd2c87d2183eb259df384d90b"
+      }
+    },
+    {
+      "name": "@rolldown/binding-linux-x64-gnu",
+      "version": "1.3.4",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [],
+      "status": "upstream-notice-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": "https://github.com/rolldown/rolldown",
+        "gitHead": null
+      }
+    },
+    {
+      "name": "@rollup/plugin-inject",
+      "version": "5.0.5",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [],
+      "status": "upstream-notice-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": "https://github.com/rollup/plugins",
+        "gitHead": "d55ce9c6d76a008b0d0bcec86b310e1e51636384"
+      }
+    },
+    {
+      "name": "is-module",
+      "version": "1.0.0",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [
+        {
+          "path": "README.md",
+          "size": 1575,
+          "sha256": "17259ca2b9369bd675251b0e2a882f59d7d40fd11caba850bdd2307f29fd34b1"
+        }
+      ],
+      "status": "alternative-notice-lead-review-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": null,
+        "gitHead": null
+      }
+    },
+    {
+      "name": "is-reference",
+      "version": "1.2.1",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [
+        {
+          "path": "README.md",
+          "size": 1246,
+          "sha256": "5c4ddd870478f00e01b5dd9f8b7c0ed8525df740f4a999b87ef1f970fb42c41a"
+        }
+      ],
+      "status": "alternative-notice-lead-review-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": "https://github.com/Rich-Harris/is-reference",
+        "gitHead": "9d2719fbcc2059567203063f1e7b65d7831bfd64"
+      }
+    },
+    {
+      "name": "isarray",
+      "version": "1.0.0",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [
+        {
+          "path": "README.md",
+          "size": 1890,
+          "sha256": "ff138e683771b187f3629c383db72ee7d632009010a36d08e18e8d2a34222ec7"
+        }
+      ],
+      "status": "alternative-notice-lead-review-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": null,
+        "gitHead": "2a23a281f369e9ae06394c0fb4d2381355a6ba33"
+      }
+    },
+    {
+      "name": "tr46",
+      "version": "0.0.3",
+      "license": "MIT",
+      "notices": [],
+      "alternatives": [],
+      "readmeLeads": [],
+      "status": "upstream-notice-required",
+      "registry": {
+        "status": "registry-metadata-lead-only",
+        "registryLicense": "MIT",
+        "repository": "https://github.com/Sebmaster/tr46.js",
+        "gitHead": "a8009f9ce80ff5dbe71dd71e203afe4e4c878d28"
+      }
+    }
+  ]
+}
