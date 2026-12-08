@@ -1,0 +1,76 @@
+{
+  "id": "public-free-portfolio",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Public Product Platform shared engineering workspace and independent canonical products; no imported applications, paid service, native development or deployment.",
+  "baseline": "d3b49ff130cf91c459ccc46c3544cc485355675b",
+  "objective": "Respect owner decision to keep repository public while enabling zero-paid-service engineering continuation.",
+  "changes": [
+    "Verified PR #41 main CI and three canonical source heads.",
+    "Proposed public-first architecture and explicit deferred transfer lane.",
+    "Implemented public portfolio config, tracked-path boundary checks and manual live metadata diagnostics; exact PR verification pending."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep public repository on Free and use independent canonical products.",
+      "reason": "Owner explicitly declines private visibility; public standard Actions and public branch protections are available without paid plan. Private hosting itself is free, but private feature/compute constraints differ."
+    },
+    {
+      "decision": "Do not weaken signed private transfer or republish application source.",
+      "reason": "Public visibility is not redistribution permission; actual rights, security and publication review remain incomplete."
+    },
+    {
+      "decision": "Manual metadata check, not scheduled polling or automatic writes.",
+      "reason": "Bounded CI and financial exposure; source drift requires human/agent review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #41 integrated main workflows all passed.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/47995976264 ; https://github.com/Rofikali/product-platform/actions/runs/47995976267 ; https://github.com/Rofikali/product-platform/actions/runs/47995976376"
+    },
+    {
+      "status": "passed",
+      "claim": "All three original main heads match migration/sources.tsv at inspection.",
+      "evidence": "IMGENGINE 37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a; Language 2f99f2bbbb708a2d116ca03bc0779addc294e037; Design 89c108543b84eb54ef89f13220620d1982491cbc; GitHub read-only commit checks 2026-12-08."
+    },
+    {
+      "status": "pending",
+      "claim": "Public portfolio boundary and regression CI.",
+      "evidence": "Exact-head workflow pending."
+    },
+    {
+      "status": "unavailable",
+      "claim": "Account billing and required branch check settings.",
+      "evidence": "Not independently verified; no paid services authorized."
+    }
+  ],
+  "risks": [
+    "Public source visible and forkable; no confidential data in repository.",
+    "Four historical potential credential findings and nine notice gaps remain unresolved.",
+    "Independent product releases require actual acceptance and owner authorization; no actual application integration yet.",
+    "Provider pricing/entitlements may change; no paid infrastructure enabled."
+  ],
+  "rollback": "Revert reviewed public portfolio policy/CI change via PR only with owner decision; preserve original repositories and private transfer guard. No deployment to roll back.",
+  "next": [
+    {
+      "task": "Verify public portfolio PR and main",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "Exact-head CI passes and integrated main verified."
+    },
+    {
+      "task": "Continue independent canonical product acceptance",
+      "status": "pending",
+      "owner": "Product maintainers and owner",
+      "acceptance": "Actual product-specific scoped PRs, tests, release evidence and authorization in Language, IMGENGINE Free, Design order."
+    },
+    {
+      "task": "Public monorepo source consolidation",
+      "status": "blocked",
+      "owner": "Owner and authorized reviewers",
+      "acceptance": "Separate explicit publication decision, exact selected-source security/rights/closure, reviewed transfer implementation and CI; no private guard bypass."
+    }
+  ]
+}

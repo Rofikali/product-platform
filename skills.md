@@ -81,3 +81,5 @@ Notice evidence refresh: compare sanitized gap records across actual CI runs, pr
 Blocked-work management: verify source heads and exact CI, distinguish dependency diagnostics from application acceptance, consolidate owner-controlled gates into a single actionable issue, and avoid repeated speculative work. Never post credentials or private review evidence in public issues.
 
 Engineering continuity: document baseline, objective, bounded changes, decisions/alternatives, verification evidence, risks, rollback and owner/acceptance of next actions; use structured handoff records and exact CI evidence. Preserve history, avoid duplicate documentation, keep sensitive records external and never confuse documentation structure validation with factual approval.
+
+Public portfolio operations: distinguish free hosting from private feature/compute limits, use standard Linux runners with bounded CI, inspect actual account entitlements before publication, preserve independent canonical release gates and require explicit review for source drift. Validate tracked public portfolio boundaries; manual live metadata check only, no automatic source imports or cross-repo writes.

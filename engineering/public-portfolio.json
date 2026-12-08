@@ -1,0 +1,26 @@
+{
+  "status": "public-federated-no-import",
+  "visibility": "public",
+  "paidServicesAuthorized": false,
+  "sourceTransferAuthorized": false,
+  "products": [
+    {
+      "name": "imgengine",
+      "repo": "Rofikali/imgengine",
+      "release": "independent",
+      "worker": "imgengine"
+    },
+    {
+      "name": "language-platform",
+      "repo": "Rofikali/language-platform",
+      "release": "independent",
+      "worker": "language-platform"
+    },
+    {
+      "name": "design-platform",
+      "repo": "Rofikali/design-platform",
+      "release": "independent",
+      "worker": "design-platform"
+    }
+  ]
+}

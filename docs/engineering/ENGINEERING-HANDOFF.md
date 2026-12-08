@@ -55,3 +55,6 @@ The Engineering continuity workflow validates record structure and ensures imple
 ## Current critical path
 
 See [issue #39](https://github.com/Rofikali/product-platform/issues/39), [migration execution runbook](../architecture/MIGRATION-EXECUTION-RUNBOOK.md), [reuse-first cutover](../architecture/REUSE-FIRST-CUTOVER.md) and [checkpoint record](handoff/private-migration-checkpoint.json). Existing products are not yet imported. Owner-controlled private visibility, actual historical credential classification/remediation, exact selected-source rights/security/closure, reviewed owner signing and scoped transfer remain prerequisites. Resume actual migration when evidence arrives; do not turn this documentation mandate into repetitive speculative PRs.
+
+## Active public operating mode (2026-12-08)
+Owner declines private visibility and paid GitHub plans. Read [public operating mode](../architecture/PUBLIC-FREE-OPERATING-MODE.md) and the [public portfolio handoff](handoff/public-free-portfolio.json). The earlier private transfer checkpoint remains historical/deferred; do not repeatedly request privacy. Independently scoped original-product work remains possible, with its own governance. Public consolidation requires separate publication review and approval.
