@@ -24,6 +24,21 @@
       "status": "pending",
       "claim": "Actual remaining source scans, strict audits and static tests",
       "evidence": "Exact-head CI pending."
+    },
+    {
+      "status": "failed",
+      "claim": "IMGENGINE actual selected source scan",
+      "evidence": "48056843232/job 147444448847 SCANNER_FINDING; no values exposed."
+    },
+    {
+      "status": "passed",
+      "claim": "Design actual scanner, exact-lock audit and frozen install",
+      "evidence": "48056843232/job 147444449450: 84 files clean, 690521 bytes, 0 low/moderate/high/critical advisories."
+    },
+    {
+      "status": "failed",
+      "claim": "Design isolated retained tests",
+      "evidence": "Same run unit command exit 1; add sanitized JSON diagnostic, no waived tests."
     }
   ],
   "risks": [

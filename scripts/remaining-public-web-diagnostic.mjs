@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -18,7 +18,19 @@ function main(){
  try{
   mkdirSync(stage,{mode:0o700});verifyScannerVersion();verifySourceTrees(records);
   for(let i=0;i<records.length;i++)assert.equal(records[i].expectedSize,s.records[i].size);
-  fetchSnapshot(stage,records);verifySnapshot(stage,records);scanSnapshot(work,stage);verifySnapshot(stage,records);verifySourceTrees(records);
+  fetchSnapshot(stage,records);verifySnapshot(stage,records);
+  try{scanSnapshot(work,stage);}catch(e){
+   if(e.message==='SCANNER_FINDING'){
+    // Count and categorize only. No raw match, secret, path, line or fingerprint in public CI.
+    const reportPath=join(work,'redacted-scan.json');
+    const scan=spawnSync('gitleaks',['dir','--config',join(work,'scanner.toml'),'--gitleaks-ignore-path',join(work,'.gitleaksignore'),'--ignore-gitleaks-allow','--max-target-megabytes=0','--redact=100','--exit-code=23','--report-format=json','--report-path',reportPath,stage],{encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024,stdio:['ignore','pipe','pipe'],cwd:work});
+    assert.equal(scan.status,23);const items=JSON.parse(readFileSync(reportPath,'utf8'));assert.ok(Array.isArray(items)&&items.length>0&&items.length<=1000);
+    const groups={};for(const i of items){const rule=/^[a-z0-9-]{1,100}$/.test(i.RuleID)?i.RuleID:'other';const f=String(i.File);const kind=/\.(?:test|spec|node-check|node-test)\.[a-z]+$/.test(f)?'test':/pnpm-lock\.yaml$/.test(f)?'lock':/\/scripts\//.test(f)?'tooling':'runtime-or-config';const k=rule+':'+kind;groups[k]=(groups[k]??0)+1;}
+    console.log('WEB_FINDING_SUMMARY '+JSON.stringify({source:s.name,count:items.length,groups}));
+   }
+   throw e;
+  }
+  verifySnapshot(stage,records);verifySourceTrees(records);
   console.log('WEB_SCAN '+JSON.stringify({source:s.name,commit:s.commit,tree:s.tree,files:records.length,bytes:records.reduce((n,r)=>n+r.size,0),inventorySha256:digest(Buffer.from(JSON.stringify(records))),scanner:'8.24.2',result:'clean-selected-current-bytes-not-authorized'}));
   const app=join(stage,s.cwd),env={PATH:process.env.PATH,HOME:work,TMPDIR:work,CI:'true',LANG:'C.UTF-8',DP_BUILD_PROFILE:'static',IMGENGINE_FREE_STATIC_BUILD:'1'};
   const run=(bin,args,timeout=180000)=>spawnSync(bin,args,{cwd:app,env,encoding:'utf8',timeout,maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']});
@@ -40,7 +52,23 @@ function main(){
    return result.stdout;
   };
   checked('frozen-install','pnpm',['install','--frozen-lockfile','--ignore-scripts'],240000);
-  const unit=checked('unit-tests','pnpm',['exec','vitest','run']);
+  const unitResult=run('pnpm',['exec','vitest','run','--reporter=json']);
+  let unitReport;
+  try{unitReport=JSON.parse(unitResult.stdout);}catch{
+   const stderr=String(unitResult.stderr??'');
+   const reason=/Cannot find (?:package|module)|ERR_MODULE_NOT_FOUND|Failed to resolve import/.test(stderr)?'module-resolution':/native binding|optional dependenc/i.test(stderr)?'native-toolchain-dependency':/permission denied|EACCES/.test(stderr)?'permission':/failed to load config|startup error/i.test(stderr)?'configuration-startup':'unclassified';
+   console.log('WEB_UNIT_DIAGNOSTIC '+JSON.stringify({source:s.name,exit:unitResult.status,reason}));
+   throw Error('unit report unavailable');
+  }
+  const unitCounts={tests:unitReport.numTotalTests,passed:unitReport.numPassedTests,failed:unitReport.numFailedTests,suitesFailed:unitReport.numFailedTestSuites};
+  console.log('WEB_UNIT '+JSON.stringify({source:s.name,...unitCounts}));
+  if(unitResult.status!==0){
+   for(const result of (unitReport.testResults??[]).filter(x=>x.status==='failed')){
+    const name=String(result.name??'').split('/').pop();
+    if(/^[a-z0-9-]+\.test\.ts$/.test(name))console.log('WEB_FAILED_TEST_FILE '+JSON.stringify({source:s.name,file:name,failed:result.assertionResults?.filter(x=>x.status==='failed').length??0}));
+   }
+  }
+  assert.equal(unitResult.status,0);assert.ok(unitCounts.tests>0&&unitCounts.failed===0);const unit='';
   const countsLine=unit.split('\n').map(l=>l.replace(/\x1b\[[0-9;]*m/g,'')).find(l=>/^\s*Tests\s+\d+ passed/.test(l));
   if(countsLine)console.log('WEB_UNIT '+JSON.stringify({source:s.name,summary:countsLine.trim().slice(0,200)}));
   if(s.name==='imgengine'){
