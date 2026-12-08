@@ -1,0 +1,70 @@
+{
+  "id": "actual-design-baseline-import",
+  "date": "2026-12-08",
+  "status": "in-progress",
+  "scope": "Actual existing public Design web/fixtures baseline; no deployment.",
+  "baseline": "89b395270786220d014036845e4b28e9b4e81c95",
+  "objective": "Import actual Design application without blocking on unrelated IMGENGINE scan finding.",
+  "changes": [
+    "Copy 84 original scanned Design files under apps/design-platform with exact parity and inventory digest.",
+    "Extend narrow public baseline gate and native-free original-lock acceptance workflow."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep Design and IMGENGINE acceptance separate.",
+      "reason": "Design scan and audit passed; IMGENGINE current test finding is unresolved."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Selected Design real scan and dependency audit",
+      "evidence": "48056843232/job 147444449450 and 48057379500/job 147446288839: 84 files clean, zero known production advisories."
+    },
+    {
+      "status": "passed",
+      "claim": "Exact destination tree",
+      "evidence": "935454b92f8be0b6d55a075ff6ebd38e0aff2230, 84 files/690521 bytes."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial diagnostic unit sequence",
+      "evidence": "Vitest exit 1 before original Nuxt typecheck; correct sequence and verify on imported tree."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual import CI",
+      "evidence": "Exact-head static build and browser evidence pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Actual imported Design static build and unit/guard tests",
+      "evidence": "48058044774/job 147448576145: 287/287 unit tests, 8/8 guards, 15 files/297877 bytes, 0 source maps, original lock."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial imported CSP check",
+      "evidence": "Browser not installed before CSP generation; corrected workflow order, no app/lock change."
+    }
+  ],
+  "risks": [
+    "Legacy WASM adapter source inactive; no native binaries or compilation.",
+    "Full storage consent and independent release/rights gates remain open.",
+    "IMGENGINE test finding requires private classification."
+  ],
+  "rollback": "Revert Design baseline PR; original source intact; public source copies cannot be guaranteed erased.",
+  "next": [
+    {
+      "task": "Verify and merge actual Design baseline",
+      "status": "eligible",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact parity and original native-free static CI pass."
+    },
+    {
+      "task": "Resolve IMGENGINE scan finding and actual import",
+      "status": "blocked",
+      "owner": "Migration engineer",
+      "acceptance": "Private classification or safe remediation, clean real exact source scan and dependency/build verification."
+    }
+  ]
+}

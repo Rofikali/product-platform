@@ -1,0 +1,530 @@
+{
+  "schema": 1,
+  "status": "owner-authorized-existing-public-design-baseline-not-release-approved",
+  "source": "Rofikali/design-platform",
+  "commit": "07100cae537fd5aba05580dd128c44d9f22920e4",
+  "tree": "c2b72d2e3366a21dc1d839b011cd2237b043ffd8",
+  "scan": {
+    "run": 48056843232,
+    "job": 147444449450,
+    "version": "8.24.2",
+    "files": 84,
+    "bytes": 690521,
+    "inventorySha256": "dba7fd5858ee8a210b72756e27ff2ffd01e049d9eea03119c4f6aab192815d27"
+  },
+  "audit": {
+    "lockSha256": "9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0",
+    "counts": {
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0
+    }
+  },
+  "records": [
+    {
+      "path": "fixtures/document-v1.json",
+      "mode": "100644",
+      "sha": "70b7758ac8f344613b3a1b835aa60afd82885248",
+      "size": 564
+    },
+    {
+      "path": "fixtures/document-v2-a4.json",
+      "mode": "100644",
+      "sha": "919581ec248c01d9f308e5429323b71704ce9d40",
+      "size": 493
+    },
+    {
+      "path": "fixtures/document-v3-background-image.json",
+      "mode": "100644",
+      "sha": "3219ba71007ddaf1ebeffe26d4a28da0495be3c8",
+      "size": 569
+    },
+    {
+      "path": "fixtures/document-v4-frames-grids.json",
+      "mode": "100644",
+      "sha": "f5b57b4f18a5d0c9a1579a3ac4d99cd84c7e2732",
+      "size": 635
+    },
+    {
+      "path": "fixtures/document-v5-semantic-table.json",
+      "mode": "100644",
+      "sha": "a1c0cf67523ffa9ee690c62112cb5135248b5da8",
+      "size": 673
+    },
+    {
+      "path": "fixtures/document-v8-multilingual.json",
+      "mode": "100644",
+      "sha": "d3f16d3341ac1edc7da530fd5e5c9ca151f547fc",
+      "size": 3174
+    },
+    {
+      "path": "fixtures/text-layout-v1-cases.json",
+      "mode": "100644",
+      "sha": "d38d8b782e73ea15a51620b52ca50cc6f3a176c2",
+      "size": 1783
+    },
+    {
+      "path": "fixtures/text-style-v1-cases.json",
+      "mode": "100644",
+      "sha": "aa94ab25a1beb5f4e7e34b496b521af05d751b80",
+      "size": 3413
+    },
+    {
+      "path": "fixtures/validation-cases-v1.json",
+      "mode": "100644",
+      "sha": "723a7db532e70eb1502da2a223f053f74b90ffcc",
+      "size": 2147
+    },
+    {
+      "path": "web/build-profile.d.mts",
+      "mode": "100644",
+      "sha": "d9839468766fc6e32ceefd827ca128d44525ff25",
+      "size": 153
+    },
+    {
+      "path": "web/build-profile.mjs",
+      "mode": "100644",
+      "sha": "99ee2ff8fad55adfe4d289c1f429f7e35d51cea1",
+      "size": 516
+    },
+    {
+      "path": "web/components/editor/EditorCanvas.vue",
+      "mode": "100644",
+      "sha": "9f00f3ed81a2fbaa308e7dc09194c54402bb9b15",
+      "size": 7527
+    },
+    {
+      "path": "web/nuxt.config.ts",
+      "mode": "100644",
+      "sha": "ea467c4ca976aac3018453cdc0c4f01b3196e4b8",
+      "size": 1212
+    },
+    {
+      "path": "web/package.json",
+      "mode": "100644",
+      "sha": "c0180ba58211e5531507db4e746781239c514026",
+      "size": 1245
+    },
+    {
+      "path": "web/pages/index.vue",
+      "mode": "100644",
+      "sha": "e2e22cbd702630118f147e72f2b7ed9437bec521",
+      "size": 50320
+    },
+    {
+      "path": "web/pnpm-lock.yaml",
+      "mode": "100644",
+      "sha": "0a8db9b11d8da601d9dbc96c5e6a5018af22917b",
+      "size": 221834
+    },
+    {
+      "path": "web/scripts/build-profile.check.mjs",
+      "mode": "100644",
+      "sha": "f1eb3557b3b0b72286b6f2824381303802ea7e0d",
+      "size": 925
+    },
+    {
+      "path": "web/scripts/build-static.mjs",
+      "mode": "100644",
+      "sha": "1c03652ebec35cf9e32c0b965b1692a38c8e14b2",
+      "size": 1666
+    },
+    {
+      "path": "web/scripts/editor-browser-smoke.mjs",
+      "mode": "100644",
+      "sha": "f51d09db250b5729b27cbf387222204bddfda498",
+      "size": 130403
+    },
+    {
+      "path": "web/scripts/export-cross-browser.mjs",
+      "mode": "100644",
+      "sha": "85b40f086e000f93152834a15253cbf4916ab406",
+      "size": 17407
+    },
+    {
+      "path": "web/scripts/minimatch-parent-probe.mjs",
+      "mode": "100644",
+      "sha": "94d287b9fdf3203b80522b38e88dc23476196ba0",
+      "size": 2940
+    },
+    {
+      "path": "web/scripts/native-free-static-csp.check.mjs",
+      "mode": "100644",
+      "sha": "7dacd211bf9f1923b07e8b55eb4816fafada5b3e",
+      "size": 1706
+    },
+    {
+      "path": "web/scripts/native-free-static-csp.mjs",
+      "mode": "100644",
+      "sha": "8b00ee1544568868096140e942a1589d0ba3e9d6",
+      "size": 5264
+    },
+    {
+      "path": "web/scripts/native-free-static-evidence.check.mjs",
+      "mode": "100644",
+      "sha": "83ced01f4a4cc10f04e642cd84d6580ea994beda",
+      "size": 2945
+    },
+    {
+      "path": "web/scripts/native-free-static-evidence.mjs",
+      "mode": "100644",
+      "sha": "780e6f81c952ceed4cd9f2266f9a86456b469e68",
+      "size": 5969
+    },
+    {
+      "path": "web/scripts/native-free-static-server.mjs",
+      "mode": "100644",
+      "sha": "d0c0d026c3d521b425493e9bb4c00a4d639cb1cb",
+      "size": 1989
+    },
+    {
+      "path": "web/tests/background-image.test.ts",
+      "mode": "100644",
+      "sha": "ee2d106c2f249da3c46552014d85cc80d423ba16",
+      "size": 4712
+    },
+    {
+      "path": "web/tests/design-export.test.ts",
+      "mode": "100644",
+      "sha": "51f75f7a328faac3f2492e3e7b9b685c8ee55d2d",
+      "size": 12044
+    },
+    {
+      "path": "web/tests/document-history.test.ts",
+      "mode": "100644",
+      "sha": "c08975f90b559e7b0b70b3269bca1ffe882e8dc0",
+      "size": 3161
+    },
+    {
+      "path": "web/tests/document-v6.test.ts",
+      "mode": "100644",
+      "sha": "6aaac75a18d084388708f1e7794a93501eeef571",
+      "size": 4801
+    },
+    {
+      "path": "web/tests/document-validation.test.ts",
+      "mode": "100644",
+      "sha": "fa2e7eed792f29f55bcc61a2750dc08521d8238b",
+      "size": 1891
+    },
+    {
+      "path": "web/tests/document.test.ts",
+      "mode": "100644",
+      "sha": "b0e9caad85c4401e3f69fbd459f5a7db0c1a9b91",
+      "size": 12788
+    },
+    {
+      "path": "web/tests/editor-helpers.test.ts",
+      "mode": "100644",
+      "sha": "9fdac637f05e68c1db083b14b9523da8f89d9fa9",
+      "size": 2498
+    },
+    {
+      "path": "web/tests/editor-typography-document.test.ts",
+      "mode": "100644",
+      "sha": "6065c8cc8cd28092c0635a7daaadb26bff190fac",
+      "size": 4640
+    },
+    {
+      "path": "web/tests/element-accessibility.test.ts",
+      "mode": "100644",
+      "sha": "edba36404fcdb35832cc92a653252e10083b67be",
+      "size": 1818
+    },
+    {
+      "path": "web/tests/element-alignment.test.ts",
+      "mode": "100644",
+      "sha": "c7424f622738b907fab80d53d7db67661e261f9c",
+      "size": 3219
+    },
+    {
+      "path": "web/tests/element-layers-history.test.ts",
+      "mode": "100644",
+      "sha": "100ee536aa5d5dedc0e789a26799171444b19b5b",
+      "size": 2664
+    },
+    {
+      "path": "web/tests/element-layers.test.ts",
+      "mode": "100644",
+      "sha": "d59fdeadf5b25e58ffd13db05abe066c6e605721",
+      "size": 2754
+    },
+    {
+      "path": "web/tests/element-snapping.test.ts",
+      "mode": "100644",
+      "sha": "7a2e1907480cc7b993cf38a4cd47076d31a707bf",
+      "size": 2314
+    },
+    {
+      "path": "web/tests/foreground-image-decode.test.ts",
+      "mode": "100644",
+      "sha": "7e607f51e8dd9457cd9e2236b1dc718d56b1a8c5",
+      "size": 2564
+    },
+    {
+      "path": "web/tests/foreground-image-placement.test.ts",
+      "mode": "100644",
+      "sha": "eb507cf473d73f92053b3058c01c6cbead81e3e3",
+      "size": 2561
+    },
+    {
+      "path": "web/tests/foreground-image-v6.test.ts",
+      "mode": "100644",
+      "sha": "0b4cec0a91d628ccdf1a480394a278ee552c3519",
+      "size": 4197
+    },
+    {
+      "path": "web/tests/foreground-image.test.ts",
+      "mode": "100644",
+      "sha": "626fbf6087f3c673d3c885009527ee32cd2a7bb3",
+      "size": 2483
+    },
+    {
+      "path": "web/tests/local-document-storage.test.ts",
+      "mode": "100644",
+      "sha": "62d64a7b9b7eaadf0074101b064a81f1f9df4567",
+      "size": 3018
+    },
+    {
+      "path": "web/tests/local-typography.test.ts",
+      "mode": "100644",
+      "sha": "73c75b6c05495b9ef907900cb7d16ea621f857af",
+      "size": 2180
+    },
+    {
+      "path": "web/tests/native-text-layout.test.ts",
+      "mode": "100644",
+      "sha": "109f430fe5c8b6d65533ed685bc25466cf973250",
+      "size": 3199
+    },
+    {
+      "path": "web/tests/table-cells.test.ts",
+      "mode": "100644",
+      "sha": "7045690023353083156afbc6018afd20a8a234a3",
+      "size": 38312
+    },
+    {
+      "path": "web/tests/templates.test.ts",
+      "mode": "100644",
+      "sha": "b958ad1641a3afe338d1878746a18d14f953a1c5",
+      "size": 1980
+    },
+    {
+      "path": "web/tests/text-layout-document.test.ts",
+      "mode": "100644",
+      "sha": "28fe823baf312b59e3caa2bfd0612ea9f476228a",
+      "size": 2230
+    },
+    {
+      "path": "web/tests/text-style-v1.test.ts",
+      "mode": "100644",
+      "sha": "0f1472263a6735a542050928c781f1448ea5b163",
+      "size": 827
+    },
+    {
+      "path": "web/tests/typography-document.test.ts",
+      "mode": "100644",
+      "sha": "a90452a426d82486eaed2b004800cd8cab5dd0aa",
+      "size": 2570
+    },
+    {
+      "path": "web/tests/validation-parity.test.ts",
+      "mode": "100644",
+      "sha": "89093f5e88d7e3e5c0b0b8d17001700bc1b97a84",
+      "size": 966
+    },
+    {
+      "path": "web/tests/visual-references/exam-paper.svg",
+      "mode": "100644",
+      "sha": "6919821196f831da719eadf0ea779291cafa9af0",
+      "size": 1613
+    },
+    {
+      "path": "web/tests/visual-references/shop-banner.svg",
+      "mode": "100644",
+      "sha": "ca3cb003c2e4aaaadb9a7f9a15d583cbab6cbd5d",
+      "size": 1047
+    },
+    {
+      "path": "web/tsconfig.json",
+      "mode": "100644",
+      "sha": "4b34df1571f7bfb636c02bbb718603cc2d9d1382",
+      "size": 41
+    },
+    {
+      "path": "web/utils/background-image.ts",
+      "mode": "100644",
+      "sha": "bf661783643389aaec192e9c3d50caaac5045685",
+      "size": 4415
+    },
+    {
+      "path": "web/utils/design-export.ts",
+      "mode": "100644",
+      "sha": "6ef99a5e50df4f8ba470f09fe50ce459f3c11127",
+      "size": 15627
+    },
+    {
+      "path": "web/utils/document-history.ts",
+      "mode": "100644",
+      "sha": "d9492e2a66791ed90233f7d61ff5eb29f44d05c1",
+      "size": 2919
+    },
+    {
+      "path": "web/utils/document-v6.ts",
+      "mode": "100644",
+      "sha": "0629247ca03a04ab8e45be4c61b244dc30f41554",
+      "size": 4466
+    },
+    {
+      "path": "web/utils/document-validation.ts",
+      "mode": "100644",
+      "sha": "557b2aa8c2fc0e623d3c014d5477c257a1eaf5f5",
+      "size": 3494
+    },
+    {
+      "path": "web/utils/document.ts",
+      "mode": "100644",
+      "sha": "064b86d87a730e2a8fa07b110dd477a204cd870c",
+      "size": 15781
+    },
+    {
+      "path": "web/utils/editor-helpers.ts",
+      "mode": "100644",
+      "sha": "799f301173bc832ad87aabd2ff41e3264a5e3609",
+      "size": 2755
+    },
+    {
+      "path": "web/utils/editor-typography-document.ts",
+      "mode": "100644",
+      "sha": "ab568df9ae39609770c58bf4e1a5bcea92abd5d8",
+      "size": 4260
+    },
+    {
+      "path": "web/utils/element-accessibility.ts",
+      "mode": "100644",
+      "sha": "9c4a1e6e4acd877327d812be2abe71e36836fd9c",
+      "size": 735
+    },
+    {
+      "path": "web/utils/element-alignment.ts",
+      "mode": "100644",
+      "sha": "919bacd4ab9e527df2e531a670561c64408d19fa",
+      "size": 1326
+    },
+    {
+      "path": "web/utils/element-layers.ts",
+      "mode": "100644",
+      "sha": "06f7d5df999e62f6588a0f743213a1be7c8de324",
+      "size": 985
+    },
+    {
+      "path": "web/utils/element-snapping.ts",
+      "mode": "100644",
+      "sha": "90e5f78ec273286a4fc8aa2fd6a5c85a7c866e1d",
+      "size": 1338
+    },
+    {
+      "path": "web/utils/foreground-image-decode.ts",
+      "mode": "100644",
+      "sha": "9da0e06448261731ac4bbb45eaff4feffdf6ca78",
+      "size": 1812
+    },
+    {
+      "path": "web/utils/foreground-image-placement.ts",
+      "mode": "100644",
+      "sha": "20fbb985783b4ed1eb69337eb720b4a25b086f01",
+      "size": 2140
+    },
+    {
+      "path": "web/utils/foreground-image-v6.ts",
+      "mode": "100644",
+      "sha": "659237acc83913c1ffd8bb6294465b2a6d3aacfb",
+      "size": 3397
+    },
+    {
+      "path": "web/utils/foreground-image.ts",
+      "mode": "100644",
+      "sha": "ebd9dd89874a215eb856310f40f1ffa837b27b34",
+      "size": 2415
+    },
+    {
+      "path": "web/utils/local-document-storage.ts",
+      "mode": "100644",
+      "sha": "f4c468522bdffb1696f34745eaab9659456b61d7",
+      "size": 1603
+    },
+    {
+      "path": "web/utils/local-typography.ts",
+      "mode": "100644",
+      "sha": "6b3b8433ae41e39c5b7c484dc110310fb25a1fed",
+      "size": 1456
+    },
+    {
+      "path": "web/utils/native-text-layout.ts",
+      "mode": "100644",
+      "sha": "e12ce8875d5ecde4f76e5fd6c7a8b6d74646480b",
+      "size": 3034
+    },
+    {
+      "path": "web/utils/table-cells.ts",
+      "mode": "100644",
+      "sha": "1ffbe9f13e2bd77f06720f8f2e61fc21e24076c9",
+      "size": 6697
+    },
+    {
+      "path": "web/utils/templates.ts",
+      "mode": "100644",
+      "sha": "50e7b4afbd7ba3f696413a2bea3643e303e34cd7",
+      "size": 3753
+    },
+    {
+      "path": "web/utils/text-layout-document.ts",
+      "mode": "100644",
+      "sha": "ff6002b81b73006db2475d15463bb8d6d73d9306",
+      "size": 2866
+    },
+    {
+      "path": "web/utils/text-style-v1.ts",
+      "mode": "100644",
+      "sha": "e4049ca677f0341efa08f4f267f831fba9783b79",
+      "size": 1389
+    },
+    {
+      "path": "web/utils/typography-document.ts",
+      "mode": "100644",
+      "sha": "78881d7466a9ad045e90a209d3c4a805f1c59673",
+      "size": 3151
+    },
+    {
+      "path": "web/utils/wasm-adapter-legacy.d.mts",
+      "mode": "100644",
+      "sha": "ae6620eeaf8c78ccb8e7792f78d20457f8318127",
+      "size": 233
+    },
+    {
+      "path": "web/utils/wasm-adapter-legacy.mjs",
+      "mode": "100644",
+      "sha": "a720f4d70dc60e49639578ee1346cfe8bd05e6c4",
+      "size": 1214
+    },
+    {
+      "path": "web/utils/wasm-adapter-static.d.mts",
+      "mode": "100644",
+      "sha": "ae6620eeaf8c78ccb8e7792f78d20457f8318127",
+      "size": 233
+    },
+    {
+      "path": "web/utils/wasm-adapter-static.mjs",
+      "mode": "100644",
+      "sha": "680b894fc9e256585465827d40c30a64c8ba0962",
+      "size": 273
+    },
+    {
+      "path": "web/vitest.config.mjs",
+      "mode": "100644",
+      "sha": "0b2ed556fa83d20b1e79395ceeed234f3060721d",
+      "size": 190
+    }
+  ]
+}

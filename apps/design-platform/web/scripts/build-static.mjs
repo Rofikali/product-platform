@@ -1,0 +1,23 @@
+// Explicit static build, canonical locked dependencies. No deployment.
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+import {inventory} from './native-free-static-evidence.mjs';
+const digest=()=>createHash('sha256').update(readFileSync('pnpm-lock.yaml')).digest('hex');
+assert.equal(process.argv.length,2);
+assert.equal(resolve(process.cwd()),resolve(fileURLToPath(new URL('..',import.meta.url))));
+assert.equal(process.version,'v22.23.5');
+assert.equal(execFileSync('pnpm',['--version'],{encoding:'utf8',timeout:10000}).trim(),'10.11.0');
+const lock='9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0';
+assert.equal(digest(),lock,'locked dependency drift: review required');
+assert.equal(existsSync('generated/design-wasm'),false,'use a clean static workspace; legacy generated adapter must be absent');
+const result=spawnSync('pnpm',['exec','nuxt','generate'],{stdio:'inherit',timeout:600000,env:{...process.env,DP_BUILD_PROFILE:'static',NODE_ENV:'production'}});
+assert.ok(!result.error&&!result.signal&&result.status===0,'static generation failed');
+assert.equal(digest(),lock,'lock changed');
+assert.equal(existsSync('generated/design-wasm'),false,'unexpected native generation');
+const {rows,...summary}=inventory('.output/public');
+assert.equal(summary.sourceMaps,0,'unexpected source maps');
+console.log('STATIC_PROFILE_BUILD '+JSON.stringify({profile:'static',lockSha256:lock,...summary,status:'candidate-not-approved'}));
