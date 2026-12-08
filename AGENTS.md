@@ -65,3 +65,5 @@ Collect current selected-content scan evidence before signing via local-only pre
 Product dependency diagnostics must verify exact source configuration bytes, avoid application source and lifecycle scripts, retain strict release age/peer controls, report actual advisory counts and distinguish installed license metadata from redistributed notice clearance.
 
 Dependency notice diagnostics must bind exact package identities and notice file hashes to the candidate lock digest; registry metadata and README headings are leads, not license clearance. No automatic license exception or actual product publication without redistributed artifact review.
+
+Bind upstream notice leads to exact revisions, distinguish package from family version, and preserve conflicting notices for review. No blanket clearance from MIT declarations, gitHead, or version tags; actual redistribution and binary obligations remain separate.

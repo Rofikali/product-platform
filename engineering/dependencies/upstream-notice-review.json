@@ -1,0 +1,198 @@
+{
+  "status": "review-leads-not-clearance",
+  "candidateLockSha256": "60688b43df58490c54981091b678671bb0be35db3f56c12ba1d876bf994f20da",
+  "inventorySha256": "d8f62a6e2e118cc23297b84316f2aa6bd0e77d677c2de389a3753d75ecfcfc0a",
+  "sourceRun": 47983807746,
+  "records": [
+    {
+      "name": "@cloudflare/kv-asset-handler",
+      "version": "0.4.2",
+      "repo": "cloudflare/workers-sdk",
+      "commit": "bca7114b5135547fbb70a1fabf934d4f784803ee",
+      "source": "version-tag",
+      "manifest": {
+        "path": "packages/kv-asset-handler/package.json",
+        "blob": "4a75998e31eec612ffdbc4d7e857d1fba71162ca",
+        "name": "@cloudflare/kv-asset-handler"
+      },
+      "notices": [
+        {
+          "path": "LICENSE-MIT",
+          "blob": "a0e7ebf133868d6c1759cfb09f3c05d4cce430c8"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "blob": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d"
+        }
+      ],
+      "status": "exact-version-license-lead",
+      "note": "Dual-license alternatives found; applicable choice and redistribution obligations remain to review."
+    },
+    {
+      "name": "@esbuild/linux-x64",
+      "version": "0.28.2",
+      "repo": "evanw/esbuild",
+      "commit": "609683d892977362a0f99026cb74b96263d728a9",
+      "source": "registry-gitHead",
+      "manifest": {
+        "path": "npm/@esbuild/linux-x64/package.json",
+        "blob": "0822e6ea729a778077d7a9f4a845c65331759d99",
+        "name": "@esbuild/linux-x64"
+      },
+      "notices": [
+        {
+          "path": "LICENSE.md",
+          "blob": "2027e8dcf3787f5aac9fcd835e2b80cb75a39211"
+        }
+      ],
+      "status": "exact-version-license-lead",
+      "note": "MIT root notice; Linux binary distribution and bundled third-party terms still to verify."
+    },
+    {
+      "name": "@parcel/watcher-wasm",
+      "version": "2.6.0",
+      "repo": "parcel-bundler/watcher",
+      "commit": "b46c53feb075c9dfd2c87d2183eb259df384d90b",
+      "source": "registry-gitHead",
+      "manifest": {
+        "path": "package.json",
+        "blob": "fedf2aa82e1f89dbd56ca60463366b24dcf8f26d",
+        "name": "@parcel/watcher"
+      },
+      "notices": [
+        {
+          "path": "LICENSE",
+          "blob": "7fb9bc953e90740cb60a6401b25dc36d5a19cdfd"
+        }
+      ],
+      "status": "family-version-license-lead",
+      "note": "Root watcher package has matching version, not identical package identity; verify WASM binary-specific notices."
+    },
+    {
+      "name": "@rolldown/binding-linux-x64-gnu",
+      "version": "1.3.4",
+      "repo": "rolldown/rolldown",
+      "commit": "7b6091df36258c6c908243ec15549872275e4413",
+      "source": "version-tag",
+      "manifest": {
+        "path": "packages/rolldown/package.json",
+        "blob": "663ace1fb04c313670b7e74d1cbbba258add70db",
+        "name": "rolldown"
+      },
+      "notices": [
+        {
+          "path": "LICENSE",
+          "blob": "afc0cdbabfb99ed4030bf9be2b852977f1ed72a0"
+        },
+        {
+          "path": "THIRD-PARTY-LICENSE",
+          "blob": "d18576bc73c30b397445aa150851692044d33414"
+        }
+      ],
+      "status": "family-version-license-lead",
+      "note": "Root and third-party texts exist at version tag; binding identity and native binary obligations not established."
+    },
+    {
+      "name": "@rollup/plugin-inject",
+      "version": "5.0.5",
+      "repo": "rollup/plugins",
+      "commit": "d55ce9c6d76a008b0d0bcec86b310e1e51636384",
+      "source": "registry-gitHead",
+      "manifest": {
+        "path": "packages/inject/package.json",
+        "blob": "6bdcbffb844b772ddf886b82424b45b88838a7f9",
+        "name": "@rollup/plugin-inject"
+      },
+      "notices": [
+        {
+          "path": "LICENSE",
+          "blob": "5e46702cbdea74f8a8139094f5a1ff1f0e486f45"
+        }
+      ],
+      "status": "exact-version-license-lead",
+      "note": "Root MIT notice at exact registry source revision."
+    },
+    {
+      "name": "is-module",
+      "version": "1.0.0",
+      "repo": "component/is-module",
+      "commit": "b2179523cda03bb6d5aff525bfd6cabf2d22b13c",
+      "source": "version-tag",
+      "manifest": {
+        "path": "package.json",
+        "blob": "b9be9098835c9497a87b4446db4851e0ace5ed22",
+        "name": "is-module"
+      },
+      "notices": [
+        {
+          "path": "README.md",
+          "blob": "a098c5d22131b4dc11ffadf054e5e715d7cc3258"
+        },
+        {
+          "path": "LICENSE",
+          "blob": "6dfed012b15e5023c9f97f71ac0bd0b665d0304f"
+        }
+      ],
+      "status": "exact-version-license-lead",
+      "note": "README and root license differ in copyright attribution; retain both for review, do not choose one silently.",
+      "installedReadmeSha256": "17259ca2b9369bd675251b0e2a882f59d7d40fd11caba850bdd2307f29fd34b1"
+    },
+    {
+      "name": "is-reference",
+      "version": "1.2.1",
+      "repo": "Rich-Harris/is-reference",
+      "commit": "9d2719fbcc2059567203063f1e7b65d7831bfd64",
+      "source": "registry-gitHead",
+      "manifest": {
+        "path": "package.json",
+        "blob": "66f0c064676fefd5f4262afcccbd175724f866f2",
+        "name": "is-reference"
+      },
+      "notices": [
+        {
+          "path": "README.md",
+          "blob": "1989fca5bbbfc6f4eb092685cd77d1b9d783e877"
+        }
+      ],
+      "status": "incomplete-license-text",
+      "note": "README only declares MIT; no complete copyright/permission notice at inspected revision.",
+      "installedReadmeSha256": "5c4ddd870478f00e01b5dd9f8b7c0ed8525df740f4a999b87ef1f970fb42c41a"
+    },
+    {
+      "name": "isarray",
+      "version": "1.0.0",
+      "repo": "juliangruber/isarray",
+      "commit": "2a23a281f369e9ae06394c0fb4d2381355a6ba33",
+      "source": "registry-gitHead",
+      "manifest": {
+        "path": "package.json",
+        "blob": "1a4317a9c41c73d52934337143b974a35074e6f2",
+        "name": "isarray"
+      },
+      "notices": [
+        {
+          "path": "README.md",
+          "blob": "16d2c59c6195f9a1ac9af37cb9d75f1a6b85ab01"
+        }
+      ],
+      "status": "exact-version-license-lead",
+      "note": "README contains copyright and MIT permission terms.",
+      "installedReadmeSha256": "ff138e683771b187f3629c383db72ee7d632009010a36d08e18e8d2a34222ec7"
+    },
+    {
+      "name": "tr46",
+      "version": "0.0.3",
+      "repo": "jsdom/tr46",
+      "commit": "a8009f9ce80ff5dbe71dd71e203afe4e4c878d28",
+      "source": "registry-gitHead",
+      "manifest": {
+        "path": "package.json",
+        "blob": "b6826da1f7817f97ad6d307d698ad2004807c40a",
+        "name": "tr46"
+      },
+      "notices": [],
+      "status": "incomplete-license-text",
+      "note": "Original repository moved; exact manifest declares MIT, no standalone license/README at inspected tree. Verify Unicode data obligations separately."
+    }
+  ]
+}

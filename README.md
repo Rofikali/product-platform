@@ -66,3 +66,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Product dependency reconciliation](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md): original lock audits and temporary shared-workspace diagnostics, not approval.
 
 [Dependency notice review](docs/architecture/DEPENDENCY-NOTICE-REVIEW.md): exact installed license/notice evidence and upstream review leads.
+
+[Upstream notice review](docs/architecture/UPSTREAM-NOTICE-REVIEW.md): nine exact-version notice gap records and immutable upstream evidence.

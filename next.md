@@ -107,4 +107,7 @@ Historical logs aggregate only; alerts endpoint unavailable; all three source pi
 Original lock diagnostics and temporary combined workspace frozen install/license metadata inventory. Merged PR #30 (9/9; run 47983167672). Original Design 35 reported advisories; candidate zero, 479 package identities, nine missing conventional notice filenames. No actual app builds, source transfer, licensing or release clearance. Address concrete findings before acceptance.
 
 ### MIG-09D — Dependency notice reconciliation
-Added exact installed notice hashes and per-package missing-notice/registry leads, plus regression tests. Exact CI pending. Review actual missing notices and eventual redistributed artifacts; no blanket clearance. Actual source review, historical remediation and private transfer remain pending.
+Added exact installed notice hashes and per-package missing-notice/registry leads, plus regression tests. Merged PR #31 (4/4; 470 conventional, four README leads, five upstream-required). Review actual missing notices and eventual redistributed artifacts; no blanket clearance. Actual source review, historical remediation and private transfer remain pending.
+
+### MIG-09E — Upstream notice review
+Nine gap records, five exact-version text leads, two family-version leads, two incomplete texts. Exact CI pending. No artifact-level licensing clearance. Next prioritize actual selected-source review and private transfer, plus decision on original Design vulnerabilities; do not manufacture completion.
