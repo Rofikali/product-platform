@@ -64,3 +64,5 @@ Scoped transfer CLI includes synthetic end-to-end denial and integrity tests. Re
 [Preapproval source scan](docs/architecture/PREAPPROVAL-SOURCE-SCAN.md): local current-content evidence before signing, with no source promotion.
 
 [Product dependency reconciliation](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md): original lock audits and temporary shared-workspace diagnostics, not approval.
+
+[Dependency notice review](docs/architecture/DEPENDENCY-NOTICE-REVIEW.md): exact installed license/notice evidence and upstream review leads.

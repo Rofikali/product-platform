@@ -4,6 +4,7 @@ import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 import {assessAudit} from './shared-dependency-audit.mjs';
+import {inventoryInstalled,githubLead} from './dependency-notice-review.mjs';
 const root=resolve(new URL('..',import.meta.url).pathname);
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
@@ -94,28 +95,26 @@ if(mode==='originals'){
  for(const path of ['apps/imgengine-free','apps/design-platform/web'])for(const name of ['nuxt','vue','typescript','vue-tsc','vitest']){
   assert.equal(json(join(ws,path,'node_modules',name,'package.json')).version,catalog[name]);
  }
- const installed=join(ws,'node_modules/.pnpm'),seen=new Map();
- for(const name of readdirSync(installed)){
-  const dir=join(installed,name,'node_modules');
-  let children;try{children=readdirSync(dir);}catch{continue;}
-  for(const child of children){
-   const paths=child.startsWith('@')?readdirSync(join(dir,child)).map(x=>join(dir,child,x)):[join(dir,child)];
-   for(const path of paths){
-    if(!lstatSync(path).isDirectory()||lstatSync(path).isSymbolicLink())continue;
-    let p;try{p=json(join(path,'package.json'));}catch{continue;}
-    if(!p.name||!p.version)continue;
-    const license=typeof p.license==='string'?p.license:'UNDECLARED_OR_NONSTRING';
-    const notices=readdirSync(path).filter(x=>/^(licen[cs]e|copying|notice)([._-]|$)/i.test(x)&&lstatSync(join(path,x)).isFile()).sort();
-    const key=p.name+'@'+p.version;const old=seen.get(key);
-    if(old)assert.deepEqual(old,{license,notices},'inconsistent metadata');
-    else seen.set(key,{license,notices});
-   }
-  }
+ const records=inventoryInstalled(join(ws,'node_modules/.pnpm'));
+ const licenses=Object.create(null);
+ const missing=records.filter(x=>!x.notices.length);
+ for(const x of records)licenses[x.license]=(licenses[x.license]??0)+1;
+ const leads=[];
+ for(const item of missing){
+  let registry;
+  try{
+   const meta=JSON.parse(cmd('npm',['view',item.name+'@'+item.version,'name','version','license','repository','gitHead','--json','--registry=https://registry.npmjs.org/'],ws));
+   registry=githubLead(meta,item);
+  }catch{registry={status:'registry-metadata-unavailable'};}
+  leads.push({...item,registry});
+  console.log('NOTICE_REVIEW '+JSON.stringify(leads.at(-1)));
  }
- assert.ok(seen.size>0,'installed metadata absent');
- const licenses={};let missing=0;for(const x of seen.values()){licenses[x.license]=(licenses[x.license]??0)+1;if(!x.notices.length)missing++;}
+ const report={status:'installed-notice-review-not-clearance',lockSha256:digest(lock),records,missingConventionalNotices:leads};
+ const reportBytes=JSON.stringify(report,null,2)+'\n';
+ writeFileSync(join(work,'candidate-notice-inventory.json'),reportBytes,{flag:'wx',mode:0o600});
+ console.log('NOTICE_INVENTORY '+JSON.stringify({sha256:digest(Buffer.from(reportBytes)),identities:records.length,conventional:records.length-missing.length,alternativeLeads:missing.filter(x=>x.alternatives.length||x.readmeLeads.length).length,upstreamRequired:missing.filter(x=>!x.alternatives.length&&!x.readmeLeads.length).length}));
  const result=audit(bin,ws);
- console.log('CANDIDATE '+JSON.stringify({lockSha256:digest(lock),packages:seen.size,licenseCounts:licenses,missingConventionalNotices:missing,...result}));
+ console.log('CANDIDATE '+JSON.stringify({lockSha256:digest(lock),packages:records.length,licenseCounts:licenses,missingConventionalNotices:missing.length,...result}));
  // No source builds; advisory findings remain diagnostic, not clearance.
  assert.equal(readFileSync(join(ws,'pnpm-workspace.yaml'),'utf8'),policyBytes);
 }

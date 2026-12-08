@@ -104,4 +104,7 @@ Shared scanner adapter, official release checksum verification and real scanner 
 Historical logs aggregate only; alerts endpoint unavailable; all three source pins match. Shared retrieval and local-only selected-content scan with external clean report, no source promotion. Merged PR #29 (4/4; 33/33 migration tests). Actual product scan, historical classification/remediation and rights/closure still pending. Next actual private review and exact dependency/licensing reconciliation.
 
 ### MIG-09C — Product dependency reconciliation
-Original lock diagnostics and temporary combined workspace frozen install/license metadata inventory. Exact CI pending. No actual app builds, source transfer, licensing or release clearance. Address concrete findings before acceptance.
+Original lock diagnostics and temporary combined workspace frozen install/license metadata inventory. Merged PR #30 (9/9; run 47983167672). Original Design 35 reported advisories; candidate zero, 479 package identities, nine missing conventional notice filenames. No actual app builds, source transfer, licensing or release clearance. Address concrete findings before acceptance.
+
+### MIG-09D — Dependency notice reconciliation
+Added exact installed notice hashes and per-package missing-notice/registry leads, plus regression tests. Exact CI pending. Review actual missing notices and eventual redistributed artifacts; no blanket clearance. Actual source review, historical remediation and private transfer remain pending.
