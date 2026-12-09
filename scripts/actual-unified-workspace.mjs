@@ -16,6 +16,7 @@ import {exportUnifiedProducts,parseUnifiedArgs} from './unified-product-export.m
 import {verifyMixedNoticeLeads} from './mixed-notice-leads.mjs';
 import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {enableDesignNoticeReport,writeBundleEvidence} from './bundled-notice-evidence.mjs';
+import {applyDesignFocusTokens} from './design-shared-focus.mjs';
 import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
@@ -166,7 +167,7 @@ try{
  pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);
  console.log('UNIFIED_PRODUCT '+JSON.stringify({name:'imgengine-free',...inventory(join(img,'.output/public'))}));
  const design=join(ws,paths[1]),dp={DP_BUILD_PROFILE:'static'};
- if(exportProducts)enableDesignNoticeReport(join(design,'nuxt.config.ts'));
+ if(exportProducts){enableDesignNoticeReport(join(design,'nuxt.config.ts'));applyDesignFocusTokens(join(design,'pages/index.vue'));}
  pm(['exec','nuxt','typecheck'],design,dp);pm(['exec','vitest','run'],design,dp);pm(['exec','nuxt','generate'],design,dp);
  const evidence=await import(new URL('file://'+join(design,'scripts/native-free-static-evidence.mjs')));
  const {rows,...staticSummary}=evidence.inventory(join(design,'.output/public'));assert.equal(staticSummary.sourceMaps,0);
