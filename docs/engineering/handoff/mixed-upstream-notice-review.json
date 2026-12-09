@@ -1,0 +1,53 @@
+{
+  "id": "mixed-upstream-notice-review",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Immutable public upstream notice evidence for twelve missing-conventional identities, no license clearance.",
+  "baseline": "ec62b1c76ca9945e59f961178f2b08c9b961bed4",
+  "objective": "Reconcile nine earlier evidence records and three new exact mixed-lock identities.",
+  "changes": [
+    "Pin actual upstream commits and license/README blob identities for three new leads.",
+    "Verify complete exact lead coverage and bounded immutable upstream bytes in read-only CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Retain family-version and incomplete-text limitations explicitly.",
+      "reason": "Source tag and license presence do not establish artifact redistribution rights."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Three additional upstream version manifest and notice identities inspected",
+      "evidence": "migration/mixed-lock-verified/upstream-review.json records exact commits and blobs."
+    },
+    {
+      "status": "pending",
+      "claim": "All twelve immutable evidence records and regression in CI",
+      "evidence": "Exact-head CI required."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial upstream regression execution",
+      "evidence": "48296727127/job 148278007067: SyntaxError in test initializer; corrected; no upstream retrieval reached."
+    },
+    {
+      "status": "failed",
+      "claim": "Upstream scoped package path compatibility",
+      "evidence": "48297111062/job 148279353355: first record passed, scoped @esbuild manifest path rejected; corrected with bounded scope segment and regression."
+    }
+  ],
+  "risks": [
+    "No blanket clearance; actual bundle mapping and binary-specific obligations remain.",
+    "Two prior incomplete license texts unresolved."
+  ],
+  "rollback": "Revert notice evidence PR; no application or lock change.",
+  "next": [
+    {
+      "task": "Determine actual shipped dependencies, complete applicable notices and review binary/Unicode obligations.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact artifact mapping and documented applicable notice disposition."
+    }
+  ]
+}

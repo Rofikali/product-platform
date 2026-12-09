@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "status": "upstream-evidence-not-redistribution-clearance",
+  "lockSha256": "caed6a727b7663851b8201716dea8a31406136f1080c0590edbe843d35cf18ef",
+  "historical": {
+    "path": "engineering/dependencies/upstream-notice-review.json",
+    "sourceRun": 47983807746,
+    "expectedRecords": 9
+  },
+  "records": [
+    {
+      "name": "@polka/url",
+      "version": "1.0.0-next.29",
+      "repo": "lukeed/polka",
+      "commit": "02cbdb529ddca0a9f3d225e2abb2931924219cc3",
+      "source": "version-tag",
+      "manifest": {
+        "path": "packages/url/package.json",
+        "blob": "d594ee77947f2f132fdcef7c00433142d41771d1",
+        "name": "@polka/url"
+      },
+      "notices": [
+        {
+          "path": "license",
+          "blob": "d46889ae35762abe2fc2f33a4b2ef0825fd1a6dc"
+        },
+        {
+          "path": "packages/url/readme.md",
+          "blob": "e47645ce49177a6e979b2d414e3dc09681bda80c"
+        }
+      ],
+      "status": "exact-version-license-lead",
+      "note": "Matching source package manifest and root MIT text, package README attribution; verify tarball/redistribution separately."
+    },
+    {
+      "name": "@rolldown/binding-linux-x64-gnu",
+      "version": "1.2.19",
+      "repo": "rolldown/rolldown",
+      "commit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
+      "source": "version-tag",
+      "manifest": {
+        "path": "packages/rolldown/package.json",
+        "blob": "85098e07a5c03ec92df88215437782de26a73d54",
+        "name": "rolldown"
+      },
+      "notices": [
+        {
+          "path": "LICENSE",
+          "blob": "afc0cdbabfb99ed4030bf9be2b852977f1ed72a0"
+        },
+        {
+          "path": "THIRD-PARTY-LICENSE",
+          "blob": "6e673d76c2bf35903d2f16ae41f901cf7966c402"
+        }
+      ],
+      "status": "family-version-license-lead",
+      "note": "Root package matching 1.2.19; exact binding identity and binary-specific third-party obligations remain open."
+    },
+    {
+      "name": "sirv",
+      "version": "3.0.2",
+      "repo": "lukeed/sirv",
+      "commit": "1135207e92c40354543cbd15c763c7a61d79d432",
+      "source": "version-tag",
+      "manifest": {
+        "path": "packages/sirv/package.json",
+        "blob": "b778d8e779179ad8ad61ef304851246cac4ded94",
+        "name": "sirv"
+      },
+      "notices": [
+        {
+          "path": "license",
+          "blob": "d46889ae35762abe2fc2f33a4b2ef0825fd1a6dc"
+        },
+        {
+          "path": "packages/sirv/readme.md",
+          "blob": "d4a56da2e64f3add3ecb43c26604c4391a8a418d"
+        }
+      ],
+      "status": "exact-version-license-lead",
+      "note": "Matching source package manifest and root MIT text, package README attribution; verify tarball/redistribution separately."
+    }
+  ]
+}
