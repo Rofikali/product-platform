@@ -75,6 +75,18 @@ try{
  for(const n of Object.keys(read('engineering/shared-workspace.json').packages))assert.equal(realpathSync(join(ws,'node_modules','@product-platform',n)),realpathSync(join(ws,'packages',n)));
  const audit=run('pnpm',['audit','--json'],ws,{},true),report=assessAudit(audit.stdout,audit.status,{release:true});
  console.log('UNIFIED_AUDIT '+JSON.stringify(report));assert.ok(!report.blocked,'moderate-or-higher advisory blocks candidate');
+ // Diagnose the exact installed router without printing dependency source or storage values.
+ const routerEntries=readdirSync(join(ws,'node_modules/.pnpm')).filter(n=>n.startsWith('vue-router@'));
+ for(const entry of routerEntries){
+  const dir=join(ws,'node_modules/.pnpm',entry,'node_modules/vue-router');
+  const version=json(join(dir,'package.json')).version;
+  const files=readdirSync(join(dir,'dist')).filter(n=>/\.(?:js|mjs|cjs)$/.test(n));
+  for(const file of files){
+   const content=readFileSync(join(dir,'dist',file),'utf8');
+   if(!content.includes('vue-router:scroll'))continue;
+   console.log('UNIFIED_ROUTER_STORAGE_SOURCE '+JSON.stringify({version,file,sha256:digest(Buffer.from(content)),storageKeyPresent:true,propertyAssignment:/sessionStorage\s*\[/.test(content),setItem:/sessionStorage\s*\.\s*setItem/.test(content),getItem:/sessionStorage\s*\.\s*getItem/.test(content),scrollRestoration:/scrollRestoration/.test(content)}));
+  }
+ }
  const notices=inventoryInstalled(join(ws,'node_modules/.pnpm'));
  console.log('UNIFIED_NOTICES '+JSON.stringify({packages:notices.length,conventional:notices.filter(x=>x.notices.length).length,missingConventional:notices.filter(x=>!x.notices.length).length,status:'review-leads-only'}));
  for(const n of notices.filter(x=>!x.notices.length))console.log('UNIFIED_NOTICE_LEAD '+JSON.stringify({name:n.name,version:n.version,license:n.license,status:n.status}));
