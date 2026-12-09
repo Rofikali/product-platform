@@ -1,7 +1,7 @@
 name: Actual single-lock workspace candidate
 on:
   pull_request:
-    paths: ['scripts/actual-unified-workspace.mjs', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**']
+    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,8 @@ jobs:
         with:
           node-version: '24.23.0'
           package-manager-cache: false
+      - name: Frozen replay receipt regression
+        run: node --test scripts/mixed-lock-replay.test.mjs
       - name: Actual captured single lock, strict audit, static builds and browser parity
         run: node scripts/actual-unified-workspace.mjs --capture
       - name: No application or lock mutation
@@ -30,3 +32,30 @@ jobs:
             dist/mixed-lock-candidate/receipt.json
           if-no-files-found: error
           retention-days: 3
+
+  frozen-replay:
+    needs: candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [mobile-chromium, desktop-firefox, desktop-webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mixed-lock-candidate
+          path: dist/mixed-lock-candidate
+      - name: Exact frozen candidate and original browser project
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node scripts/actual-unified-workspace.mjs "--replay=$BROWSER"
+      - name: No application or lock mutation
+        run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"

@@ -11,23 +11,24 @@ import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
 import {assessAudit} from './shared-dependency-audit.mjs';
 import {inventoryInstalled} from './dependency-notice-review.mjs';
 import {inventory} from './product-workspace.mjs';
+import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
 const write=(p,v)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-platform'];
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
-assert.equal(process.version,'v'+dev.node);const capture=process.argv[2]==='--capture';assert.ok(process.argv.length===2||process.argv.length===3&&capture,'expected optional --capture');
+assert.equal(process.version,'v'+dev.node);const capture=process.argv[2]==='--capture',replay=parseReplayProject(process.argv.slice(2));assert.ok(process.argv.length===2||process.argv.length===3&&(capture||replay),'expected --capture or --replay=PROJECT');
 verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
 for(const k of ['PATH','HOME','TMPDIR','LANG','XDG_CACHE_HOME'])if(process.env[k])env[k]=process.env[k];
-function run(bin,args,cwd,extra={},capture=false){
- const r=spawnSync(bin,args,{cwd,env:{...env,...extra},encoding:'utf8',timeout:300000,maxBuffer:32*1024*1024,stdio:capture?['ignore','pipe','pipe']:'inherit'});
+function run(bin,args,cwd,extra={},capture=false,timeout=300000){
+ const r=spawnSync(bin,args,{cwd,env:{...env,...extra},encoding:'utf8',timeout,maxBuffer:32*1024*1024,stdio:capture?['ignore','pipe','pipe']:'inherit'});
  if(r.error)throw r.error;assert.ok(!r.signal);return r;
 }
-function checked(bin,args,cwd,extra={},capture=false){
- const r=run(bin,args,cwd,extra,capture);assert.equal(r.status,0,'command failed: '+bin+' '+args[0]);return r.stdout?.trim();
+function checked(bin,args,cwd,extra={},capture=false,timeout=300000){
+ const r=run(bin,args,cwd,extra,capture,timeout);assert.equal(r.status,0,'command failed: '+bin+' '+args[0]);return r.stdout?.trim();
 }
 try{
  mkdirSync(ws);cpSync(join(root,'apps'),join(ws,'apps'),{recursive:true});cpSync(join(root,'packages'),join(ws,'packages'),{recursive:true});cpSync(join(root,'pnpm-lock.yaml'),join(ws,'pnpm-lock.yaml'));
@@ -90,7 +91,11 @@ try{
  write(designManifestPath,designManifest);write(join(ws,'pnpm-workspace.yaml'),policy);
  policyBytes=readFileSync(join(ws,'pnpm-workspace.yaml'));
  manifests=manifestPaths.map(p=>[p,digest(readFileSync(join(ws,p)))]);
- checked('pnpm',['install','--lockfile-only','--ignore-scripts'],ws);
+ if(replay){
+  const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
+  const replayLock=readReplayLock(join(root,'dist','mixed-lock-candidate'),{checkoutCommit,node:process.version,pnpm:target.pnpm,policySha256:digest(policyBytes),manifests});
+  writeFileSync(join(ws,'pnpm-lock.yaml'),replayLock);
+ }else checked('pnpm',['install','--lockfile-only','--ignore-scripts'],ws);
  const lock=readFileSync(join(ws,'pnpm-lock.yaml'));
  console.log('UNIFIED_MIXED_PROFILE '+JSON.stringify({imgengineNuxt:'4.6.4',imgengineRouter:'5.4.0',designNuxt:catalog.nuxt,vue:catalog.vue,declaredRouterRange:range,previousLock:receipt.lock.sha256,status:'experimental-not-approved'}));
  assert.ok(!/minimumReleaseAgeExclude|auditConfig|ignoreCves|ignoreGhsas|https?:\/\/[^\s/'"]+@|_authToken|_auth:/.test(lock.toString()),'unreviewed waiver or credential-shaped registry URL');
@@ -124,6 +129,19 @@ try{
  for(const n of notices.filter(x=>!x.notices.length))console.log('UNIFIED_NOTICE_LEAD '+JSON.stringify({name:n.name,version:n.version,license:n.license,status:n.status}));
  const node=(args,cwd,extra={})=>checked(process.execPath,args,cwd,extra);
  const pm=(args,cwd,extra={})=>checked('pnpm',args,cwd,extra);
+ if(replay){
+  const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
+  pm(['exec','nuxt','prepare'],img,im);
+  pm(['exec','vitest','run'],img,im);
+  pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);
+  pm(['exec','playwright','install','--with-deps',replay.includes('chromium')?'chromium':replay.split('-').at(-1)],ws);
+  const entry="import {runFreeStaticBrowserMatrix} from './scripts/run-free-static-browser-matrix.mjs';process.exitCode=runFreeStaticBrowserMatrix(undefined,["+JSON.stringify(replay)+"]);";
+  checked(process.execPath,['--input-type=module','-e',entry],img,im,false,2400000);
+  assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
+  assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);
+  for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
+  console.log('UNIFIED_FROZEN_BROWSER_PASS '+JSON.stringify({project:replay,lockSha256:digest(lock),...inventory(join(img,'.output/public')),status:'diagnostic-not-approved'}));
+ }else{
  const lang=join(ws,paths[2]);node(['--test',...readdirSync(join(lang,'tests')).filter(x=>x.endsWith('.test.js')).map(x=>'tests/'+x)],lang);node(['infra/http-smoke.mjs'],lang);
  console.log('UNIFIED_PRODUCT '+JSON.stringify({name:'language-platform',...inventory(join(lang,'public'))}));
  const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
@@ -172,4 +190,5 @@ try{
   console.log('UNIFIED_CAPTURE '+JSON.stringify({sha256:receipt.lock.sha256,bytes:receipt.lock.bytes,receiptSha256:digest(receiptBytes),status:receipt.status}));
  }
  console.log('UNIFIED_MIXED_LOCK_BROWSER_PASS; mixed-version candidate, desktop Chromium IMGENGINE and Design cross-browser, not production approval');
+ }
 }finally{rmSync(temp,{recursive:true,force:true});}

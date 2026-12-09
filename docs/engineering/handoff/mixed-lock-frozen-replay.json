@@ -1,0 +1,38 @@
+{
+  "id": "mixed-lock-frozen-replay",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Exact same-run mixed candidate frozen replay; no production lock or deployment.",
+  "baseline": "5b7c3d00edf77ad1cd3b053582c4b85eef88dc9b",
+  "objective": "Complete remaining IMGENGINE browser parity on exact tested lock bytes.",
+  "changes": [
+    "Validate candidate receipt and lock against exact checkout, toolchain, policy and manifests.",
+    "Run original three remaining browser lanes on frozen captured lock with fresh audit and static build."
+  ],
+  "decisions": [
+    {
+      "decision": "Separate parallel replay jobs dependent on successful candidate capture.",
+      "reason": "Preserve per-test browser process isolation and avoid fresh resolution or weakening tests."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Receipt regressions and actual full browser replay",
+      "evidence": "New exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Receipt is not signed release approval.",
+    "Notice obligations and canonical adoption remain separate."
+  ],
+  "rollback": "Revert replay workflow; original locks unchanged.",
+  "next": [
+    {
+      "task": "Verify captured replay and adopt only reviewed exact lock",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All three replay jobs and candidate pass; notice and adoption gates documented."
+    }
+  ]
+}
