@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "status": "durable-mixed-workspace-profile-not-root-cutover",
+  "router": {
+    "nuxt": "4.6.4",
+    "range": "^5.4.0",
+    "version": "5.4.0",
+    "evidenceRun": 48275056057
+  },
+  "policy": {
+    "packages": [
+      "packages/*",
+      "apps/imgengine-free",
+      "apps/design-platform/web",
+      "apps/language-platform"
+    ],
+    "catalog": {
+      "nuxt": "4.7.1",
+      "vue": "3.5.47",
+      "@nuxt/schema": "4.7.1",
+      "@vue/compiler-sfc": "3.5.47",
+      "typescript": "6.0.3",
+      "vitest": "5.1.2",
+      "vue-tsc": "3.3.14",
+      "playwright": "1.65.2",
+      "@playwright/test": "1.65.2",
+      "wabt": "1.0.39"
+    },
+    "overrides": {
+      "@vue/server-renderer": "3.5.47",
+      "node-forge": "1.4.4",
+      "vue": "3.5.47",
+      "glob": "14.0.6",
+      "minimatch": "11.0.10",
+      "cross-spawn": "7.1.1",
+      "ws": "8.23.0",
+      "tar": "8.0.2",
+      "terser": "5.51.3",
+      "@mapbox/node-pre-gyp>tar": "8.0.2",
+      "readdir-glob>minimatch": "11.0.10",
+      "nuxt@4.6.4>vue-router": "5.4.0"
+    },
+    "strictPeerDependencies": true,
+    "ignoreScripts": true,
+    "allowBuilds": {},
+    "minimumReleaseAgeStrict": true
+  },
+  "manifests": {
+    "package.json": {
+      "name": "product-platform",
+      "private": true,
+      "type": "module",
+      "packageManager": "pnpm@12.26.0",
+      "engines": {
+        "node": "24.23.0",
+        "pnpm": "12.26.0"
+      },
+      "devDependencies": {
+        "@product-platform/browser-wasm": "workspace:*",
+        "@product-platform/design-system": "workspace:*",
+        "@product-platform/file-validation": "workspace:*",
+        "@product-platform/ui": "workspace:*",
+        "vue": "catalog:",
+        "@vue/compiler-sfc": "catalog:",
+        "typescript": "catalog:",
+        "vue-tsc": "catalog:",
+        "playwright": "catalog:",
+        "wabt": "catalog:",
+        "@product-platform/web-workers": "workspace:*",
+        "@product-platform/browser-storage": "workspace:*",
+        "@product-platform/image-tools": "workspace:*"
+      }
+    },
+    "apps/imgengine-free/package.json": {
+      "name": "imgengine-web",
+      "private": true,
+      "type": "module",
+      "packageManager": "pnpm@12.26.0",
+      "engines": {
+        "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+      },
+      "dependencies": {
+        "nuxt": "4.6.4",
+        "vue": "catalog:",
+        "pdf-lib": "1.17.1"
+      },
+      "devDependencies": {
+        "@axe-core/playwright": "4.11.1",
+        "@nuxt/schema": "4.6.4",
+        "@playwright/test": "catalog:",
+        "@types/node": "22.20.4",
+        "@vue/compiler-sfc": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
+        "vue-tsc": "catalog:"
+      }
+    },
+    "apps/design-platform/web/package.json": {
+      "name": "design-platform-web",
+      "private": true,
+      "version": "0.1.0",
+      "type": "module",
+      "packageManager": "pnpm@12.26.0",
+      "dependencies": {
+        "nuxt": "catalog:",
+        "vue": "catalog:"
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+        "vue-tsc": "catalog:",
+        "vitest": "catalog:",
+        "playwright": "catalog:"
+      },
+      "scripts": {
+        "build:static": "nuxt generate"
+      }
+    },
+    "apps/language-platform/package.json": {
+      "name": "language-platform",
+      "private": true,
+      "type": "module",
+      "packageManager": "pnpm@12.26.0"
+    }
+  }
+}

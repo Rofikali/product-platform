@@ -1,0 +1,39 @@
+{
+  "id": "durable-workspace-profile",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Durable exact verified mixed manifest/policy inputs and root operator commands; no canonical root lock replacement.",
+  "baseline": "7f8400ae4a00483cfb733e73b301f657e778d139",
+  "objective": "Eliminate repeated construction of rejected profile, expose real operator workflow.",
+  "changes": [
+    "Retain exact mixed workspace manifests and policy under migration/mixed-lock-verified.",
+    "Require pin digest and dependency-target consistency before materializing in disposable build tree.",
+    "Expose root build, verification, preview and offline provider staging commands."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep canonical imported source and independent lockfiles intact pending explicit migration acceptance.",
+      "reason": "Existing baseline verifiers and original independent-build contracts remain active."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact pinned profile bytes and actual unified matrix",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Profile digests and build must be confirmed by actual CI.",
+    "Root canonical migration, rights and public hosting remain open."
+  ],
+  "rollback": "Revert profile materialization and root command additions; original locks and application source unchanged.",
+  "next": [
+    {
+      "task": "Verify durable profile, then plan explicit canonical workspace and shared source cutover.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact-head CI passes without weakening original gates."
+    }
+  ]
+}
