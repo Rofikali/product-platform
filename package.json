@@ -14,7 +14,13 @@
     "product:check": "node scripts/product-workspace.mjs check",
     "product:build": "node scripts/product-workspace.mjs build",
     "product:accept": "node scripts/product-workspace.mjs accept",
-    "product:verify": "node scripts/product-workspace.mjs verify"
+    "product:verify": "node scripts/product-workspace.mjs verify",
+    "product:unified": "node scripts/actual-unified-workspace.mjs --export-products",
+    "product:unified:verify": "node scripts/unified-product-export.mjs",
+    "product:preview": "node scripts/product-preview.mjs serve all --unified",
+    "product:provider:stage": "node scripts/cloudflare-static-preflight.mjs stage",
+    "product:provider:verify": "node scripts/cloudflare-static-preflight.mjs verify",
+    "product:profile:verify": "node scripts/durable-workspace-profile.mjs"
   },
   "devDependencies": {
     "@product-platform/browser-wasm": "workspace:*",
