@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
+import {createHash} from 'node:crypto';
+import {verifyUnifiedProducts} from './unified-product-export.mjs';
 import {readFileSync,lstatSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {join,extname} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -33,7 +35,8 @@ function snapshot(directory){
   }}
  }
  walk(directory);assert.deepEqual(inventory(directory),before);
- assert.equal(files.size,before.files);
+ const rows=[...files].map(([path,bytes])=>({path:path.slice(1),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')}));
+ assert.deepEqual({files:rows.length,bytes:rows.reduce((n,r)=>n+r.bytes,0),sha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex')},before,'snapshot bytes differ from verified tree');
  return {files,summary:before};
 }
 export function loadProduct(id,dist=join(root,'dist')){
@@ -50,7 +53,19 @@ export function loadProduct(id,dist=join(root,'dist')){
  if(id==='language-platform')assert.deepEqual([...files.keys()].sort(),['/_headers',...Object.keys(HTTP_TYPES).filter(p=>p!=='/')].sort());
  return {id,files,headers,summary};
 }
-function loadPortal(){
+export function loadUnifiedProduct(id,dir=join(root,'dist/unified-products')){
+ assert.ok(Object.hasOwn(ports,id)&&id!=='product-portal');
+ const receipt=verifyUnifiedProducts(dir),record=receipt.products[id],folder=join(dir,id),pub=join(folder,'public');
+ if(id==='imgengine-free')verifyFreeHeaders(pub);
+ const headerPath=id==='design-platform'?join(folder,'candidate-headers.txt'):join(pub,'_headers');
+ const headers=parseHeaders(readFileSync(headerPath,'utf8'));
+ const {files,summary}=snapshot(pub);
+ assert.deepEqual(summary,record.static);
+ assert.deepEqual(verifyUnifiedProducts(dir),receipt);
+ if(id==='language-platform')assert.deepEqual([...files.keys()].sort(),['/_headers',...Object.keys(HTTP_TYPES).filter(p=>p!=='/')].sort());
+ return {id,files,headers,summary};
+}
+export function loadPortal(){
  const temp=mkdtempSync(join(tmpdir(),'pp-local-portal-'));
  try{const path=join(temp,'public');buildPortal(path);const {files,summary}=snapshot(path);return {id:'product-portal',files,summary,headers:parseHeaders(files.get('/_headers').toString())};}
  finally{rmSync(temp,{recursive:true,force:true});}
@@ -91,15 +106,17 @@ export async function checkProduct(product){
   console.log('PRODUCT_PREVIEW_CHECK '+JSON.stringify({product:product.id,...product.summary,status:'local-only-not-release-approved'}));
  }finally{await close(server);}
 }
+export async function startPreview(products){
+ const servers=[];try{for(const p of products){servers.push(await listen(makeServer(p),ports[p.id]));}return {close:async()=>{for(const server of servers)await close(server);}};}catch(e){for(const server of servers)await close(server);throw e;}
+}
 async function main(){
  const [action,id,...rest]=process.argv.slice(2);
- assert.ok(!rest.length&&['serve','check'].includes(action)&&Object.hasOwn(ports,id??'')||!rest.length&&action==='serve'&&id==='all','usage: product-preview.mjs serve all|PRODUCT or check PRODUCT');
- const load=id=>id==='product-portal'?loadPortal():loadProduct(id);
+ const unified=rest.length===1&&rest[0]==='--unified';
+ assert.ok((rest.length===0||unified)&&(['serve','check'].includes(action)&&Object.hasOwn(ports,id??'')||action==='serve'&&id==='all'),'usage: product-preview.mjs serve all|PRODUCT or check PRODUCT [--unified]');
+ const load=id=>id==='product-portal'?loadPortal():unified?loadUnifiedProduct(id):loadProduct(id);
  if(action==='check'){await checkProduct(load(id));return;}
- const ids=id==='all'?Object.keys(ports):[id],products=ids.map(load),servers=[];
- try{for(const p of products){const server=await listen(makeServer(p),ports[p.id]);servers.push(server);}
-  for(const p of products)console.log(p.id+' http://127.0.0.1:'+ports[p.id]+'/');
-  const stop=async()=>{for(const s of servers)await close(s);};process.once('SIGINT',stop);process.once('SIGTERM',stop);
- }catch(e){for(const s of servers)await close(s);throw e;}
+ const ids=id==='all'?Object.keys(ports):[id],products=ids.map(load),session=await startPreview(products);
+ for(const p of products)console.log(p.id+' http://127.0.0.1:'+ports[p.id]+'/');
+ const stop=()=>session.close();process.once('SIGINT',stop);process.once('SIGTERM',stop);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){try{await main();}catch(e){console.error(e.message);process.exitCode=1;}}

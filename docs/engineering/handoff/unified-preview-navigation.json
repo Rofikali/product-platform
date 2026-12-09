@@ -1,0 +1,39 @@
+{
+  "id": "unified-preview-navigation",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Verified unified export local serving and actual navigation smoke; bind notice leads.",
+  "baseline": "3e4cf7a3c049f9024b8bf72aab3b883f70cffb3a",
+  "objective": "Connect operational single-lock build to actual portal and preserve exact licensing review input.",
+  "changes": [
+    "Serve explicitly selected unified receipt and verify in-memory snapshot digests.",
+    "Run actual portal navigation into three products, check response policies and external network requests.",
+    "Bind exact missing-conventional notice identities and add drift tests."
+  ],
+  "decisions": [
+    {
+      "decision": "Explicit unified selection and separate loopback origins",
+      "reason": "Avoid ambiguous artifact fallback and storage crossover."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual unified navigation and notice binding",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Navigation smoke is not full device acceptance.",
+    "Twelve notice leads not cleared; production cutover remains separate."
+  ],
+  "rollback": "Revert preview integration; original source/locks unchanged.",
+  "next": [
+    {
+      "task": "Review upstream notices and actual redistributed obligations; verify canonical migration",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual CI passes, license disposition documented, root migration separately verified."
+    }
+  ]
+}
