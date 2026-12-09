@@ -51,8 +51,8 @@ try{
  write(join(ws,paths[2],'package.json'),{name:'language-platform',private:true,type:'module',packageManager:'pnpm@'+target.pnpm});
  const policy={packages:['packages/*',...paths],catalog,overrides,strictPeerDependencies:true,ignoreScripts:true,allowBuilds:{},minimumReleaseAgeStrict:true};
  write(join(ws,'pnpm-workspace.yaml'),policy);
- const policyBytes=readFileSync(join(ws,'pnpm-workspace.yaml')),manifestPaths=['package.json',...paths.map(p=>p+'/package.json')];
- const manifests=manifestPaths.map(p=>[p,digest(readFileSync(join(ws,p)))]);
+ let policyBytes=readFileSync(join(ws,'pnpm-workspace.yaml'));const manifestPaths=['package.json',...paths.map(p=>p+'/package.json')];
+ let manifests=manifestPaths.map(p=>[p,digest(readFileSync(join(ws,p)))]);
  checked('npm',['install','--prefix',tool,'--ignore-scripts','--no-audit','--no-fund','pnpm@'+target.pnpm],temp);
  env.PATH=join(tool,'node_modules','.bin')+delimiter+env.PATH;
  assert.equal(checked('pnpm',['--version'],ws,{},true),target.pnpm);
@@ -64,14 +64,33 @@ try{
  assert.equal(captured.length,receipt.lock.bytes);assert.equal(digest(captured),receipt.lock.sha256);
  writeFileSync(join(ws,'pnpm-lock.yaml'),captured);
  assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes,'policy mutation refused');
+ // The previous homogeneous candidate fails IMGENGINE's unchanged zero-storage contract.
+ // Test a mixed-version single lock in temporary staging only. Preserve the captured
+ // candidate and both original app locks; do not force a router outside Nuxt's range.
+ const imgManifestPath=join(ws,paths[0],'package.json'),imgManifest=json(imgManifestPath);
+ imgManifest.dependencies.nuxt='4.6.4';imgManifest.devDependencies['@nuxt/schema']='4.6.4';
+ const nuxtDeps=JSON.parse(checked('pnpm',['view','nuxt@4.6.4','dependencies','--json'],ws,{},true));
+ const range=nuxtDeps['vue-router'];assert.equal(typeof range,'string');assert.match(range,/^[0-9^~<>=.*| x-]+$/);
+ const allowed=JSON.parse(checked('pnpm',['view','vue-router@'+range,'version','--json'],ws,{},true));
+ assert.ok((Array.isArray(allowed)?allowed:[allowed]).includes('5.4.0'),'original router outside declared Nuxt range');
+ assert.ok(!Object.hasOwn(overrides,'nuxt@4.6.4>vue-router'));
+ overrides['nuxt@4.6.4>vue-router']='5.4.0';
+ write(imgManifestPath,imgManifest);write(join(ws,'pnpm-workspace.yaml'),policy);
+ policyBytes=readFileSync(join(ws,'pnpm-workspace.yaml'));
+ manifests=manifestPaths.map(p=>[p,digest(readFileSync(join(ws,p)))]);
+ checked('pnpm',['install','--lockfile-only','--ignore-scripts'],ws);
  const lock=readFileSync(join(ws,'pnpm-lock.yaml'));
+ console.log('UNIFIED_MIXED_PROFILE '+JSON.stringify({imgengineNuxt:'4.6.4',imgengineRouter:'5.4.0',designNuxt:catalog.nuxt,vue:catalog.vue,declaredRouterRange:range,previousLock:receipt.lock.sha256,status:'experimental-not-approved'}));
  assert.ok(!/minimumReleaseAgeExclude|auditConfig|ignoreCves|ignoreGhsas|https?:\/\/[^\s/'"]+@|_authToken|_auth:/.test(lock.toString()),'unreviewed waiver or credential-shaped registry URL');
  console.log('UNIFIED_LOCK '+JSON.stringify({sha256:digest(lock),bytes:lock.length,profiles:paths,policySha256:digest(policyBytes),manifests,status:'diagnostic-not-approved'}));
  checked('pnpm',['install','--frozen-lockfile','--ignore-scripts'],ws);
  assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
  for(const p of paths.slice(0,2))for(const name of ['nuxt','vue','typescript','vue-tsc','vitest']){
-  assert.equal(json(join(ws,p,'node_modules',name,'package.json')).version,catalog[name]);
+  assert.equal(json(join(ws,p,'node_modules',name,'package.json')).version,p===paths[0]&&name==='nuxt'?'4.6.4':catalog[name]);
  }
+ const imgNuxt=realpathSync(join(ws,paths[0],'node_modules/nuxt'));
+ assert.equal(json(join(imgNuxt,'../vue-router/package.json')).version,'5.4.0');
+ assert.equal(json(join(ws,paths[0],'node_modules/@nuxt/schema/package.json')).version,'4.6.4');
  for(const n of Object.keys(read('engineering/shared-workspace.json').packages))assert.equal(realpathSync(join(ws,'node_modules','@product-platform',n)),realpathSync(join(ws,'packages',n)));
  const audit=run('pnpm',['audit','--json'],ws,{},true),report=assessAudit(audit.stdout,audit.status,{release:true});
  console.log('UNIFIED_AUDIT '+JSON.stringify(report));assert.ok(!report.blocked,'moderate-or-higher advisory blocks candidate');
@@ -115,6 +134,6 @@ try{
  node(['scripts/native-free-static-csp.mjs',join(temp,'design-headers.txt')],design,dp);
  node(['scripts/editor-browser-smoke.mjs','--static'],design,{...dp,CHROME_BIN:chrome});
  node(['scripts/export-cross-browser.mjs','--static'],design,dp);
- assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),captured);
- console.log('UNIFIED_CAPTURED_LOCK_BROWSER_PASS; exact lock, desktop Chromium IMGENGINE and Design cross-browser, not production approval');
+ assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
+ console.log('UNIFIED_MIXED_LOCK_BROWSER_PASS; mixed-version candidate, desktop Chromium IMGENGINE and Design cross-browser, not production approval');
 }finally{rmSync(temp,{recursive:true,force:true});}

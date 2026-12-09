@@ -1,6 +1,6 @@
 {
   "id": "actual-unified-workspace",
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "status": "in-progress",
   "scope": "Actual imported source single-lock diagnostic, no root lock replacement or deployment.",
   "baseline": "aaea33267a05c839d4ceea501fc75decf68e2205",
@@ -8,7 +8,8 @@
   "changes": [
     "Construct actual temporary workspace, standardize pinned dependencies and preserve reviewed overrides.",
     "Frozen install, strict audit, notices, shared links, actual product unit and static build checks; capture successful exact lock.",
-    "Capture successful exact lock bytes and bind policy/manifests; actual browser parity on frozen lock."
+    "Capture successful exact lock bytes and bind policy/manifests; actual browser parity on frozen lock.",
+    "Test temporary mixed-version single lock using IMGENGINE original Nuxt/schema/router pairing; verify declared router range and exact installed versions; preserve failed homogeneous capture."
   ],
   "decisions": [
     {
@@ -36,6 +37,16 @@
       "status": "failed",
       "claim": "Captured common-lock browser privacy parity",
       "evidence": "48063150909/job 147466154082: 15 original checks, one sessionStorage entry. No weakening; synthetic storage key/callsite probe added."
+    },
+    {
+      "status": "failed",
+      "claim": "Exact captured homogeneous lock privacy parity",
+      "evidence": "48258511707/job 148146128334: 15 failures; synthetic vue-router:scroll sessionStorage key, Vue Router 5.6.1 installed source evidence; all three builds and zero-advisory audit passed."
+    },
+    {
+      "status": "pending",
+      "claim": "Mixed-version single-lock compatibility",
+      "evidence": "Fresh exact-head CI required, no baseline or root lock change."
     }
   ],
   "risks": [
