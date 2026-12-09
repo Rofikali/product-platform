@@ -1,7 +1,7 @@
 name: Actual single-lock workspace candidate
 on:
   pull_request:
-    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**', 'migration/mixed-lock-verified/**']
+    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', 'scripts/unified-product-export*', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**', 'migration/mixed-lock-verified/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,9 +18,15 @@ jobs:
           node-version: '24.23.0'
           package-manager-cache: false
       - name: Frozen replay receipt regression
-        run: node --test scripts/mixed-lock-replay.test.mjs
-      - name: Actual captured single lock, strict audit, static builds and browser parity
-        run: node scripts/actual-unified-workspace.mjs --capture
+        run: node --test scripts/mixed-lock-replay.test.mjs scripts/unified-product-export.test.mjs
+      - name: Language Office and PDF prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core
+      - name: Actual pinned single-lock build, acceptance and export
+        run: node scripts/actual-unified-workspace.mjs --capture --export-products
+      - name: Verify exact unified product exports
+        run: node scripts/unified-product-export.mjs
       - name: No application or lock mutation
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
       - name: Retain exact tested candidate lock and receipt only
