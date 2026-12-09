@@ -1,0 +1,39 @@
+{
+  "id": "cloudflare-static-preflight",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Offline assets-only package construction and integrity checks; no provider action.",
+  "baseline": "b77b91374ce39b7a452dd6e0e741a172c6699792",
+  "objective": "Advance publication engineering using exact accepted unified outputs.",
+  "changes": [
+    "Stage per-product static package and strict provider configuration.",
+    "Install detached Design CSP and noindex in staged package only; verify exact source mapping.",
+    "Run regression and actual offline stage/verify in unified CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Disable public endpoints and keep separate origins.",
+      "reason": "No production publication authorization inferred; preserve privacy and PWA origin boundaries."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual offline staging and regression",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Wrangler schema/provider behavior and candidate names not live verified.",
+    "License and owner release gates remain unresolved."
+  ],
+  "rollback": "Revert packaging tool; no original source, lock or provider mutation.",
+  "next": [
+    {
+      "task": "Verify provider package, review actual redistributed notices and separately authorize publication.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact CI plus provider and release evidence."
+    }
+  ]
+}
