@@ -1,0 +1,24 @@
+name: Local product portal
+on:
+  pull_request:
+    paths: ['scripts/product-portal*','packages/design-system/**','.github/workflows/product-portal.yml']
+  push:
+    branches: [main]
+    paths: ['scripts/product-portal*','packages/design-system/**','.github/workflows/product-portal.yml']
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - run: node --test scripts/product-portal.test.mjs
+      - run: node scripts/product-portal.mjs
+      - run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
