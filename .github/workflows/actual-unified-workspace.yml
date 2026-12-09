@@ -18,6 +18,15 @@ jobs:
           node-version: '24.23.0'
           package-manager-cache: false
       - name: Actual captured single lock, strict audit, static builds and browser parity
-        run: node scripts/actual-unified-workspace.mjs
+        run: node scripts/actual-unified-workspace.mjs --capture
       - name: No application or lock mutation
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
+      - name: Retain exact tested candidate lock and receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mixed-lock-candidate
+          path: |
+            dist/mixed-lock-candidate/pnpm-lock.yaml
+            dist/mixed-lock-candidate/receipt.json
+          if-no-files-found: error
+          retention-days: 3

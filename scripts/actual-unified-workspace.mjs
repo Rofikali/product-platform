@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cpSync,readFileSync,writeFileSync,rmSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,existsSync} from 'node:fs';
+import {cpSync,readFileSync,writeFileSync,rmSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,existsSync,lstatSync} from 'node:fs';
 import {join,delimiter} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -17,7 +17,7 @@ const read=p=>json(join(root,p));
 const write=(p,v)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-platform'];
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
-assert.equal(process.version,'v'+dev.node);assert.equal(process.argv.length,2);
+assert.equal(process.version,'v'+dev.node);const capture=process.argv[2]==='--capture';assert.ok(process.argv.length===2||process.argv.length===3&&capture,'expected optional --capture');
 verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
@@ -159,5 +159,17 @@ try{
  node(['scripts/native-free-static-csp.mjs',join(temp,'design-headers.txt')],design,dp);
  verifyDesignStage();
  console.log('UNIFIED_DESIGN_FINAL_ARTIFACT '+JSON.stringify({treeSha256:evidence.inventory(join(design,'.output/public')).treeSha256,detachedHeadersSha256:digest(readFileSync(join(temp,'design-headers.txt')))}));
+ if(capture){
+  const output=join(root,'dist');if(!existsSync(output))mkdirSync(output,{mode:0o755});
+  const st=lstatSync(output);assert.ok(st.isDirectory()&&!st.isSymbolicLink(),'unsafe capture directory');
+  const targetDir=join(output,'mixed-lock-candidate');assert.ok(!existsSync(targetDir),'capture already exists');
+  assert.ok(lock.length>0&&lock.length<=1024*1024,'candidate lock byte limit');
+  const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);assert.match(checkoutCommit,/^[a-f0-9]{40}$/);
+  const receipt={schema:1,status:'tested-mixed-lock-not-release-approved',checkoutCommit,node:process.version,pnpm:target.pnpm,lock:{sha256:digest(lock),bytes:lock.length,policySha256:digest(policyBytes),manifests},audit:report,noticeInventorySha256:digest(Buffer.from(JSON.stringify(notices))),noticeCounts:{packages:notices.length,missingConventional:notices.filter(n=>!n.notices.length).length},browserScope:['imgengine-desktop-chromium','design-chromium','design-firefox','design-webkit'],designTreeSha256:evidence.inventory(join(design,'.output/public')).treeSha256,detachedHeadersSha256:digest(readFileSync(join(temp,'design-headers.txt')))};
+  const receiptBytes=Buffer.from(JSON.stringify(receipt,null,2)+'\n');assert.ok(receiptBytes.length<=8192);
+  mkdirSync(targetDir,{mode:0o700});writeFileSync(join(targetDir,'pnpm-lock.yaml'),lock,{flag:'wx'});writeFileSync(join(targetDir,'receipt.json'),receiptBytes,{flag:'wx'});
+  assert.equal(digest(readFileSync(join(targetDir,'pnpm-lock.yaml'))),receipt.lock.sha256);
+  console.log('UNIFIED_CAPTURE '+JSON.stringify({sha256:receipt.lock.sha256,bytes:receipt.lock.bytes,receiptSha256:digest(receiptBytes),status:receipt.status}));
+ }
  console.log('UNIFIED_MIXED_LOCK_BROWSER_PASS; mixed-version candidate, desktop Chromium IMGENGINE and Design cross-browser, not production approval');
 }finally{rmSync(temp,{recursive:true,force:true});}

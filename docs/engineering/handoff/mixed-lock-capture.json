@@ -1,0 +1,42 @@
+{
+  "id": "mixed-lock-capture",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Exact successful dependency candidate capture; no root lock replacement or deployment.",
+  "baseline": "f5b347c7dc434678d1e6fc17ba699ac95f422b60",
+  "objective": "Retain verified mixed lock bytes and digest receipt for subsequent frozen replay.",
+  "changes": [
+    "Capture only the lock and receipt after all existing mixed workspace tests pass; upload short-lived exact candidate."
+  ],
+  "decisions": [
+    {
+      "decision": "Retain candidate separately rather than replace production lock.",
+      "reason": "Browser and notice obligations remain; replay must bind exact tested bytes."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior mixed-profile diagnostic",
+      "evidence": "PR #54, 48276085505/job 148206103721; four workflows green."
+    },
+    {
+      "status": "pending",
+      "claim": "Fresh capture and integrated static export",
+      "evidence": "Exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Unsigned receipt and artifact retention are not release approval.",
+    "Mixed lock full IMGENGINE matrix and notice disposition remain outstanding."
+  ],
+  "rollback": "Revert diagnostic capture; original and production locks unchanged.",
+  "next": [
+    {
+      "task": "Retrieve exact lock and digest receipt; freeze replay before adoption.",
+      "status": "eligible",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact digest and manifest/policy binding verified; required tests pass."
+    }
+  ]
+}
