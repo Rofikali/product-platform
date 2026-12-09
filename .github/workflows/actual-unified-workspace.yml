@@ -1,7 +1,7 @@
 name: Actual single-lock workspace candidate
 on:
   pull_request:
-    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**']
+    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**', 'migration/mixed-lock-verified/**']
   workflow_dispatch:
 permissions:
   contents: read
