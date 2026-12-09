@@ -1,0 +1,43 @@
+{
+  "id": "design-shared-focus-tokens",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "First actual Design editor shared focus token in unified candidate, no canonical source or production mutation.",
+  "baseline": "f29512e96f20f5ddb3c40150a828fa71585d771f",
+  "objective": "Adopt a real shared package in an imported product while preserving the audited original baseline and browser contracts.",
+  "changes": [
+    "Exact reversible Design page overlay uses common CSS focus token with explicit light theme.",
+    "Preserve original functionality and assert computed keyboard focus in real unified browser."
+  ],
+  "decisions": [
+    {
+      "decision": "Use bounded temporary candidate overlay, no original-source migration yet.",
+      "reason": "Existing exact imported baseline guards and immutable pinned manifests remain valid."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior asset provenance candidate",
+      "evidence": "48299725992/job 148288471950, Language 18 exact files."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual shared CSS editor build and focus behavior",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Vite CSS resolution and keyboard focus require actual CI.",
+    "Not general shared-package adoption; canonical source migration remains open."
+  ],
+  "rollback": "Remove exact overlay and focus smoke; original app untouched.",
+  "next": [
+    {
+      "task": "Verify shared focus adoption and select next bounded shared package consumer.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All actual unit/browser/static checks and new computed focus check pass."
+    }
+  ]
+}
