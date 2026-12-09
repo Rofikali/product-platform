@@ -17,7 +17,7 @@ export function combineRecords(leads,prior,extension){
  return records;
 }
 const sha=/^[a-f0-9]{40}$/;
-function validatePath(path){assert.ok(/^[A-Za-z0-9_.\/-]+$/.test(path)&&path.split('/').every(x=>x&&x!=='.'&&x!=='..'));}
+function validatePath(path){assert.ok(typeof path==='string'&&path.length<=512&&path.split('/').every(x=>/^(?:[A-Za-z0-9_.-]+|@[A-Za-z0-9_-]+)$/.test(x)&&x!=='.'&&x!=='..'),'invalid upstream path');}
 async function readPublic(url){
  const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{accept:'application/octet-stream'}});
  assert.equal(response.status,200,'upstream evidence unavailable');

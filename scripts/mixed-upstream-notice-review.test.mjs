@@ -20,3 +20,11 @@ test('exact source manifest and notice blob validation',async()=>{
  await assert.rejects(verifyRecord({...record,version:'2.0.0'},load));
  await assert.rejects(verifyRecord({...record,repo:'../example'},load));
 });
+
+test('upstream scoped-package path accepted, aliases and URL delimiters refused',async()=>{
+ const manifest=Buffer.from(JSON.stringify({name:'@example/test',version:'1.0.0'})),notice=Buffer.from('synthetic notice');
+ const record={name:'@example/test',version:'1.0.0',repo:'example/example',commit:'a'.repeat(40),status:'exact-version-license-lead',manifest:{name:'@example/test',path:'npm/@example/test/package.json',blob:gitBlobId(manifest)},notices:[{path:'LICENSE',blob:gitBlobId(notice)}]};
+ const load=async url=>url.endsWith('/package.json')?manifest:notice;
+ assert.equal((await verifyRecord(record,load)).noticeFiles,1);
+ for(const path of ['../package.json','/package.json','npm//package.json','npm/%2e%2e/package.json','npm/a?x/package.json','npm/a#x/package.json','npm/@../package.json'])await assert.rejects(verifyRecord({...record,manifest:{...record.manifest,path}},load));
+});

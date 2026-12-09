@@ -30,6 +30,11 @@
       "status": "failed",
       "claim": "Initial upstream regression execution",
       "evidence": "48296727127/job 148278007067: SyntaxError in test initializer; corrected; no upstream retrieval reached."
+    },
+    {
+      "status": "failed",
+      "claim": "Upstream scoped package path compatibility",
+      "evidence": "48297111062/job 148279353355: first record passed, scoped @esbuild manifest path rejected; corrected with bounded scope segment and regression."
     }
   ],
   "risks": [
