@@ -8,7 +8,8 @@
   "changes": [
     "Export accepted static candidate with strict digest receipt and detached Design headers.",
     "Bound artifact inventory and add tamper/forbidden path regression.",
-    "Run export verification in existing five acceptance matrix jobs."
+    "Run export verification in existing five acceptance matrix jobs.",
+    "Derive detached Design CSP after final browser rebuild; add tampered-header regression."
   ],
   "decisions": [
     {

@@ -140,8 +140,9 @@ function build(args){
     if(install)pm('exec','playwright','install','--with-deps','chromium','firefox','webkit');
     const chrome=spawnSync(process.execPath,['--input-type=module','-e',"import {chromium} from 'playwright';console.log(chromium.executablePath())"],{cwd,env,encoding:'utf8',timeout:30000});
     assert.equal(chrome.status,0);env.CHROME_BIN=chrome.stdout.trim();
-    node('scripts/native-free-static-csp.mjs',join(work,'candidate-headers.txt'));
     node('scripts/editor-browser-smoke.mjs','--static');node('scripts/export-cross-browser.mjs','--static');
+    // Both browser harnesses rebuild; derive the detached CSP from the final tree.
+    node('scripts/native-free-static-csp.mjs',join(work,'candidate-headers.txt'));
    }
   }
   if(p.pnpm)assert.equal(digest(join(cwd,'pnpm-lock.yaml')),p.lockSha256,'lock drift');

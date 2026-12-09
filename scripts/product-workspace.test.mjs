@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {mkdtempSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -31,5 +32,16 @@ test('exported candidate verifies exact tree and rejects changed bytes, product,
   writeFileSync(join(root,'extra.txt'),'extra');assert.throws(()=>verifyCandidate(root,'language-platform'));rmSync(join(root,'extra.txt'));
   writeFileSync(join(pub,'debug.map'),'synthetic');assert.throws(()=>verifyCandidate(root,'language-platform'));rmSync(join(pub,'debug.map'));
   mkdirSync(join(pub,'nested'));writeFileSync(join(pub,'nested','package.json'),'{}');assert.throws(()=>verifyCandidate(root,'language-platform'));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('Design acceptance receipt binds detached header bytes outside public tree',()=>{
+ const root=mkdtempSync(join(tmpdir(),'pp-design-candidate-test-'));
+ try{
+  const pub=join(root,'public');mkdirSync(pub);writeFileSync(join(pub,'index.html'),'synthetic');
+  const header=join(root,'candidate-headers.txt');writeFileSync(header,'synthetic header');
+  const receipt={schema:1,product:'design-platform',checkoutCommit:'a'.repeat(40),lockSha256:'9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0',mode:'accept',browser:null,...inventory(pub),detachedHeadersSha256:createHash('sha256').update('synthetic header').digest('hex'),status:'candidate-not-release-approved'};
+  writeFileSync(join(root,'candidate.json'),JSON.stringify(receipt));assert.deepEqual(verifyCandidate(root,'design-platform'),receipt);
+  writeFileSync(header,'modified header');assert.throws(()=>verifyCandidate(root,'design-platform'));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
