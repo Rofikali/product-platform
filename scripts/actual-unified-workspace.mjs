@@ -11,6 +11,8 @@ import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
 import {assessAudit} from './shared-dependency-audit.mjs';
 import {inventoryInstalled} from './dependency-notice-review.mjs';
 import {inventory} from './product-workspace.mjs';
+import {gitBlobId} from './scoped-transfer-lib.mjs';
+import {exportUnifiedProducts,parseUnifiedArgs} from './unified-product-export.mjs';
 import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
@@ -18,7 +20,7 @@ const read=p=>json(join(root,p));
 const write=(p,v)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-platform'];
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
-assert.equal(process.version,'v'+dev.node);const capture=process.argv[2]==='--capture',replay=parseReplayProject(process.argv.slice(2));assert.ok(process.argv.length===2||process.argv.length===3&&(capture||replay),'expected --capture or --replay=PROJECT');
+assert.equal(process.version,'v'+dev.node);const {capture,exportProducts,replay}=parseUnifiedArgs(process.argv.slice(2));
 verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
@@ -153,6 +155,7 @@ try{
   console.log('UNIFIED_FROZEN_BROWSER_PASS '+JSON.stringify({project:replay,lockSha256:digest(lock),...inventory(join(img,'.output/public')),status:'diagnostic-not-approved'}));
  }else{
  const lang=join(ws,paths[2]);node(['--test',...readdirSync(join(lang,'tests')).filter(x=>x.endsWith('.test.js')).map(x=>'tests/'+x)],lang);node(['infra/http-smoke.mjs'],lang);
+ node(['--input-type=module','-e',"import {checkIntegrity} from './infra/shell-integrity.mjs';await checkIntegrity()"],lang);
  console.log('UNIFIED_PRODUCT '+JSON.stringify({name:'language-platform',...inventory(join(lang,'public'))}));
  const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
  pm(['exec','nuxt','prepare'],img,im);pm(['exec','vitest','run'],img,im);
@@ -187,6 +190,17 @@ try{
  node(['scripts/native-free-static-csp.mjs',join(temp,'design-headers.txt')],design,dp);
  verifyDesignStage();
  console.log('UNIFIED_DESIGN_FINAL_ARTIFACT '+JSON.stringify({treeSha256:evidence.inventory(join(design,'.output/public')).treeSha256,detachedHeadersSha256:digest(readFileSync(join(temp,'design-headers.txt')))}));
+ if(exportProducts){
+  const source=readFileSync(join(root,'tests/product-acceptance/language-browser-smoke.mjs'));
+  assert.equal(gitBlobId(source),read('engineering/product-workspace.json').languageBrowser.blob);
+  const original=source.toString('utf8'),tail="if(process.argv.length===2)await import('./xlit-worker-browser-smoke.mjs');";
+  assert.ok(original.trimEnd().endsWith(tail));writeFileSync(join(lang,'infra/browser-smoke.mjs'),original.slice(0,original.lastIndexOf(tail)),{flag:'wx'});
+  node(['infra/browser-smoke.mjs'],lang,{CHROME_BIN:chrome});node(['infra/offline-update-smoke.mjs'],lang,{CHROME_BIN:chrome});node(['infra/docx-office-smoke.mjs'],lang);
+  verifyDesignStage();
+  const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
+  const exported=exportUnifiedProducts(join(root,'dist'),{checkoutCommit,lockSha256:digest(lock),policySha256:digest(policyBytes),manifests,audit:report},{'language-platform':join(lang,'public'),'imgengine-free':join(img,'.output/public'),'design-platform':join(design,'.output/public')},join(temp,'design-headers.txt'));
+  console.log('UNIFIED_PRODUCT_EXPORT '+JSON.stringify(exported));
+ }
  if(capture){
   const output=join(root,'dist');if(!existsSync(output))mkdirSync(output,{mode:0o755});
   const st=lstatSync(output);assert.ok(st.isDirectory()&&!st.isSymbolicLink(),'unsafe capture directory');

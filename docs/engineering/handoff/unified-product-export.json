@@ -1,0 +1,39 @@
+{
+  "id": "unified-product-export",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Operational pinned unified candidate build and verified export; no root lock replacement or deployment.",
+  "baseline": "21e362480664a04e6b12c3736f9358b16c76af20",
+  "objective": "Build all three products with one frozen dependency installation and retain exact tested static bytes.",
+  "changes": [
+    "Add explicit unified operator export command and original Language writing/offline/Office acceptance.",
+    "Export bounded three-product candidate with pinned dependency and scoped browser evidence; verify independently.",
+    "Run export and verification in existing mixed-lock candidate CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep canonical source and independent build path intact until root migration reviewed.",
+      "reason": "Exact baseline receipts and original lock-specific release guards still govern imported products."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Unified export regression and actual three-product acceptance",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Local unsigned receipt is not release approval; cross-browser replay tests different builds.",
+    "Notice review and actual provider acceptance remain."
+  ],
+  "rollback": "Revert operator export; original source and lock files unchanged.",
+  "next": [
+    {
+      "task": "Verify unified export and decide canonical root adoption with source-parity migration.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact-head candidate and frozen replay green; review remaining gates."
+    }
+  ]
+}
