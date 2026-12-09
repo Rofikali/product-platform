@@ -1,0 +1,22 @@
+name: Mixed dependency upstream notice review
+on:
+  pull_request:
+    paths: ['scripts/mixed-upstream-notice-review*','migration/mixed-lock-verified/upstream-review.json','.github/workflows/mixed-upstream-notice-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notice-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - run: node --test scripts/mixed-upstream-notice-review.test.mjs
+      - run: node scripts/mixed-upstream-notice-review.mjs
+      - run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
