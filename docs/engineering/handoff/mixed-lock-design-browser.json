@@ -1,0 +1,48 @@
+{
+  "id": "mixed-lock-design-browser",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Temporary mixed-version candidate; preserve imported app code and canonical release guards.",
+  "baseline": "43916cff0048fb50b86b9956034fc398ea5c64e7",
+  "objective": "Finish actual browser parity without reverting successful IMGENGINE zero-storage remediation.",
+  "changes": [
+    "Restore only explicit temporary Design static build script; original browser smoke and export tests unchanged.",
+    "Verify frozen lock/policy/manifests and native-free static inventory after each browser rebuild; derive final detached CSP."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep canonical build wrapper unmodified; adapt temporary workspace only.",
+      "reason": "Original wrapper enforces original independent Node/pnpm/lock; candidate requires separately verified inputs."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "IMGENGINE mixed profile and browser privacy parity; all three builds",
+      "evidence": "48275056057/job 148202530913: 148 unit and 89 desktop tests, zero local/session storage; Design 287 unit tests; zero known advisories."
+    },
+    {
+      "status": "failed",
+      "claim": "Design browser orchestration",
+      "evidence": "Same run ERR_PNPM_NO_SCRIPT on build:static; browser assertions not reached."
+    },
+    {
+      "status": "pending",
+      "claim": "Full mixed candidate Design browser parity and final CSP",
+      "evidence": "Exact-head CI required."
+    }
+  ],
+  "risks": [
+    "12 dependency notice leads not clearance.",
+    "Candidate lock not adopted; additional browser and release gates remain."
+  ],
+  "rollback": "Revert diagnostic commit; existing independent locks untouched.",
+  "next": [
+    {
+      "task": "Capture a fully verified candidate lock, evaluate full browser matrix and notices.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact successful lock and recorded browser/security evidence."
+    }
+  ]
+}

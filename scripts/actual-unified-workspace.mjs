@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cpSync,readFileSync,writeFileSync,rmSync,mkdirSync,mkdtempSync,readdirSync,realpathSync} from 'node:fs';
+import {cpSync,readFileSync,writeFileSync,rmSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,existsSync} from 'node:fs';
 import {join,delimiter} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -81,7 +81,13 @@ try{
  assert.ok(compatible,'original router outside declared Nuxt range');
  assert.ok(!Object.hasOwn(overrides,'nuxt@4.6.4>vue-router'));
  overrides['nuxt@4.6.4>vue-router']='5.4.0';
- write(imgManifestPath,imgManifest);write(join(ws,'pnpm-workspace.yaml'),policy);
+ write(imgManifestPath,imgManifest);
+ // In temporary staging only, provide the native-free build entrypoint the original
+ // Design browser harness invokes. Canonical wrapper stays unchanged and enforces its original lock.
+ const designManifestPath=join(ws,paths[1],'package.json'),designManifest=json(designManifestPath);
+ assert.equal(designManifest.scripts,undefined);
+ designManifest.scripts={'build:static':'nuxt generate'};
+ write(designManifestPath,designManifest);write(join(ws,'pnpm-workspace.yaml'),policy);
  policyBytes=readFileSync(join(ws,'pnpm-workspace.yaml'));
  manifests=manifestPaths.map(p=>[p,digest(readFileSync(join(ws,p)))]);
  checked('pnpm',['install','--lockfile-only','--ignore-scripts'],ws);
@@ -137,10 +143,21 @@ try{
  cpSync(join(root,'scripts/unified-storage-probe.mjs'),join(img,'scripts/unified-storage-probe.mjs'));
  node(['scripts/unified-storage-probe.mjs'],img,im);
  pm(['exec','playwright','test','--config','playwright.free-static.config.ts','--project=desktop-chromium'],img,{...im,IMGENGINE_STATIC_E2E:'1'});
+ assert.equal(existsSync(join(design,'generated/design-wasm')),false);
  const chrome=checked(process.execPath,['--input-type=module','-e',"import {chromium} from 'playwright';console.log(chromium.executablePath())"],design,dp,true);
+ const verifyDesignStage=()=>{
+  assert.equal(existsSync(join(design,'generated/design-wasm')),false,'unexpected native adapter');
+  assert.equal(evidence.inventory(join(design,'.output/public')).sourceMaps,0);
+  assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
+  assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);
+  for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
+ };
+ node(['scripts/editor-browser-smoke.mjs','--static'],design,{...dp,NODE_ENV:'production',CHROME_BIN:chrome});
+ verifyDesignStage();
+ node(['scripts/export-cross-browser.mjs','--static'],design,{...dp,NODE_ENV:'production'});
+ verifyDesignStage();
  node(['scripts/native-free-static-csp.mjs',join(temp,'design-headers.txt')],design,dp);
- node(['scripts/editor-browser-smoke.mjs','--static'],design,{...dp,CHROME_BIN:chrome});
- node(['scripts/export-cross-browser.mjs','--static'],design,dp);
- assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
+ verifyDesignStage();
+ console.log('UNIFIED_DESIGN_FINAL_ARTIFACT '+JSON.stringify({treeSha256:evidence.inventory(join(design,'.output/public')).treeSha256,detachedHeadersSha256:digest(readFileSync(join(temp,'design-headers.txt')))}));
  console.log('UNIFIED_MIXED_LOCK_BROWSER_PASS; mixed-version candidate, desktop Chromium IMGENGINE and Design cross-browser, not production approval');
 }finally{rmSync(temp,{recursive:true,force:true});}
