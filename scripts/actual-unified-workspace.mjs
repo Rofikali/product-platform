@@ -18,6 +18,7 @@ import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {enableDesignNoticeReport,writeBundleEvidence} from './bundled-notice-evidence.mjs';
 import {applyDesignFocusTokens} from './design-shared-focus.mjs';
 import {materializeWorkspaceProfile} from './durable-workspace-profile.mjs';
+import {copyOriginalProduct,copyTrackedPackages,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
 import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
@@ -26,7 +27,8 @@ const write=(p,v)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-platform'];
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
 assert.equal(process.version,'v'+dev.node);const {capture,exportProducts,replay}=parseUnifiedArgs(process.argv.slice(2));
-verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);
+verifyCanonicalRoot(root);
+const originalRecords={'apps/language-platform':verifyLanguageBaseline(root),'apps/design-platform':verifyDesignBaseline(root),'apps/imgengine-free':verifyImgengineBaseline(root)};
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
 for(const k of ['PATH','HOME','TMPDIR','LANG','XDG_CACHE_HOME'])if(process.env[k])env[k]=process.env[k];
@@ -38,7 +40,7 @@ function checked(bin,args,cwd,extra={},capture=false,timeout=300000){
  const r=run(bin,args,cwd,extra,capture,timeout);assert.equal(r.status,0,'command failed: '+bin+' '+args[0]);return r.stdout?.trim();
 }
 try{
- mkdirSync(ws);cpSync(join(root,'apps'),join(ws,'apps'),{recursive:true});cpSync(join(root,'packages'),join(ws,'packages'),{recursive:true});
+ mkdirSync(ws);for(const [app,records] of Object.entries(originalRecords))copyOriginalProduct(root,app,join(ws,app),records);copyTrackedPackages(root,ws);
  const {profile,policyBytes,manifests}=materializeWorkspaceProfile(ws,root);
  const {catalog}=profile.policy,range=profile.router.range;
  checked('npm',['install','--prefix',tool,'--ignore-scripts','--no-audit','--no-fund','pnpm@'+target.pnpm],temp);

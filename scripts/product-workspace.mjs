@@ -6,6 +6,7 @@ import {join,delimiter,extname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
+import {copyOriginalProduct} from './canonical-root-workspace.mjs';
 import {verifyLanguageBaseline} from './public-language-baseline.mjs';
 import {verifyDesignBaseline} from './public-design-baseline.mjs';
 import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
@@ -86,10 +87,10 @@ function run(bin,args,cwd,env,timeout=600000){
 function build(args){
  const {id,action,install,browser,exportCandidate}=args,p=profiles[id];
  assert.equal(process.version,'v'+p.node,'use Node '+p.node+' for '+id);
- verifiers[id](root);
+ const originalRecords=verifiers[id](root);
  const work=mkdtempSync(join(tmpdir(),'pp-product-'));
  try{
-  const stage=join(work,p.stage);cpSync(join(root,p.source),stage,{recursive:true});
+  const stage=join(work,p.stage);copyOriginalProduct(root,p.source,stage,originalRecords);
   const cwd=join(stage,p.cwd),env=envFor(id),node=(...args)=>run(process.execPath,args,cwd,env);
   const pm=(...args)=>run('pnpm',args,cwd,env,2400000);
   if(p.pnpm){

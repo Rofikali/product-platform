@@ -29,6 +29,8 @@ jobs:
         run: |
           node --test scripts/public-portfolio.test.mjs
           node scripts/public-portfolio.mjs
+          node --test scripts/canonical-root-workspace.test.mjs
+          node scripts/canonical-root-workspace.mjs
           node --check scripts/public-transfer.mjs
           node --test scripts/public-transfer.test.mjs
           node --test scripts/public-language-review.test.mjs

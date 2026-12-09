@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,lstatSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
+import {originalAppInventory,originalPath} from './canonical-root-workspace.mjs';
 import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
 export const imgengineReceipt='migration/public-imgengine-free-baseline.json';
 export function verifyImgengineBaseline(root){
@@ -13,15 +14,11 @@ export function verifyImgengineBaseline(root){
  assert.deepEqual(m.countAdaptation,{"path":"imgengine-saas/frontend/scripts/run-free-static-browser-parallel-experiment.node-test.mjs","originalBlob":"d5d6ce2ca95d09fd3c8f8e95de093e4179abac65","adaptedBlob":"8580a7871b96fe3333d4e86f39f6db45f9b6d961","reason":"Correct stale invocation count: 2 Chromium invocations plus 89 Firefox plus 89 WebKit = 180; preserve all shard assertions"});
  const prefix='imgengine-saas/frontend/',app=join(root,'apps/imgengine-free'),found=[];
  assert.equal(m.records.length,134);assert.equal(m.records.reduce((n,x)=>n+x.size,0),672690);
- function walk(dir,prefix=''){
-  const st=lstatSync(dir);assert.ok(st.isDirectory()&&!st.isSymbolicLink());
-  for(const n of readdirSync(dir)){const p=join(dir,n),r=prefix+n,s=lstatSync(p);assert.ok(!s.isSymbolicLink());if(s.isDirectory())walk(p,r+'/');else{assert.ok(s.isFile());found.push(r);}}
- }
- walk(app);assert.deepEqual(found.sort(),m.records.map(r=>r.path.slice(prefix.length)).sort());
+ originalAppInventory(root,'apps/imgengine-free',m.records.map(r=>r.path.slice(prefix.length)));
  const scanRecords=[];
  for(const r of m.records){
   assert.ok(r.path.startsWith(prefix));assert.match(r.path,/^[A-Za-z0-9_.\/-]+$/);assert.ok(!r.path.split('/').some(x=>x==='..'||x==='.'||!x));assert.equal(r.mode,'100644');
-  const relative=r.path.slice(prefix.length),p=join(app,relative),bytes=readFileSync(p),s=lstatSync(p);
+  const relative=r.path.slice(prefix.length),p=join(root,originalPath('apps/imgengine-free/'+relative)),bytes=readFileSync(p),s=lstatSync(p);
   assert.equal(bytes.length,r.size);assert.equal(gitBlobId(bytes),r.sha);assert.equal(Boolean(s.mode&0o111),false);
   if(r.path===m.adaptation.path){assert.equal(r.sha,m.adaptation.adaptedBlob);assert.equal(digest(bytes),m.adaptation.sha256);}
   // Reconstruct the exact earlier scanned bytes only for the numeric test correction.
