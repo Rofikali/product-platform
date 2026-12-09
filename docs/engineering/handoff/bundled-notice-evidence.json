@@ -1,0 +1,39 @@
+{
+  "id": "bundled-notice-evidence",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Actual emitted Vite browser license evidence, not full attribution or release clearance.",
+  "baseline": "2d45344dffa6a10d906abcd14911102adc83ea1c",
+  "objective": "Distinguish installed dependencies from identities reported in actual exported browser bundles.",
+  "changes": [
+    "Reuse IMGENGINE existing generated notice report; enable temporary Design Vite JSON report.",
+    "Reconcile report identities, notice presence and hashes against installed census; retain bounded metadata-only evidence.",
+    "Add synthetic parser/reconciliation regressions and actual CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Treat Vite report as positive evidence only, not proof of absence.",
+      "reason": "CSS imports and copied/embedded/vendor content can be outside chunk-module report."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual final static report and installed census reconciliation",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Report format/path and exact identities require actual CI.",
+    "Actual redistributed copyright obligations and direct static review remain unresolved."
+  ],
+  "rollback": "Revert candidate-only configuration insertion and evidence tool; original source/locks unchanged.",
+  "next": [
+    {
+      "task": "Review exact reported gaps and non-chunk assets before release.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual artifact attribution and applicable notices documented."
+    }
+  ]
+}
