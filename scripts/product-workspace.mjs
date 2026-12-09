@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {join,delimiter} from 'node:path';
+import {join,delimiter,extname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
@@ -18,23 +18,29 @@ const digest=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
 export function parseArgs(args){
  if(args.length===1&&args[0]==='list')return {action:'list'};
  const [action,id,...rest]=args;
- assert.ok(['check','build','accept'].includes(action)&&Object.hasOwn(profiles,id),'usage: product-workspace.mjs list | check|build|accept PRODUCT [--install-browsers] [--browser=PROJECT]');
+ assert.ok(['check','build','accept','verify'].includes(action)&&Object.hasOwn(profiles,id),'usage: product-workspace.mjs list | check|build|accept|verify PRODUCT [--install-browsers] [--browser=PROJECT] [--export-candidate]');
+ const exportCandidate=rest.includes('--export-candidate');
  const install=rest.includes('--install-browsers'),browser=rest.find(x=>x.startsWith('--browser='))?.slice(10);
- assert.ok(new Set(rest).size===rest.length&&rest.every(x=>x==='--install-browsers'||x==='--browser='+browser));
+ assert.ok(new Set(rest).size===rest.length&&rest.every(x=>x==='--install-browsers'||x==='--export-candidate'||x==='--browser='+browser));
  assert.ok(!rest.length||action==='accept');
  assert.ok(!browser||id==='imgengine-free'&&projects.includes(browser));
  assert.ok(!install||id!=='language-platform');
- return {action,id,install,browser};
+ return {action,id,install,browser,exportCandidate};
 }
 export function inventory(directory){
- const rows=[];
- function walk(dir,prefix=''){
+ const rows=[];let bytes=0,entries=0;
+ const denied=/^(?:server|functions|node_modules|api|backend|secrets|private|_worker\.js|_routes\.json|wrangler\.[^/]+|package(?:-lock)?\.json|pnpm-lock\.yaml)$/i;
+ function walk(dir,prefix='',depth=0){
+  assert.ok(depth<=20,'artifact depth limit');
   const s=lstatSync(dir);assert.ok(s.isDirectory()&&!s.isSymbolicLink());
   for(const n of readdirSync(dir).sort()){
-   assert.ok(/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(n),'unreviewed artifact name');
+   assert.ok(++entries<=25000,'artifact entry limit');
+   assert.ok(/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(n)&&!denied.test(n),'unreviewed artifact name');
    const p=join(dir,n),r=prefix+n,st=lstatSync(p);
-   assert.ok(!st.isSymbolicLink());if(st.isDirectory())walk(p,r+'/');else{
-    assert.ok(st.isFile()&&st.size<=25*1024*1024);
+   assert.ok(!st.isSymbolicLink());if(st.isDirectory())walk(p,r+'/',depth+1);else{
+    assert.ok(st.isFile()&&st.size<=25*1024*1024&&rows.length<20000,'artifact file limit');
+    assert.ok((bytes+=st.size)<=128*1024*1024,'candidate aggregate limit');
+    assert.ok(extname(n).toLowerCase()!=='.map','source maps require review');
     assert.ok(!/^(?:server|functions|node_modules|api)(?:\/|$)|(?:^|\/)(?:_worker\.js|wrangler\.[^/]+|pnpm-lock\.yaml)$/.test(r));
     rows.push({path:r,bytes:st.size,sha256:digest(p)});
    }
@@ -42,6 +48,30 @@ export function inventory(directory){
  }
  walk(directory);assert.ok(rows.length>0&&rows.length<=20000&&rows.some(r=>r.path==='index.html'));
  return {files:rows.length,bytes:rows.reduce((n,r)=>n+r.bytes,0),sha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex')};
+}
+// Integrity of an exported local candidate; the receipt is not signed approval.
+export function verifyCandidate(directory,id){
+ assert.ok(Object.hasOwn(profiles,id),'unknown product');
+ const st=lstatSync(directory);assert.ok(st.isDirectory()&&!st.isSymbolicLink(),'unsafe candidate directory');
+ const receiptPath=join(directory,'candidate.json'),rs=lstatSync(receiptPath);
+ assert.ok(rs.isFile()&&!rs.isSymbolicLink()&&rs.size<=8192,'unsafe candidate receipt');
+ const receipt=JSON.parse(readFileSync(receiptPath,'utf8'));
+ assert.equal(receipt.schema,1);assert.equal(receipt.product,id);assert.equal(receipt.status,'candidate-not-release-approved');
+ assert.match(receipt.checkoutCommit,/^[a-f0-9]{40}$/);assert.equal(receipt.lockSha256,profiles[id].lockSha256??null);
+ assert.ok(['build','accept'].includes(receipt.mode));
+ assert.ok(receipt.browser===null||(receipt.mode==='accept'&&id==='imgengine-free'&&projects.includes(receipt.browser)));
+ const hasHeaders=id==='design-platform'&&receipt.mode==='accept';
+ const expectedKeys=['schema','product','checkoutCommit','lockSha256','mode','browser','files','bytes','sha256','status','detachedHeadersSha256'].sort();
+ assert.deepEqual(Object.keys(receipt).sort(),expectedKeys,'unexpected receipt fields');
+ assert.deepEqual(readdirSync(directory).sort(),(hasHeaders?['candidate.json','candidate-headers.txt','public']:['candidate.json','public']).sort(),'unexpected candidate entries');
+ if(hasHeaders){
+  const p=join(directory,'candidate-headers.txt'),h=lstatSync(p);
+  assert.ok(h.isFile()&&!h.isSymbolicLink()&&h.size>0&&h.size<=8192);
+  assert.equal(digest(p),receipt.detachedHeadersSha256,'detached headers changed');
+ }else assert.equal(receipt.detachedHeadersSha256,null);
+ const summary=inventory(join(directory,'public'));
+ assert.deepEqual(summary,{files:receipt.files,bytes:receipt.bytes,sha256:receipt.sha256},'candidate digest mismatch');
+ return receipt;
 }
 function envFor(id){
  const env={};for(const k of ['PATH','HOME','TMPDIR','LANG','CI','XDG_CACHE_HOME','CHROME_BIN','PLAYWRIGHT_BROWSERS_PATH'])if(process.env[k])env[k]=process.env[k];
@@ -54,7 +84,7 @@ function run(bin,args,cwd,env,timeout=600000){
  if(r.error)throw r.error;assert.equal(r.signal,null,'interrupted command');assert.equal(r.status,0,'failed: '+bin+' '+args[0]);
 }
 function build(args){
- const {id,action,install,browser}=args,p=profiles[id];
+ const {id,action,install,browser,exportCandidate}=args,p=profiles[id];
  assert.equal(process.version,'v'+p.node,'use Node '+p.node+' for '+id);
  verifiers[id](root);
  const work=mkdtempSync(join(tmpdir(),'pp-product-'));
@@ -110,22 +140,34 @@ function build(args){
     if(install)pm('exec','playwright','install','--with-deps','chromium','firefox','webkit');
     const chrome=spawnSync(process.execPath,['--input-type=module','-e',"import {chromium} from 'playwright';console.log(chromium.executablePath())"],{cwd,env,encoding:'utf8',timeout:30000});
     assert.equal(chrome.status,0);env.CHROME_BIN=chrome.stdout.trim();
-    node('scripts/native-free-static-csp.mjs',join(work,'candidate-headers.txt'));
     node('scripts/editor-browser-smoke.mjs','--static');node('scripts/export-cross-browser.mjs','--static');
+    // Both browser harnesses rebuild; derive the detached CSP from the final tree.
+    node('scripts/native-free-static-csp.mjs',join(work,'candidate-headers.txt'));
    }
   }
   if(p.pnpm)assert.equal(digest(join(cwd,'pnpm-lock.yaml')),p.lockSha256,'lock drift');
   const output=join(cwd,p.output),summary=inventory(output);
-  if(action==='build'){
+  if(action==='build'||exportCandidate){
    const dist=join(root,'dist');if(!existsSync(dist))mkdirSync(dist,{mode:0o755});
    const ds=lstatSync(dist);assert.ok(ds.isDirectory()&&!ds.isSymbolicLink(),'unsafe output root');
    const target=join(dist,id);assert.ok(!existsSync(target),'output exists; choose clean dist before rebuilding');
    const pending=mkdtempSync(join(dist,'.candidate-'));
-   try{cpSync(output,join(pending,'public'),{recursive:true});assert.deepEqual(inventory(join(pending,'public')),summary);writeFileSync(join(pending,'candidate.json'),JSON.stringify({product:id,...summary,status:'candidate-not-release-approved'},null,2)+'\n',{flag:'wx'});assert.ok(!existsSync(target));renameSync(pending,target);}finally{if(existsSync(pending))rmSync(pending,{recursive:true,force:true});}
+   try{
+    cpSync(output,join(pending,'public'),{recursive:true});assert.deepEqual(inventory(join(pending,'public')),summary);
+    const revision=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',timeout:10000});
+    assert.equal(revision.status,0);const checkoutCommit=revision.stdout.trim();assert.match(checkoutCommit,/^[a-f0-9]{40}$/);
+    let detachedHeadersSha256=null;
+    if(id==='design-platform'&&action==='accept'){
+     const header=join(pending,'candidate-headers.txt');cpSync(join(work,'candidate-headers.txt'),header);detachedHeadersSha256=digest(header);
+    }
+    const receipt={schema:1,product:id,checkoutCommit,lockSha256:p.lockSha256??null,mode:action,browser:browser??null,...summary,detachedHeadersSha256,status:'candidate-not-release-approved'};
+    writeFileSync(join(pending,'candidate.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+    verifyCandidate(pending,id);assert.ok(!existsSync(target));renameSync(pending,target);verifyCandidate(target,id);
+   }finally{if(existsSync(pending))rmSync(pending,{recursive:true,force:true});}
   }
   console.log('PRODUCT_WORKSPACE '+JSON.stringify({product:id,action,...summary,status:'candidate-not-release-approved'}));
  }finally{rmSync(work,{recursive:true,force:true});}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{const args=parseArgs(process.argv.slice(2));if(args.action==='list')console.log(JSON.stringify(config,null,2));else build(args);}catch(e){console.error(e.message);process.exitCode=1;}
+ try{const args=parseArgs(process.argv.slice(2));if(args.action==='list')console.log(JSON.stringify(config,null,2));else if(args.action==='verify'){const dist=join(root,'dist');const ds=lstatSync(dist);assert.ok(ds.isDirectory()&&!ds.isSymbolicLink());console.log('PRODUCT_CANDIDATE '+JSON.stringify(verifyCandidate(join(dist,args.id),args.id)));}else build(args);}catch(e){console.error(e.message);process.exitCode=1;}
 }

@@ -1,0 +1,40 @@
+{
+  "id": "static-candidate-verification",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Independent existing-lock static export and integrity verification; no deployment or source migration.",
+  "baseline": "ed7a1dfa3c0c50ad17c3e8f006a5378ee3ea8e5b",
+  "objective": "Verify the same actual accepted outputs across all products without redundant build.",
+  "changes": [
+    "Export accepted static candidate with strict digest receipt and detached Design headers.",
+    "Bound artifact inventory and add tamper/forbidden path regression.",
+    "Run export verification in existing five acceptance matrix jobs.",
+    "Derive detached Design CSP after final browser rebuild; add tampered-header regression."
+  ],
+  "decisions": [
+    {
+      "decision": "Retain independent verified source locks during lockfile regression.",
+      "reason": "Release evidence can progress independently; no premature promotion."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Root regression and all actual acceptance/export verification jobs",
+      "evidence": "Exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Local receipt is not signed or independent approval.",
+    "Design detached CSP is not provider-enforced; full release rights and owner acceptance remain pending."
+  ],
+  "rollback": "Revert PR; no application source or original locks changed.",
+  "next": [
+    {
+      "task": "Verify exact-head and integrated acceptance; assess exact release artifact rights/security and provider behavior.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All required jobs pass; separate release authorization retained."
+    }
+  ]
+}

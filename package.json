@@ -13,7 +13,8 @@
     "product:list": "node scripts/product-workspace.mjs list",
     "product:check": "node scripts/product-workspace.mjs check",
     "product:build": "node scripts/product-workspace.mjs build",
-    "product:accept": "node scripts/product-workspace.mjs accept"
+    "product:accept": "node scripts/product-workspace.mjs accept",
+    "product:verify": "node scripts/product-workspace.mjs verify"
   },
   "devDependencies": {
     "@product-platform/browser-wasm": "workspace:*",
