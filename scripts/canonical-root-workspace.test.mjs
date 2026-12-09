@@ -4,16 +4,16 @@ import {mkdtempSync,rmSync,readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {verifyCanonicalRoot,copyOriginalProduct,canonicalAppPaths,originalPath,archives} from './canonical-root-workspace.mjs';
+import {verifyCanonicalRoot,copyOriginalProduct,copyCanonicalProduct,canonicalAppPaths,originalPath,archives} from './canonical-root-workspace.mjs';
 import {verifyLanguageBaseline} from './public-language-baseline.mjs';
 import {verifyDesignBaseline} from './public-design-baseline.mjs';
 import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
-test('canonical root uses exact durable lock and all seven archived original configuration blobs',()=>{
+test('canonical root uses exact durable lock and all nine archived original configuration and source blobs',()=>{
  const {pin}=verifyCanonicalRoot(root);
  assert.equal(pin.lock.gitBlob,gitBlobId(readFileSync(join(root,'pnpm-lock.yaml'))));
- assert.equal(Object.keys(archives).length,7);
+ assert.equal(Object.keys(archives).length,9);
  for(const [p,sha] of Object.entries(archives))assert.equal(gitBlobId(readFileSync(join(root,originalPath(p)))),sha);
 });
 test('all historical application bytes reconstructed exactly without installing legacy dependencies',()=>{
@@ -26,5 +26,16 @@ test('all historical application bytes reconstructed exactly without installing 
   assert.equal(existsSync(join(temp,'apps/language-platform/package.json')),false);
   assert.ok(existsSync(join(temp,'apps/imgengine-free/pnpm-lock.yaml')));
   assert.ok(existsSync(join(temp,'apps/design-platform/web/pnpm-lock.yaml')));
+ }finally{rmSync(temp,{recursive:true,force:true});}
+});
+
+test('canonical copy uses actual adapted Design source and root-pinned manifests, not historical overlays',()=>{
+ const temp=mkdtempSync(join(tmpdir(),'pp-canonical-copy-'));
+ try{
+  const records=verifyDesignBaseline(root),app='apps/design-platform',dest=join(temp,app);
+  copyCanonicalProduct(root,app,dest,records);
+  for(const p of ['web/pages/index.vue','web/nuxt.config.ts','web/package.json'])assert.deepEqual(readFileSync(join(dest,p)),readFileSync(join(root,app,p)));
+  assert.equal(existsSync(join(dest,'web/pnpm-lock.yaml')),false);
+  assert.equal(gitBlobId(readFileSync(join(dest,'web/pages/index.vue'))),'7306828d0b40f4180bc2c11b75da0cbc7e649318');
  }finally{rmSync(temp,{recursive:true,force:true});}
 });

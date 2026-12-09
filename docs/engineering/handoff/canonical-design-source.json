@@ -1,0 +1,44 @@
+{
+  "id": "canonical-design-source",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Promote verified Design focus and bundled notice config to canonical source, use canonical app bytes for unified build.",
+  "baseline": "b0249a2fd4d6b7a9f4491ed2b614be692aa85cd9",
+  "objective": "Stop rebuilding the already verified Design adaptations as temporary overlays; actual maintained source should match the unified build input.",
+  "changes": [
+    "Promote shared focus styling and Vite license report to canonical Design files.",
+    "Archive and verify two exact original source blobs, retain all historical checks.",
+    "Copy actual canonical tracked source and manifests into disposable unified build; retain historical isolated build reconstruction."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep historical source parity and narrow deterministic adaptation verification.",
+      "reason": "Preserve immutable provenance while allowing bounded actual product development."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Previous Design focus adaptation",
+      "evidence": "PR #66 merged; exact adapted blob 7306828d0b40f4180bc2c11b75da0cbc7e649318."
+    },
+    {
+      "status": "pending",
+      "claim": "Canonical source build, exact archive validation and full acceptance",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Two canonical source files changed; actual full browser and license evidence must pass.",
+    "No general source evolution policy or provider release clearance yet."
+  ],
+  "rollback": "Revert canonical Design adaptation commit and restore earlier overlay path; original repositories unchanged.",
+  "next": [
+    {
+      "task": "Verify canonical Design source, then expand bounded shared package adoption and release readiness.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Full CI passes and original and canonical source checks remain intact."
+    }
+  ]
+}

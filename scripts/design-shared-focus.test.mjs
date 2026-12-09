@@ -4,9 +4,11 @@ import {readFileSync} from 'node:fs';
 import {transformDesignFocus} from './design-shared-focus.mjs';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 test('actual Design page overlay uses existing shared token and preserves other bytes',()=>{
- const source=readFileSync(new URL('../apps/design-platform/web/pages/index.vue',import.meta.url),'utf8');
+ const source=readFileSync(new URL('../migration/original-workspace/apps/design-platform/web/pages/index.vue',import.meta.url),'utf8');
  assert.equal(gitBlobId(Buffer.from(source)),'e2e22cbd702630118f147e72f2b7ed9437bec521');
  const updated=transformDesignFocus(source);
+ assert.equal(readFileSync(new URL('../apps/design-platform/web/pages/index.vue',import.meta.url),'utf8'),updated);
+ assert.equal(gitBlobId(Buffer.from(updated)),'7306828d0b40f4180bc2c11b75da0cbc7e649318');
  assert.match(updated,/<main class="app-shell pp-ui" data-theme="light">/);
  assert.match(updated,/@import "@product-platform\/design-system\/tokens.css";/);
  assert.match(updated,/outline: 3px solid var\(--pp-focus, #0b57d0\)/);

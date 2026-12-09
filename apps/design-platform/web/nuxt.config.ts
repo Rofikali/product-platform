@@ -2,6 +2,8 @@ import { buildProfile, validationAlias } from "./build-profile.mjs";
 
 const profile = buildProfile();
 export default defineNuxtConfig({
+  // Emit the browser-bundled license report in the canonical static build.
+  vite: { build: { license: { fileName: '_nuxt/third-party-licenses.json' } } },
   // The editor still uses Nuxt 3's root-level pages/, components/ and utils/.
   // Nuxt 4 defaults to app/; explicitly preserve the existing application
   // source directory until a separately tested file-layout migration.

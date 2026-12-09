@@ -15,10 +15,9 @@ import {gitBlobId} from './scoped-transfer-lib.mjs';
 import {exportUnifiedProducts,parseUnifiedArgs} from './unified-product-export.mjs';
 import {verifyMixedNoticeLeads} from './mixed-notice-leads.mjs';
 import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
-import {enableDesignNoticeReport,writeBundleEvidence} from './bundled-notice-evidence.mjs';
-import {applyDesignFocusTokens} from './design-shared-focus.mjs';
-import {materializeWorkspaceProfile} from './durable-workspace-profile.mjs';
-import {copyOriginalProduct,copyTrackedPackages,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
+import {writeBundleEvidence} from './bundled-notice-evidence.mjs';
+import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
+import {copyCanonicalProduct,copyTrackedPackages,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
 import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
@@ -40,8 +39,10 @@ function checked(bin,args,cwd,extra={},capture=false,timeout=300000){
  const r=run(bin,args,cwd,extra,capture,timeout);assert.equal(r.status,0,'command failed: '+bin+' '+args[0]);return r.stdout?.trim();
 }
 try{
- mkdirSync(ws);for(const [app,records] of Object.entries(originalRecords))copyOriginalProduct(root,app,join(ws,app),records);copyTrackedPackages(root,ws);
- const {profile,policyBytes,manifests}=materializeWorkspaceProfile(ws,root);
+ mkdirSync(ws);for(const [app,records] of Object.entries(originalRecords))copyCanonicalProduct(root,app,join(ws,app),records);copyTrackedPackages(root,ws);
+ const {profile,policyBytes,manifests}=loadWorkspaceProfile(root);
+ write(join(ws,'package.json'),profile.manifests['package.json']);writeFileSync(join(ws,'pnpm-workspace.yaml'),policyBytes);
+ for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
  const {catalog}=profile.policy,range=profile.router.range;
  checked('npm',['install','--prefix',tool,'--ignore-scripts','--no-audit','--no-fund','pnpm@'+target.pnpm],temp);
  env.PATH=join(tool,'node_modules','.bin')+delimiter+env.PATH;
@@ -117,7 +118,7 @@ try{
  pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);
  console.log('UNIFIED_PRODUCT '+JSON.stringify({name:'imgengine-free',...inventory(join(img,'.output/public'))}));
  const design=join(ws,paths[1]),dp={DP_BUILD_PROFILE:'static'};
- if(exportProducts){enableDesignNoticeReport(join(design,'nuxt.config.ts'));applyDesignFocusTokens(join(design,'pages/index.vue'));}
+ // The verified canonical Design page and notice configuration are copied unchanged.
  pm(['exec','nuxt','typecheck'],design,dp);pm(['exec','vitest','run'],design,dp);pm(['exec','nuxt','generate'],design,dp);
  const evidence=await import(new URL('file://'+join(design,'scripts/native-free-static-evidence.mjs')));
  const {rows,...staticSummary}=evidence.inventory(join(design,'.output/public'));assert.equal(staticSummary.sourceMaps,0);
