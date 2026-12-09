@@ -1,0 +1,76 @@
+{
+  "id": "actual-unified-workspace",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Actual imported source single-lock diagnostic, no root lock replacement or deployment.",
+  "baseline": "aaea33267a05c839d4ceea501fc75decf68e2205",
+  "objective": "Resolve a single lock against actual apps and shared packages; test actual source rather than manifests alone.",
+  "changes": [
+    "Construct actual temporary workspace, standardize pinned dependencies and preserve reviewed overrides.",
+    "Frozen install, strict audit, notices, shared links, actual product unit and static build checks; capture successful exact lock.",
+    "Capture successful exact lock bytes and bind policy/manifests; actual browser parity on frozen lock.",
+    "Test temporary mixed-version single lock using IMGENGINE original Nuxt/schema/router pairing; verify declared router range and exact installed versions; preserve failed homogeneous capture.",
+    "Use npm registry range selection and exact version check with explicit diagnostic, verify installed Nuxt metadata."
+  ],
+  "decisions": [
+    {
+      "decision": "Use actual imported sources, current root dependency target and strict no-waiver policy.",
+      "reason": "Identify real compatibility before replacing proven independent locks."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Real unified lock and application builds",
+      "evidence": "Exact-head CI pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Actual common lock and three product source tests/builds",
+      "evidence": "48062521827/job 147464000923; 208699 bytes, SHA-256 4aafbea209bddd9e476f19bd253000e05079b8891b7efa5b4a2586f8c957352b, 479 packages, zero advisories, all three actual static outputs."
+    },
+    {
+      "status": "pending",
+      "claim": "Captured exact lock frozen replay and browser parity",
+      "evidence": "Fresh CI required; root lock untouched."
+    },
+    {
+      "status": "failed",
+      "claim": "Captured common-lock browser privacy parity",
+      "evidence": "48063150909/job 147466154082: 15 original checks, one sessionStorage entry. No weakening; synthetic storage key/callsite probe added."
+    },
+    {
+      "status": "failed",
+      "claim": "Exact captured homogeneous lock privacy parity",
+      "evidence": "48258511707/job 148146128334: 15 failures; synthetic vue-router:scroll sessionStorage key, Vue Router 5.6.1 installed source evidence; all three builds and zero-advisory audit passed."
+    },
+    {
+      "status": "pending",
+      "claim": "Mixed-version single-lock compatibility",
+      "evidence": "Fresh exact-head CI required, no baseline or root lock change."
+    },
+    {
+      "status": "failed",
+      "claim": "Prior mixed-lock preflight",
+      "evidence": "48259244025/job 148148599691; pnpm range query membership failed before lock resolution."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected registry preflight and mixed-lock acceptance",
+      "evidence": "Fresh exact-head CI; preserve all strict checks."
+    }
+  ],
+  "risks": [
+    "Strict peer/advisory/release-age checks may block; do not bypass.",
+    "Single-lock source build is not full browser parity, rights clearance or deployment authorization."
+  ],
+  "rollback": "Close or revert candidate PR; no app or root lock changed.",
+  "next": [
+    {
+      "task": "Adopt exact single lock after actual candidate and full parity",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual lock and reviewed configuration, product browser/notice/CI acceptance, no native scripts."
+    }
+  ]
+}

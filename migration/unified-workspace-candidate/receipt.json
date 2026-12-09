@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "status": "captured-actual-source-candidate-not-approved",
+  "sourceHead": "dc6d91b0fceea259352947d9908eac6952e35e9c",
+  "run": 48062521827,
+  "job": 147464000923,
+  "lock": {
+    "sha256": "4aafbea209bddd9e476f19bd253000e05079b8891b7efa5b4a2586f8c957352b",
+    "bytes": 208699,
+    "profiles": [
+      "apps/imgengine-free",
+      "apps/design-platform/web",
+      "apps/language-platform"
+    ],
+    "policySha256": "faf9182d2ef58371887f5c35d68f3aeba6bb46758cdfaad2ccf195723a2e0a16",
+    "manifests": [
+      [
+        "package.json",
+        "f684e705d7a5b1dbf857498377256246156f323050bdda0559c746eb35e3da25"
+      ],
+      [
+        "apps/imgengine-free/package.json",
+        "2612efe4c5feaea82b8053c7fea4f34d101e910b8164be32b81e51b4b88b537d"
+      ],
+      [
+        "apps/design-platform/web/package.json",
+        "5fa2b458bf81756944c855e11ea2304f3b07c7f27d3bc644bd93aa20b2856810"
+      ],
+      [
+        "apps/language-platform/package.json",
+        "37f6cde53c59bec5d2e7c8b57598102cee5084d9c48d7d237f93b6590bd80d5f"
+      ]
+    ],
+    "status": "diagnostic-not-approved"
+  },
+  "audit": {
+    "counts": {
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "blocked": false
+  },
+  "notices": {
+    "packages": 479,
+    "conventional": 470,
+    "missingConventional": 9,
+    "status": "review-leads-only"
+  },
+  "products": [
+    {
+      "name": "language-platform",
+      "files": 18,
+      "bytes": 86964,
+      "sha256": "8f0c3701f4795d5e6562e4416607ccce7d2a1718953a59a29e28be2a3c6900d0"
+    },
+    {
+      "name": "imgengine-free",
+      "files": 81,
+      "bytes": 1053047,
+      "sha256": "a34eeb68bd802fedefb8f03f5fc3ae0617f556e89a31f2f1b695f249053362f4"
+    },
+    {
+      "name": "design-platform",
+      "files": 15,
+      "bytes": 297877,
+      "largest": 198698,
+      "sourceMaps": 0,
+      "treeSha256": "035bdb03814199d2939192dabb177835c16e5ecb8fc359fc2b595199aba24a36"
+    }
+  ],
+  "blob": "df6890b20367866a740bc3573f899edd566cb7cf"
+}
