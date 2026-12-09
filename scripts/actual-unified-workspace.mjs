@@ -13,6 +13,8 @@ import {inventoryInstalled} from './dependency-notice-review.mjs';
 import {inventory} from './product-workspace.mjs';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 import {exportUnifiedProducts,parseUnifiedArgs} from './unified-product-export.mjs';
+import {verifyMixedNoticeLeads} from './mixed-notice-leads.mjs';
+import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
@@ -137,6 +139,7 @@ try{
   }
  }
  const notices=inventoryInstalled(join(ws,'node_modules/.pnpm'));
+ verifyMixedNoticeLeads(notices,digest(lock));
  console.log('UNIFIED_NOTICES '+JSON.stringify({packages:notices.length,conventional:notices.filter(x=>x.notices.length).length,missingConventional:notices.filter(x=>!x.notices.length).length,status:'review-leads-only'}));
  for(const n of notices.filter(x=>!x.notices.length))console.log('UNIFIED_NOTICE_LEAD '+JSON.stringify({name:n.name,version:n.version,license:n.license,status:n.status}));
  const node=(args,cwd,extra={})=>checked(process.execPath,args,cwd,extra);
@@ -200,6 +203,8 @@ try{
   const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
   const exported=exportUnifiedProducts(join(root,'dist'),{checkoutCommit,lockSha256:digest(lock),policySha256:digest(policyBytes),manifests,audit:report},{'language-platform':join(lang,'public'),'imgengine-free':join(img,'.output/public'),'design-platform':join(design,'.output/public')},join(temp,'design-headers.txt'));
   console.log('UNIFIED_PRODUCT_EXPORT '+JSON.stringify(exported));
+  const {chromium}=await import(new URL('file://'+join(ws,'node_modules/playwright/index.mjs')));
+  await verifyUnifiedNavigation(chromium,join(root,'dist/unified-products'));
  }
  if(capture){
   const output=join(root,'dist');if(!existsSync(output))mkdirSync(output,{mode:0o755});
