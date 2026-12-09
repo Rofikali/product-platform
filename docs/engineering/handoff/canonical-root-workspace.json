@@ -28,6 +28,16 @@
       "status": "pending",
       "claim": "Canonical root installed dependency checks, source reconstruction and complete actual acceptance",
       "evidence": "Fresh exact-head CI required."
+    },
+    {
+      "status": "passed",
+      "claim": "Initial actual canonical frozen install and exact original source reconstruction",
+      "evidence": "48304157357/job 148304012564 CANONICAL_ROOT_INSTALL_PASS; 48304157394 migration bootstrap passed."
+    },
+    {
+      "status": "failed",
+      "claim": "Legacy workflow direct-copy compatibility",
+      "evidence": "48304157557/48304157337 froze against wrong copied canonical inputs; changed both to exact archived source reconstruction; fresh CI pending."
     }
   ],
   "risks": [

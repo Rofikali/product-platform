@@ -25,9 +25,7 @@ jobs:
           echo "$RUNNER_TEMP/img-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Verify exact scanned source and isolate original lock
         run: |
-          node --input-type=module -e "import {verifyImgengineBaseline} from './scripts/public-imgengine-free-baseline.mjs'; console.log('Exact IMGENGINE Free files:',verifyImgengineBaseline(process.cwd()).length)"
-          mkdir -p "$RUNNER_TEMP/img-import"
-          cp -a apps/imgengine-free "$RUNNER_TEMP/img-import/frontend"
+          node --input-type=module -e "import {verifyImgengineBaseline} from './scripts/public-imgengine-free-baseline.mjs';import {copyOriginalProduct} from './scripts/canonical-root-workspace.mjs';import {join} from 'node:path';const records=verifyImgengineBaseline(process.cwd());copyOriginalProduct(process.cwd(),'apps/imgengine-free',join(process.env.RUNNER_TEMP,'img-import/frontend'),records);console.log('Exact IMGENGINE Free original files restored:',records.length)"
       - name: Verify official versioned scanner release checksum
         shell: bash
         run: |
@@ -46,7 +44,7 @@ jobs:
           echo "$dir" >> "$GITHUB_PATH"
       - name: Rescan actual imported source including corrected test
         run: |
-          node --input-type=module -e "import {mkdtempSync,cpSync,rmSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';import {verifyScannerVersion,scanSnapshot} from './scripts/scoped-transfer-scanner.mjs';const w=mkdtempSync(join(tmpdir(),'img-import-scan-'));try{const stage=join(w,'snapshot');cpSync('apps/imgengine-free',stage,{recursive:true});verifyScannerVersion();scanSnapshot(w,stage);console.log('Actual imported 134-file source scan clean');}finally{rmSync(w,{recursive:true,force:true});}"
+          node --input-type=module -e "import {mkdtempSync,cpSync,rmSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';import {verifyScannerVersion,scanSnapshot} from './scripts/scoped-transfer-scanner.mjs';const w=mkdtempSync(join(tmpdir(),'img-import-scan-'));try{const stage=join(w,'snapshot');cpSync(join(process.env.RUNNER_TEMP,'img-import/frontend'),stage,{recursive:true});verifyScannerVersion();scanSnapshot(w,stage);console.log('Actual restored 134-file source scan clean');}finally{rmSync(w,{recursive:true,force:true});}"
       - name: Frozen install, prepare static types, original retained unit and guard tests
         env:
           IMGENGINE_FREE_STATIC_BUILD: '1'
