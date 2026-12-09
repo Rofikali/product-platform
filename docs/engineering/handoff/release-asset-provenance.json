@@ -1,0 +1,39 @@
+{
+  "id": "release-asset-provenance",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Exact static file lineage metadata, not rights clearance or publication.",
+  "baseline": "550a510797e48f5b944db51315ad40c2feb867da",
+  "objective": "Bind direct-source and generated/unmapped asset evidence to actual unified and provider receipts.",
+  "changes": [
+    "Classify every actual static file by exact source path/blob match or review-required generated lineage.",
+    "Require complete exact Language direct public asset coverage.",
+    "Retain bounded metadata-only evidence and test drift rejection."
+  ],
+  "decisions": [
+    {
+      "decision": "No attribution inferred from file identity alone.",
+      "reason": "Source provenance differs from copyright ownership and dependency redistribution obligations."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual per-file static lineage and reproducible metadata",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Unmapped/generated files and embedded third-party materials require review.",
+    "No provider account or release authorization."
+  ],
+  "rollback": "Revert metadata-only tool; original source, locks and provider untouched.",
+  "next": [
+    {
+      "task": "Review exact emitted license gaps and generated/direct asset obligations.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Artifact-specific licensing and owner/provider acceptance documented."
+    }
+  ]
+}
