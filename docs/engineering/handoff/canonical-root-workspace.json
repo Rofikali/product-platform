@@ -1,0 +1,56 @@
+{
+  "id": "canonical-root-workspace",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Actual root dependency cutover with immutable archived original inputs and full existing acceptance.",
+  "baseline": "839bf8e3d11ab485db788093402bc672953a8364",
+  "objective": "Adopt the verified mixed dependency lock and workspace manifests at the canonical repository root, not only disposable staging.",
+  "changes": [
+    "Replace root lock/policy with exact verified bytes and adopt three application manifests.",
+    "Archive seven exact historical configuration blobs; remove three nested dependency files.",
+    "Verify canonical index/path/blob identity and retain all 261 original source record checks.",
+    "Reconstruct independent historical acceptance inputs and copy only verified source and tracked package bytes into unified staging.",
+    "Assert actual installed root product dependency versions; add regression tests and operator verification command."
+  ],
+  "decisions": [
+    {
+      "decision": "Retain historical locks as immutable archive and preserve independent acceptance.",
+      "reason": "Reproducible provenance and rollback; do not silently relax existing source parity or native-free scope."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor durable candidate actual build and profile",
+      "evidence": "48302450167/job 148298023024."
+    },
+    {
+      "status": "pending",
+      "claim": "Canonical root installed dependency checks, source reconstruction and complete actual acceptance",
+      "evidence": "Fresh exact-head CI required."
+    },
+    {
+      "status": "passed",
+      "claim": "Initial actual canonical frozen install and exact original source reconstruction",
+      "evidence": "48304157357/job 148304012564 CANONICAL_ROOT_INSTALL_PASS; 48304157394 migration bootstrap passed."
+    },
+    {
+      "status": "failed",
+      "claim": "Legacy workflow direct-copy compatibility",
+      "evidence": "48304157557/48304157337 froze against wrong copied canonical inputs; changed both to exact archived source reconstruction; fresh CI pending."
+    }
+  ],
+  "risks": [
+    "Canonical install may uncover other scripts assuming the old root policy; fix without waivers.",
+    "Shared focus remains a bounded candidate adaptation; legal and provider acceptance remain open."
+  ],
+  "rollback": "Revert cutover PR; original root and app dependency files retained in history and archive; original external repositories untouched.",
+  "next": [
+    {
+      "task": "Verify canonical root and existing CI, review and merge if green.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact-head all workflows successful and no unintended source/lock drift."
+    }
+  ]
+}

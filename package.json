@@ -20,7 +20,8 @@
     "product:preview": "node scripts/product-preview.mjs serve all --unified",
     "product:provider:stage": "node scripts/cloudflare-static-preflight.mjs stage",
     "product:provider:verify": "node scripts/cloudflare-static-preflight.mjs verify",
-    "product:profile:verify": "node scripts/durable-workspace-profile.mjs"
+    "product:profile:verify": "node scripts/durable-workspace-profile.mjs",
+    "product:root:verify": "node scripts/canonical-root-workspace.mjs"
   },
   "devDependencies": {
     "@product-platform/browser-wasm": "workspace:*",

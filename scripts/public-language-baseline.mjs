@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,lstatSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
+import {originalAppInventory,originalPath} from './canonical-root-workspace.mjs';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 export const languageReceipt='migration/public-language-baseline.json';
 export function verifyLanguageBaseline(root){
@@ -15,14 +16,7 @@ export function verifyLanguageBaseline(root){
  assert.equal(expected.length,43);
  assert.deepEqual(m.records.map(({size,...r})=>r),expected);
  const app=join(root,'apps/language-platform'),found=[];
- function walk(dir,prefix=''){
-  const st=lstatSync(dir);assert.ok(st.isDirectory()&&!st.isSymbolicLink());
-  for(const name of readdirSync(dir)){
-   const p=join(dir,name),rel=prefix+name,s=lstatSync(p);
-   assert.ok(!s.isSymbolicLink());if(s.isDirectory())walk(p,rel+'/');else{assert.ok(s.isFile());found.push(rel);}
-  }
- }
- walk(app);assert.deepEqual(found.sort(),expected.map(x=>x.path).sort());
- for(const rec of m.records){const p=join(app,rec.path),s=lstatSync(p);assert.ok(Number.isSafeInteger(rec.size)&&rec.size>=0&&rec.size<=1024*1024&&s.size===rec.size);assert.equal(gitBlobId(readFileSync(p)),rec.sha);assert.equal(Boolean(s.mode&0o111),rec.mode==='100755');}
+ originalAppInventory(root,'apps/language-platform',expected.map(x=>x.path));
+ for(const rec of m.records){const p=join(root,originalPath('apps/language-platform/'+rec.path)),s=lstatSync(p);assert.ok(Number.isSafeInteger(rec.size)&&rec.size>=0&&rec.size<=1024*1024&&s.size===rec.size);assert.equal(gitBlobId(readFileSync(p)),rec.sha);assert.equal(Boolean(s.mode&0o111),rec.mode==='100755');}
  return m.records.map(r=>({path:'apps/language-platform/'+r.path,mode:r.mode,sha:r.sha}));
 }

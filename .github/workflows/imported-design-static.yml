@@ -25,8 +25,7 @@ jobs:
           echo "$RUNNER_TEMP/dp-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Verify exact imported source and isolate original lock
         run: |
-          node --input-type=module -e "import {verifyDesignBaseline} from './scripts/public-design-baseline.mjs'; console.log('Exact Design files:',verifyDesignBaseline(process.cwd()).length)"
-          cp -a apps/design-platform "$RUNNER_TEMP/design-import"
+          node --input-type=module -e "import {verifyDesignBaseline} from './scripts/public-design-baseline.mjs';import {copyOriginalProduct} from './scripts/canonical-root-workspace.mjs';import {join} from 'node:path';const records=verifyDesignBaseline(process.cwd());copyOriginalProduct(process.cwd(),'apps/design-platform',join(process.env.RUNNER_TEMP,'design-import'),records);console.log('Exact Design original files restored:',records.length)"
       - name: Frozen install, canonical typecheck before tests and static build
         env:
           DP_BUILD_PROFILE: static

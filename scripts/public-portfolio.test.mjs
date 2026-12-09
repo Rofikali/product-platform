@@ -41,3 +41,14 @@ test('three reviewed baselines admit only exact verified source and all three re
  const c={...fixture(),status:'public-monorepo-three-baselines'},paths=Array.from({length:261},(_,i)=>'apps/'+(i<43?'language-platform':i<127?'design-platform':'imgengine-free')+'/file'+i),receipts=['migration/public-language-baseline.json','migration/public-design-baseline.json','migration/public-imgengine-free-baseline.json'];
  assert.equal(verifyPortfolio(c,manifest,[...paths,...receipts],paths).length,3);assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts,'apps/extra'],paths));assert.throws(()=>verifyPortfolio(c,manifest,[...paths,...receipts],paths.slice(1)));assert.throws(()=>verifyPortfolio(c,manifest,paths,paths));
 });
+
+import {canonicalAppPaths,archivePrefix,archives,originalPath} from './canonical-root-workspace.mjs';
+test('canonical workspace admits only reviewed manifest replacements and archived historical inputs',()=>{
+ const c={...fixture(),status:'public-monorepo-canonical-workspace'};
+ const old=['apps/imgengine-free/pnpm-lock.yaml','apps/imgengine-free/pnpm-workspace.yaml','apps/design-platform/web/pnpm-lock.yaml',...Array.from({length:258},(_,i)=>'apps/imgengine-free/file'+i)];
+ const live=canonicalAppPaths(old),receipts=['migration/public-language-baseline.json','migration/public-design-baseline.json','migration/public-imgengine-free-baseline.json'];
+ const archived=Object.keys(archives).map(originalPath),tracked=[...live,...receipts,...archived];
+ assert.equal(live.length,259);assert.equal(verifyPortfolio(c,manifest,tracked,old).length,3);
+ assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,'apps/extra'],old));assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,'apps/imgengine-free/pnpm-lock.yaml'],old));
+ assert.throws(()=>verifyPortfolio(c,manifest,tracked.filter(p=>p!==archived[0]),old));assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,archivePrefix+'extra'],old));
+});
