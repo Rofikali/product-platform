@@ -1,0 +1,38 @@
+{
+  "id": "local-product-portal",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Standalone local portal; no production hosting or app mutations.",
+  "baseline": "77dcae015e2408287e363d7cb30cdd7c81bb8fa7",
+  "objective": "First real consumer of shared design system and unified product navigation preview.",
+  "changes": [
+    "Create static portal generator, deterministic shared CSS output and strict loopback links.",
+    "Add regression and CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep independent origins and local-only links.",
+      "reason": "Avoid PWA scope and storage crossover or guessing production URLs."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Local portal generator and regression",
+      "evidence": "Fresh CI required."
+    }
+  ],
+  "risks": [
+    "Local preview services are not automatically started.",
+    "Physical device/browser usability and deployment policy not cleared."
+  ],
+  "rollback": "Revert standalone generator; imported sources and locks unchanged.",
+  "next": [
+    {
+      "task": "Integrate preview launch commands and browser acceptance, then decide public origin layout.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual running products reachable without data sharing."
+    }
+  ]
+}
