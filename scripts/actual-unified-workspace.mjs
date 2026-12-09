@@ -95,8 +95,18 @@ try{
   const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
   const replayLock=readReplayLock(join(root,'dist','mixed-lock-candidate'),{checkoutCommit,node:process.version,pnpm:target.pnpm,policySha256:digest(policyBytes),manifests});
   writeFileSync(join(ws,'pnpm-lock.yaml'),replayLock);
- }else checked('pnpm',['install','--lockfile-only','--ignore-scripts'],ws);
+ }else{
+  const pin=read('migration/mixed-lock-verified/pin.json');
+  assert.equal(pin.status,'verified-frozen-candidate-not-production-approved');
+  assert.equal(pin.node,process.version);assert.equal(pin.pnpm,target.pnpm);
+  assert.equal(pin.lock.policySha256,digest(policyBytes));assert.deepEqual(pin.lock.manifests,manifests);
+  const durable=readFileSync(join(root,'migration/mixed-lock-verified/pnpm-lock.yaml'));
+  assert.equal(durable.length,pin.lock.bytes);assert.equal(digest(durable),pin.lock.sha256);
+  writeFileSync(join(ws,'pnpm-lock.yaml'),durable);
+ }
  const lock=readFileSync(join(ws,'pnpm-lock.yaml'));
+ const permanentPin=read('migration/mixed-lock-verified/pin.json');
+ assert.equal(digest(lock),permanentPin.lock.sha256,'verified mixed lock drift');
  console.log('UNIFIED_MIXED_PROFILE '+JSON.stringify({imgengineNuxt:'4.6.4',imgengineRouter:'5.4.0',designNuxt:catalog.nuxt,vue:catalog.vue,declaredRouterRange:range,previousLock:receipt.lock.sha256,status:'experimental-not-approved'}));
  assert.ok(!/minimumReleaseAgeExclude|auditConfig|ignoreCves|ignoreGhsas|https?:\/\/[^\s/'"]+@|_authToken|_auth:/.test(lock.toString()),'unreviewed waiver or credential-shaped registry URL');
  console.log('UNIFIED_LOCK '+JSON.stringify({sha256:digest(lock),bytes:lock.length,profiles:paths,policySha256:digest(policyBytes),manifests,status:'diagnostic-not-approved'}));
