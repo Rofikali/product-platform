@@ -1,10 +1,10 @@
 name: Product workspace acceptance
 on:
   pull_request:
-    paths: ['scripts/product-workspace*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/product-workspace*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   push:
     branches: [main]
-    paths: ['scripts/product-workspace*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/product-workspace*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - name: Root orchestration regression
-        run: node --test scripts/product-workspace.test.mjs
+        run: node --test scripts/product-workspace.test.mjs scripts/product-preview.test.mjs
       - name: Language browser and Office prerequisites
         if: matrix.product == 'language-platform'
         run: |
@@ -58,5 +58,9 @@ jobs:
         env:
           PRODUCT: ${{ matrix.product }}
         run: node scripts/product-workspace.mjs verify "$PRODUCT"
+      - name: Serve actual accepted candidate over loopback and check response policy
+        env:
+          PRODUCT: ${{ matrix.product }}
+        run: node scripts/product-preview.mjs check "$PRODUCT"
       - name: Ensure no source or lock mutation
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"

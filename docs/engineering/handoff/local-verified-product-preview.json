@@ -1,0 +1,39 @@
+{
+  "id": "local-verified-product-preview",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Local-only accepted product artifact preview; independent origins; no deployment.",
+  "baseline": "4d09483f0986030b5dda643f2d78ac1d243c367f",
+  "objective": "Make actual portal links functional and preserve original product privacy and security boundaries.",
+  "changes": [
+    "Start all four loopback origins or one selected product from verified accepted output.",
+    "Apply per-product headers and Language raw policy; deny metadata, unknown routes and write methods.",
+    "Add synthetic and actual artifact HTTP smoke to CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Serve bounded in-memory snapshots from accepted candidates only.",
+      "reason": "No package manager, runtime API, source edits or paid hosting required during preview."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual accepted exports served with expected policies",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Diagnostic HTTP server not production hosting; browser navigation and device review pending.",
+    "Snapshots consume bounded process memory; separate product origins retain respective storage behavior."
+  ],
+  "rollback": "Revert preview tooling; original applications and locks unchanged.",
+  "next": [
+    {
+      "task": "Verify actual preview smoke and cross-origin browser navigation.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All actual product jobs and local navigation pass."
+    }
+  ]
+}
