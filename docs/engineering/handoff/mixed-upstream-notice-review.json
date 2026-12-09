@@ -25,6 +25,11 @@
       "status": "pending",
       "claim": "All twelve immutable evidence records and regression in CI",
       "evidence": "Exact-head CI required."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial upstream regression execution",
+      "evidence": "48296727127/job 148278007067: SyntaxError in test initializer; corrected; no upstream retrieval reached."
     }
   ],
   "risks": [

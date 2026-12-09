@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 import {combineRecords,verifyRecord} from './mixed-upstream-notice-review.mjs';
 test('coverage must match exact lock and unique complete package identities',()=>{
- const a={name:'one',version:'1.0.0'},b={name:'two',version:'2.0.0'},lockSha256:'a'.repeat(64);
+ const a={name:'one',version:'1.0.0'},b={name:'two',version:'2.0.0'},lockSha256='a'.repeat(64);
  const leads={status:'review-leads-not-redistribution-clearance',lockSha256,leads:[a,b]};
  const prior={status:'review-leads-not-clearance',sourceRun:1,records:[a]};
  const ext={schema:1,status:'upstream-evidence-not-redistribution-clearance',lockSha256,historical:{sourceRun:1,expectedRecords:1},records:[b]};
