@@ -1,0 +1,44 @@
+{
+  "id": "consolidated-release-review",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Consolidated clean-checkout local release evidence verification; publication blocked.",
+  "baseline": "3939896e4e0bc2382dfa39a6dd4239f3973d0919",
+  "objective": "Provide one operator review path for verified unified artifact, provider staging, notices and provenance.",
+  "changes": [
+    "Reparse emitted Vite reports and verify metadata identity, counts and hashes.",
+    "Bind exact current checkout, lock, provider and source receipts and recomputed asset provenance.",
+    "Add root preparation and verification commands and metadata-only CI review output."
+  ],
+  "decisions": [
+    {
+      "decision": "Explicitly block publication in every review record.",
+      "reason": "Offline unsigned evidence does not establish complete rights, provider behavior or deployment authorization."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Canonical root cutover",
+      "evidence": "PR #68 merged 4a0202a43bccd094d0d7fc3a0cdeb3c515e89d8d, eight workflows passed."
+    },
+    {
+      "status": "pending",
+      "claim": "Consolidated actual release review",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Local evidence is unsigned; installed notice presence is recorded rather than re-audited.",
+    "Provider, rights and physical-device gates remain."
+  ],
+  "rollback": "Revert consolidated review tooling; no product source or provider changes.",
+  "next": [
+    {
+      "task": "Verify actual release review and complete remaining exact rights/provider acceptance.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All CI and explicit independent release gates passed."
+    }
+  ]
+}

@@ -21,7 +21,9 @@
     "product:provider:stage": "node scripts/cloudflare-static-preflight.mjs stage",
     "product:provider:verify": "node scripts/cloudflare-static-preflight.mjs verify",
     "product:profile:verify": "node scripts/durable-workspace-profile.mjs",
-    "product:root:verify": "node scripts/canonical-root-workspace.mjs"
+    "product:root:verify": "node scripts/canonical-root-workspace.mjs",
+    "product:release:review": "node scripts/consolidated-release-review.mjs prepare",
+    "product:release:verify": "node scripts/consolidated-release-review.mjs verify"
   },
   "devDependencies": {
     "@product-platform/browser-wasm": "workspace:*",
