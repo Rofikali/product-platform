@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {digest} from './scoped-transfer-lib.mjs';
+import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
+test('replay accepts only explicit remaining browser projects',()=>{
+ assert.equal(parseReplayProject([]),null);
+ assert.equal(parseReplayProject(['--capture']),null);
+ for(const p of ['mobile-chromium','desktop-firefox','desktop-webkit'])assert.equal(parseReplayProject(['--replay='+p]),p);
+ assert.throws(()=>parseReplayProject(['--replay=all']));
+});
+test('frozen replay binds exact checkout, toolchain, policy, manifests and lock bytes',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'mixed-replay-test-'));
+ try{
+  const lock=Buffer.from('synthetic lock'),expected={checkoutCommit:'a'.repeat(40),node:'v24.23.0',pnpm:'12.26.0',policySha256:'b'.repeat(64),manifests:['root','img','design','lang'].map(p=>[p,'c'.repeat(64)])};
+  const receipt={schema:1,status:'tested-mixed-lock-not-release-approved',...expected,lock:{bytes:lock.length,sha256:digest(lock),policySha256:expected.policySha256,manifests:expected.manifests},audit:{blocked:false,counts:{low:0,moderate:0,high:0,critical:0}},browserScope:['imgengine-desktop-chromium','design-chromium','design-firefox','design-webkit']};
+  const path=join(dir,'pnpm-lock.yaml'),save=r=>writeFileSync(join(dir,'receipt.json'),JSON.stringify(r));
+  writeFileSync(path,lock);save(receipt);assert.deepEqual(readReplayLock(dir,expected),lock);
+  for(const change of [{checkoutCommit:'d'.repeat(40)},{node:'v22.0.0'},{pnpm:'0.0.0'},{policySha256:'d'.repeat(64)},{manifests:expected.manifests.slice(1)}])assert.throws(()=>readReplayLock(dir,{...expected,...change}));
+  save({...receipt,status:'approved'});assert.throws(()=>readReplayLock(dir,expected));save(receipt);
+  writeFileSync(path,'changed lock');assert.throws(()=>readReplayLock(dir,expected));writeFileSync(path,lock);
+  writeFileSync(join(dir,'extra.txt'),'synthetic');assert.throws(()=>readReplayLock(dir,expected));
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
