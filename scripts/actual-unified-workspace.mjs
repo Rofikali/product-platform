@@ -71,8 +71,14 @@ try{
  imgManifest.dependencies.nuxt='4.6.4';imgManifest.devDependencies['@nuxt/schema']='4.6.4';
  const nuxtDeps=JSON.parse(checked('pnpm',['view','nuxt@4.6.4','dependencies','--json'],ws,{},true));
  const range=nuxtDeps['vue-router'];assert.equal(typeof range,'string');assert.match(range,/^[0-9^~<>=.*| x-]+$/);
- const allowed=JSON.parse(checked('pnpm',['view','vue-router@'+range,'version','--json'],ws,{},true));
- assert.ok((Array.isArray(allowed)?allowed:[allowed]).includes('5.4.0'),'original router outside declared Nuxt range');
+ const exact=JSON.parse(checked('npm',['view','vue-router@5.4.0','version','--json'],temp,{},true));
+ assert.equal(exact,'5.4.0','exact router version unavailable');
+ const allowed=JSON.parse(checked('npm',['view','vue-router@'+range,'version','--json'],temp,{},true));
+ const matched=Array.isArray(allowed)?allowed:[allowed];
+ assert.ok(matched.every(v=>typeof v==='string'),'unexpected registry version response');
+ const compatible=matched.includes(exact);
+ console.log('UNIFIED_ROUTER_RANGE '+JSON.stringify({nuxt:'4.6.4',range,router:exact,matchedVersions:matched.length,compatible}));
+ assert.ok(compatible,'original router outside declared Nuxt range');
  assert.ok(!Object.hasOwn(overrides,'nuxt@4.6.4>vue-router'));
  overrides['nuxt@4.6.4>vue-router']='5.4.0';
  write(imgManifestPath,imgManifest);write(join(ws,'pnpm-workspace.yaml'),policy);
@@ -89,6 +95,7 @@ try{
   assert.equal(json(join(ws,p,'node_modules',name,'package.json')).version,p===paths[0]&&name==='nuxt'?'4.6.4':catalog[name]);
  }
  const imgNuxt=realpathSync(join(ws,paths[0],'node_modules/nuxt'));
+ assert.equal(json(join(imgNuxt,'package.json')).dependencies['vue-router'],range,'installed Nuxt dependency metadata differs');
  assert.equal(json(join(imgNuxt,'../vue-router/package.json')).version,'5.4.0');
  assert.equal(json(join(ws,paths[0],'node_modules/@nuxt/schema/package.json')).version,'4.6.4');
  for(const n of Object.keys(read('engineering/shared-workspace.json').packages))assert.equal(realpathSync(join(ws,'node_modules','@product-platform',n)),realpathSync(join(ws,'packages',n)));

@@ -9,7 +9,8 @@
     "Construct actual temporary workspace, standardize pinned dependencies and preserve reviewed overrides.",
     "Frozen install, strict audit, notices, shared links, actual product unit and static build checks; capture successful exact lock.",
     "Capture successful exact lock bytes and bind policy/manifests; actual browser parity on frozen lock.",
-    "Test temporary mixed-version single lock using IMGENGINE original Nuxt/schema/router pairing; verify declared router range and exact installed versions; preserve failed homogeneous capture."
+    "Test temporary mixed-version single lock using IMGENGINE original Nuxt/schema/router pairing; verify declared router range and exact installed versions; preserve failed homogeneous capture.",
+    "Use npm registry range selection and exact version check with explicit diagnostic, verify installed Nuxt metadata."
   ],
   "decisions": [
     {
@@ -47,6 +48,16 @@
       "status": "pending",
       "claim": "Mixed-version single-lock compatibility",
       "evidence": "Fresh exact-head CI required, no baseline or root lock change."
+    },
+    {
+      "status": "failed",
+      "claim": "Prior mixed-lock preflight",
+      "evidence": "48259244025/job 148148599691; pnpm range query membership failed before lock resolution."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected registry preflight and mixed-lock acceptance",
+      "evidence": "Fresh exact-head CI; preserve all strict checks."
     }
   ],
   "risks": [
