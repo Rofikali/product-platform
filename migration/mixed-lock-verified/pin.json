@@ -32,7 +32,8 @@
         "apps/language-platform/package.json",
         "37f6cde53c59bec5d2e7c8b57598102cee5084d9c48d7d237f93b6590bd80d5f"
       ]
-    ]
+    ],
+    "gitBlob": "5fbcc279f27c4110aca0bcbbba146b80ea034a72"
   },
   "node": "v24.23.0",
   "pnpm": "12.26.0",
@@ -41,5 +42,15 @@
     "desktop-firefox": 148215352201,
     "mobile-chromium": 148215352319
   },
-  "noticeInventorySha256": "e1ea7a23db2fa7ebb6df78e9d87db97fd0ec48caf0ad6a6ecdb82f09f29b201f"
+  "noticeInventorySha256": "e1ea7a23db2fa7ebb6df78e9d87db97fd0ec48caf0ad6a6ecdb82f09f29b201f",
+  "intake": {
+    "run": 48291696300,
+    "jobs": [
+      148260547019,
+      148260546997,
+      148260547000,
+      148260546590
+    ],
+    "status": "exact-blob-matched"
+  }
 }
