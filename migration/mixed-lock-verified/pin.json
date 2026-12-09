@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "status": "verified-frozen-candidate-not-production-approved",
+  "source": {
+    "pr": 56,
+    "head": "41096385f2c3d19d2b6f67f0cb1e017af01e0cc2",
+    "checkout": "ef1678ffdfa7dc6c22a57722681ecac66b1db814",
+    "run": 48278234429,
+    "job": 148213561777,
+    "artifact": 16270424530,
+    "archiveSha256": "55103b5f1370949b598f29ce363830107dad04796e4b22c863cb3dc5f38f7ba8"
+  },
+  "lock": {
+    "bytes": 279450,
+    "sha256": "caed6a727b7663851b8201716dea8a31406136f1080c0590edbe843d35cf18ef",
+    "receiptSha256": "6839f8abaebec28db7452028b945ad2bf6732f02ebe691c5131f6345a47b9620",
+    "policySha256": "6d101aa55fb783f74e72d35c21997c5d20b81a3f63f6aee8db3b7de7cc129278",
+    "manifests": [
+      [
+        "package.json",
+        "f684e705d7a5b1dbf857498377256246156f323050bdda0559c746eb35e3da25"
+      ],
+      [
+        "apps/imgengine-free/package.json",
+        "1d995b3ad179b9cd61d0576f424fac1d75eb98162c590e02bc8e219843bf2bac"
+      ],
+      [
+        "apps/design-platform/web/package.json",
+        "3cdd4472967f3e25875ce9c5901f0120fe535a85e357ae7815707d5fbf564c78"
+      ],
+      [
+        "apps/language-platform/package.json",
+        "37f6cde53c59bec5d2e7c8b57598102cee5084d9c48d7d237f93b6590bd80d5f"
+      ]
+    ]
+  },
+  "node": "v24.23.0",
+  "pnpm": "12.26.0",
+  "replayJobs": {
+    "desktop-webkit": 148215352170,
+    "desktop-firefox": 148215352201,
+    "mobile-chromium": 148215352319
+  },
+  "noticeInventorySha256": "e1ea7a23db2fa7ebb6df78e9d87db97fd0ec48caf0ad6a6ecdb82f09f29b201f"
+}

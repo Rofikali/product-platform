@@ -1,0 +1,31 @@
+name: Verified mixed lock intake
+on:
+  pull_request:
+    paths: ['migration/mixed-lock-verified/**','scripts/pinned-mixed-lock-intake.mjs','.github/workflows/verified-mixed-lock-intake.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mixed-lock-candidate
+          run-id: 48278234429
+          github-token: ${{ github.token }}
+          path: dist/pinned-mixed-lock
+      - name: Verify exact previous-run metadata and bounded lock transfer
+        run: node scripts/pinned-mixed-lock-intake.mjs dist/pinned-mixed-lock ${{ matrix.chunk }}

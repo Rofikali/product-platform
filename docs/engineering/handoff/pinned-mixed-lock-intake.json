@@ -1,0 +1,43 @@
+{
+  "id": "pinned-mixed-lock-intake",
+  "date": "2026-12-09",
+  "status": "in-progress",
+  "scope": "Pin and retrieve exact previous verified dependency lock, no production adoption.",
+  "baseline": "5e98405de9468c7e87e2b52755534871bd0dbd2a",
+  "objective": "Preserve verified bytes durably rather than re-resolving dependencies.",
+  "changes": [
+    "Pin exact artifact, lock and receipt digest and all replay job IDs.",
+    "Verify fixed prior artifact and emit bounded public dependency metadata parts for repository intake."
+  ],
+  "decisions": [
+    {
+      "decision": "Read-only, exact prior-run input.",
+      "reason": "Artifact retention is short; permanent source requires byte-identical capture."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Full frozen matrix and artifact hash verification",
+      "evidence": "48278234429, 4/4 jobs; downloaded ZIP 55103b5f1370949b598f29ce363830107dad04796e4b22c863cb3dc5f38f7ba8."
+    },
+    {
+      "status": "pending",
+      "claim": "Bounded exact intake and durable commit",
+      "evidence": "New CI required."
+    }
+  ],
+  "risks": [
+    "Transient metadata transport only; remove after use.",
+    "No production authorization; notice reconciliation remains."
+  ],
+  "rollback": "Close PR; original locks unchanged.",
+  "next": [
+    {
+      "task": "Commit verified lock bytes and switch diagnostic to frozen-only durable input.",
+      "status": "eligible",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact known digest and CI replay."
+    }
+  ]
+}
