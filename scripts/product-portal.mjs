@@ -5,9 +5,9 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {inventory} from './product-workspace.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const products=Object.freeze([
- {id:'imgengine-free',name:'IMGENGINE Free',description:'Resize, crop, compress and convert images, make photo sheets and PDFs.',port:4101},
- {id:'language-platform',name:'Language Platform',description:'Write in Assamese and English, use document tools and export your text.',port:4102},
- {id:'design-platform',name:'Design Platform',description:'Create exam papers and shop banners with a template-driven editor.',port:4103}
+ {id:'imgengine-free',name:'IMGENGINE Free',description:'Resize, crop, compress and convert images, make photo sheets and PDFs.',dataBehavior:'Selected images are processed in your browser; use downloads to keep results.',port:4101},
+ {id:'language-platform',name:'Language Platform',description:'Write in Assamese and English, use document tools and export your text.',dataBehavior:'Documents and custom dictionaries are not automatically saved. Optional offline tools cache application files only.',port:4102},
+ {id:'design-platform',name:'Design Platform',description:'Create exam papers and shop banners with a template-driven editor.',dataBehavior:'The current design can remain in this browser after closing the tab. Export a copy before clearing site data.',port:4103}
 ]);
 export const headers="/*\n  Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Robots-Tag: noindex, nofollow\n";
 export function validateHostedOrigins(origins){
@@ -29,7 +29,7 @@ export function validateHostedOrigins(origins){
 export function renderPortal(origins=null){
  const hosted=origins!==null;
  if(hosted)validateHostedOrigins(origins);
- const cards=products.map(p=>`<article class="pp-card pp-stack"><h2>${p.name}</h2><p>${p.description}</p><a class="pp-link" href="${hosted?origins[p.id]:`http://127.0.0.1:${p.port}`}/" rel="noreferrer">Open ${p.name}</a></article>`).join('\n');
+ const cards=products.map(p=>`<article class="pp-card pp-stack"><h2>${p.name}</h2><p>${p.description}</p><p class="pp-muted">${p.dataBehavior}</p><a class="pp-link" href="${hosted?origins[p.id]:`http://127.0.0.1:${p.port}`}/" rel="noreferrer">Open ${p.name}</a></article>`).join('\n');
  return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Product Platform — ${hosted?'hosted review':'local review'}</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./portal.css"></head><body class="pp-ui"><main class="pp-container pp-stack"><header><p class="pp-muted">${hosted?'HOSTED CANDIDATE · NOT AUTHORIZED':'LOCAL REVIEW · NOT PUBLISHED'}</p><h1>Product Platform</h1><p>Three independent, browser-local products.</p></header><p>${hosted?'Review configuration only; product destinations must be independently authorized before publication.':'Start the corresponding local product preview before opening it.'} Each product has a separate origin; this directory does not embed or share document or image data.</p><nav class="pp-grid" aria-label="Products">${cards}</nav><footer class="pp-muted">Development candidate. No account, analytics or shared storage in this launcher.</footer></main></body></html>\n`;
 }

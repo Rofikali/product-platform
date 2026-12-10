@@ -1,0 +1,45 @@
+{
+  "id": "launcher-data-boundaries",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual launcher data behavior and operator input distinction.",
+  "baseline": "06658b4fbe46e9c4faee14c19b889ee951d9abfb",
+  "objective": "Explain storage boundaries before app navigation and prevent reserved fixture origins from being used in operator preparation.",
+  "changes": [
+    "Add product-specific data behavior descriptions to both launcher variants.",
+    "Reject reserved operator hostnames without changing isolated CI fixture mode.",
+    "Verify actual hosted card disclosures in browser and test operator origin validation.",
+    "Record exact historical Language source-policy and inspected asset evidence."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep fixture and real operator origin validation distinct.",
+      "reason": "Synthetic origins are useful for tests, not actual hosting destinations."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Historical Language source policy and selected asset inspection",
+      "evidence": "Read original repo commit 2f99f2bbbb708a2d116ca03bc0779addc294e037, policy and rights register blobs recorded in governance."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual launcher and full exact-head CI",
+      "evidence": "Fresh CI required."
+    }
+  ],
+  "risks": [
+    "Syntactic DNS names do not prove provider ownership.",
+    "Historical owner-reported provenance is not independent rights clearance."
+  ],
+  "rollback": "Revert launcher copy, operator validator and corresponding tests; original packages remain intact.",
+  "next": [
+    {
+      "task": "Verify exact hosted candidate and merge after parents",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Full exact-head CI passes and no provider calls or release approval inferred."
+    }
+  ]
+}
