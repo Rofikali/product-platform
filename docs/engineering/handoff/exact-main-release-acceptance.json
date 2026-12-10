@@ -1,0 +1,40 @@
+{
+  "id": "exact-main-release-acceptance",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Exact integrated main CI evidence and release/rollback operations",
+  "baseline": "f1606c33e09887ea72468338b36d2f250863b7ae",
+  "objective": "Close issue #88 integrated-source CI gap and specify authorized four-site operational sequence",
+  "changes": [
+    "Trigger unchanged full candidate/replay workflow on main pushes",
+    "Add operator release and rollback runbook, including first deployment with no previous version",
+    "Update root documentation and retain metadata-only no-deploy policy"
+  ],
+  "decisions": [
+    {
+      "decision": "Run full existing workflow on each main push including documentation merges",
+      "reason": "Exact candidate source evidence must match the integrated commit; PR runs and manual dispatch alone leave a gap. Standard public runners intended; no paid service authorized."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Fresh full PR CI and exact integrated main push workflow",
+      "evidence": "Both must be observed; no deployment or acceptance inferred"
+    }
+  ],
+  "risks": [
+    "Main verification increases standard public CI usage; current account entitlement not independently verified",
+    "Provider and real rights/device evidence remain pending",
+    "Rollback propagation and static asset version skew require real verification"
+  ],
+  "rollback": "Revert main trigger and runbook changes; original PR/manual triggers remain.",
+  "next": [
+    {
+      "task": "Verify full ordered parent/PR acceptance, then actual main push workflow",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact integrated revision candidate and all replay jobs pass; no provider calls or release authorization"
+    }
+  ]
+}

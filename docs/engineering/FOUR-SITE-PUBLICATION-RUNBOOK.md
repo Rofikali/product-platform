@@ -1,0 +1,51 @@
+# Four-site release and rollback runbook
+
+Status: review-only. Active gate: [issue #88](https://github.com/Rofikali/product-platform/issues/88). This document is not authorization to publish, acquire services, modify a provider account, or remove candidate noindex controls. The original repositories remain intact; the active monorepo is public.
+
+## 1. Integrated verification and evidence
+
+The Actual single-lock workspace candidate workflow also runs after pushes to main, including merge commits, with the existing exact checkout, frozen lock, full candidate and three replay lanes. Require the push run for the intended exact main SHA to succeed; a green PR merge-ref run is not a substitute. If main advances, choose and verify the exact new candidate; do not conflate old metadata with new bytes. Manual dispatch remains available. Store bounded metadata only in CI (three-day retention); preserve required evidence privately before expiry. No deployable artifact upload, provider credential or automatic deployment is introduced. Standard public GitHub-hosted Linux runners are intended; verify actual account entitlement, avoid larger runners/paid services, and do not assume future pricing.
+
+## 2. Owner-controlled prerequisites
+
+- Independently resolve historical scanner findings; rotate/revoke any actual exposed credentials; record sanitized evidence references only.
+- Review all exact final asset rows, bundled dependency notices, PDF metric notices and source/data rights. Inventory completeness is not permission.
+- Confirm operator identity, applicable legal/privacy obligations, notices and support contact. Confirm actual account access, Free entitlement, MFA/recovery and spending controls.
+- Confirm four distinct new or explicitly approved existing Worker names, common account subdomain, no conflicting routes or paid bindings, and the exact target account. Do not overwrite unrelated Workers. No provider account/availability confirmation is implied here.
+- Complete physical-device tests, actual print and PDF dimensions/opening, keyboard/assistive technology, Language offline/export and Design autosave/recovery against the exact release candidate. Use synthetic test content.
+- Obtain explicit owner approval bound to the exact source, lock, four target origins, configuration and static tree digests, rights evidence, and publication scope. Existing candidate files contain noindex and review-only notices. A production/indexable variant, including changes to these notices or headers, needs separately reviewed rebuilt bytes and approval. Noindex does not restrict access.
+
+## 3. Local preparation (not deployment)
+
+Use a fresh, clean Linux container checkout of the verified commit, Node v24.23.0 and pnpm 12.26.0, required Office/PDF and browser prerequisites. Keep the operator origins JSON outside Git and use only real independently confirmed origins, never the CI fixture. For example the structure is four keys: product-portal, imgengine-free, language-platform, design-platform; each value is a canonical HTTPS origin for its explicit Worker name under the same account workers.dev subdomain.
+
+```sh
+pnpm run product:release:prepare -- /absolute/path/to/origins.json --workers-dev ACCOUNT_SUBDOMAIN
+node scripts/workers-dev-review.mjs verify ACCOUNT_SUBDOMAIN
+node scripts/workers-dev-review.mjs http-verify ACCOUNT_SUBDOMAIN
+```
+
+Keep the verified dist/workers-dev-review target directories and evidence together; do not modify them or reuse another build. The command is offline as regards Cloudflare, not an assurance of network-free dependency installation. The local checks do not replace exact main CI, actual provider checks or owner acceptance. Archive exact approval, source/lock and artifact digests externally; do not post private records or credentials.
+
+## 4. Authorized deployment procedure (not executed)
+
+Only after all gates and a separate exact deployment approval, select and independently review a pinned Wrangler version outside the workspace, use least-privilege short-lived account-scoped credentials through an approved secure channel, and verify the target account. Review provider configuration and existing target versions immediately before any write. Stop on unexpected account/name, existing unrelated Worker, preview/routing configuration, billing entitlement or asset/config digest. Do not run framework auto-detection, a fresh build, or auto-deploy from this review workflow.
+
+For each individually approved product, the operator would invoke the reviewed Wrangler executable with the explicit absolute path to that product's verified wrangler.json (e.g. wrangler deploy --config /absolute/path/to/verified/target/wrangler.json). Deploy applications first, verify each, and publish the launcher last only when all three destinations work. Do not automate a multi-site write or assume four independent deploys are atomic. Record prior active deployment/version if one exists, new version, deployment ID, exact config/tree hash and observation timestamp. No access token in shell history, logs or Git. A new first deployment has no prior version to roll back to.
+
+## 5. Actual provider smoke and rollback
+
+For each independently confirmed real HTTPS origin, check expected routes and status codes, application content, actual headers/CSP/nosniff/noindex/referrer and denied access to _headers, wrangler.json and receipt.json; verify asset bytes where comparable, including cache/routing behavior. Local server status/header policy may not match Cloudflare edge behavior; review discrepancies rather than asserting equivalence. Test separate storage and service-worker scopes, real browser navigation, offline/update behavior and absence of unexpected requests. Verify previews disabled and account billing controls remain unchanged. Never submit real user documents/images in smoke tests. Stop before publishing launcher if any app fails.
+
+On a failed existing-site deployment, pause further changes, identify the exact previous reviewed version and verify it is appropriate for rollback. With separate authorized operator action, use Cloudflare dashboard Deployments > selected prior version > Rollback (or the reviewed Wrangler rollback command for the exact version and target config). Verify restored headers, routes, asset behavior and other products. Cloudflare rollback creates a deployment using the selected version; propagation is not instant and open pages may request newer hashed assets absent in the restored version. Plan compatibility/reload guidance and Language service-worker cache recovery; do not silently clear saved user data. For first deployment with no prior version, disable the affected public workers.dev route and previews under separate authorized incident action, verify unreachability, leave unrelated Workers intact, and investigate. A disabled route alone does not establish deletion or private access. Keep any already deployed launcher consistent with actual working products; rollback/disable it independently if needed. Document incident and actual evidence; no automatic delete, forced rollback or release tag.
+
+## Official provider references reviewed 2026-12-10
+
+- https://developers.cloudflare.com/workers/static-assets/
+- https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
+- https://developers.cloudflare.com/workers/wrangler/commands/workers/
+- https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/
+- https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
+- https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+
+Static assets are intended to be served without Worker script invocations; actual Free account and terms must be verified. workers.dev is intended for non-business-critical/personal projects; reassess before commercial use. Provider limits and behavior can change.
