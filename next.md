@@ -346,3 +346,8 @@ Actual review configs deliberately use disabled workers.dev routing and placehol
 ### Integration reconciliation — launcher boundaries and workers.dev target (2026-12-10)
 
 Preserve exact launcher data-boundary and operator fixture-rejection source/test blobs from PR #84 alongside the workers.dev target preparation in PR #85. Both parent histories retained. The actual combined head must pass fresh CI; neither previous branch's acceptance replaces it. No deployment, provider call or legal clearance.
+
+
+### MONO-07 — workers.dev end-to-end operator and actual build verification (2026-12-10)
+
+The optional `pnpm run product:release:prepare -- /absolute/path/to/origins.json --workers-dev ACCOUNT_SUBDOMAIN` validates all four explicit account origins before starting a build and appends exact workers.dev stage/verify commands. The no-option path is unchanged. Candidate CI uses an explicitly synthetic `pp-offline-ci-fixture` account string for offline static packaging only; the separate Chromium origin-isolation test retains `.invalid` origins. Operator preparation rejects the synthetic account. Never resolve or visit the synthetic workers.dev names, invoke Wrangler, upload target packages, or infer that names/account exist. All bytes and review receipts remain checked; noindex and publicationAuthorized=false remain, no new dependencies, native builds, provider calls, or paid services. Full exact-head CI and ordered parent merges required. Actual account entitlement, names, rights, physical acceptance and release authorization remain separate.

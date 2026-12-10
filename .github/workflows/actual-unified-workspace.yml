@@ -31,9 +31,9 @@ jobs:
         run: |
           node scripts/cloudflare-static-preflight.mjs stage
           node scripts/cloudflare-static-preflight.mjs verify
-      - name: Stage and verify hosted portal with non-resolving fixture origins (no deploy)
+      - name: Stage and verify hosted portal with offline workers.dev syntax fixture (no DNS or deploy)
         run: |
-          node scripts/hosted-portal-review.mjs stage --fixture
+          node scripts/hosted-portal-review.mjs stage --offline-workers-fixture
           node scripts/hosted-portal-review.mjs verify
       - name: Local HTTP verification of exact provider package bytes (no provider calls)
         run: node scripts/provider-package-http.mjs --include-hosted-portal
@@ -53,6 +53,10 @@ jobs:
         run: |
           node scripts/four-site-final-review.mjs write
           node scripts/four-site-final-review.mjs verify
+      - name: Stage and verify actual built four-site workers.dev target bytes (offline fixture only)
+        run: |
+          node scripts/workers-dev-review.mjs stage pp-offline-ci-fixture
+          node scripts/workers-dev-review.mjs verify pp-offline-ci-fixture
       - name: Retain bounded four-site review metadata only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

@@ -1,0 +1,41 @@
+{
+  "id": "workers-dev-end-to-end",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Offline actual built target verification and optional single-command operator preparation",
+  "baseline": "c91860276a478e35a72ca48fd82e999718c86794",
+  "objective": "Exercise actual four-site target bytes instead of synthetic-only target tests; fail early on wrong account origins",
+  "changes": [
+    "Factor exact worker name/origin validation",
+    "Add optional explicit workers.dev operator argument and validate before build",
+    "Run target stage and verify on actual built packages in CI with offline-only fixture",
+    "Reject offline CI fixture in operator input; retain isolated browser .invalid fixtures"
+  ],
+  "decisions": [
+    {
+      "decision": "Use a synthetic account label for local packaging only, never DNS or provider access",
+      "reason": "Exact workers.dev configuration requires syntactically valid origins; the existing isolated browser tests remain separate"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "New exact-head unit and full candidate CI",
+      "evidence": "Fresh CI required; parent PRs #84 and #85 must pass before merge"
+    }
+  ],
+  "risks": [
+    "Fixture label is not verified as available or owned; never contact it",
+    "Noindex is not access control",
+    "Actual account and publication rights remain unverified"
+  ],
+  "rollback": "Revert command and workflow changes; original four-site review path and source packages remain intact.",
+  "next": [
+    {
+      "task": "Review and merge after exact-head CI and parent merges",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All applicable CI succeeds; no provider calls or deployment"
+    }
+  ]
+}
