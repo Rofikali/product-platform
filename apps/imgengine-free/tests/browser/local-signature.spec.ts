@@ -1,17 +1,33 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { expectedLocalToolOrigin, isApprovedStaticNuxtPayload } from './static-payload'
+import { expectedLocalToolOrigin, isApprovedStaticNuxtPayload, waitForFreeVueHydration } from './static-payload'
 
-test('draws a local signature, undoes a stroke and exports PNG', async ({ page }) => {
+test('draws a local signature, undoes a stroke and exports PNG', async ({ page }, testInfo) => {
   await page.goto('/signature-maker', { waitUntil: 'domcontentloaded' })
+  await waitForFreeVueHydration(page)
   const pad = page.getByRole('img', { name: 'Signature drawing pad' })
   await pad.scrollIntoViewIfNeeded()
   const box = await pad.boundingBox()
   if (!box) throw Error('Drawing pad unavailable')
-  await page.mouse.move(box.x + box.width * .2, box.y + box.height * .3)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width * .7, box.y + box.height * .6, { steps: 8 })
-  await page.mouse.up()
+  if (testInfo.project.name === 'mobile-chromium') {
+    const cdp = await page.context().newCDPSession(page)
+    const touchPoint = (fraction: number) => ({
+      x: box.x + box.width * (.2 + .5 * fraction),
+      y: box.y + box.height * (.3 + .3 * fraction),
+      radiusX: 1, radiusY: 1, force: 1, id: 1,
+    })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint(0)] })
+    for (let step = 1; step <= 8; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [touchPoint(step / 8)] })
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await cdp.detach()
+  } else {
+    await page.mouse.move(box.x + box.width * .2, box.y + box.height * .3)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * .7, box.y + box.height * .6, { steps: 8 })
+    await page.mouse.up()
+  }
   await page.getByRole('button', { name: 'Create signature locally' }).click()
   const output = page.getByAltText('Generated signature image')
   await expect(output).toBeVisible()
@@ -42,6 +58,7 @@ test('imports synthetic ink, trims blank margins, exports transparency and targe
       || (url.search && !isApprovedStaticNuxtPayload(url))) requests.push(req.url())
   })
   await page.goto('/signature-maker', { waitUntil: 'domcontentloaded' })
+  await waitForFreeVueHydration(page)
   await page.getByRole('combobox', { name: 'Source mode', exact: true }).selectOption('import')
   const buffer = Buffer.from(await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 100; c.height = 50

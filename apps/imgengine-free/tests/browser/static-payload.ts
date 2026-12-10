@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 // Only Nuxt's predictable, same-origin prerender payload requests are allowed
 // in the browser-local privacy assertions. This does not allow arbitrary GETs.
 const freeRoutes = new Set(['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image', '/photo-sheet', '/signature-maker', '/application-photo', '/image-to-pdf', '/about', '/contact', '/privacy', '/terms', '/support'])
@@ -19,4 +21,12 @@ export function expectedLocalToolOrigin(): string {
   if (port === undefined) return 'http://127.0.0.1:3100'
   if (process.env.IMGENGINE_STATIC_E2E !== '1' || process.env.IMGENGINE_STATIC_PARALLEL_EXPERIMENT !== '1' || (port !== '3100' && port !== '3101')) throw Error('Invalid static experiment origin')
   return `http://127.0.0.1:${port}`
+}
+
+/** Wait until Vue has attached to the prerendered root before testing an early user action. */
+export async function waitForFreeVueHydration(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#__nuxt') as (Element & { __vue_app__?: unknown }) | null
+    return root?.__vue_app__ !== undefined
+  })
 }
