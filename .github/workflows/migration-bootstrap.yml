@@ -32,6 +32,8 @@ jobs:
           node --test scripts/canonical-root-workspace.test.mjs
           node scripts/canonical-root-workspace.mjs
           node --test scripts/historical-source-snapshot.test.mjs
+          node --test scripts/current-app-source.test.mjs
+          node scripts/current-app-source.mjs --delta
           node --check scripts/public-transfer.mjs
           node --test scripts/public-transfer.test.mjs
           node --test scripts/public-language-review.test.mjs

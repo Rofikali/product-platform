@@ -1,0 +1,46 @@
+{
+  "id": "current-source-inventory",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Current tracked app inventory and real source scan, preparatory only",
+  "baseline": "742717c19e57a5abab257bdc5e4ac812d7a278c4",
+  "objective": "Represent reviewed current app edits independently of immutable historical records",
+  "changes": [
+    "Bound and verify current app paths, modes, bytes and hashes",
+    "Compute added/modified/deleted paths versus merged #92 reference",
+    "Copy only tracked app bytes and scan with existing real Gitleaks controls",
+    "Test actual inventory, synthetic edits and negative safety cases"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep active canonical guards until current build integration and provenance transition is proven",
+      "reason": "Independent inventory is not release approval or a replacement for original and current product acceptance"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #92 and #93 merged after six and three applicable workflows",
+      "evidence": "70a8077949e85264eb00c31b2483c93d1a5f4f54; 742717c19e57a5abab257bdc5e4ac812d7a278c4"
+    },
+    {
+      "status": "pending",
+      "claim": "Fresh actual inventory, synthetic edit/add/delete and real source scan",
+      "evidence": "Bootstrap and actual candidate CI required"
+    }
+  ],
+  "risks": [
+    "Ignored local files outside snapshot not scanned",
+    "Pattern scanner does not establish security or resolve historical findings",
+    "Current build still exact baseline locked; authority cutover not approved"
+  ],
+  "rollback": "Revert independent inventory and source scan integration; retain historical verification and final target scan.",
+  "next": [
+    {
+      "task": "Verify new checks, then integrate current inventory into canonical build and separate provenance from historical recovery",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Full fresh CI; mutable current build demonstrated without weakening historical, rights or release controls"
+    }
+  ]
+}
