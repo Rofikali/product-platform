@@ -4,7 +4,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {digest} from './scoped-transfer-lib.mjs';
-import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
+import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
 test('replay accepts only explicit remaining browser projects',()=>{
  assert.equal(parseReplayProject([]),null);
  assert.equal(parseReplayProject(['--capture']),null);
@@ -23,4 +23,12 @@ test('frozen replay binds exact checkout, toolchain, policy, manifests and lock 
   writeFileSync(path,'changed lock');assert.throws(()=>readReplayLock(dir,expected));writeFileSync(path,lock);
   writeFileSync(join(dir,'extra.txt'),'synthetic');assert.throws(()=>readReplayLock(dir,expected));
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test('browser prerequisite installation retains all exact engines and a finite dedicated budget',()=>{
+ assert.equal(browserInstallTimeoutMs,900000);
+ assert.deepEqual(browserInstallArgs(),['exec','playwright','install','--with-deps','chromium','firefox','webkit']);
+ for(const [project,engine] of [['mobile-chromium','chromium'],['desktop-firefox','firefox'],['desktop-webkit','webkit']])assert.deepEqual(browserInstallArgs(project),['exec','playwright','install','--with-deps',engine]);
+ assert.throws(()=>browserInstallArgs('all'));
 });

@@ -46,7 +46,7 @@ test('optional workers.dev plan is explicit and validates all four targets befor
  const account='review-operator-account';
  const mapping=Object.fromEntries(Object.keys(origins).map(id=>[id,'https://'+id+'.'+account+'.workers.dev']));
  assert.deepEqual(validateWorkersOperatorOrigins(mapping,account),mapping);
- assert.deepEqual(planReviewSteps('/tmp/origins.json',account).slice(-2),[['scripts/workers-dev-review.mjs','stage',account],['scripts/workers-dev-review.mjs','verify',account]]);
+ assert.deepEqual(planReviewSteps('/tmp/origins.json',account).slice(-4),[['scripts/workers-dev-review.mjs','stage',account],['scripts/workers-dev-review.mjs','verify',account],['scripts/workers-dev-review.mjs','http-write',account],['scripts/workers-dev-review.mjs','http-verify',account]]);
  assert.throws(()=>validateWorkersOperatorOrigins(mapping,'other'));
  assert.throws(()=>validateWorkersOperatorOrigins(origins,account));
  const fixture=Object.fromEntries(Object.keys(origins).map(id=>[id,'https://'+id+'.pp-offline-ci-fixture.workers.dev']));

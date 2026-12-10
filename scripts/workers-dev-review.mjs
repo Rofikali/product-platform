@@ -5,6 +5,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {digest} from './scoped-transfer-lib.mjs';
 import {inventory} from './product-workspace.mjs';
 import {buildFourSiteReview} from './four-site-final-review.mjs';
+import {snapshot,parseHeaders} from './product-preview.mjs';
+import {checkExactHttpAssets} from './provider-package-http.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const ids=['design-platform','imgengine-free','language-platform','product-portal'];
 const encode=v=>Buffer.from(JSON.stringify(v,null,2)+'\n');
@@ -84,9 +86,35 @@ export function stageWorkersDevReview(base,subdomain,build=buildFourSiteReview){
   return verifyWorkersDevReview(base,subdomain,build);
  }finally{rmSync(temp,{recursive:true,force:true});}
 }
+export async function verifyWorkersDevHttp(base,subdomain,build=buildFourSiteReview){
+ const receipt=verifyWorkersDevReview(base,subdomain,build),out=join(base,'dist','workers-dev-review');
+ const receiptBytes=read(join(out,'receipt.json')),products={};
+ for(const id of ids){
+  const {files,summary}=snapshot(join(out,id,'public'));
+  assert.deepEqual(summary,receipt.products[id].static);
+  const header=files.get('/_headers');assert.ok(header);
+  assert.match(header.toString('utf8'),/^  X-Robots-Tag: noindex, nofollow$/mi);
+  const headers=parseHeaders(header.toString('utf8'));
+  const result=await checkExactHttpAssets({id,files,summary,headers});
+  products[id]={staticSha256:summary.sha256,...result};
+ }
+ assert.deepEqual(verifyWorkersDevReview(base,subdomain,build),receipt);
+ assert.deepEqual(read(join(out,'receipt.json')),receiptBytes);
+ return {schema:1,status:'workers-dev-local-http-not-provider-acceptance',checkoutCommit:receipt.checkoutCommit,targetReceiptSha256:digest(receiptBytes),publicationAuthorized:false,providerCallsMade:false,products};
+}
+export async function workersDevHttpEvidence(base,subdomain,action,build=buildFourSiteReview){
+ assert.ok(['write','verify'].includes(action));
+ const path=join(base,'dist','workers-dev-http-evidence.json');
+ if(action==='write')assert.ok(!existsSync(path),'HTTP evidence already exists; use verify');
+ const result=await verifyWorkersDevHttp(base,subdomain,build),bytes=encode(result);
+ if(action==='write')writeFileSync(path,bytes,{flag:'wx'});
+ else assert.deepEqual(read(path),bytes);
+ return result;
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [action,subdomain,...rest]=process.argv.slice(2);
- assert.equal(rest.length,0);assert.ok(['stage','verify'].includes(action)&&subdomain);
- const result=action==='stage'?stageWorkersDevReview(root,subdomain):verifyWorkersDevReview(root,subdomain);
- console.log('WORKERS_DEV_TARGET_REVIEW '+JSON.stringify(result));
+ assert.equal(rest.length,0);assert.ok(['stage','verify','http-write','http-verify'].includes(action)&&subdomain);
+ const http=action.startsWith('http-');
+ const result=http?await workersDevHttpEvidence(root,subdomain,action.slice(5)):action==='stage'?stageWorkersDevReview(root,subdomain):verifyWorkersDevReview(root,subdomain);
+ console.log((http?'WORKERS_DEV_HTTP_PASS ':'WORKERS_DEV_TARGET_REVIEW ')+JSON.stringify(result));
 }

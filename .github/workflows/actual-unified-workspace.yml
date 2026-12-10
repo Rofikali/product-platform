@@ -57,6 +57,17 @@ jobs:
         run: |
           node scripts/workers-dev-review.mjs stage pp-offline-ci-fixture
           node scripts/workers-dev-review.mjs verify pp-offline-ci-fixture
+          node scripts/workers-dev-review.mjs http-write pp-offline-ci-fixture
+          node scripts/workers-dev-review.mjs http-verify pp-offline-ci-fixture
+      - name: Retain bounded workers.dev target and HTTP metadata only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: workers-dev-target-review
+          path: |
+            dist/workers-dev-review/receipt.json
+            dist/workers-dev-http-evidence.json
+          if-no-files-found: error
+          retention-days: 3
       - name: Retain bounded four-site review metadata only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

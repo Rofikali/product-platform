@@ -1,0 +1,46 @@
+{
+  "id": "workers-dev-http-evidence",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Verify final copied static targets over local HTTP and retain bounded metadata",
+  "baseline": "97fa11029aa1975d31838db4f6d7181497895bfb",
+  "objective": "Make actual final target integrity and local HTTP evidence independently inspectable in CI",
+  "changes": [
+    "Reuse exact target verifier and loopback HTTP snapshot helper",
+    "Bind deterministic HTTP evidence to target receipt and reverify after checks",
+    "Extend optional operator preparation and actual candidate workflow",
+    "Retain only receipt and HTTP metadata; regression covers overwrite and tampering"
+  ],
+  "decisions": [
+    {
+      "decision": "No provider calls or deployable artifact uploads",
+      "reason": "Local HTTP and byte parity do not establish Cloudflare edge behavior or publication authorization"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior parent candidate build and acceptance",
+      "evidence": "PR #85 job 148858671288 and #86 job 148860695923 completed success; replay lanes separately pending at observation"
+    },
+    {
+      "status": "pending",
+      "claim": "New full exact-head candidate and replay CI",
+      "evidence": "Fresh workflow required"
+    }
+  ],
+  "risks": [
+    "Unsigned local evidence is not owner approval",
+    "Loopback HTTP does not validate real provider routing, account or billing",
+    "Final rights and physical acceptance remain pending"
+  ],
+  "rollback": "Revert added HTTP evidence steps; original stage/verify outputs remain intact.",
+  "next": [
+    {
+      "task": "Review exact CI and merge after parents",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All applicable workflows pass and no public deployment or sensitive artifact upload"
+    }
+  ]
+}

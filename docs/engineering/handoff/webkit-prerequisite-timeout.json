@@ -1,0 +1,54 @@
+{
+  "id": "webkit-prerequisite-timeout",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Resolve observed WebKit prerequisite download timeout in existing PR #87",
+  "baseline": "ba501b7d8dc9830789a5e466ecbe935be251a637",
+  "objective": "Allow bounded OS/browser installation sufficient time without changing acceptance assertions",
+  "changes": [
+    "Dedicated 900000ms install budget in candidate and replay",
+    "Explicit allowlisted Playwright engine argument helper and regression",
+    "Retain existing runner and test limits, lock and fail-closed behavior"
+  ],
+  "decisions": [
+    {
+      "decision": "Fix only prerequisite subprocess timeout rather than bypassing or retrying failed browser assertions",
+      "reason": "Actual log shows package downloads continuing until the inherited five-minute deadline"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #86 full exact-head acceptance and merge",
+      "evidence": "Run 48460890806; merge 11dce34f4fb4dedf5905091387db609a14b315c1"
+    },
+    {
+      "status": "failed",
+      "claim": "PR #87 desktop WebKit prerequisite installation",
+      "evidence": "Run 48461618180 job 148864955157; spawnSync pnpm ETIMEDOUT before tests"
+    },
+    {
+      "status": "passed",
+      "claim": "Prior PR #87 candidate, Chromium and Firefox",
+      "evidence": "Jobs 148863114816, 148864954649, 148864954686; historical head only"
+    },
+    {
+      "status": "pending",
+      "claim": "Fresh exact-head acceptance after fix",
+      "evidence": "New full CI required"
+    }
+  ],
+  "risks": [
+    "Slow external package mirrors can still exceed bounded installation or runner time",
+    "No actual provider or release approval"
+  ],
+  "rollback": "Revert timeout helper and its use; preserve all acceptance tests.",
+  "next": [
+    {
+      "task": "Review complete fresh CI and merge PR #87",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All required checks pass on corrected head"
+    }
+  ]
+}

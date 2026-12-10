@@ -19,7 +19,7 @@ import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {writeBundleEvidence} from './bundled-notice-evidence.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
 import {copyCanonicalProduct,copyTrackedPackages,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
-import {readReplayLock,parseReplayProject} from './mixed-lock-replay.mjs';
+import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
@@ -103,7 +103,7 @@ try{
   pm(['exec','nuxt','prepare'],img,im);
   pm(['exec','vitest','run'],img,im);
   pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);
-  pm(['exec','playwright','install','--with-deps',replay.includes('chromium')?'chromium':replay.split('-').at(-1)],ws);
+  checked('pnpm',browserInstallArgs(replay),ws,{},false,browserInstallTimeoutMs);
   const entry="import {runFreeStaticBrowserMatrix} from './scripts/run-free-static-browser-matrix.mjs';process.exitCode=runFreeStaticBrowserMatrix(undefined,["+JSON.stringify(replay)+"]);";
   checked(process.execPath,['--input-type=module','-e',entry],img,im,false,2400000);
   assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
@@ -128,7 +128,7 @@ try{
  assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
  console.log('UNIFIED_ACTUAL_SOURCE_PASS; one candidate lock, actual web source build and tests, no production authorization');
  // Actual browser parity on the exact captured common lock; no native build hooks.
- pm(['exec','playwright','install','--with-deps','chromium','firefox','webkit'],ws);
+ checked('pnpm',browserInstallArgs(),ws,{},false,browserInstallTimeoutMs);
  cpSync(join(root,'scripts/unified-storage-probe.mjs'),join(img,'scripts/unified-storage-probe.mjs'));
  node(['scripts/unified-storage-probe.mjs'],img,im);
  pm(['exec','playwright','test','--config','playwright.free-static.config.ts','--project=desktop-chromium'],img,{...im,IMGENGINE_STATIC_E2E:'1'});
