@@ -36,6 +36,6 @@ test('canonical copy uses actual adapted Design source and root-pinned manifests
   copyCanonicalProduct(root,app,dest,records);
   for(const p of ['web/pages/index.vue','web/nuxt.config.ts','web/package.json'])assert.deepEqual(readFileSync(join(dest,p)),readFileSync(join(root,app,p)));
   assert.equal(existsSync(join(dest,'web/pnpm-lock.yaml')),false);
-  assert.equal(gitBlobId(readFileSync(join(dest,'web/pages/index.vue'))),'7306828d0b40f4180bc2c11b75da0cbc7e649318');
+  assert.equal(gitBlobId(readFileSync(join(dest,'web/pages/index.vue'))),'fd7151ed3d19539ff0b8b8ecee1076c0781f7967');
  }finally{rmSync(temp,{recursive:true,force:true});}
 });

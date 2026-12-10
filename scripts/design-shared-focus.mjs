@@ -6,7 +6,8 @@ export function transformDesignFocus(source){
  const replacements=[
  ['<main class="app-shell">','<main class="app-shell pp-ui" data-theme="light">'],
  ['<style>\n:root','<style>\n@import "@product-platform/design-system/tokens.css";\n:root'],
- ['outline: 3px solid #0b57d0; outline-offset: 2px;','outline: 3px solid var(--pp-focus, #0b57d0); outline-offset: 2px;']
+ ['outline: 3px solid #0b57d0; outline-offset: 2px;','outline: 3px solid var(--pp-focus, #0b57d0); outline-offset: 2px;'],
+ [".move-grid button { min-height: 34px;",".move-grid button { min-height: var(--pp-control-min, 2.75rem);"]
  ];
  let out=source;
  for(const [before,after] of replacements){assert.equal(out.split(before).length,2,'unexpected Design focus source');out=out.replace(before,after);}
