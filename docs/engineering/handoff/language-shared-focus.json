@@ -1,0 +1,40 @@
+{
+  "id": "language-shared-focus",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Canonical Language Platform focus colors and offline integrity.",
+  "baseline": "5feaa77f67a6e60bc8f5ab2499c1233c5f334b5a",
+  "objective": "Adopt shared keyboard focus values without changing the static asset closure or offline document privacy.",
+  "changes": [
+    "Derive existing light/dark focus colors from shared tokens.",
+    "Advance cache v29 to v30 and update changed asset hashes.",
+    "Archive and verify exact original files and canonical transformations.",
+    "Extend provenance and real browser light/dark focus checks."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep existing static CSS rather than adding a runtime import.",
+      "reason": "Preserve explicit static admission, offline cache closure and no external requests."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Full canonical application CI and offline acceptance",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Existing physical device acceptance remains distinct.",
+    "Cache migration and exact browser computed style require actual CI."
+  ],
+  "rollback": "Before publication, revert the complete change; after a published cache generation, use a strictly newer version for rollback.",
+  "next": [
+    {
+      "task": "Verify actual canonical and historical acceptance then merge after parents",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head CI passes including offline update and browser focus checks."
+    }
+  ]
+}

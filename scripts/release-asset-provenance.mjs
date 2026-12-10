@@ -6,6 +6,7 @@ import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 import {inventory} from './product-workspace.mjs';
 import {verifyUnifiedProducts} from './unified-product-export.mjs';
 import {verifyProvider} from './cloudflare-static-preflight.mjs';
+import {languageAdaptations} from './language-shared-focus.mjs';
 import {verifyLanguageBaseline} from './public-language-baseline.mjs';
 import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
 import {verifyDesignBaseline} from './public-design-baseline.mjs';
@@ -31,7 +32,7 @@ export function artifactRows(dir){
  assert.deepEqual({files:rows.length,bytes:rows.reduce((n,r)=>n+r.bytes,0),sha256:digest(Buffer.from(JSON.stringify(rows.map(({gitBlob,...r})=>r))))},before);
  return rows;
 }
-export function classifyAssets(id,rows,records){
+export function classifyAssets(id,rows,records,adapted={}){
  assert.ok(ids.includes(id));const prefix=sourcePrefixes[id];
  const exact=new Map(records.filter(r=>r.path.startsWith(prefix)).map(r=>[r.path.slice(prefix.length),r]));
  const observed=new Set();
@@ -39,6 +40,10 @@ export function classifyAssets(id,rows,records){
   assert.ok(!observed.has(r.path));observed.add(r.path);
   const direct=exact.get(r.path);
   if(direct&&direct.sha===r.gitBlob)return {...r,sourcePath:direct.path,classification:'exact-imported-public-file'};
+  if(id==='language-platform'&&direct&&Object.hasOwn(adapted,direct.path)){
+   assert.equal(r.gitBlob,gitBlobId(Buffer.from(adapted[direct.path])),'canonical Language asset changed');
+   return {...r,sourcePath:direct.path,classification:'canonical-adapted-public-file-review-required'};
+  }
   if(id==='language-platform')throw Error('Language direct asset differs from imported source: '+r.path);
   if(r.path==='_headers')return {...r,sourcePath:null,classification:'generated-security-policy'};
   if(r.path==='_nuxt/third-party-licenses.txt'||r.path==='_nuxt/third-party-licenses.json')return {...r,sourcePath:null,classification:'generated-license-report'};
@@ -52,11 +57,11 @@ export function buildProvenance(source,provider,sourceRoot=root){
  const products={};
  for(const id of ids){
   const records=baselines[id](sourceRoot),baseline=JSON.parse(read(join(sourceRoot,receipts[id])));
-  const rows=classifyAssets(id,artifactRows(join(source,id,'public')),records);
+  const rows=classifyAssets(id,artifactRows(join(source,id,'public')),records,id==='language-platform'?languageAdaptations(sourceRoot):{});
   const classes={};for(const row of rows)classes[row.classification]=(classes[row.classification]??0)+1;
   products[id]={sourceRepository:baseline.source,sourceCommit:baseline.commit,sourceTree:baseline.tree,sourceReceiptSha256:digest(read(join(sourceRoot,receipts[id]))),unifiedStaticSha256:unified.products[id].static.sha256,providerStaticSha256:staged.products[id].static.sha256,classes,rows};
  }
- return {schema:1,status:'asset-provenance-not-redistribution-clearance',checkoutCommit:unified.checkoutCommit,lockSha256:unified.lockSha256,sourceReceiptSha256:digest(read(join(source,'receipt.json'))),providerReceiptSha256:digest(read(join(provider,'receipt.json'))),publicationAuthorized:false,limitations:['Exact matching source bytes identify lineage, not original authorship or copyright ownership.','Generated or unmapped assets require attribution; file names alone cannot establish third-party content.','Fonts, embedded data, templates and copied material still require applicable rights review.'],products};
+ return {schema:1,status:'asset-provenance-not-redistribution-clearance',checkoutCommit:unified.checkoutCommit,lockSha256:unified.lockSha256,sourceReceiptSha256:digest(read(join(source,'receipt.json'))),providerReceiptSha256:digest(read(join(provider,'receipt.json'))),publicationAuthorized:false,limitations:['Exact matching or explicitly verified canonical adapted source bytes identify lineage, not original authorship or copyright ownership.','Generated or unmapped assets require attribution; file names alone cannot establish third-party content.','Fonts, embedded data, templates and copied material still require applicable rights review.'],products};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  assert.equal(process.argv.length,3);assert.ok(['write','verify'].includes(process.argv[2]));

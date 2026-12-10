@@ -45,7 +45,18 @@ export async function verifyUnifiedNavigation(chromium,dir){
     assert.equal(await choice.evaluate(e=>getComputedStyle(e).outlineWidth),'3px');
     console.log('DESIGN_SHARED_FOCUS_PASS');
    }
-   if(id==='language-platform')assert.equal(await page.locator('#editor').count(),1);
+   if(id==='language-platform'){
+    const editor=page.locator('#editor');assert.equal(await editor.count(),1);
+    for(const [scheme,color] of [['light','rgb(29, 78, 216)'],['dark','rgb(147, 197, 253)']]){
+     await page.emulateMedia({colorScheme:scheme});
+     await editor.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+     assert.equal(await editor.evaluate(e=>e.matches(':focus-visible')),true);
+     assert.equal(await editor.evaluate(e=>getComputedStyle(e).outlineColor),color);
+     assert.equal(await editor.evaluate(e=>getComputedStyle(e).outlineWidth),'3px');
+    }
+    await page.emulateMedia({colorScheme:'light'});
+    console.log('LANGUAGE_SHARED_FOCUS_PASS');
+   }
    else assert.ok(await page.locator('body').innerText());
   }
   assert.deepEqual(external,[],'unexpected external request');
