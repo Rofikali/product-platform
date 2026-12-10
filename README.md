@@ -1,13 +1,38 @@
 # Product Platform
 
-Migration candidate for IMGENGINE, Language Platform and Design Platform. The original repositories remain canonical until independent cutover acceptance. This bootstrap contains migration infrastructure, not imported products.
+Maintainable web-only monorepo containing actual imported IMGENGINE Free, Language Platform and Design Platform applications, seven shared packages and a separate Product Portal. The reviewed current-source build and ordinary bounded application editing are active on main. Original repositories retain their separate existing release authority until explicit cutover; no publication is authorized.
+
+## Current working locations and commands (2026-12-10)
+
+| Product | Source |
+|---|---|
+| IMGENGINE Free | `apps/imgengine-free/` |
+| Language Platform | `apps/language-platform/` |
+| Design Platform | `apps/design-platform/web/`, `apps/design-platform/fixtures/` |
+| Product Portal | `scripts/product-portal.mjs` and shared CSS |
+| Shared web utilities | `packages/` |
+
+Use a full-history clean Linux checkout, Node 24.23.0 and pnpm 12.26.0, and the reviewed frozen dependency policy. Stage intended current app edits before source checks; do not refresh immutable historical receipts.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run product:root:verify
+node scripts/current-app-source.mjs --delta
+node scripts/historical-source-snapshot.mjs
+pnpm run product:unified
+pnpm run product:unified:verify
+```
+
+The unified build requires the documented browser/Office/PDF prerequisites and a fresh output directory. Original-toolchain `product:accept` tests historical snapshots, not current features. For release preparation, see [four-site runbook](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md), [independent versions](docs/engineering/PRODUCT-RELEASES.md) and [current maintenance/cutover](docs/engineering/REPOSITORY-MAINTENANCE-AND-CUTOVER.md). The active release gate is [issue #88](https://github.com/Rofikali/product-platform/issues/88). Deferred private/full-history transfer is separate (issue #39).
+
+The rest of this document includes chronological historical migration checkpoints; early bootstrap/pre-import restrictions are historical where superseded by the explicitly owner-approved public web-only consolidation and merged current-source controls. Private or excluded source import remains unauthorized.
 
 - [Migration runbook](docs/architecture/MIGRATION.md)
 - [Source baseline](migration/sources.tsv)
 - [Task registry](next.md)
 - [Engineering instructions](AGENTS.md)
 
-Initial deployment scope: three independent assets-only static websites on Cloudflare Workers Free; no Pro/Studio, backend, native binaries or research deployment. Shared components are extracted only after import parity. No deployment is enabled here.
+Initial proposed deployment scope: three independent assets-only static application websites and a separate Product Portal on Cloudflare Workers Free; no Pro/Studio, backend, native binaries or research deployment. Shared components are extracted only after import parity. No deployment is enabled here.
 
 Dependency upgrade candidate: [standardization and acceptance gates](docs/architecture/DEPENDENCY-STANDARDIZATION.md). No production pins changed by the probe.
 

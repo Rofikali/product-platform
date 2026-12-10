@@ -1,16 +1,24 @@
 # Global engineering instructions
 
-This is a staged migration candidate. Do not treat it as canonical until cutover is explicitly accepted. Follow nested product instructions after import, resolve conflicts explicitly, and do not rewrite imported source history.
+This is the maintainable integrated public web-only Product Platform workspace. The engineering admission transition is merged (#97); reviewed bounded current application edits are permitted. Original repository release authority and actual deployment remain separately gated; do not claim a completed canonical-authority cutover. Follow applicable nested product instructions, resolve conflicts explicitly, and do not rewrite imported source history.
+
+## Active operating instructions (2026-12-10)
+
+- Included application work uses apps/imgengine-free, apps/language-platform, apps/design-platform/web and fixtures; shared packages and portal use existing reviewed root boundaries.
+- The owner-approved already-public web-only consolidation supersedes older bootstrap prohibitions on importing those specific reviewed source paths. No new private transfer, whole-tree/history transfer, native/backend development, unreviewed scope or dependency expansion is implied. Earlier migration notes below retain historical context, not competing active instructions.
+- Verify immutable 261-record historical source independently from staged current tracked app bytes. Retain exact root lock, manifests, archives and historical receipts; never rewrite them to force green checks. Current changes use product:unified and actual browser replay; product:accept/check/build retain historical original-toolchain diagnostic meaning.
+- Require exact-head applicable checks and review, then exact intended main push CI before release review. Security/rights, owner acceptance, provider verification, release version history, deployment and repository-authority cutover remain separately gated under issue #88. No original-repository writes, tags, provider writes, billing change or publication by implication.
+- See docs/engineering/REPOSITORY-MAINTENANCE-AND-CUTOVER.md for the current ownership and drift checkpoint and owner decisions. Avoid creating speculative additional gates when actual owner/provider evidence is the remaining dependency.
 
 Use specification-led, harness-driven, dependency-aware engineering. Keep changes bounded, review exact-head evidence, and update README.md, AGENTS.md, skills.md, next.md and applicable architecture/security/release records for substantive changes. Reuse existing documents instead of duplicating them.
 
-Never push to an original source repository, force-push, squash/rebase the history-import PR, archive originals, change visibility, configure billing, create production credentials or deploy as part of source import. The destination must be private before import publication. Security findings block import; do not suppress them without documented review. Preserve source licence notices and provenance; no blanket relicensing. No source-code or secrets in logs or evidence reports.
+Never push to an original source repository, force-push, squash/rebase the history-import PR, archive originals, change visibility, configure billing, create production credentials or deploy as part of source import. The destination must be private before any private/full-history transfer; the already-approved bounded public web-only consolidation is the narrow exception, not permission for further transfer. Security findings block import; do not suppress them without documented review. Preserve source licence notices and provenance; no blanket relicensing. No source-code or secrets in logs or evidence reports.
 
 Keep initial static products independent: IMGENGINE Free, Language Platform and Design Platform. Pro/Studio and research are not production scope. No C/Rust/Cargo/native compiler or FFI development or build/test jobs now. Browser WASM remains allowed through WAT or reviewed prebuilt artifacts; do not build native code to generate WASM. Preserve existing originals; no full subtree import under the narrowed active scope. No paid services without owner authorization. CI must fail closed on unknown dependency impact. Original workflow definitions under product directories are inert until deliberately ported to root workflows.
 
-Use exact tested stable dependency pins and preserve current product release evidence. While the destination is public, only already-public dependency configuration files may be probed transiently; do not import source/history. Never treat candidate dependency resolution as full product acceptance.
+Use exact tested stable dependency pins and preserve current product release evidence. For additional deferred transfer while the destination is public, only already-public dependency configuration files may be probed transiently unless a distinct approved bounded public scope exists; do not import private source/history. Never treat candidate dependency resolution as full product acceptance.
 
-Shared workspace experiments while public must use only already-public configuration copies and synthetic fixtures; no source import, no application scripts or deploy. Unknown dependency-policy conflicts must stop the rehearsal.
+Pre-import shared workspace experiments were restricted to public configuration copies and synthetic fixtures. Current approved imported applications use actual unified acceptance; no new unreviewed source import or deploy. Unknown dependency-policy conflicts must stop the rehearsal.
 
 Do not relax typechecking or browser assertions to adopt newer versions. Synthetic toolchain tests are not product acceptance.
 
@@ -20,13 +28,13 @@ Use the web-only metadata inventory as a review input, never as import authoriza
 
 Do not treat held-file dispositions as approved imports. Preserve semantic test assertions, exact release authorization and truthful engine status when adapting obsolete hooks.
 
-Never auto-generate reviewed transfer approval or push imported files from public destination. Use the scoped local transfer only after actual review and recheck privacy before push.
+Never auto-generate reviewed transfer approval or push deferred private imported files from public destination. Use the scoped local transfer only after actual review and recheck privacy before push.
 
 Treat precompiled WASM (including Rust-origin binaries) as third-party executable dependencies; inspect licence, provenance, exact hash, JS glue, CSP, bounds and browser acceptance. No Rust build authorization inferred from WASM use. Check source tree membership at transfer time, not only local inventory.
 
 Reconcile source-head drift by exact recursive tree comparison; refresh all active source pins and invalidate old transfer plans together. Historical build evidence remains attached to its original commit. Do not create repeated synthetic milestones in lieu of actual blocked application transfer.
 
-Owner defers private visibility change. New non-sensitive reusable web packages can be authored independently; no imported product sources or actual transfer while public. WASM loader is not a general sandbox; pin reviewed modules and require execution bounds and product acceptance before integration.
+Historical pre-public-consolidation decision: owner deferred private visibility change; independent non-sensitive packages were allowed, product transfer was blocked. The subsequent explicit bounded public web-only approval superseded that restriction for the included apps only. WASM loader is not a general sandbox; pin reviewed modules and require execution bounds and product acceptance before integration.
 
 Shared UI must be opt-in, semantic, keyboard-accessible and responsive; keep product branding separate and use browser evidence for contrast, focus and mobile layout. No external fonts or new runtime dependencies without review. Do not claim complete accessibility compliance from component checks.
 
