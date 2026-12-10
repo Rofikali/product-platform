@@ -9,8 +9,9 @@ import {loadHostedPortalProduct,checkExactHttpAssets} from './provider-package-h
 const origins={'product-portal':'https://portal.example.invalid','imgengine-free':'https://images.example.invalid','language-platform':'https://language.example.invalid','design-platform':'https://design.example.invalid'};
 test('offline operator sequence has exact fixed commands and explicit origin file',()=>{
  const args=planReviewSteps('/tmp/origins.json');
- assert.equal(args.length,12);assert.deepEqual(args[9],['scripts/provider-package-http.mjs','--include-hosted-portal']);assert.deepEqual(args.at(-1),['scripts/four-site-final-review.mjs','verify']);
- assert.deepEqual(args[7],['scripts/hosted-portal-review.mjs','stage','/tmp/origins.json']);
+ assert.equal(args.length,14);assert.deepEqual(args[11],['scripts/provider-package-http.mjs','--include-hosted-portal']);assert.deepEqual(args.at(-1),['scripts/four-site-final-review.mjs','verify']);
+ assert.deepEqual(args[9],['scripts/hosted-portal-review.mjs','stage','/tmp/origins.json']);
+ assert.deepEqual(args.slice(0,4),[['scripts/canonical-root-workspace.mjs'],['scripts/scoped-transfer-real-scanner.acceptance.mjs'],['scripts/current-app-source.mjs','--scan'],['scripts/actual-unified-workspace.mjs','--export-products']]);
  assert.ok(!args.flat().some(x=>/deploy|wrangler|publish|--fixture/.test(x)));
  assert.throws(()=>planReviewSteps(''));
 });
@@ -46,7 +47,7 @@ test('optional workers.dev plan is explicit and validates all four targets befor
  const account='review-operator-account';
  const mapping=Object.fromEntries(Object.keys(origins).map(id=>[id,'https://'+id+'.'+account+'.workers.dev']));
  assert.deepEqual(validateWorkersOperatorOrigins(mapping,account),mapping);
- assert.deepEqual(planReviewSteps('/tmp/origins.json',account).slice(-4),[['scripts/workers-dev-review.mjs','stage',account],['scripts/workers-dev-review.mjs','verify',account],['scripts/workers-dev-review.mjs','http-write',account],['scripts/workers-dev-review.mjs','http-verify',account]]);
+ assert.deepEqual(planReviewSteps('/tmp/origins.json',account).slice(-8),[['scripts/workers-dev-review.mjs','stage',account],['scripts/workers-dev-review.mjs','verify',account],['scripts/workers-dev-review.mjs','http-write',account],['scripts/workers-dev-review.mjs','http-verify',account],['scripts/workers-dev-review.mjs','scan-write',account],['scripts/workers-dev-review.mjs','scan-verify',account],['scripts/independent-product-release.mjs','write',account],['scripts/independent-product-release.mjs','verify',account]]);
  assert.throws(()=>validateWorkersOperatorOrigins(mapping,'other'));
  assert.throws(()=>validateWorkersOperatorOrigins(origins,account));
  const fixture=Object.fromEntries(Object.keys(origins).map(id=>[id,'https://'+id+'.pp-offline-ci-fixture.workers.dev']));

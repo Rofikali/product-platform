@@ -1,0 +1,40 @@
+{
+  "id": "operator-release-preparation",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Local operator release-preparation command parity with CI",
+  "baseline": "619c476961286859779235382830d35e350ad57e",
+  "objective": "Ensure local release preparation includes the same real scanner controls, source scan, final target scan and version planning checks",
+  "changes": [
+    "Pre-build source scanner and actual controls in fixed sequence",
+    "Explicit workers.dev path final target scan and version plan write/verify",
+    "Regression sequence and operator runbook updates"
+  ],
+  "decisions": [
+    {
+      "decision": "Require preinstalled verified scanner; do not automatically fetch binaries or deploy in operator preparation",
+      "reason": "Keep local operator control, fail closed and avoid new remote actions"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Updated fixed sequence tests and full CI",
+      "evidence": "Fresh exact-head CI required; real operator target run not performed"
+    }
+  ],
+  "risks": [
+    "Local full-history checkout and verified scanner prerequisite",
+    "Existing output blocks fresh preparation",
+    "Actual provider, rights and owner acceptance remain unresolved"
+  ],
+  "rollback": "Revert preparation sequence and docs; retain separately invokable security and planning commands.",
+  "next": [
+    {
+      "task": "Verify ordered CI and prepare real operator target only with confirmed origins and prerequisites",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All applicable checks pass; independent actual deployment authorization remains separate"
+    }
+  ]
+}

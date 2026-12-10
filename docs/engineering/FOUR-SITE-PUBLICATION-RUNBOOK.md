@@ -17,19 +17,17 @@ The Actual single-lock workspace candidate workflow also runs after pushes to ma
 
 ## 3. Local preparation (not deployment)
 
-Use a fresh, clean Linux container checkout of the verified commit, Node v24.23.0 and pnpm 12.26.0, required Office/PDF and browser prerequisites. Keep the operator origins JSON outside Git and use only real independently confirmed origins, never the CI fixture. For example the structure is four keys: product-portal, imgengine-free, language-platform, design-platform; each value is a canonical HTTPS origin for its explicit Worker name under the same account workers.dev subdomain.
+Use a fresh, clean Linux container checkout of the verified commit, Node v24.23.0 and pnpm 12.26.0, required Office/PDF and browser prerequisites, and independently installed checksum-verified Gitleaks 8.24.2 on PATH (see the pinned scanner installation in the actual unified workflow). Keep the operator origins JSON outside Git and use only real independently confirmed origins, never the CI fixture. For example the structure is four keys: product-portal, imgengine-free, language-platform, design-platform; each value is a canonical HTTPS origin for its explicit Worker name under the same account workers.dev subdomain.
 
 ```sh
 pnpm run product:release:prepare -- /absolute/path/to/origins.json --workers-dev ACCOUNT_SUBDOMAIN
 node scripts/workers-dev-review.mjs verify ACCOUNT_SUBDOMAIN
 node scripts/workers-dev-review.mjs http-verify ACCOUNT_SUBDOMAIN
-# After independently installing and verifying Gitleaks 8.24.2 per the existing scanner workflow:
-node scripts/scoped-transfer-real-scanner.acceptance.mjs
-node scripts/workers-dev-review.mjs scan-write ACCOUNT_SUBDOMAIN
 node scripts/workers-dev-review.mjs scan-verify ACCOUNT_SUBDOMAIN
+node scripts/independent-product-release.mjs verify ACCOUNT_SUBDOMAIN
 ```
 
-Keep the verified dist/workers-dev-review target directories and evidence together; do not modify them or reuse another build. The command is offline as regards Cloudflare, not an assurance of network-free dependency installation. The local checks do not replace exact main CI, actual provider checks or owner acceptance. Archive exact approval, source/lock and artifact digests externally; do not post private records or credentials.
+The preparation command now runs real scanner controls and current-source scan before building; for explicit workers.dev targets it also writes and verifies final target scan and independent release-plan metadata. Missing or wrong scanner, a finding, any command failure or existing output blocks the sequence; never rerun write on existing outputs. Keep the verified dist/workers-dev-review target directories and evidence together; do not modify them or reuse another build. The command is offline as regards Cloudflare, not an assurance of network-free dependency installation. The local checks do not replace exact main CI, actual provider checks or owner acceptance. Archive exact approval, source/lock and artifact digests externally; do not post private records or credentials.
 
 ## 4. Authorized deployment procedure (not executed)
 

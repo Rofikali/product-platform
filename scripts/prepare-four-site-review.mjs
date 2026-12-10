@@ -12,6 +12,8 @@ export function planReviewSteps(originFile,subdomain){
  assert.ok(typeof originFile==='string'&&originFile.length>0);
  const steps=[
  ['scripts/canonical-root-workspace.mjs'],
+ ['scripts/scoped-transfer-real-scanner.acceptance.mjs'],
+ ['scripts/current-app-source.mjs','--scan'],
  ['scripts/actual-unified-workspace.mjs','--export-products'],
  ['scripts/unified-product-export.mjs'],
  ['scripts/consolidated-release-review.mjs','prepare'],
@@ -24,7 +26,7 @@ export function planReviewSteps(originFile,subdomain){
  ['scripts/four-site-final-review.mjs','write'],
  ['scripts/four-site-final-review.mjs','verify']
  ];
- if(subdomain!==undefined)steps.push(['scripts/workers-dev-review.mjs','stage',subdomain],['scripts/workers-dev-review.mjs','verify',subdomain],['scripts/workers-dev-review.mjs','http-write',subdomain],['scripts/workers-dev-review.mjs','http-verify',subdomain]);
+ if(subdomain!==undefined)steps.push(['scripts/workers-dev-review.mjs','stage',subdomain],['scripts/workers-dev-review.mjs','verify',subdomain],['scripts/workers-dev-review.mjs','http-write',subdomain],['scripts/workers-dev-review.mjs','http-verify',subdomain],['scripts/workers-dev-review.mjs','scan-write',subdomain],['scripts/workers-dev-review.mjs','scan-verify',subdomain],['scripts/independent-product-release.mjs','write',subdomain],['scripts/independent-product-release.mjs','verify',subdomain]);
  return steps;
 }
 export function readOrigins(originFile){
