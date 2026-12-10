@@ -6,7 +6,7 @@ const showFreeNotices = useRuntimeConfig().public.imgengineFreeStatic === true
 </script>
 
 <template>
-  <div>
+  <div class="pp-ui" data-theme="dark">
     <FreeSiteHeader v-if="showFreeNotices" :key="$route.path" />
     <div v-if="showFreeNotices" id="free-content" tabindex="-1"><NuxtPage /></div>
     <NuxtPage v-else />
@@ -15,12 +15,13 @@ const showFreeNotices = useRuntimeConfig().public.imgengineFreeStatic === true
 </template>
 
 <style>
+@import "../../packages/design-system/tokens.css";
 :root { color: var(--img-color-text); background: var(--img-color-background); font-family: var(--img-font-body); }
 body { margin: 0; }
 button, input, a { font: inherit; }
 button, a { border-radius: .65rem; font-weight: 700; }
 button { cursor: pointer; }
-button:focus-visible, a:focus-visible, .drop-zone:focus-visible { outline: 3px solid var(--img-color-link-focus); outline-offset: 3px; }
+button:focus-visible, a:focus-visible, .drop-zone:focus-visible { outline: 3px solid var(--pp-focus, var(--img-color-link-focus)); outline-offset: 3px; }
 .page-shell { box-sizing: border-box; width: 100%; min-width: 0; min-height: 100vh; display: grid; place-items: center; padding: clamp(1rem, 4vw, 3rem); }
 .render-card { box-sizing: border-box; width: min(calc(100vw - 2rem), 46rem); min-width: 0; padding: clamp(1.5rem, 5vw, 3.5rem); border: 1px solid #2f4568; border-radius: 1.25rem; background: var(--img-color-surface); box-shadow: 0 2rem 6rem #0008; }
 .eyebrow { margin: 0 0 .6rem; color: var(--img-color-accent); font-size: .75rem; font-weight: 800; letter-spacing: .14em; }
