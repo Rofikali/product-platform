@@ -1,0 +1,39 @@
+{
+  "id": "provider-package-http",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Exact offline Cloudflare packages over local loopback HTTP",
+  "baseline": "03af8aa73a9df54fd5ce48f817ccca2f3bdaf91f",
+  "objective": "Check staged asset bytes and local diagnostic policy",
+  "changes": [
+    "Export existing verified snapshot helper.",
+    "Compare every public file response against snapshot digest.",
+    "Check hidden metadata, required response headers and refused methods."
+  ],
+  "decisions": [
+    {
+      "decision": "No provider network calls",
+      "reason": "Local diagnostic behavior cannot establish Cloudflare edge behavior"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Synthetic and actual local HTTP checks",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Local routing and cache behavior is not provider behavior.",
+    "Actual provider account, billing and publication gates remain."
+  ],
+  "rollback": "Revert provider HTTP diagnostic and workflow; no product changes.",
+  "next": [
+    {
+      "task": "Verify stacked PR after rights inventory merges",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Full exact-head CI passes; no deployment inferred."
+    }
+  ]
+}

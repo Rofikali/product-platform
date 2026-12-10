@@ -26,7 +26,7 @@ export function parseHeaders(text){
  for(const item of ['camera=()','microphone=()','geolocation=()'])assert.ok(out['permissions-policy']?.includes(item));
  return {...out,'x-robots-tag':'noindex, nofollow','cache-control':'no-store'};
 }
-function snapshot(directory){
+export function snapshot(directory){
  const before=inventory(directory),files=new Map();
  function walk(dir,prefix=''){
   for(const name of readdirSync(dir).sort()){const p=join(dir,name),s=lstatSync(p);assert.ok(!s.isSymbolicLink());if(s.isDirectory())walk(p,prefix+name+'/');else{
