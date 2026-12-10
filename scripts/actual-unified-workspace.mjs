@@ -14,6 +14,7 @@ import {inventory} from './product-workspace.mjs';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 import {exportUnifiedProducts,parseUnifiedArgs} from './unified-product-export.mjs';
 import {verifyMixedNoticeLeads} from './mixed-notice-leads.mjs';
+import {verifyHostedOriginBrowser} from './hosted-origin-browser.mjs';
 import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {writeBundleEvidence} from './bundled-notice-evidence.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
@@ -160,6 +161,7 @@ try{
   writeBundleEvidence(join(root,'dist/unified-products'),notices,join(root,'dist/bundled-notice-evidence.json'));
   const {chromium}=await import(new URL('file://'+join(ws,'node_modules/playwright/index.mjs')));
   await verifyUnifiedNavigation(chromium,join(root,'dist/unified-products'));
+  await verifyHostedOriginBrowser(chromium,join(root,'dist/unified-products'));
  }
  if(capture){
   const output=join(root,'dist');if(!existsSync(output))mkdirSync(output,{mode:0o755});
