@@ -1,0 +1,46 @@
+{
+  "id": "independent-historical-source",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Independent historical source recovery proof, no active guard transition",
+  "baseline": "1e573c58534526ad1ae239c16beb33de9ad3e509",
+  "objective": "Preserve historical 261-record provenance independently from active product file edits",
+  "changes": [
+    "Pinned merged #91 Git commit/tree and immutable receipt blobs",
+    "Recover exact original Git objects including archived files; verify mode/hash/size and known scan identities",
+    "Actual full-history CI regression, negative path/hash/overwrite/symlink tests",
+    "Document partial Language scan limitation and subsequent mutable transition"
+  ],
+  "decisions": [
+    {
+      "decision": "Use existing immutable local Git objects, not duplicated source archive or live original repos",
+      "reason": "Avoid unnecessary source duplication and keep provenance independent of future edits; fail closed if objects absent"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #91 full candidate and replays, final target scan",
+      "evidence": "48465829514, merge 6bd6c0b50d96fccd258d5ec602ec7f49cfb4bf86"
+    },
+    {
+      "status": "pending",
+      "claim": "Actual independent 261-record recovery and fresh CI",
+      "evidence": "Migration bootstrap full-history test required"
+    }
+  ],
+  "risks": [
+    "Full Git history required; missing or rewritten anchor blocks recovery",
+    "Language 48-path scanner evidence not reconstructible from retained 43 records",
+    "Existing current source guards still restrict general edits; no authority cutover"
+  ],
+  "rollback": "Revert new verifier, tests and bootstrap invocation; existing historical and current guards remain unchanged.",
+  "next": [
+    {
+      "task": "Verify recovery CI and implement separately reviewed current tracked-source inventory",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Historical proof passes independent of live app paths, current guards remain active until replacement proved"
+    }
+  ]
+}
