@@ -1,0 +1,39 @@
+{
+  "id": "design-local-data-notice",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual Design editor local autosave and exported-file behavior disclosure.",
+  "baseline": "9b0c8833d168d07003f478bd5c108e206d69c822",
+  "objective": "Make persistent local design storage and safe removal guidance visible without changing document operations.",
+  "changes": [
+    "Add same-page native details disclosure.",
+    "Extend exact archived-source transformation and canonical blob tests.",
+    "Check disclosure does not modify synthetic autosave or navigation."
+  ],
+  "decisions": [
+    {
+      "decision": "Do not add automatic deletion or claim final legal approval.",
+      "reason": "Current editor stores local designs; destructive changes and public terms require separate review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual candidate and original acceptance",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Physical device review and final legal terms remain pending.",
+    "Additional markup may affect editor layout and browser acceptance."
+  ],
+  "rollback": "Revert the disclosure and its exact-source transformation together; original source remains archived.",
+  "next": [
+    {
+      "task": "Verify actual browser data-preservation disclosure and parent merges",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head CI passes; synthetic saved bytes unchanged."
+    }
+  ]
+}
