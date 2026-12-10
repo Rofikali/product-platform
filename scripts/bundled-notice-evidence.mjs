@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,lstatSync} from 'node:fs';
 import {join} from 'node:path';
 import {digest} from './scoped-transfer-lib.mjs';
+import {mainViteSection,parsePdfWorkerReport} from './pdf-worker-notice-evidence.mjs';
 import {verifyUnifiedProducts} from './unified-product-export.mjs';
 const namePattern=/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i;
 const versionPattern=/^[0-9][a-z0-9.+-]{0,127}$/i;
@@ -30,7 +31,7 @@ function normalize(rows){
 export function parseViteJson(bytes){assert.ok(bytes.length>0&&bytes.length<=4*1024*1024);return normalize(JSON.parse(bytes));}
 export function parseViteMarkdown(bytes){
  assert.ok(bytes.length>0&&bytes.length<=4*1024*1024);
- const text=bytes.toString('utf8'),prefix='# Licenses\n\nThe app bundles dependencies which contain the following licenses:\n';
+ const text=mainViteSection(bytes).toString('utf8'),prefix='# Licenses\n\nThe app bundles dependencies which contain the following licenses:\n';
  assert.ok(text.startsWith(prefix),'unexpected Vite license report format');
  const body=text.slice(prefix.length);
  const matches=[...body.matchAll(/^## ((?:@[a-z0-9._-]+\/)?[a-z0-9._-]+) - ([0-9][a-z0-9.+-]{0,127})(?: \(([^\r\n]{1,256})\))?$/gmi)];
@@ -53,6 +54,13 @@ export function writeBundleEvidence(dir,installed,out){
  for(const [id,path,parser] of [['imgengine-free','_nuxt/third-party-licenses.txt',parseViteMarkdown],['design-platform','_nuxt/third-party-licenses.json',parseViteJson]]){
   const bytes=regular(join(dir,id,'public',path)),rows=reconcileBundle(parser(bytes),installed);
   products[id]={staticSha256:original.products[id].static.sha256,reportPath:path,reportSha256:digest(bytes),reportedIdentities:rows.length,reportedNoticeGaps:rows.filter(r=>r.reviewStatus==='notice-gap-review-required').length,rows};
+  if(id==='imgengine-free'){
+   const pdf=parsePdfWorkerReport(bytes,regular(join(dir,id,'public','_nuxt/Adobe-Core14-MustRead.html.txt')));
+   const workerRows=reconcileBundle(pdf.rows,installed);
+   for(const row of workerRows)assert.equal(row.installedLicense,row.identifier);
+   products[id].pdfWorker={...pdf,rows:workerRows};
+   console.log('PDF_WORKER_NOTICE_CENSUS '+JSON.stringify({identities:workerRows.length,fontMetrics:pdf.fontMetricNames.length,gaps:workerRows.filter(r=>r.reviewStatus==='notice-gap-review-required').length,status:'review-required'}));
+  }
   console.log('BUNDLED_NOTICE_CENSUS '+JSON.stringify({product:id,identities:rows.length,gaps:products[id].reportedNoticeGaps,status:'vite-reported-not-clearance'}));
   for(const row of rows.filter(r=>r.reviewStatus==='notice-gap-review-required'))console.log('BUNDLED_NOTICE_GAP '+JSON.stringify({product:id,name:row.name,version:row.version,identifier:row.identifier,noticeTextPresent:row.noticeTextPresent,installedConventionalNotice:row.installedConventionalNotice}));
  }

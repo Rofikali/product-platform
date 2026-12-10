@@ -1,0 +1,45 @@
+{
+  "id": "pdf-worker-notice-evidence",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual IMGENGINE emitted PDF worker and font metric attribution evidence.",
+  "baseline": "8912bb99223a075b9e3cb80abfb0cec8a0d8874c",
+  "objective": "Correct consolidated main Vite notice parser coverage without modifying the imported build or notices.",
+  "changes": [
+    "Separate main Vite and appended PDF worker sections before hashing.",
+    "Reconcile five exact worker dependency identities and license expressions with the frozen installed census.",
+    "Verify fourteen metric names and exact copied Adobe Core14 attribution blob; bind digests to consolidated review.",
+    "Add synthetic positive and tamper tests."
+  ],
+  "decisions": [
+    {
+      "decision": "Do not infer missing legal notices from omission in the main Vite report.",
+      "reason": "Imported static build explicitly appends a separate worker notice and font attribution section."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior actual asset inventory and main notice artifacts",
+      "evidence": "PR #71 candidate job 148834192395; downloaded archive IDs 16358466336 and 16356599226 matched GitHub archive digests."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected worker and metric report acceptance",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Notice presence and hashes do not establish full legal compliance or complete bundled attribution.",
+    "Actual report formatting or font metric names may require bounded correction after CI."
+  ],
+  "rollback": "Revert parser and verification changes; original build and existing distributed notices are unchanged.",
+  "next": [
+    {
+      "task": "Verify actual worker evidence on CI and review exact redistributed obligations",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head CI passes, exact worker records and metric names verified; independent rights review recorded separately."
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {verifyCanonicalRoot} from './canonical-root-workspace.mjs';
 import {verifyUnifiedProducts} from './unified-product-export.mjs';
 import {stageProvider,verifyProvider} from './cloudflare-static-preflight.mjs';
 import {buildProvenance} from './release-asset-provenance.mjs';
+import {parsePdfWorkerReport} from './pdf-worker-notice-evidence.mjs';
 import {parseViteJson,parseViteMarkdown} from './bundled-notice-evidence.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),ids=['design-platform','imgengine-free','language-platform'];
 const reports={'design-platform':['_nuxt/third-party-licenses.json',parseViteJson],'imgengine-free':['_nuxt/third-party-licenses.txt',parseViteMarkdown]};
@@ -28,12 +29,28 @@ export function checkBundleReport(id,record,bytes,staticSha){
  assert.equal(record.reportedNoticeGaps,gaps);
  return {reportedIdentities:parsed.length,reportedNoticeGaps:gaps,reportSha256:record.reportSha256};
 }
+export function verifyPdfWorkerRecord(record,report,adobe){
+ const parsed=parsePdfWorkerReport(report,adobe);
+ const {rows,...metadata}=parsed;
+ assert.deepEqual(Object.fromEntries(Object.keys(metadata).map(k=>[k,record[k]])),metadata);
+ assert.equal(record.rows.length,rows.length);
+ let gaps=0;
+ for(let i=0;i<rows.length;i++){
+  const row=record.rows[i],raw=rows[i];
+  assert.deepEqual(Object.fromEntries(Object.keys(raw).map(k=>[k,row[k]])),raw);
+  assert.equal(row.installedLicense,raw.identifier);assert.ok(typeof row.installedConventionalNotice==='boolean');
+  const status=row.installedConventionalNotice?'text-present-review-required':'notice-gap-review-required';
+  assert.equal(row.reviewStatus,status);if(!row.installedConventionalNotice)gaps++;
+ }
+ return {reportedIdentities:rows.length,reportedNoticeGaps:gaps,fontMetrics:metadata.fontMetricNames.length,adobeNoticeSha256:metadata.adobeNoticeSha256,fontAttributionSha256:metadata.fontAttributionSha256};
+}
 export function verifyBundleEvidence(source,unified,bytes){
  const report=JSON.parse(bytes);assert.equal(report.schema,1);assert.equal(report.status,'bundle-evidence-not-redistribution-clearance');
  assert.equal(report.checkoutCommit,unified.checkoutCommit);assert.equal(report.lockSha256,unified.lockSha256);
  assert.equal(report.sourceReceiptSha256,digest(regular(join(source,'receipt.json'),16384)));
  assert.deepEqual(Object.keys(report.products).sort(),ids);
  const summary={};for(const [id,[path]] of Object.entries(reports))summary[id]=checkBundleReport(id,report.products[id],regular(join(source,id,'public',path),4*1024*1024),unified.products[id].static.sha256);
+ summary['imgengine-free'].pdfWorker=verifyPdfWorkerRecord(report.products['imgengine-free'].pdfWorker,regular(join(source,'imgengine-free','public',reports['imgengine-free'][0]),4*1024*1024),regular(join(source,'imgengine-free','public','_nuxt/Adobe-Core14-MustRead.html.txt')));
  assert.deepEqual(report.products['language-platform'],{staticSha256:unified.products['language-platform'].static.sha256,status:'direct-static-source-and-asset-review-required'});
  return summary;
 }

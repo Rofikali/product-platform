@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parsePdfWorkerReport} from './pdf-worker-notice-evidence.mjs';
+import {parseViteMarkdown,reconcileBundle} from './bundled-notice-evidence.mjs';
+import {verifyPdfWorkerRecord} from './consolidated-release-review.mjs';
+import {digest} from './scoped-transfer-lib.mjs';
+const adobe=readFileSync(new URL('../apps/imgengine-free/free-static/licenses/Adobe-Core14-MustRead.html',import.meta.url));
+const main='# Licenses\n\nThe app bundles dependencies which contain the following licenses:\n\n## synthetic - 1.0.0 (MIT)\n\nMain notice\n';
+const deps=[['pdf-lib','1.17.1','MIT'],['@pdf-lib/standard-fonts','1.0.0','MIT'],['@pdf-lib/upng','1.0.1','MIT'],['pako','1.0.11','(MIT AND Zlib)'],['tslib','1.14.1','0BSD']];
+const fonts=['Courier','Courier-Bold','Courier-BoldOblique','Courier-Oblique','Helvetica','Helvetica-Bold','Helvetica-BoldOblique','Helvetica-Oblique','Symbol','Times-Bold','Times-BoldItalic','Times-Italic','Times-Roman','ZapfDingbats'];
+const full=main+'\n'+deps.map(([n,v,l])=>'## PDF worker dependency: '+n+'@'+v+' ('+l+')\nSynthetic notice '+n+'\n').join('\n')+'\nFont metrics and upstream attribution\n\nSynthetic upstream text\n\n'+fonts.map(f=>f+': Synthetic attribution').join('\n\n')+'\n';
+test('separate main report, five worker identities and fourteen metric notices',()=>{
+ const bytes=Buffer.from(full);
+ assert.deepEqual(parseViteMarkdown(bytes),parseViteMarkdown(Buffer.from(main)));
+ assert.equal(parseViteMarkdown(bytes)[0].noticeTextSha256,digest(Buffer.from('Main notice')));
+ const record=parsePdfWorkerReport(bytes,adobe);assert.equal(record.rows.length,5);assert.equal(record.fontMetricNames.length,14);
+ const installed=deps.map(([name,version,license])=>({name,version,license,notices:[{}]}));
+ const enriched={...record,rows:reconcileBundle(record.rows,installed)};
+ assert.equal(verifyPdfWorkerRecord(enriched,bytes,adobe).reportedNoticeGaps,0);
+ assert.throws(()=>verifyPdfWorkerRecord({...enriched,fontAttributionSha256:'changed'},bytes,adobe));
+ for(const bad of [full.replace('pdf-lib@1.17.1','pdf-lib@1.17.2'),full.replace('Courier: Synthetic attribution',''),full.replace('Synthetic notice pdf-lib\n','')])assert.throws(()=>parsePdfWorkerReport(Buffer.from(bad),adobe));
+ assert.throws(()=>parsePdfWorkerReport(bytes,Buffer.from('altered')));
+});
