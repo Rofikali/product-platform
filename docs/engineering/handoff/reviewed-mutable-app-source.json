@@ -1,0 +1,46 @@
+{
+  "id": "reviewed-mutable-app-source",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Reviewed mutable current application admission with preserved immutable provenance",
+  "baseline": "eda362de490bcf7f515ce231d390982aaff01547",
+  "objective": "Allow ordinary staged app edits within reviewed web scope while retaining historical proof, root lock and complete current acceptance",
+  "changes": [
+    "New maintainable portfolio engineering status and independent current inventory admission",
+    "Actual build/release lineage uses historical Git proof and current source separately",
+    "Pre-execution source scanner; full history; expanded current build triggers",
+    "Reference-only historical adaptation tests and real isolated checkout edit/add/delete plus drift refusal tests"
+  ],
+  "decisions": [
+    {
+      "decision": "Engineering admission changes only; no source authority or publication cutover",
+      "reason": "Existing owner approval permits integration engineering, but original release authority remains separate"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #95 actual candidate passed at observation",
+      "evidence": "48470531276/job 148893311859"
+    },
+    {
+      "status": "pending",
+      "claim": "New maintainable guard and real isolated edit/add/delete plus full current build/replay",
+      "evidence": "Fresh exact-head CI and ordered parent merges required"
+    }
+  ],
+  "risks": [
+    "New current code still needs actual test coverage and prepublication review; CI runs after PR publication",
+    "Source policy deliberately denies paths outside reviewed web scope",
+    "Historical credential findings and owner release acceptance remain separate"
+  ],
+  "rollback": "Revert maintainable portfolio status and admission changes to prior canonical guard before further live source changes; preserve immutable historical and current inventory implementations.",
+  "next": [
+    {
+      "task": "Verify all CI, merge in order, reconcile actual upstream IMGENGINE test improvements and demonstrate a real current feature PR",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head candidate and replays pass; immutable original proof and independent source/rights/release gates retained"
+    }
+  ]
+}

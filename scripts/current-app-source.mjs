@@ -107,6 +107,13 @@ export function sourceDelta(previous,current){
  for(const path of previous.keys())if(!live.has(path))changes.deleted.push(path);
  for(const rows of Object.values(changes))rows.sort();return changes;
 }
+export function readReferenceFile(base,path){
+ assertAppPath(path);assert.equal(git(base,['rev-parse','--verify',currentReference+'^{commit}']).trim(),currentReference);
+ const record=parseIndex(git(base,['ls-tree','-r','-z',currentReference,'--',path]),true).get(path);
+ assert.ok(record,'missing historical canonical reference file');
+ const bytes=Buffer.from(git(base,['cat-file','blob',record.sha]),'utf8');
+ assert.equal(gitBlobId(bytes),record.sha,'historical reference is not exact UTF-8 source');return bytes;
+}
 export function referenceDelta(base=root,products=readCurrentApps(base)){
  assert.equal(git(base,['rev-parse','--verify',currentReference+'^{commit}']).trim(),currentReference);
  return sourceDelta(parseIndex(git(base,['ls-tree','-r','-z',currentReference,'--','apps']),true),products);

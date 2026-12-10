@@ -6,10 +6,11 @@ import {fileURLToPath} from 'node:url';
 import {languageAdaptations,transformLanguageStyle,transformLanguagePolicy} from './language-shared-focus.mjs';
 import {classifyAssets} from './release-asset-provenance.mjs';
 import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
+import {readReferenceFile} from './current-app-source.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),prefix='apps/language-platform/public/';
 test('canonical language cache v30 includes shared focus and exact changed shell hashes',()=>{
  const entries=languageAdaptations(root);
- for(const [p,v] of Object.entries(entries))assert.equal(readFileSync(join(root,p),'utf8'),v);
+ for(const [p,v] of Object.entries(entries))assert.equal(readReferenceFile(root,p).toString('utf8'),v);
  assert.match(entries[prefix+'style.css'],/--focus-ring:#1d4ed8/);
  assert.match(entries[prefix+'style.css'],/--focus-ring:#93c5fd/);
  assert.match(entries[prefix+'offline-policy.js'],/CACHE_PREFIX\+'v30'/);

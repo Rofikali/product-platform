@@ -7,10 +7,10 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {assertAppPath,parseIndex,readCurrentApps,summarizeCurrentApps,sourceDelta,referenceDelta,copyCurrentApps,verifyCopiedCurrentApps,validateCurrentSummary,scanCurrentApps} from './current-app-source.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
-test('actual current source inventory is independent of historical receipt and matches reference',()=>{
- const products=readCurrentApps(root),summary=summarizeCurrentApps(products);
- assert.equal(Object.values(summary).reduce((n,p)=>n+p.files,0),259);
- assert.deepEqual(referenceDelta(root,products),{added:[],modified:[],deleted:[]});
+test('actual current source inventory is independent of historical receipt and reconciles reference delta',()=>{
+ const products=readCurrentApps(root),summary=validateCurrentSummary(summarizeCurrentApps(products)),delta=referenceDelta(root,products);
+ assert.equal(Object.values(summary).reduce((n,p)=>n+p.files,0),259+delta.added.length-delta.deleted.length);
+ for(const path of Object.values(delta).flat())assert.doesNotThrow(()=>assertAppPath(path));
 });
 test('reviewed staged modifications, additions and deletions are representable; unsafe source is denied',()=>{
  const dir=mkdtempSync(join(tmpdir(),'pp-current-app-'));
