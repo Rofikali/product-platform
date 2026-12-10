@@ -42,6 +42,9 @@ export async function verifyHostedOriginBrowser(chromium,unified){
    assert.equal(home?.status(),200);
    assert.equal(await page.getByRole('heading',{name:'Product Platform',exact:true}).count(),1);
    assert.equal(await page.evaluate(()=>location.origin),origins['product-portal']);
+   const card=page.locator('article').filter({has:page.getByRole('heading',{name:label,exact:true})});
+   const disclosures={'imgengine-free':'Selected images are processed in your browser','language-platform':'Documents and custom dictionaries are not automatically saved','design-platform':'The current design can remain in this browser'};
+   assert.equal(await card.count(),1);assert.ok((await card.innerText()).includes(disclosures[id]));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    // Synthetic marker exists only in this isolated browser test context.
    await page.evaluate(()=>sessionStorage.setItem('pp-synthetic-origin-marker','test-only'));

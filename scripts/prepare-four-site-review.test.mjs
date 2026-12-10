@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {planReviewSteps,preflight,readOrigins,withOriginSnapshot} from './prepare-four-site-review.mjs';
+import {planReviewSteps,preflight,readOrigins,withOriginSnapshot,validateOperatorOrigins} from './prepare-four-site-review.mjs';
 import {buildPortal} from './product-portal.mjs';
 import {loadHostedPortalProduct,checkExactHttpAssets} from './provider-package-http.mjs';
 const origins={'product-portal':'https://portal.example.invalid','imgengine-free':'https://images.example.invalid','language-platform':'https://language.example.invalid','design-platform':'https://design.example.invalid'};
@@ -32,4 +32,11 @@ test('initial origin snapshot is immutable across input edit and is cleaned up o
   assert.throws(()=>withOriginSnapshot(initial,file=>{snapshot=file;assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),origins);throw Error('synthetic failure');}),/synthetic failure/);
   assert.equal(existsSync(snapshot),false);
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('operator preflight rejects reserved fixture destinations; fixture builders remain available',()=>{
+ assert.throws(()=>validateOperatorOrigins(origins),/reserved review fixture/);
+ const syntactic=Object.fromEntries(Object.keys(origins).map(k=>[k,'https://'+k+'.review-demo-domain.net']));
+ assert.deepEqual(validateOperatorOrigins(syntactic),syntactic);
+ for(const host of ['example.com','x.example.net','x.example.org','x.example','x.invalid','x.onion'])assert.throws(()=>validateOperatorOrigins({...syntactic,'imgengine-free':'https://'+host}));
 });
