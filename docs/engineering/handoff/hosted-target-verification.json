@@ -1,0 +1,41 @@
+{
+  "id": "hosted-target-verification",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Read-only post-deployment public HTTPS verification harness",
+  "baseline": "6687430ce8903e4ca6680d84cd69ec6de52cc7ae",
+  "objective": "Verify a separately authorized hosted product against exact local reviewed package without automatic provider calls",
+  "changes": [
+    "Explicit product/account/receipt hash and public-read confirmation",
+    "Bounded canonical GET routes, exact decoded body/headers, metadata denial and custom 404 checks",
+    "Mocked fetch regression tests, no live provider calls in CI",
+    "Runbook and governance updates"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep actual hosted verification separate from release preparation",
+      "reason": "A local CI fixture cannot establish real provider behavior and deployment authority is separate"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Fresh mocked regression and exact-head CI",
+      "evidence": "Full CI required; no actual hosted reads performed"
+    }
+  ],
+  "risks": [
+    "Provider transformations or headers may differ; investigate rather than silently relaxing",
+    "Limited point-in-time HTTP observation, not deployment/account/rights/device verification",
+    "Request bound requires deliberate review for larger future products"
+  ],
+  "rollback": "Revert verifier and test/docs; retain manual post-deployment procedure and existing local checks.",
+  "next": [
+    {
+      "task": "Complete ordered CI and separately authorized actual provider verification when a deployment exists",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All CI and explicit product-specific approvals; verified actual public behavior before release/tag claim"
+    }
+  ]
+}
