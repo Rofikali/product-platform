@@ -1,0 +1,51 @@
+{
+  "id": "approved-primary-development-authority",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Explicit approved primary development authority for included web applications only",
+  "baseline": "f2e9880da503b119eecbc097d29b7eff0ff67ff0",
+  "objective": "Record owner decision and make Product Platform the primary development repository on reviewed merge while preserving original repositories and separate release authority",
+  "changes": [
+    "Verbatim owner approval in maintenance runbook",
+    "Active root instructions, README, task registry and skills reflect approved primary development",
+    "Release runbook and version guide distinguish source authority from deployment",
+    "Read-only original head recheck unchanged"
+  ],
+  "decisions": [
+    {
+      "decision": "I approve Product Platform as the primary development repository for IMGENGINE Free, Language Platform and Design Platform's included web scope. Preserve the original repositories and excluded projects. Continue engineering and release preparation without assuming production deployment authorization.",
+      "reason": "Explicit owner direction in current conversation; no production deployment authorization inferred"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Exact #103 integrated main candidate and three replays; #104 merged after applicable checks",
+      "evidence": "48476200628; f2e9880da503b119eecbc097d29b7eff0ff67ff0"
+    },
+    {
+      "status": "passed",
+      "claim": "Original heads unchanged from prior scoped drift review",
+      "evidence": "IMGENGINE 2207b630d29f6776f911197842b9803e2e08077c; Language 2f99f2bbbb708a2d116ca03bc0779addc294e037; Design 07100cae537fd5aba05580dd128c44d9f22920e4"
+    },
+    {
+      "status": "pending",
+      "claim": "Exact #104 integrated push and policy PR verification",
+      "evidence": "48485682658 and fresh applicable PR CI"
+    }
+  ],
+  "risks": [
+    "Actual rights and historical credential remediation unresolved",
+    "Original release authority and deployment remain separate",
+    "Owner approval is recorded statement, not independently authenticated signature"
+  ],
+  "rollback": "A separate owner decision and reviewed policy revert; never alter original repository history or provider state.",
+  "next": [
+    {
+      "task": "Merge approved development policy after applicable CI; verify exact integrated main and pursue remaining factual release gates",
+      "status": "pending",
+      "owner": "Product Platform engineer and owner",
+      "acceptance": "Policy merged; original repositories preserved; no deployment inferred; issue #88 records remaining decisions"
+    }
+  ]
+}
