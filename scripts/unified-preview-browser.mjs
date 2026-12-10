@@ -24,6 +24,16 @@ export async function verifyUnifiedNavigation(chromium,dir){
    assert.match(response.headers()['content-security-policy'],/default-src 'none'/);
    assert.equal(response.headers()['x-robots-tag'],'noindex, nofollow');
    assert.ok((await page.title()).trim().length>0);
+   if(id==='imgengine-free'){
+    const scope=page.locator('.pp-ui[data-theme="dark"]');assert.equal(await scope.count(),1);
+    assert.equal(await scope.evaluate(e=>getComputedStyle(e).getPropertyValue('--pp-focus').trim()),'#93c5fd');
+    const skip=page.getByRole('link',{name:'Skip to content',exact:true});assert.equal(await skip.count(),1);
+    await skip.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+    assert.equal(await skip.evaluate(e=>e.matches(':focus-visible')),true);
+    assert.equal(await skip.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(147, 197, 253)');
+    assert.equal(await skip.evaluate(e=>getComputedStyle(e).outlineWidth),'3px');
+    console.log('IMGENGINE_SHARED_FOCUS_PASS');
+   }
    if(id==='design-platform'){
     const main=page.locator('main.app-shell.pp-ui[data-theme="light"]');assert.equal(await main.count(),1);
     assert.equal(await main.evaluate(e=>getComputedStyle(e).getPropertyValue('--pp-focus').trim()),'#1d4ed8');

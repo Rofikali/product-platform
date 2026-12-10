@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+const replacements=[
+  [
+    "<div>\n    <FreeSiteHeader",
+    "<div class=\"pp-ui\" data-theme=\"dark\">\n    <FreeSiteHeader"
+  ],
+  [
+    "<style>\n:root",
+    "<style>\n@import \"../../packages/design-system/tokens.css\";\n:root"
+  ],
+  [
+    "outline: 3px solid var(--img-color-link-focus); outline-offset: 3px;",
+    "outline: 3px solid var(--pp-focus, var(--img-color-link-focus)); outline-offset: 3px;"
+  ]
+];
+export function transformImgengineFocus(source){
+ let out=source;
+ for(const [before,after] of replacements){assert.equal(out.split(before).length,2,'unexpected IMGENGINE focus source');out=out.replace(before,after);}
+ return out;
+}

@@ -1,0 +1,39 @@
+{
+  "id": "imgengine-shared-focus",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Canonical IMGENGINE Free shared focus token only.",
+  "baseline": "fe11c632847f0d8271a07bb262a26e1367675921",
+  "objective": "Adopt a real shared CSS token in the maintained IMGENGINE app without changing local tool behavior.",
+  "changes": [
+    "Archive original app.vue and verify exact reversible adaptation.",
+    "Import existing shared tokens and apply explicit dark scope to app shell.",
+    "Check actual keyboard focus, color and outline width during unified browser navigation."
+  ],
+  "decisions": [
+    {
+      "decision": "Retain dark theme and original outline geometry; use shared dark focus color.",
+      "reason": "Small reversible integration, no lock changes or wholesale UI replacement."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head regression and actual application acceptance",
+      "evidence": "Full triggered CI required."
+    }
+  ],
+  "risks": [
+    "Bundler must resolve tracked workspace CSS outside app directory.",
+    "Physical device accessibility and final release approval remain separate."
+  ],
+  "rollback": "Revert canonical adaptation and archive registration together; original app.vue remains recoverable.",
+  "next": [
+    {
+      "task": "Verify shared token integration and merge after parent PRs",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head workflows passed including original tests and actual unified browser computed style."
+    }
+  ]
+}

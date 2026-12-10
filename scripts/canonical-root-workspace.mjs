@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
+import {transformImgengineFocus} from './imgengine-shared-focus.mjs';
 import {transformDesignFocus} from './design-shared-focus.mjs';
 import {transformDesignNoticeReport} from './bundled-notice-evidence.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -12,6 +13,7 @@ export const archivePrefix='migration/original-workspace/';
 export const archives=Object.freeze({
   "pnpm-lock.yaml": "e2f8821ee9d7367e6b424c00df717ce02cfc7ea9",
   "pnpm-workspace.yaml": "10074aff060e083aa8205ed2ce0e63c63224a219",
+  "apps/imgengine-free/app.vue": "42ade704e152c14d9ef02ad8523380ec15851f33",
   "apps/imgengine-free/package.json": "e4514db2e6a6cfde0217bf45e11db1a1587b9609",
   "apps/imgengine-free/pnpm-lock.yaml": "74d4c82bab667bf99430bf5ee5efd6037bdd3c29",
   "apps/imgengine-free/pnpm-workspace.yaml": "ba5f54c006b078ec71c53d75f6cfc7b2965e1e91",
@@ -20,7 +22,7 @@ export const archives=Object.freeze({
   "apps/design-platform/web/pages/index.vue": "e2e22cbd702630118f147e72f2b7ed9437bec521",
   "apps/design-platform/web/nuxt.config.ts": "ea467c4ca976aac3018453cdc0c4f01b3196e4b8"
 });
-const adaptations=Object.freeze({'apps/design-platform/web/pages/index.vue':transformDesignFocus,'apps/design-platform/web/nuxt.config.ts':transformDesignNoticeReport});
+const adaptations=Object.freeze({'apps/imgengine-free/app.vue':transformImgengineFocus,'apps/design-platform/web/pages/index.vue':transformDesignFocus,'apps/design-platform/web/nuxt.config.ts':transformDesignNoticeReport});
 const removed=['apps/imgengine-free/pnpm-lock.yaml','apps/imgengine-free/pnpm-workspace.yaml','apps/design-platform/web/pnpm-lock.yaml'];
 const added='apps/language-platform/package.json';
 const encode=v=>Buffer.from(JSON.stringify(v,null,2)+'\n');
@@ -58,7 +60,7 @@ export function verifyCanonicalRoot(base=root){
  for(const [p,sha] of Object.entries(archives))checkIndexed(base,index,originalPath(p),sha);
  for(const [p,transform] of Object.entries(adaptations)){
   const original=bytes(base,originalPath(p)),source=original.toString('utf8');assert.deepEqual(Buffer.from(source),original);
-  assert.deepEqual(checkIndexed(base,index,p),Buffer.from(transform(source)),'canonical Design adaptation drift '+p);
+  assert.deepEqual(checkIndexed(base,index,p),Buffer.from(transform(source)),'canonical application adaptation drift '+p);
  }
  return {profile,pin,index};
 }
