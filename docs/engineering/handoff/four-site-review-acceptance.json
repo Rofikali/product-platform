@@ -1,0 +1,39 @@
+{
+  "id": "four-site-review-acceptance",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Offline four-site candidate preparation and HTTP acceptance.",
+  "baseline": "5482c1e960870153bf259727cd07710c29231d6d",
+  "objective": "Provide a single owner-local preparation entrypoint and verify actual launcher package alongside all three applications.",
+  "changes": [
+    "Extend exact HTTP check to verified hosted launcher bytes.",
+    "Add fixed no-shell operator command with clean source and fresh dist checks.",
+    "Add tests for explicit origin input, no overwrite and hidden metadata."
+  ],
+  "decisions": [
+    {
+      "decision": "No deployment command, no binary artifact upload and no automatic deletion.",
+      "reason": "Independent acceptance and redistribution gates remain outstanding."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head CI and four-site staged HTTP acceptance",
+      "evidence": "Fresh candidate job and browser matrix required."
+    }
+  ],
+  "risks": [
+    "Operator environment requires pinned Node and browser/Office prerequisites.",
+    "Local fixture origin checks do not establish DNS ownership, Cloudflare acceptance or independent rights."
+  ],
+  "rollback": "Revert operator command, HTTP extension and tests; existing three-product preparation remains available.",
+  "next": [
+    {
+      "task": "Verify actual four-site candidate and review owner-local origins",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Full CI passes, exact output verified, no provider calls."
+    }
+  ]
+}
