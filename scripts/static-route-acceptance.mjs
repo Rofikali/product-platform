@@ -30,6 +30,11 @@ export function validateLink(href,origin,route,files,routes,anchors){
  if(target.hash&&routeTarget&&normalized===route)assert.ok(anchors.has(decodeURIComponent(target.hash.slice(1))),'missing same-page fragment');
  return routeTarget?'internal-page':'internal-asset';
 }
+export function verifyHostDisclosure(id,route,text){
+ if(id==='imgengine-free'&&route==='/privacy/'){
+  assert.ok(typeof text==='string'&&text.includes('Cloudflare Workers Static Assets delivers the static site.')&&!text.includes('Cloudflare Pages'),'IMGENGINE hosting disclosure differs from intended target');
+ }
+}
 export async function verifyStaticRoutes(page,product,origin){
  const routes=publicRoutes(product.id,product.files);
  const summary={pages:0,internalPages:0,internalAssets:0,contactLinks:0};
@@ -39,8 +44,9 @@ export async function verifyStaticRoutes(page,product,origin){
   assert.equal(page.url(),origin+route);
   assert.match(response.headers()['content-security-policy'],/default-src 'none'/);
   assert.equal(response.headers()['x-robots-tag'],'noindex, nofollow');
-  const dom=await page.evaluate(()=>({title:document.title,heading:document.querySelector('h1')?.textContent?.trim(),links:[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')),anchors:[...document.querySelectorAll('[id]')].map(e=>e.id)}));
+  const dom=await page.evaluate(()=>({title:document.title,heading:document.querySelector('h1')?.textContent?.trim(),mainText:document.querySelector('main')?.textContent??'',links:[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')),anchors:[...document.querySelectorAll('[id]')].map(e=>e.id)}));
   assert.ok(dom.title.trim()&&dom.heading,'missing title or main heading');
+  verifyHostDisclosure(product.id,route,dom.mainText);
   assert.ok(dom.links.length<=500&&dom.anchors.length<=2000);
   for(const link of dom.links){
    const kind=validateLink(link,origin,route,product.files,routes,new Set(dom.anchors));

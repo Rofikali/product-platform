@@ -10,10 +10,10 @@ import {verifyDesignBaseline} from './public-design-baseline.mjs';
 import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
-test('canonical root uses exact durable lock and all thirteen archived original configuration and source blobs',()=>{
+test('canonical root uses exact durable lock and all fourteen archived original configuration and source blobs',()=>{
  const {pin}=verifyCanonicalRoot(root);
  assert.equal(pin.lock.gitBlob,gitBlobId(readFileSync(join(root,'pnpm-lock.yaml'))));
- assert.equal(Object.keys(archives).length,13);
+ assert.equal(Object.keys(archives).length,14);
  for(const [p,sha] of Object.entries(archives))assert.equal(gitBlobId(readFileSync(join(root,originalPath(p)))),sha);
 });
 test('all historical application bytes reconstructed exactly without installing legacy dependencies',()=>{

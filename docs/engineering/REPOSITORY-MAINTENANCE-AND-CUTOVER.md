@@ -1,0 +1,56 @@
+# Repository maintenance and canonical-source transition
+
+Date: 2026-12-10. Owner asked where to work on future individual products. Recommended target, not a completed or approved canonical-source cutover: maintain the integrated web products in Product Platform, independently host/release each. Do not maintain duplicate active sources or silently change the release authority of an original repository. See issue #88.
+
+## Ownership map
+
+| Scope | Future primary working location after approval | Retained origin/other scope |
+|---|---|---|
+| IMGENGINE Free | apps/imgengine-free/ | Rofikali/imgengine; historical source, legacy Pro/Studio/native scope stays outside the monorepo |
+| Language Platform writing/dictionary/offline/export | apps/language-platform/ | Rofikali/language-platform; preserve excluded research and history |
+| Design Platform web editor | apps/design-platform/web/; fixtures under apps/design-platform/fixtures/ | Rofikali/design-platform; excluded native research remains outside |
+| Product Portal | scripts/product-portal.mjs and shared CSS | No separate original |
+| Shared web UI, browser WASM, storage, worker/image/file utilities | packages/ | Adopt through reviewed compatibility changes |
+| Root build, dependencies, release policy | package.json, pnpm-workspace.yaml, pnpm-lock.yaml, scripts/, .github/workflows/ | One reviewed frozen dependency policy |
+| Messy-File-Cleaner | Rofikali/Messy-File-Cleaner | Independent native project; no import |
+| My-Retailer-Shop | Rofikali/My-Retailer-Shop | Independent retail/ERP project; no import |
+
+Before formal cutover, original repositories keep their existing release authority. Product Platform is the actual integrated review candidate; scoped improvements here are allowed through existing exact reviewed adaptations. For an original-only release, apply fixes there under its own scope and intentionally reconcile relevant web changes into Product Platform with reviewed parity evidence. No two-way automatic sync or blind copying. After cutover, direct future included web product feature/fix PRs to Product Platform only; preserve originals as historical/reference or explicitly separately scoped legacy repos. No deletion, archiving, README mutation or release-source change in original repositories without specific approval.
+
+## Actual drift observation
+
+Read-only GitHub metadata 2026-12-10:
+- IMGENGINE original advanced nine commits from 37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a to 2207b630d29f6776f911197842b9803e2e08077c, with 22 changed paths. The six non-Markdown frontend changes are privacy.vue, check-free-publication-ready.mjs, free-security-headers.mjs, local-resize.spec.ts, local-signature.spec.ts and static-payload.ts. The first changes the host disclosure from Pages to Workers Static Assets. This PR imports only that exact one-sentence already-public correction into the integrated candidate, preserves the exact archived original (9fa92f5167b94496bf5fc131a4d2cea1ef88ba10), and verifies the new blob (3c4389b7a06fbaba7e010f5e2773f2ed5267c058) and compiled privacy route. Historical migration pins unchanged. Remaining upstream changes, including mobile touch/hydration tests and original release-specific guards, require separate reconciliation; do not assume equivalence or copy provider-specific release logic blindly.
+- Language original main 2f99f2bbbb708a2d116ca03bc0779addc294e037 and Design original main 07100cae537fd5aba05580dd128c44d9f22920e4 match imported source receipt commits at observation. No original writes.
+
+## Actual maintenance constraint — not a general mutable workspace yet
+
+Current verifyCanonicalRoot, originalAppInventory, copyCanonicalProduct, verifyPortfolio and three baseline verifiers require exact historical path sets and source blob hashes, except reviewed deterministic adaptations with original bytes archived. Direct arbitrary feature edits or new source paths will fail acceptance. Do not disable, rewrite receipts, or refresh historical source hashes to force green CI. Existing product:accept/build/check commands reconstruct historical source with original toolchains; they are useful parity diagnostics, not proof of a new canonical feature. product:unified runs actual integrated canonical source with the root pinned lock. Language asset registry/integrity and exact route closure must evolve deliberately; new pages/assets require explicit scope/tests.
+
+## Recommended transition before normal ongoing development
+
+1. Complete pending PRs and exact integrated main CI, preserve current baseline receipts, archive and source provenance; reconcile upstream included-scope drift and review rights/security evidence.
+2. Obtain explicit owner approval identifying future authoritative repository for included scope, intended original-repo disposition, and separate original-only areas. Do not move deployment authority or archive originals yet.
+3. Implement separate reviewed historical reconstruction versus mutable canonical tracked inventory. Pin original snapshots independently of live app bytes (existing Git commit/tree or immutable archived bytes); verify all 261 original records and scan receipts without rewriting them. Explicitly allow reviewed canonical file additions/changes/deletions under app boundaries, prohibit native/backend/secret paths, symlinks and unreviewed dependencies. Keep index/working-tree parity, path safety, separate asset/route policy, full current source and artifact scans, tests and rights evidence. Test change/add/delete positives, drift/tamper/escape negatives, dependency-lock upgrade procedure and exact legacy reconstruction. Do not equate original parity with current product behavior; execute the current canonical tests. Transition should be an independent PR with full CI and a rollback plan.
+4. Verify release gates and obtain separate exact deployment/cutover authorization. Only after acceptance and verified rollout, record monorepo as future primary and stop duplicate edits. Optionally add original repository reference/archival notices with distinct owner approval. Preserve independent product release/version tracking and rollback.
+
+## Day-to-day workflow inside Ubuntu/Linux container
+
+From a fresh clean Product Platform checkout after reviewing the intended branch, use exact Node v24.23.0 and pnpm 12.26.0. No host-machine install, native compilation, paid service or automatic deploy. Example setup and current actual unified acceptance:
+
+```sh
+git clone https://github.com/Rofikali/product-platform.git
+cd product-platform
+git switch main
+git pull --ff-only
+git switch -c feat/imgengine-example
+node --version
+pnpm --version
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run product:root:verify
+pnpm run product:list
+```
+
+The branch name is an example. Before editing an imported file, inspect current guard status; until mutable-source transition passes, use reviewed narrow reversible adaptations only. Edit affected source and tests in the indicated folder; stage reviewed changes, verify historical archives and current canonical source, run affected tests and full acceptance as applicable. The current pinned full candidate command is `pnpm run product:unified`, requiring browser and Office/PDF prerequisites; use a fresh workspace with no existing dist output. Then `pnpm run product:unified:verify` and `pnpm run product:preview` for the verified static loopback preview. Never expose the preview publicly or delete existing output automatically. Historical acceptance uses `pnpm run product:accept -- PRODUCT` with the product's original toolchain; use the unified candidate for current source. Local unit checks do not substitute for full multi-browser CI. Update AGENTS.md, README.md, skills.md, next.md and meaningful engineering handoff as needed, open PR, inspect patch and exact CI, merge only eligible changes; post-merge exact main CI and release gates remain separate. No version change, tag, deployment or original repo mutation implied by a feature merge.
+
+For dependencies, use the root catalog and one lock with a separate reviewed upgrade: retain strict peers, release-age, no lifecycle scripts and audit/notice gates; don't introduce per-app locks or modify pinned verification manifests without actual tested reconciliation. For individual product deployment, keep separate Worker origins and explicit target approval, using the four-site publication runbook. Shared change requires affected products' regression acceptance. Track per-product changes/releases even when one Git repository is used.

@@ -19,3 +19,11 @@ export function transformImgengineFocus(source){
  for(const [before,after] of replacements){assert.equal(out.split(before).length,2,'unexpected IMGENGINE focus source');out=out.replace(before,after);}
  return out;
 }
+
+// Exact upstream Workers host disclosure correction; preserve original archive.
+export function transformImgengineHostNotice(source){
+ const before='Cloudflare Pages delivers the static site.',after='Cloudflare Workers Static Assets delivers the static site.';
+ assert.equal(source.split(before).length,2,'unexpected original IMGENGINE hosting notice');
+ assert.ok(!source.includes(after));
+ return source.replace(before,after);
+}
