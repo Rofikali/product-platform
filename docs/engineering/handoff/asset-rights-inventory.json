@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "milestone": "MONO-06",
+  "status": "implementation-pending-exact-ci",
+  "commands": [
+    "node scripts/asset-rights-inventory.mjs write",
+    "node scripts/asset-rights-inventory.mjs verify"
+  ],
+  "input": "dist/release-review.json and exact unified assets",
+  "output": "dist/asset-rights-inventory.json",
+  "publicationAuthorized": false,
+  "remaining": [
+    "Review per-file rights tasks and embedded content",
+    "Physical-device acceptance",
+    "Actual provider verification and explicit publication authorization"
+  ]
+}
