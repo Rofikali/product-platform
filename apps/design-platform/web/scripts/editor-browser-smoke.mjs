@@ -958,10 +958,28 @@ async function main() {
       "(() => { const saved = JSON.parse(localStorage.getItem('design-platform:document:v1') || 'null'); return Array.isArray(saved?.elements) && saved.elements.length === " +
       (fixtureCount + 2) +
       " && saved.elements.some(element => element.kind?.type === 'text' && element.kind.text === 'Browser interaction proof'); })()");
+    const beforeReload = await evaluate(`(() => {
+      const saved = JSON.parse(localStorage.getItem('design-platform:document:v1') || 'null');
+      const ids = saved.elements.map(element => element.id).sort();
+      return { timeOrigin: performance.timeOrigin, ids };
+    })()`);
+    if (beforeReload.ids.length !== fixtureCount + 2 || new Set(beforeReload.ids).size !== beforeReload.ids.length) {
+      throw new Error("Persisted element IDs do not match the expected edited document");
+    }
     await evaluate("location.reload(); true");
-    await waitForPage("locally saved document restored after reload", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Browser interaction proof"));
-    const restoredCount = await evaluate("document.querySelector('.canvas-heading > span')?.textContent?.trim() || ''");
-    if (restoredCount !== `${fixtureCount + 2} elements`) throw new Error(`Autosave did not restore added elements: ${restoredCount}`);
+    // A separate text check can succeed on the old document while the next
+    // evaluation sees the prerendered starter. Require the new document and
+    // completed restoration in one observation; do not accept a partial restore.
+    await waitForPage("new hydrated document restores every persisted element after reload", `(() => {
+      const ids = Array.from(document.querySelectorAll('.design-element')).map(node => node.dataset.elementId).sort();
+      return performance.timeOrigin !== ${JSON.stringify(beforeReload.timeOrigin)} &&
+        Boolean(document.querySelector('#__nuxt')?.__vue_app__) &&
+        (document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || '').includes('Restored the last locally saved design.') &&
+        (document.querySelector('.design-page')?.innerText || '').includes('Browser interaction proof') &&
+        document.querySelector('.canvas-heading > span')?.textContent?.trim() === ${JSON.stringify(expectedElementCount)} &&
+        JSON.stringify(ids) === ${JSON.stringify(JSON.stringify(beforeReload.ids))};
+    })()`);
+    process.stdout.write("PASS: new hydrated document restored all persisted element IDs after reload\\n");
 
     // Real mouse input through Chrome DevTools exercises actual pointer capture.
     // Widen the viewport so the full 800x600 logical page and its edge handles are reachable.
