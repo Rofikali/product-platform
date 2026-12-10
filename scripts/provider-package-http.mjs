@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {digest} from './scoped-transfer-lib.mjs';
+import {verifyHostedPortal} from './hosted-portal-review.mjs';
 import {verifyProvider} from './cloudflare-static-preflight.mjs';
 import {snapshot,parseHeaders,makeServer,checkProduct} from './product-preview.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),ids=['design-platform','imgengine-free','language-platform'];
@@ -46,6 +47,23 @@ export async function checkExactHttpAssets(product){
   return {served,bytes,hiddenPolicyFiles:1};
  }finally{server.closeAllConnections();await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));}
 }
+export function loadHostedPortalProduct(dist,receipt){
+ const {files,summary}=snapshot(join(dist,'hosted-portal-review','public'));
+ assert.deepEqual(summary,receipt.static);
+ assert.deepEqual([...files.keys()].sort(),['/_headers','/index.html','/portal.css','/styles.css','/tokens.css']);
+ return {id:'product-portal',files,summary,headers:parseHeaders(files.get('/_headers').toString('utf8'))};
+}
+export async function verifyFourSiteHttp(base=root){
+ const dist=join(base,'dist'),before=verifyHostedPortal(dist),products=await verifyProviderHttp(base);
+ const portal=loadHostedPortalProduct(dist,before);
+ await checkProduct(portal);
+ const checked=await checkExactHttpAssets(portal);
+ assert.equal(checked.served,4);
+ assert.deepEqual(verifyHostedPortal(dist),before);
+ assert.equal(products.checkoutCommit,before.checkoutCommit);
+ assert.equal(products.providerReceiptSha256,before.providerReceiptSha256);
+ return {...products,status:'four-site-local-http-verification-not-provider-acceptance',hostedPortalReceiptSha256:digest(readFileSync(join(dist,'hosted-portal-review','receipt.json'))),products:{...products.products,'product-portal':{staticSha256:portal.summary.sha256,...checked}}};
+}
 export async function verifyProviderHttp(base=root){
  const dist=join(base,'dist'),source=join(dist,'unified-products'),provider=join(dist,'cloudflare-review'),receipt=verifyProvider(source,provider);
  const result={};
@@ -59,6 +77,7 @@ export async function verifyProviderHttp(base=root){
  return {schema:1,status:'local-staged-http-verification-not-provider-acceptance',checkoutCommit:receipt.checkoutCommit,providerReceiptSha256:digest(receiptBytes),publicationAuthorized:false,products:result};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- assert.equal(process.argv.length,2);
- console.log('PROVIDER_PACKAGE_HTTP_PASS '+JSON.stringify(await verifyProviderHttp()));
+ assert.ok(process.argv.length===2||process.argv.length===3&&process.argv[2]==='--include-hosted-portal');
+ const all=process.argv[2]==='--include-hosted-portal';
+ console.log((all?'FOUR_SITE_HTTP_PASS ':'PROVIDER_PACKAGE_HTTP_PASS ')+JSON.stringify(await (all?verifyFourSiteHttp():verifyProviderHttp())));
 }

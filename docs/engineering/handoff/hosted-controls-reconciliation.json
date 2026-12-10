@@ -1,0 +1,44 @@
+{
+  "id": "hosted-controls-reconciliation",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Combine shared editor controls and hosted review acceptance without dropping branch history.",
+  "baseline": "b55a077fd2b742396e35eadf544a87c85c2dee04",
+  "objective": "One ordered branch sequence with all actual editor and hosted candidate changes.",
+  "changes": [
+    "Merge hosted-origin branch as second parent.",
+    "Reuse nine exact shared-control source and regression blobs.",
+    "Retain both branch handoffs and append-only governance updates."
+  ],
+  "decisions": [
+    {
+      "decision": "Require fresh combined-head CI.",
+      "reason": "Separate successful candidate jobs cannot establish combined behavior."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior independent candidate jobs",
+      "evidence": "148846096358 four-site HTTP; 148846215044 shared editor controls."
+    },
+    {
+      "status": "pending",
+      "claim": "Combined-head full acceptance",
+      "evidence": "Fresh CI required."
+    }
+  ],
+  "risks": [
+    "Parent hosted browser acceptance is still running.",
+    "Combined changes require full regression and final ordered merge."
+  ],
+  "rollback": "Revert reconciliation merge or restore prior branch from preserved parent commits; do not delete source histories.",
+  "next": [
+    {
+      "task": "Verify combined exact head after hosted parent acceptance",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All required exact-head workflows passed and parents merged in order."
+    }
+  ]
+}

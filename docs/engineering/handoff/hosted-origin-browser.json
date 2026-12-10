@@ -1,0 +1,40 @@
+{
+  "id": "hosted-origin-browser",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Hosted launcher exact package browser acceptance using intercepted fixture HTTPS origins.",
+  "baseline": "4ec047604a2a6fd7122b6e1d67a04a5add3404b9",
+  "objective": "Verify real hosted launcher navigation and browser-origin separation without contacting external services.",
+  "changes": [
+    "Build verified four-site packages in owned scratch directory.",
+    "Intercept exact fixture origins and route only to bound loopback snapshots.",
+    "Verify clicks, CSP/noindex, no referrer and isolated synthetic session marker.",
+    "Accept optional explicit pnpm argument delimiter."
+  ],
+  "decisions": [
+    {
+      "decision": "Use reserved .invalid names and block all nonfixture requests.",
+      "reason": "Test actual hosted markup without DNS or provider operations."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head full candidate, synthetic route and frozen browser acceptance",
+      "evidence": "Fresh GitHub CI required."
+    }
+  ],
+  "risks": [
+    "Intercepted origins do not establish real provider edge or DNS behavior.",
+    "Browser hydration or request behavior may require bounded correction."
+  ],
+  "rollback": "Revert browser harness and operator delimiter correction; other provider preparation remains.",
+  "next": [
+    {
+      "task": "Verify actual hosted browser acceptance and merge after parents",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head CI passes with no unexpected network requests."
+    }
+  ]
+}
