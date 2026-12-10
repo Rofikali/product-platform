@@ -1,0 +1,45 @@
+{
+  "id": "maintenance-ownership-and-imgengine-notice",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Future repository ownership guidance and exact upstream IMGENGINE hosting notice reconciliation",
+  "baseline": "6efb21e6e507889ff2a929827cc8398c37b6dcc5",
+  "objective": "Resolve stale candidate hosting disclosure and define safe transition from exact baseline to future single-source maintenance",
+  "changes": [
+    "Actual one-sentence upstream privacy correction with historical archive and pinned transform",
+    "Regression and compiled privacy route checks",
+    "Repository ownership/maintenance and cutover guide; document remaining upstream drift"
+  ],
+  "decisions": [
+    {
+      "decision": "Recommend monorepo primary only after approved canonical cutover",
+      "reason": "Current guards deliberately bind exact historical inputs; owner asked for guidance, not explicit cutover authorization"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Actual read-only original comparison and exact one-sentence source match",
+      "evidence": "IMGENGINE original 2207b630d29f6776f911197842b9803e2e08077c, old blob 9fa92f5167b94496bf5fc131a4d2cea1ef88ba10, new blob 3c4389b7a06fbaba7e010f5e2773f2ed5267c058; Language and Design pins match"
+    },
+    {
+      "status": "pending",
+      "claim": "Full new exact-head CI and browser notice verification",
+      "evidence": "Fresh candidate and all browser replay jobs required"
+    }
+  ],
+  "risks": [
+    "Original release authority unchanged; actual provider not confirmed",
+    "Other IMGENGINE upstream changes not yet reconciled",
+    "Mutable canonical guard transition requires separate reviewed implementation and owner decision"
+  ],
+  "rollback": "Revert notice adaptation, archive and tests; preserve all original repository history.",
+  "next": [
+    {
+      "task": "Complete ordered CI and reconcile remaining relevant upstream changes; plan mutable canonical source transition",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Full CI and explicit authority decision; historical provenance retained, no deployment"
+    }
+  ]
+}
