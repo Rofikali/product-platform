@@ -19,7 +19,9 @@ export function planReviewSteps(originFile){
  ['scripts/asset-rights-inventory.mjs','verify'],
  ['scripts/hosted-portal-review.mjs','stage',originFile],
  ['scripts/hosted-portal-review.mjs','verify'],
- ['scripts/provider-package-http.mjs','--include-hosted-portal']
+ ['scripts/provider-package-http.mjs','--include-hosted-portal'],
+ ['scripts/four-site-final-review.mjs','write'],
+ ['scripts/four-site-final-review.mjs','verify']
  ];
 }
 export function readOrigins(originFile){
