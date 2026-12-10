@@ -1,0 +1,46 @@
+{
+  "id": "final-provider-rights-closure",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Exact final static package review coverage including generated Design policy",
+  "baseline": "f49f267d0c30cf305ba995c08e640a1bb27a120e",
+  "objective": "Close observed 119 review rows versus 120 staged public-tree files gap",
+  "changes": [
+    "Reconcile every provider asset against exact unified review row",
+    "Add explicit generated Design provider-only policy row",
+    "Enforce final package count and target staging review coverage",
+    "Test missing, extra, changed, duplicate and count mismatch cases"
+  ],
+  "decisions": [
+    {
+      "decision": "Retain unified inventory and separately record provider-only rows",
+      "reason": "Provider package contains a generated policy absent from the unified app export; avoid altering source or implying legal clearance"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Historical actual candidate inventory and target stage",
+      "evidence": "PR #87 job 148863114816, 114 app review rows plus 5 portal rows, 120 final files; not current-head proof"
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head full CI",
+      "evidence": "Fresh candidate and all replay workflows required"
+    }
+  ],
+  "risks": [
+    "Review coverage does not establish redistribution rights",
+    "Policy row is not provider acceptance",
+    "Issue #88 owner-controlled gates remain pending"
+  ],
+  "rollback": "Revert provider-only reconciliation and target count checks; preserve original unified inventory and package verification.",
+  "next": [
+    {
+      "task": "Review exact head and merge after PR #87",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Complete full CI; exact final package rights row count equals staged files; no authorization inferred"
+    }
+  ]
+}

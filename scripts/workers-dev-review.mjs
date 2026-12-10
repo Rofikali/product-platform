@@ -50,6 +50,7 @@ function input(base,subdomain,build){
   const config=workerTarget(review.products[id].origin,subdomain,original);
   assert.ok(!seen.has(config.name),'duplicate Worker target');seen.add(config.name);
   const tree=inventory(pub);assert.deepEqual(tree,review.products[id].static);
+  assert.equal(review.products[id].assetReviewRows,tree.files,'target rights review coverage mismatch');
   assert.match(read(join(pub,'_headers'),8192).toString('utf8'),/^  X-Robots-Tag: noindex, nofollow$/mi);
   products[id]={source,pub,config,tree,origin:review.products[id].origin};
  }
