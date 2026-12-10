@@ -1,7 +1,7 @@
 name: Actual single-lock workspace candidate
 on:
   pull_request:
-    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', 'scripts/unified-product-export*', 'scripts/unified-preview-browser.mjs', 'scripts/static-route-acceptance*', 'scripts/product-preview*', 'scripts/product-portal*', 'scripts/hosted-portal-review*', 'scripts/hosted-origin-browser*', 'scripts/mixed-notice-leads*', 'scripts/cloudflare-static-preflight*', 'scripts/bundled-notice-evidence*', 'scripts/pdf-worker-notice-evidence*', 'scripts/release-asset-provenance*', 'scripts/design-shared-focus*', 'scripts/imgengine-shared-focus*', 'scripts/language-shared-focus*', 'scripts/durable-workspace-profile*', 'scripts/canonical-root-workspace*', 'scripts/consolidated-release-review*', 'scripts/asset-rights-inventory*', 'scripts/provider-package-http*', 'scripts/prepare-four-site-review*', 'scripts/four-site-final-review*', 'scripts/workers-dev-review*', 'scripts/public-*-baseline.mjs', 'apps/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'migration/original-workspace/**', 'package.json', 'packages/design-system/**', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**', 'migration/mixed-lock-verified/**']
+    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', 'scripts/unified-product-export*', 'scripts/unified-preview-browser.mjs', 'scripts/static-route-acceptance*', 'scripts/product-preview*', 'scripts/product-portal*', 'scripts/hosted-portal-review*', 'scripts/hosted-origin-browser*', 'scripts/mixed-notice-leads*', 'scripts/cloudflare-static-preflight*', 'scripts/bundled-notice-evidence*', 'scripts/pdf-worker-notice-evidence*', 'scripts/release-asset-provenance*', 'scripts/design-shared-focus*', 'scripts/imgengine-shared-focus*', 'scripts/language-shared-focus*', 'scripts/durable-workspace-profile*', 'scripts/canonical-root-workspace*', 'scripts/consolidated-release-review*', 'scripts/asset-rights-inventory*', 'scripts/provider-package-http*', 'scripts/prepare-four-site-review*', 'scripts/four-site-final-review*', 'scripts/workers-dev-review*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/scoped-transfer-real-scanner.acceptance.mjs', 'scripts/public-*-baseline.mjs', 'apps/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'migration/original-workspace/**', 'package.json', 'packages/design-system/**', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**', 'migration/mixed-lock-verified/**']
   push:
     branches: [main]
   workflow_dispatch:
@@ -61,13 +61,36 @@ jobs:
           node scripts/workers-dev-review.mjs verify pp-offline-ci-fixture
           node scripts/workers-dev-review.mjs http-write pp-offline-ci-fixture
           node scripts/workers-dev-review.mjs http-verify pp-offline-ci-fixture
-      - name: Retain bounded workers.dev target and HTTP metadata only
+      - name: Verify official versioned scanner release checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXXXX")"
+          cd "$dir"
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.24.2
+          archive=gitleaks_8.24.2_linux_x64.tar.gz
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/$archive" -o "$archive"
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/gitleaks_8.24.2_checksums.txt" -o checksums.txt
+          awk -v f="$archive" '$2 == f {print}' checksums.txt > selected.sha256
+          test "$(wc -l < selected.sha256)" = 1
+          sha256sum --check --strict selected.sha256
+          tar -xzf "$archive" -- gitleaks
+          test "$(./gitleaks version)" = 8.24.2
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Test actual scanner with synthetic files
+        run: node scripts/scoped-transfer-real-scanner.acceptance.mjs
+      - name: Scan exact final static targets and configurations (no raw findings)
+        run: |
+          node scripts/workers-dev-review.mjs scan-write pp-offline-ci-fixture
+          node scripts/workers-dev-review.mjs scan-verify pp-offline-ci-fixture
+      - name: Retain bounded workers.dev target, HTTP and scanner metadata only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: workers-dev-target-review
           path: |
             dist/workers-dev-review/receipt.json
             dist/workers-dev-http-evidence.json
+            dist/workers-dev-scan-evidence.json
           if-no-files-found: error
           retention-days: 3
       - name: Retain bounded four-site review metadata only

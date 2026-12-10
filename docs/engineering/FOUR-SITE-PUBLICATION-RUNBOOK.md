@@ -23,6 +23,10 @@ Use a fresh, clean Linux container checkout of the verified commit, Node v24.23.
 pnpm run product:release:prepare -- /absolute/path/to/origins.json --workers-dev ACCOUNT_SUBDOMAIN
 node scripts/workers-dev-review.mjs verify ACCOUNT_SUBDOMAIN
 node scripts/workers-dev-review.mjs http-verify ACCOUNT_SUBDOMAIN
+# After independently installing and verifying Gitleaks 8.24.2 per the existing scanner workflow:
+node scripts/scoped-transfer-real-scanner.acceptance.mjs
+node scripts/workers-dev-review.mjs scan-write ACCOUNT_SUBDOMAIN
+node scripts/workers-dev-review.mjs scan-verify ACCOUNT_SUBDOMAIN
 ```
 
 Keep the verified dist/workers-dev-review target directories and evidence together; do not modify them or reuse another build. The command is offline as regards Cloudflare, not an assurance of network-free dependency installation. The local checks do not replace exact main CI, actual provider checks or owner acceptance. Archive exact approval, source/lock and artifact digests externally; do not post private records or credentials.

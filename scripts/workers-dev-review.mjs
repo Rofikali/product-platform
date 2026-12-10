@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {SCANNER_VERSION,verifyScannerVersion,scanSnapshot} from './scoped-transfer-scanner.mjs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {digest} from './scoped-transfer-lib.mjs';
 import {inventory} from './product-workspace.mjs';
@@ -112,10 +114,38 @@ export async function workersDevHttpEvidence(base,subdomain,action,build=buildFo
  else assert.deepEqual(read(path),bytes);
  return result;
 }
+// Scan copies of the exact final target packages, including configuration.
+export function workersDevScanEvidence(base,subdomain,action,build=buildFourSiteReview,scanner={verify:verifyScannerVersion,scan:scanSnapshot}){
+ assert.ok(['write','verify'].includes(action));
+ const dist=join(base,'dist'),path=join(dist,'workers-dev-scan-evidence.json'),out=join(dist,'workers-dev-review');
+ if(action==='write')assert.ok(!existsSync(path),'scanner evidence already exists; use verify');
+ const receipt=verifyWorkersDevReview(base,subdomain,build),receiptBytes=read(join(out,'receipt.json'));
+ scanner.verify();
+ const temp=mkdtempSync(join(tmpdir(),'pp-target-scan-')),products={};
+ try{
+  for(const id of ids){
+   const work=join(temp,id),stage=join(work,'snapshot'),expected=receipt.products[id];
+   mkdirSync(work);cpSync(join(out,id),stage,{recursive:true,errorOnExist:true,force:false});
+   const check=()=>{
+    dir(stage);assert.deepEqual(readdirSync(stage).sort(),['public','wrangler.json']);
+    assert.deepEqual(inventory(join(stage,'public')),expected.static);
+    assert.equal(digest(read(join(stage,'wrangler.json'),8192)),expected.configSha256);
+   };
+   check();scanner.scan(work,stage);check();
+   products[id]={staticSha256:expected.static.sha256,configSha256:expected.configSha256,scannedFiles:expected.static.files+1,result:'no-findings-reported'};
+  }
+  assert.deepEqual(verifyWorkersDevReview(base,subdomain,build),receipt);
+  assert.deepEqual(read(join(out,'receipt.json')),receiptBytes);
+  const result={schema:1,status:'current-final-target-scan-not-release-approval',checkoutCommit:receipt.checkoutCommit,targetReceiptSha256:digest(receiptBytes),scanner:{name:'gitleaks',version:SCANNER_VERSION,scope:'four-static-trees-and-worker-configs',defaultRules:true,suppressionsDisabled:true},publicationAuthorized:false,providerCallsMade:false,products};
+  const bytes=encode(result);
+  if(action==='write')writeFileSync(path,bytes,{flag:'wx',mode:0o600});else assert.deepEqual(read(path),bytes);
+  return result;
+ }finally{rmSync(temp,{recursive:true,force:true});}
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [action,subdomain,...rest]=process.argv.slice(2);
- assert.equal(rest.length,0);assert.ok(['stage','verify','http-write','http-verify'].includes(action)&&subdomain);
- const http=action.startsWith('http-');
- const result=http?await workersDevHttpEvidence(root,subdomain,action.slice(5)):action==='stage'?stageWorkersDevReview(root,subdomain):verifyWorkersDevReview(root,subdomain);
- console.log((http?'WORKERS_DEV_HTTP_PASS ':'WORKERS_DEV_TARGET_REVIEW ')+JSON.stringify(result));
+ assert.equal(rest.length,0);assert.ok(['stage','verify','http-write','http-verify','scan-write','scan-verify'].includes(action)&&subdomain);
+ const http=action.startsWith('http-'),scan=action.startsWith('scan-');
+ const result=scan?workersDevScanEvidence(root,subdomain,action.slice(5)):http?await workersDevHttpEvidence(root,subdomain,action.slice(5)):action==='stage'?stageWorkersDevReview(root,subdomain):verifyWorkersDevReview(root,subdomain);
+ console.log((scan?'WORKERS_DEV_SCAN_PASS ':http?'WORKERS_DEV_HTTP_PASS ':'WORKERS_DEV_TARGET_REVIEW ')+JSON.stringify(result));
 }

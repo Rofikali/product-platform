@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync,existsSync} from
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {inventory} from './product-workspace.mjs';
-import {workerTarget,stageWorkersDevReview,verifyWorkersDevReview,workersDevHttpEvidence} from './workers-dev-review.mjs';
+import {workerTarget,stageWorkersDevReview,verifyWorkersDevReview,workersDevHttpEvidence,workersDevScanEvidence} from './workers-dev-review.mjs';
 import {headers} from './product-portal.mjs';
 const ids=['design-platform','imgengine-free','language-platform','product-portal'],subdomain='offline-test-account';
 const config=id=>({name:'pp-review-'+id,compatibility_date:'2026-11-26',workers_dev:false,preview_urls:false,assets:{directory:'./public',html_handling:'auto-trailing-slash',not_found_handling:'none'}});
@@ -34,6 +34,15 @@ test('stage exact four static trees; verify HTTP bytes, evidence tampering and n
   review.products['design-platform'].assetReviewRows=2;writeFileSync(file,JSON.stringify(review,null,2)+'\n');
   const out=join(dist,'workers-dev-review'),result=stageWorkersDevReview(base,subdomain,build);
   assert.equal(result.publicationAuthorized,false);assert.equal(result.providerCallsMade,false);
+  const calls=[],stages=[],scanPath=join(dist,'workers-dev-scan-evidence.json');
+  const scanner={verify:()=>calls.push('version'),scan:(work,stage)=>{calls.push('scan');stages.push(stage);assert.equal(stage,join(work,'snapshot'));assert.ok(existsSync(join(stage,'wrangler.json')));assert.equal(inventory(join(stage,'public')).files,2);}};
+  assert.throws(()=>workersDevScanEvidence(base,subdomain,'write',build,{...scanner,scan:()=>{throw Error('SCANNER_FINDING');}}),/SCANNER_FINDING/);assert.ok(!existsSync(scanPath));
+  assert.throws(()=>workersDevScanEvidence(base,subdomain,'write',build,{...scanner,scan:(_work,stage)=>writeFileSync(join(stage,'public/index.html'),'tampered')}));assert.ok(!existsSync(scanPath));
+  const scan=workersDevScanEvidence(base,subdomain,'write',build,scanner);assert.equal(scan.publicationAuthorized,false);
+  for(const id of ids)assert.equal(scan.products[id].scannedFiles,3);
+  assert.deepEqual(workersDevScanEvidence(base,subdomain,'verify',build,scanner),scan);assert.equal(calls.filter(c=>c==='scan').length,8);assert.ok(stages.every(p=>!existsSync(p)));
+  assert.throws(()=>workersDevScanEvidence(base,subdomain,'write',build,scanner),/already exists/);
+  const scanBytes=readFileSync(scanPath);writeFileSync(scanPath,'{}');assert.throws(()=>workersDevScanEvidence(base,subdomain,'verify',build,scanner));writeFileSync(scanPath,scanBytes);
   assert.deepEqual(verifyWorkersDevReview(base,subdomain,build),result);
   const evidence=await workersDevHttpEvidence(base,subdomain,'write',build);
   assert.equal(evidence.publicationAuthorized,false);assert.equal(evidence.providerCallsMade,false);
