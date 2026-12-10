@@ -1,10 +1,10 @@
 # Repository maintenance and canonical-source transition
 
-Date: 2026-12-10. Owner asked where to work on future individual products. Recommended target, not a completed or approved canonical-source cutover: maintain the integrated web products in Product Platform, independently host/release each. Do not maintain duplicate active sources or silently change the release authority of an original repository. See issue #88.
+Date: 2026-12-10. Owner explicitly approved primary development authority for Product Platform's three included web applications; this reviewed policy becomes effective on merge. The decision does not change original repository release authority, approve publication, or authorize original repository writes. See issue #88 and the owner decision below.
 
 ## Ownership map
 
-| Scope | Future primary working location after approval | Retained origin/other scope |
+| Scope | Primary working location | Retained origin/other scope |
 |---|---|---|
 | IMGENGINE Free | apps/imgengine-free/ | Rofikali/imgengine; historical source, legacy Pro/Studio/native scope stays outside the monorepo |
 | Language Platform writing/dictionary/offline/export | apps/language-platform/ | Rofikali/language-platform; preserve excluded research and history |
@@ -15,7 +15,7 @@ Date: 2026-12-10. Owner asked where to work on future individual products. Recom
 | Messy-File-Cleaner | Rofikali/Messy-File-Cleaner | Independent native project; no import |
 | My-Retailer-Shop | Rofikali/My-Retailer-Shop | Independent retail/ERP project; no import |
 
-Before formal cutover, original repositories keep their existing release authority. Product Platform is the actual integrated review candidate; scoped improvements here are allowed through existing exact reviewed adaptations. For an original-only release, apply fixes there under its own scope and intentionally reconcile relevant web changes into Product Platform with reviewed parity evidence. No two-way automatic sync or blind copying. After cutover, direct future included web product feature/fix PRs to Product Platform only; preserve originals as historical/reference or explicitly separately scoped legacy repos. No deletion, archiving, README mutation or release-source change in original repositories without specific approval.
+Direct future included web product feature/fix/test/documentation PRs to Product Platform. Preserve original repositories as historical/reference and separately scoped legacy repositories; they retain existing release authority unless separately approved. If an original-only release requires a relevant correction, stop and obtain an explicit decision rather than silently maintaining duplicate active source. No two-way automatic sync or blind copying. No deletion, archiving, README mutation, visibility change or release-source change in original repositories without specific approval.
 
 ## Actual drift observation
 
@@ -27,12 +27,12 @@ Read-only GitHub metadata 2026-12-10:
 
 The merged #97 maintainable workspace admits reviewed additions, modifications and deletions in bounded current app paths, verifies current staged bytes/modes and independently recovers historical source. Exact root dependency pins, 14 archives and immutable receipts remain required. Current path extensions and boundaries are deliberately restricted; new scope or dependencies require separate review. Do not rewrite receipts to force CI. product:accept/build/check use historical original toolchains, not proof of a new current feature. product:unified runs actual current app source with the root frozen lock. Language asset registry/integrity and exact route closure must evolve deliberately; new pages/assets require explicit scope/tests.
 
-## Formal ownership and release transition — remaining decisions
+## Development authority and production release — separate decisions
 
-1. Complete pending PRs and exact integrated main CI, preserve current baseline receipts, archive and source provenance; reconcile upstream included-scope drift and review rights/security evidence.
-2. Obtain explicit owner approval identifying future authoritative repository for included scope, intended original-repo disposition, and separate original-only areas. Do not move deployment authority or archive originals yet.
-3. Implement separate reviewed historical reconstruction versus mutable canonical tracked inventory. Pin original snapshots independently of live app bytes (existing Git commit/tree or immutable archived bytes); verify all 261 original records and scan receipts without rewriting them. Explicitly allow reviewed canonical file additions/changes/deletions under app boundaries, prohibit native/backend/secret paths, symlinks and unreviewed dependencies. Keep index/working-tree parity, path safety, separate asset/route policy, full current source and artifact scans, tests and rights evidence. Test change/add/delete positives, drift/tamper/escape negatives, dependency-lock upgrade procedure and exact legacy reconstruction. Do not equate original parity with current product behavior; execute the current canonical tests. Transition should be an independent PR with full CI and a rollback plan.
-4. Verify release gates and obtain separate exact deployment/cutover authorization. Only after acceptance and verified rollout, record monorepo as future primary and stop duplicate edits. Optionally add original repository reference/archival notices with distinct owner approval. Preserve independent product release/version tracking and rollback.
+1. Historical recovery, mutable current source, independent release planning and release-engineering PRs are merged; retain exact integrated CI, archives, provenance and existing security/rights gates.
+2. Owner approval of included primary development authority is recorded below. Reviewed merge activates the policy. No deployment or original release authority change follows from this decision.
+3. Preserve independent historical reconstruction and current staged app validation. Keep all 261 original records, root frozen policy, bounded source scope, current scans and full actual tests. No arbitrary new paths, dependencies, private transfer or native/backend expansion.
+4. Separately complete actual release history, rights/security, device/operator/account acceptance, exact intended main build and real target preparation. Obtain explicit per-product deployment and original release-authority decisions before rollout or tag creation. Original repository changes require distinct approval.
 
 ## Day-to-day workflow inside Ubuntu/Linux container
 
@@ -126,12 +126,25 @@ PR #99 merged fbefe9d89a202761f710f39ce586564a46bbfd0b after all four workflows 
 
 The sixth, original scripts/check-free-publication-ready.mjs, remains intentionally excluded from active monorepo authority; current scripts/static-route-acceptance.mjs verifies the exact intended compiled hosting disclosure. Original documentation/release records remain in their original repository. This is scoped drift reconciliation, not whole-tree parity or evidence of release history; recheck heads before cutover.
 
-### Separate owner decisions (none inferred)
+### Owner decision and outstanding release decisions
 
-1. **Included web source authority:** approve or decline Product Platform as primary for future included web app edits. Proposed: keep originals intact as reference, no archive/delete/visibility change. Excluded original Pro/Studio/native/research stays independently maintained. This does not approve deployment or original repository modifications.
+1. **Included web source authority: approved on 2026-12-10.** Product Platform is primary for future included web app edits on reviewed policy merge. Originals and excluded projects remain intact, no archive/delete/visibility change. This does not approve deployment or original repository modifications.
 2. **Existing releases:** independently verify original and monorepo tags/releases and actual provider deployments; record safe evidence references and approve actual independent version choices. Proposed 1.0.0 is not a claimed prior release.
 3. **Security and rights:** privately classify four historical scan findings and rotate/revoke any genuine exposure; review exact source, fonts, PDF/dependency notices, data/asset rights. Do not post secrets or private evidence in this public repository. Record sanitized references, unresolved issues and reviewer outcome only.
 4. **Actual operator/account/device acceptance:** confirm current operator/support/privacy/legal position, Free account/access/MFA/spending controls, four actual Worker names and origin mapping, and satisfactory exact integrated device/print/PDF/keyboard/assistive/offline/autosave tests. Do not reuse original-device evidence as exact integrated acceptance.
 5. **Deployment and release:** after exact intended main push and real local preparation, approve per-product version, source, target/config/static hashes and rollout/rollback. Portal last after real application origins work. Public HTTPS observation is not provider account/version verification; record those separately. No tags until actual verified publication and separate authorization.
 
-These are outstanding decisions, not new speculative engineering gates. Record explicit owner response and factual evidence through the existing issue #88; keep private material external. Do not infer clearance from a repeated general engineering go-ahead. Formal original-repo disposition and release authority remain unchanged until specifically approved. A future owner decision may establish included-source authority without authorizing any deployment; revise the current cutover policy through a reviewed PR if that is the chosen order.
+Except for approved included development authority, these remain outstanding decisions, not new speculative engineering gates. Record factual evidence through existing issue #88; keep private material external. Do not infer release clearance from engineering go-ahead. Formal original-repo disposition and release authority remain unchanged until specifically approved.
+
+
+## MONO-10 — explicit owner approval of primary development authority (2026-12-10)
+
+Owner statement (provided in this conversation, recorded verbatim, not an electronic signature or proof of legal identity):
+
+> I approve Product Platform as the primary development repository for IMGENGINE Free, Language Platform and Design Platform's included web scope. Preserve the original repositories and excluded projects. Continue engineering and release preparation without assuming production deployment authorization.
+
+Implementation baseline: merged #104 `f2e9880da503b119eecbc097d29b7eff0ff67ff0`. Rechecked original main heads read-only immediately before recording decision: IMGENGINE `2207b630d29f6776f911197842b9803e2e08077c`, Language `2f99f2bbbb708a2d116ca03bc0779addc294e037`, Design `07100cae537fd5aba05580dd128c44d9f22920e4`, all unchanged from previous scoped drift observation. Exact #103 main `57f27459139e6ac8fb1c285a2fa6e5032d528ad4` passed all four workflows and all three replays (48476200628). Exact #104 integrated candidate run 48485682658 pending at decision recording. This record changes governance, not application bytes, root dependency policy, historical receipts, original release authority or provider state.
+
+Effective on reviewed merge of this policy: Product Platform is primary development repository for the included web scopes listed above. No duplicate active-source editing or automated synchronization; use reviewed scoped PRs. Retain original repositories, excluded native/Pro/Studio/research projects, Messy-File-Cleaner and My-Retailer-Shop intact. If a conflict or independent original-only fix arises, record it and seek separate direction. Rollback of the authority decision requires a distinct owner decision and reviewed policy change; never force-push, delete or alter originals to reverse this policy.
+
+Still not authorized: production deployment, provider/account/billing modifications, release tags, original repo modifications/archive/visibility or release-authority transfer, additional private/full-history source transfer, paid services, native development. Current technical checks, unresolved historical credential remediation, actual redistribution rights, exact integrated device acceptance, operator/account/provider acceptance and actual version history remain mandatory. The general development approval is not legal or release clearance.

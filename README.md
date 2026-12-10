@@ -1,8 +1,8 @@
 # Product Platform
 
-Maintainable web-only monorepo containing actual imported IMGENGINE Free, Language Platform and Design Platform applications, seven shared packages and a separate Product Portal. The reviewed current-source build and ordinary bounded application editing are active on main. Original repositories retain their separate existing release authority until explicit cutover; no publication is authorized.
+Maintainable web-only monorepo containing actual imported IMGENGINE Free, Language Platform and Design Platform applications, seven shared packages and a separate Product Portal. The reviewed current-source build and ordinary bounded application editing are active on main. The owner explicitly approved Product Platform as the primary development repository for the three included web scopes on 2026-12-10. Original repositories remain intact and retain their separate existing release authority; no publication is authorized. See [owner-approved development authority](docs/engineering/REPOSITORY-MAINTENANCE-AND-CUTOVER.md).
 
-## Current working locations and commands (2026-12-10)
+## Primary development locations and commands (2026-12-10)
 
 | Product | Source |
 |---|---|
@@ -392,3 +392,8 @@ After explicit authorized deployment of a single product, and only when public H
 ### MONO-09D — bind independent release plans to exact technical evidence (2026-12-10)
 
 PR #99 merged fbefe9d89a202761f710f39ce586564a46bbfd0b after all four workflows and replay lanes passed. Release planning now requires the exact stored local HTTP and final target scan receipts in addition to existing verified target/four-site review, registry and notes. Validate checkout and target receipt identity, all four product static/config digests, HTTP served/hidden file counts and byte bounds, scanner version/default rules/no suppressions, final scanned file counts and no-findings-reported status. Bind both receipt SHA-256 values and per-product technical coverage into deterministic proposals. Regression cases reject stale, mismatched, missing or inconsistent receipts, missing products, findings or changed rules. Stored JSON remains unsigned and consistency checking is not independent authenticity or a fresh scan; independently retain and compare CI metadata, rerun http-verify/scan-verify before actual owner approval. Existing CI and operator fixed sequence already produce and verify these receipts before planning; no new provider action or publication prerequisite beyond binding existing evidence. No original repo writes, tags, C/Rust, paid services or deployment. Full fresh CI and ordered merges required.
+
+
+### MONO-10 — approved primary development authority (2026-12-10)
+
+Owner expressly approved Product Platform as primary for IMGENGINE Free, Language Platform and Design Platform included web scope, preserving originals and excluded projects. Policy effective on reviewed merge. See docs/engineering/REPOSITORY-MAINTENANCE-AND-CUTOVER.md for verbatim decision, exact original-head recheck and rollback. No production deployment, release-authority transfer or original repository write authorized; remaining release gates under issue #88.

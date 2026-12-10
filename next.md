@@ -6,12 +6,12 @@
 |---|---|
 | MONO-08A/B — immutable recovery and maintainable current source | Merged and verified; #97 integrated main push passed |
 | MONO-08C — actual included web maintenance | #98 IMGENGINE and #100 Design merged after full PR checks |
-| MONO-09A–D — independent version plans, local prepare, hosted verifier and exact receipt binding | #99, #101, #102 and #103 merged after full PR checks; final exact #103 main push evidence pending |
-| MONO-10 — formal source-authority cutover | Owner decision pending; read-only original drift reconciliation complete at observed heads; see maintenance runbook |
+| MONO-09A–D — independent version plans, local prepare, hosted verifier and exact receipt binding | #99, #101, #102 and #103 merged; exact #103 main push all four workflows and three browser replays passed |
+| MONO-10 — primary development authority | Owner explicitly approved 2026-12-10; effective on reviewed policy PR merge; original heads rechecked unchanged; original release authority separate |
 | MONO-11 — release | Exact intended main CI, private historical credential remediation, actual rights review, device/account/operator acceptance, actual origin mapping and separately authorized deployment/rollback/version history pending under issue #88 |
 | Deferred private/full-history transfer | Issue #39 remains separate; no action authorized |
 
-Next actionable work: verify exact intended integrated main; obtain real outstanding owner/security/rights/provider evidence instead of creating more speculative release infrastructure. Preserve all historical receipts and original repos. No tags or deployments authorized. The following bootstrap registry and subsequent chronological records are retained as history.
+Next actionable work: route included web engineering to Product Platform per owner approval; verify exact intended integrated main and obtain real outstanding owner/security/rights/provider evidence. Do not create speculative release infrastructure. Preserve all historical receipts and original repos. No tags or deployments authorized. The following bootstrap registry and subsequent chronological records are retained as history.
 
 Status at bootstrap (2026-12-07): original repositories canonical, destination public at inspection. No source imported, no deployment.
 
@@ -448,3 +448,8 @@ After explicit authorized deployment of a single product, and only when public H
 ### MONO-09D — bind independent release plans to exact technical evidence (2026-12-10)
 
 PR #99 merged fbefe9d89a202761f710f39ce586564a46bbfd0b after all four workflows and replay lanes passed. Release planning now requires the exact stored local HTTP and final target scan receipts in addition to existing verified target/four-site review, registry and notes. Validate checkout and target receipt identity, all four product static/config digests, HTTP served/hidden file counts and byte bounds, scanner version/default rules/no suppressions, final scanned file counts and no-findings-reported status. Bind both receipt SHA-256 values and per-product technical coverage into deterministic proposals. Regression cases reject stale, mismatched, missing or inconsistent receipts, missing products, findings or changed rules. Stored JSON remains unsigned and consistency checking is not independent authenticity or a fresh scan; independently retain and compare CI metadata, rerun http-verify/scan-verify before actual owner approval. Existing CI and operator fixed sequence already produce and verify these receipts before planning; no new provider action or publication prerequisite beyond binding existing evidence. No original repo writes, tags, C/Rust, paid services or deployment. Full fresh CI and ordered merges required.
+
+
+### MONO-10 — approved primary development authority (2026-12-10)
+
+Owner expressly approved Product Platform as primary for IMGENGINE Free, Language Platform and Design Platform included web scope, preserving originals and excluded projects. Policy effective on reviewed merge. See docs/engineering/REPOSITORY-MAINTENANCE-AND-CUTOVER.md for verbatim decision, exact original-head recheck and rollback. No production deployment, release-authority transfer or original repository write authorized; remaining release gates under issue #88.
