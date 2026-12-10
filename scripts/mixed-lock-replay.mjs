@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {digest} from './scoped-transfer-lib.mjs';
+import {validateCurrentSummary} from './current-app-source.mjs';
 const projects=['mobile-chromium','desktop-firefox','desktop-webkit'];
 // OS package downloads can exceed the ordinary five-minute subprocess budget.
 export const browserInstallTimeoutMs=15*60*1000;
@@ -24,6 +25,7 @@ export function readReplayLock(directory,expected){
  const receipt=JSON.parse(regular(join(directory,'receipt.json'),8192).toString('utf8'));
  assert.equal(receipt.schema,1);assert.equal(receipt.status,'tested-mixed-lock-not-release-approved');
  assert.match(expected.checkoutCommit,/^[a-f0-9]{40}$/);assert.equal(receipt.checkoutCommit,expected.checkoutCommit);
+ assert.deepEqual(validateCurrentSummary(receipt.currentSource),validateCurrentSummary(expected.currentSource),'frozen replay current source drift');
  assert.equal(receipt.node,expected.node);assert.equal(receipt.pnpm,expected.pnpm);
  assert.equal(receipt.lock.policySha256,expected.policySha256);assert.match(expected.policySha256,/^[a-f0-9]{64}$/);
  assert.equal(expected.manifests.length,4);assert.deepEqual(receipt.lock.manifests,expected.manifests);

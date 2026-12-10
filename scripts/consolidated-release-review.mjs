@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {digest} from './scoped-transfer-lib.mjs';
 import {verifyCanonicalRoot} from './canonical-root-workspace.mjs';
+import {readCurrentApps,summarizeCurrentApps} from './current-app-source.mjs';
 import {verifyUnifiedProducts} from './unified-product-export.mjs';
 import {stageProvider,verifyProvider} from './cloudflare-static-preflight.mjs';
 import {buildProvenance} from './release-asset-provenance.mjs';
@@ -64,13 +65,14 @@ export function buildReleaseReview(base=root){
  const d=lstatSync(dist);assert.ok(d.isDirectory()&&!d.isSymbolicLink());
  const unified=verifyUnifiedProducts(source),staged=verifyProvider(source,provider);
  assert.equal(unified.checkoutCommit,commit,'candidate belongs to a different checkout');
+ assert.deepEqual(unified.currentSource,summarizeCurrentApps(readCurrentApps(base)),'candidate current source differs from checkout');
  assert.equal(unified.lockSha256,pin.lock.sha256);
  const bundleBytes=regular(join(dist,'bundled-notice-evidence.json')),bundles=verifyBundleEvidence(source,unified,bundleBytes);
  const provenance=buildProvenance(source,provider,base),provenanceBytes=regular(join(dist,'release-asset-provenance.json'));
  assert.deepEqual(provenanceBytes,encode(provenance),'asset provenance is not the exact recomputed record');
  const products={};
  for(const id of ids)products[id]={unified:unified.products[id].static,provider:staged.products[id].static,scope:unified.products[id].browserScope,assetClasses:provenance.products[id].classes,bundledNotice:bundles[id]??null,providerWorkerProposal:staged.products[id].candidateWorkerName};
- return {schema:1,status:'release-review-evidence-verified-publication-blocked',checkoutCommit:commit,lockSha256:pin.lock.sha256,publicationAuthorized:false,receiptHashes:{unified:digest(regular(join(source,'receipt.json'),16384)),provider:digest(regular(join(provider,'receipt.json'),16384)),bundledNotice:digest(bundleBytes),assetProvenance:digest(provenanceBytes)},audit:unified.audit,products,remainingGates:['Complete artifact-specific redistribution and source/data/font rights review.','Verify final full CI and physical-device acceptance; local receipt is not independent CI proof.','Verify actual Cloudflare account, billing, security, routing, headers and final exact deployment authorization.'],limitations:['Local unsigned metadata is not release authorization or a cryptographic attestation.','Installed conventional notice presence is build-time recorded evidence; this review re-parses emitted reports, not the removed installation.','Provider packages are offline candidates; no provider calls or publication.']};
+ return {schema:1,status:'release-review-evidence-verified-publication-blocked',checkoutCommit:commit,lockSha256:pin.lock.sha256,currentSource:unified.currentSource,publicationAuthorized:false,receiptHashes:{unified:digest(regular(join(source,'receipt.json'),16384)),provider:digest(regular(join(provider,'receipt.json'),16384)),bundledNotice:digest(bundleBytes),assetProvenance:digest(provenanceBytes)},audit:unified.audit,products,remainingGates:['Complete artifact-specific redistribution and source/data/font rights review.','Verify final full CI and physical-device acceptance; local receipt is not independent CI proof.','Verify actual Cloudflare account, billing, security, routing, headers and final exact deployment authorization.'],limitations:['Local unsigned metadata is not release authorization or a cryptographic attestation.','Installed conventional notice presence is build-time recorded evidence; this review re-parses emitted reports, not the removed installation.','Provider packages are offline candidates; no provider calls or publication.']};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  assert.equal(process.argv.length,3);const action=process.argv[2];assert.ok(['prepare','write','verify'].includes(action));

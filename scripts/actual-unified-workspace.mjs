@@ -18,7 +18,8 @@ import {verifyHostedOriginBrowser} from './hosted-origin-browser.mjs';
 import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {writeBundleEvidence} from './bundled-notice-evidence.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
-import {copyCanonicalProduct,copyTrackedPackages,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
+import {copyTrackedPackages,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
+import {readCurrentApps,summarizeCurrentApps,copyCurrentApps,verifyCopiedCurrentApps} from './current-app-source.mjs';
 import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
@@ -28,7 +29,9 @@ const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-pla
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
 assert.equal(process.version,'v'+dev.node);const {capture,exportProducts,replay}=parseUnifiedArgs(process.argv.slice(2));
 verifyCanonicalRoot(root);
-const originalRecords={'apps/language-platform':verifyLanguageBaseline(root),'apps/design-platform':verifyDesignBaseline(root),'apps/imgengine-free':verifyImgengineBaseline(root)};
+// Preserve all existing historical/canonical parity checks during this transition.
+verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);
+const currentApps=readCurrentApps(root),currentSource=summarizeCurrentApps(currentApps);
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
 for(const k of ['PATH','HOME','TMPDIR','LANG','XDG_CACHE_HOME'])if(process.env[k])env[k]=process.env[k];
@@ -40,7 +43,9 @@ function checked(bin,args,cwd,extra={},capture=false,timeout=300000){
  const r=run(bin,args,cwd,extra,capture,timeout);assert.equal(r.status,0,'command failed: '+bin+' '+args[0]);return r.stdout?.trim();
 }
 try{
- mkdirSync(ws);for(const [app,records] of Object.entries(originalRecords))copyCanonicalProduct(root,app,join(ws,app),records);copyTrackedPackages(root,ws);
+ mkdirSync(ws);copyCurrentApps(currentApps,ws);copyTrackedPackages(root,ws);
+ const verifySource=()=>{assert.deepEqual(verifyCopiedCurrentApps(currentApps,ws),currentSource);assert.deepEqual(summarizeCurrentApps(readCurrentApps(root)),currentSource,'current checkout app source changed');};
+ verifySource();console.log('UNIFIED_CURRENT_SOURCE '+JSON.stringify(currentSource));
  const {profile,policyBytes,manifests}=loadWorkspaceProfile(root);
  write(join(ws,'package.json'),profile.manifests['package.json']);writeFileSync(join(ws,'pnpm-workspace.yaml'),policyBytes);
  for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
@@ -51,7 +56,7 @@ try{
  console.log('DURABLE_WORKSPACE_INPUTS '+JSON.stringify({manifests:manifests.length,policySha256:digest(policyBytes),router:profile.router}));
  if(replay){
   const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
-  const replayLock=readReplayLock(join(root,'dist','mixed-lock-candidate'),{checkoutCommit,node:process.version,pnpm:target.pnpm,policySha256:digest(policyBytes),manifests});
+  const replayLock=readReplayLock(join(root,'dist','mixed-lock-candidate'),{checkoutCommit,node:process.version,pnpm:target.pnpm,policySha256:digest(policyBytes),manifests,currentSource});
   writeFileSync(join(ws,'pnpm-lock.yaml'),replayLock);
  }else{
   const pin=read('migration/mixed-lock-verified/pin.json');
@@ -109,6 +114,7 @@ try{
   assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
   assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);
   for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
+  verifySource();
   console.log('UNIFIED_FROZEN_BROWSER_PASS '+JSON.stringify({project:replay,lockSha256:digest(lock),...inventory(join(img,'.output/public')),status:'diagnostic-not-approved'}));
  }else{
  const lang=join(ws,paths[2]);node(['--test',...readdirSync(join(lang,'tests')).filter(x=>x.endsWith('.test.js')).map(x=>'tests/'+x)],lang);node(['infra/http-smoke.mjs'],lang);
@@ -155,21 +161,23 @@ try{
   assert.ok(original.trimEnd().endsWith(tail));writeFileSync(join(lang,'infra/browser-smoke.mjs'),original.slice(0,original.lastIndexOf(tail)),{flag:'wx'});
   node(['infra/browser-smoke.mjs'],lang,{CHROME_BIN:chrome});node(['infra/offline-update-smoke.mjs'],lang,{CHROME_BIN:chrome});node(['infra/docx-office-smoke.mjs'],lang);
   verifyDesignStage();
+  verifySource();
   const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
-  const exported=exportUnifiedProducts(join(root,'dist'),{checkoutCommit,lockSha256:digest(lock),policySha256:digest(policyBytes),manifests,audit:report},{'language-platform':join(lang,'public'),'imgengine-free':join(img,'.output/public'),'design-platform':join(design,'.output/public')},join(temp,'design-headers.txt'));
+  const exported=exportUnifiedProducts(join(root,'dist'),{checkoutCommit,lockSha256:digest(lock),policySha256:digest(policyBytes),manifests,currentSource,audit:report},{'language-platform':join(lang,'public'),'imgengine-free':join(img,'.output/public'),'design-platform':join(design,'.output/public')},join(temp,'design-headers.txt'));
   console.log('UNIFIED_PRODUCT_EXPORT '+JSON.stringify(exported));
   writeBundleEvidence(join(root,'dist/unified-products'),notices,join(root,'dist/bundled-notice-evidence.json'));
   const {chromium}=await import(new URL('file://'+join(ws,'node_modules/playwright/index.mjs')));
   await verifyUnifiedNavigation(chromium,join(root,'dist/unified-products'));
   await verifyHostedOriginBrowser(chromium,join(root,'dist/unified-products'));
  }
+ verifySource();
  if(capture){
   const output=join(root,'dist');if(!existsSync(output))mkdirSync(output,{mode:0o755});
   const st=lstatSync(output);assert.ok(st.isDirectory()&&!st.isSymbolicLink(),'unsafe capture directory');
   const targetDir=join(output,'mixed-lock-candidate');assert.ok(!existsSync(targetDir),'capture already exists');
   assert.ok(lock.length>0&&lock.length<=1024*1024,'candidate lock byte limit');
   const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);assert.match(checkoutCommit,/^[a-f0-9]{40}$/);
-  const receipt={schema:1,status:'tested-mixed-lock-not-release-approved',checkoutCommit,node:process.version,pnpm:target.pnpm,lock:{sha256:digest(lock),bytes:lock.length,policySha256:digest(policyBytes),manifests},audit:report,noticeInventorySha256:digest(Buffer.from(JSON.stringify(notices))),noticeCounts:{packages:notices.length,missingConventional:notices.filter(n=>!n.notices.length).length},browserScope:['imgengine-desktop-chromium','design-chromium','design-firefox','design-webkit'],designTreeSha256:evidence.inventory(join(design,'.output/public')).treeSha256,detachedHeadersSha256:digest(readFileSync(join(temp,'design-headers.txt')))};
+  const receipt={schema:1,status:'tested-mixed-lock-not-release-approved',checkoutCommit,node:process.version,pnpm:target.pnpm,currentSource,lock:{sha256:digest(lock),bytes:lock.length,policySha256:digest(policyBytes),manifests},audit:report,noticeInventorySha256:digest(Buffer.from(JSON.stringify(notices))),noticeCounts:{packages:notices.length,missingConventional:notices.filter(n=>!n.notices.length).length},browserScope:['imgengine-desktop-chromium','design-chromium','design-firefox','design-webkit'],designTreeSha256:evidence.inventory(join(design,'.output/public')).treeSha256,detachedHeadersSha256:digest(readFileSync(join(temp,'design-headers.txt')))};
   const receiptBytes=Buffer.from(JSON.stringify(receipt,null,2)+'\n');assert.ok(receiptBytes.length<=8192);
   mkdirSync(targetDir,{mode:0o700});writeFileSync(join(targetDir,'pnpm-lock.yaml'),lock,{flag:'wx'});writeFileSync(join(targetDir,'receipt.json'),receiptBytes,{flag:'wx'});
   assert.equal(digest(readFileSync(join(targetDir,'pnpm-lock.yaml'))),receipt.lock.sha256);
