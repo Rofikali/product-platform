@@ -1,0 +1,54 @@
+{
+  "id": "asset-rights-inventory",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual shipped static assets; no clearance or deployment",
+  "baseline": "0b2d237a0a2ebd217472c921dfcc5af60a02de9b",
+  "objective": "Create exact per-file pending review tasks",
+  "changes": [
+    "Bind consolidated release review and provenance.",
+    "Verify each asset digest and classify selected signatures and extensions.",
+    "Retain only bounded metadata in CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep every row pending",
+      "reason": "Format recognition and source lineage do not establish rights"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Preceding consolidated release evidence",
+      "evidence": "PR #70 merged; run 48306585531 passed candidate and all frozen replay lanes."
+    },
+    {
+      "status": "passed",
+      "claim": "Initial synthetic regression",
+      "evidence": "Run 48452660169 job 148832561709 regression step passed."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial engineering continuity",
+      "evidence": "Run 48452660039 job 148832561375 rejected missing id; correct handoff schema, not validator."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected exact head",
+      "evidence": "Fresh full CI required."
+    }
+  ],
+  "risks": [
+    "Partial signature detection only.",
+    "Independent rights and physical device/provider acceptance pending."
+  ],
+  "rollback": "Revert rights inventory scripts, workflow and handoff; no app or dependency mutation.",
+  "next": [
+    {
+      "task": "Complete exact CI and review identified assets",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All triggered checks pass and independent rights evidence remains separately recorded."
+    }
+  ]
+}
