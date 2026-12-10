@@ -1,0 +1,40 @@
+{
+  "id": "static-route-acceptance",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Exact static route closure and internal link checks on local verified products.",
+  "baseline": "fc5da45e6b66d54383dcdec7c58b1b23ced9a946",
+  "objective": "Detect missing public pages, internal navigation targets and unintended fallback behavior before provider acceptance.",
+  "changes": [
+    "Require explicit route inventories and classify generated fallback documents.",
+    "Exercise each page in the existing isolated Chromium context.",
+    "Verify internal links and same-page fragments; never open contact links.",
+    "Add synthetic route/link regression tests."
+  ],
+  "decisions": [
+    {
+      "decision": "Do not treat local verification as actual Cloudflare acceptance.",
+      "reason": "Edge routing, configuration and account checks remain separate."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual route browser and synthetic acceptance",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Actual dynamic navigation or asset URLs may need bounded adjustments after CI.",
+    "Physical devices and provider acceptance remain pending."
+  ],
+  "rollback": "Revert route verifier and workflow integration without modifying app files.",
+  "next": [
+    {
+      "task": "Verify actual route closure after parent PRs",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head CI and full route checks pass."
+    }
+  ]
+}
