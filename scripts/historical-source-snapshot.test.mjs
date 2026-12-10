@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
-import {parseHistoricalTree,selectHistoricalEntry,validateHistoricalBytes,verifyHistoricalSnapshot,recoverHistoricalProduct} from './historical-source-snapshot.mjs';
+import {parseHistoricalTree,selectHistoricalEntry,validateHistoricalBytes,verifyHistoricalSnapshot,recoverHistoricalProduct,stageHistoricalProduct} from './historical-source-snapshot.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 test('historical lookup refuses symlink, duplicate, escape, mode, blob and byte drift',()=>{
  const b=Buffer.from('old'),sha=gitBlobId(b),path='apps/imgengine-free/page.vue',arch='migration/original-workspace/'+path,record={mode:'100644',sha,size:b.length};
@@ -31,6 +31,9 @@ test('all 261 real historical records recover from immutable Git objects without
   const bad=join(dir,'unsafe');mkdirSync(bad);
   const first=records['imgengine-free'].find(r=>r.relative.includes('/'));
   const fake={...records,'imgengine-free':[first,...records['imgengine-free'].filter(r=>r!==first)]};
-  symlinkSync(dir,join(bad,first.relative.split('/')[0]));assert.throws(()=>recoverHistoricalProduct(fake,'imgengine-free',bad),/unsafe recovery directory/);
+  symlinkSync(dir,join(bad,first.relative.split('/')[0]));assert.throws(()=>recoverHistoricalProduct(fake,'imgengine-free',bad),/destination must be empty/);
+  const stage=join(dir,'new-stage');const result=stageHistoricalProduct(root,'imgengine-free',stage);assert.equal(result.records,134);
+  for(const r of records['imgengine-free'])assert.equal(gitBlobId(readFileSync(join(stage,r.relative))),r.sha);
+  assert.throws(()=>stageHistoricalProduct(root,'imgengine-free',stage),/destination must be empty/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

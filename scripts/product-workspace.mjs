@@ -6,14 +6,10 @@ import {join,delimiter,extname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
-import {copyOriginalProduct} from './canonical-root-workspace.mjs';
-import {verifyLanguageBaseline} from './public-language-baseline.mjs';
-import {verifyDesignBaseline} from './public-design-baseline.mjs';
-import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
+import {stageHistoricalProduct} from './historical-source-snapshot.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const config=JSON.parse(readFileSync(join(root,'engineering/product-workspace.json'),'utf8'));
 const profiles=config.products;
-const verifiers={'language-platform':verifyLanguageBaseline,'design-platform':verifyDesignBaseline,'imgengine-free':verifyImgengineBaseline};
 const projects=['desktop-chromium','mobile-chromium','desktop-firefox','desktop-webkit'];
 const digest=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
 export function parseArgs(args){
@@ -87,10 +83,9 @@ function run(bin,args,cwd,env,timeout=600000){
 function build(args){
  const {id,action,install,browser,exportCandidate}=args,p=profiles[id];
  assert.equal(process.version,'v'+p.node,'use Node '+p.node+' for '+id);
- const originalRecords=verifiers[id](root);
  const work=mkdtempSync(join(tmpdir(),'pp-product-'));
  try{
-  const stage=join(work,p.stage);copyOriginalProduct(root,p.source,stage,originalRecords);
+  const stage=join(work,p.stage);const historical=stageHistoricalProduct(root,id,stage);console.log('HISTORICAL_ACCEPTANCE_INPUT '+JSON.stringify(historical));
   const cwd=join(stage,p.cwd),env=envFor(id),node=(...args)=>run(process.execPath,args,cwd,env);
   const pm=(...args)=>run('pnpm',args,cwd,env,2400000);
   if(p.pnpm){

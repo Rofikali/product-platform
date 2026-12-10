@@ -1,10 +1,10 @@
 name: Imported Design static acceptance
 on:
   pull_request:
-    paths: ['apps/design-platform/**', '.github/workflows/imported-design-static.yml', 'scripts/public-design-baseline.mjs', 'migration/public-design-baseline.json']
+    paths: ['apps/design-platform/**', '.github/workflows/imported-design-static.yml', 'scripts/public-design-baseline.mjs', 'scripts/historical-source-snapshot*', 'migration/public-design-baseline.json']
   push:
     branches: [main]
-    paths: ['apps/design-platform/**', '.github/workflows/imported-design-static.yml', 'scripts/public-design-baseline.mjs', 'migration/public-design-baseline.json']
+    paths: ['apps/design-platform/**', '.github/workflows/imported-design-static.yml', 'scripts/public-design-baseline.mjs', 'scripts/historical-source-snapshot*', 'migration/public-design-baseline.json']
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -25,7 +26,7 @@ jobs:
           echo "$RUNNER_TEMP/dp-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Verify exact imported source and isolate original lock
         run: |
-          node --input-type=module -e "import {verifyDesignBaseline} from './scripts/public-design-baseline.mjs';import {copyOriginalProduct} from './scripts/canonical-root-workspace.mjs';import {join} from 'node:path';const records=verifyDesignBaseline(process.cwd());copyOriginalProduct(process.cwd(),'apps/design-platform',join(process.env.RUNNER_TEMP,'design-import'),records);console.log('Exact Design original files restored:',records.length)"
+          node scripts/historical-source-snapshot.mjs stage design-platform "$RUNNER_TEMP/design-import"
       - name: Frozen install, canonical typecheck before tests and static build
         env:
           DP_BUILD_PROFILE: static

@@ -1,10 +1,10 @@
 name: Product workspace acceptance
 on:
   pull_request:
-    paths: ['scripts/product-workspace*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   push:
     branches: [main]
-    paths: ['scripts/product-workspace*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -47,7 +48,7 @@ jobs:
           command -v google-chrome
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core
-      - name: Actual root acceptance command
+      - name: Historical snapshot acceptance (original toolchain)
         env:
           PRODUCT: ${{ matrix.product }}
           FLAGS: ${{ matrix.args }}
