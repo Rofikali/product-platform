@@ -24,7 +24,7 @@ export function planReviewSteps(originFile,subdomain){
  ['scripts/four-site-final-review.mjs','write'],
  ['scripts/four-site-final-review.mjs','verify']
  ];
- if(subdomain!==undefined)steps.push(['scripts/workers-dev-review.mjs','stage',subdomain],['scripts/workers-dev-review.mjs','verify',subdomain]);
+ if(subdomain!==undefined)steps.push(['scripts/workers-dev-review.mjs','stage',subdomain],['scripts/workers-dev-review.mjs','verify',subdomain],['scripts/workers-dev-review.mjs','http-write',subdomain],['scripts/workers-dev-review.mjs','http-verify',subdomain]);
  return steps;
 }
 export function readOrigins(originFile){
