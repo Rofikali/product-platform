@@ -1,0 +1,44 @@
+{
+  "id": "release-plan-evidence-binding",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Bind existing final target local HTTP and scanner evidence to independent release proposals",
+  "baseline": "b5bceb5a3b9c6eed496ec3aa530dc898eab07efa",
+  "objective": "Prevent version plans from omitting or mixing technical evidence from different targets",
+  "changes": [
+    "Validate exact checkout and target receipt identities, all four product coverage, static/config digests and scanner policy",
+    "Bind HTTP and scanner receipt SHA-256 and per-product technical coverage to version proposals",
+    "Negative tests for missing/stale/drifted/failed evidence"
+  ],
+  "decisions": [
+    {
+      "decision": "Use existing verified receipts without introducing a new publication gate",
+      "reason": "Existing sequence already runs both checks; bind their metadata, do not claim authenticity or fresh scanning"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #99 full candidate and browser replay merged",
+      "evidence": "fbefe9d89a202761f710f39ce586564a46bbfd0b"
+    },
+    {
+      "status": "pending",
+      "claim": "New exact evidence binding tests and actual CI fixture",
+      "evidence": "Fresh exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Unsigned metadata can be forged; independent CI evidence and repeated checks required",
+    "No actual hosted provider verification or rights/owner approval"
+  ],
+  "rollback": "Revert receipt binding and tests; existing technical verification remains independently required.",
+  "next": [
+    {
+      "task": "Verify ordered CI and finalize exact integrated release evidence for owner review",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual fixture write/verify identical, all replays pass; real publication gates tracked independently"
+    }
+  ]
+}
