@@ -1,0 +1,39 @@
+{
+  "id": "design-section-navigation",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual Design editor in-page canvas and tools navigation.",
+  "baseline": "0b61474426da4a80423079f2e4063b188a720e58",
+  "objective": "Reduce keyboard and mobile scrolling effort without changing design operations.",
+  "changes": [
+    "Add two native named fragment links and focusable destinations.",
+    "Use shared action sizing and keyboard focus tokens.",
+    "Retain exact original source recovery and test actual navigation with unchanged autosave."
+  ],
+  "decisions": [
+    {
+      "decision": "Use native same-page anchors rather than router or script state.",
+      "reason": "No new dependencies or document mutation; existing section structure retained."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head actual browser and original acceptance",
+      "evidence": "Fresh CI required."
+    }
+  ],
+  "risks": [
+    "Physical-device accessibility review remains outstanding.",
+    "Actual Vue attribute fallthrough and native focus behavior must be verified in browser."
+  ],
+  "rollback": "Revert the exact markup and CSS adaptation together; preserved source archive remains intact.",
+  "next": [
+    {
+      "task": "Verify keyboard navigation and full CI after parent merges",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual focus and fragment checks, unchanged autosave and all required CI pass."
+    }
+  ]
+}
