@@ -1,0 +1,45 @@
+{
+  "id": "exact-target-manual-preview",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Manual acceptance against exact prepared static target",
+  "baseline": "90318513ca28f624c39ea31ec9e8524078678198",
+  "objective": "Allow operator to preview exact reviewed target rather than rebuilding portal or using a different unified candidate",
+  "changes": [
+    "Receipt-bound exact four product snapshots and loopback check/serve commands",
+    "Actual staged fixture CI check and mismatch/tamper/fixture regression tests",
+    "Updated local acceptance runbook and governance"
+  ],
+  "decisions": [
+    {
+      "decision": "Reuse existing loopback server and exact target verification; preserve target portal links",
+      "reason": "Do not change reviewed asset bytes or widen network exposure; actual provider and physical-device acceptance remain separate"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Exact #105 integrated main passed all four workflows and three replays",
+      "evidence": "48487918955; 90318513ca28f624c39ea31ec9e8524078678198"
+    },
+    {
+      "status": "pending",
+      "claim": "New preview tests and actual prepared fixture check",
+      "evidence": "Fresh exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Loopback simulation differs from actual Cloudflare routing and headers",
+    "Portal links refer to actual provider origins; do not navigate before separate authorization",
+    "Device, rights, credential and account acceptance unresolved"
+  ],
+  "rollback": "Revert preview command and its tests/docs; retain existing verified preparation and acceptance procedures.",
+  "next": [
+    {
+      "task": "Verify fresh CI and use exact real target preview for operator acceptance after confirmed origins",
+      "status": "pending",
+      "owner": "Product Platform engineer and owner",
+      "acceptance": "Exact bytes checked; real manual acceptance separately recorded; no provider deployment"
+    }
+  ]
+}
