@@ -1,4 +1,17 @@
-# Migration task registry
+# Product Platform task registry
+
+## Active checkpoint — 2026-12-10
+
+| Milestone | Current status |
+|---|---|
+| MONO-08A/B — immutable recovery and maintainable current source | Merged and verified; #97 integrated main push passed |
+| MONO-08C — actual included web maintenance | #98 IMGENGINE and #100 Design merged after full PR checks |
+| MONO-09A–D — independent version plans, local prepare, hosted verifier and exact receipt binding | #99, #101, #102 and #103 merged after full PR checks; final exact #103 main push evidence pending |
+| MONO-10 — formal source-authority cutover | Owner decision pending; read-only original drift reconciliation complete at observed heads; see maintenance runbook |
+| MONO-11 — release | Exact intended main CI, private historical credential remediation, actual rights review, device/account/operator acceptance, actual origin mapping and separately authorized deployment/rollback/version history pending under issue #88 |
+| Deferred private/full-history transfer | Issue #39 remains separate; no action authorized |
+
+Next actionable work: verify exact intended integrated main; obtain real outstanding owner/security/rights/provider evidence instead of creating more speculative release infrastructure. Preserve all historical receipts and original repos. No tags or deployments authorized. The following bootstrap registry and subsequent chronological records are retained as history.
 
 Status at bootstrap (2026-12-07): original repositories canonical, destination public at inspection. No source imported, no deployment.
 

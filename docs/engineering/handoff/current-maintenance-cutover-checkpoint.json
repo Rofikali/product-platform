@@ -1,0 +1,51 @@
+{
+  "id": "current-maintenance-cutover-checkpoint",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual current maintenance documentation and scoped original drift checkpoint",
+  "baseline": "57f27459139e6ac8fb1c285a2fa6e5032d528ad4",
+  "objective": "Remove stale bootstrap instructions, document verified current repository state and isolate genuine remaining owner/provider decisions",
+  "changes": [
+    "Current README locations and Linux commands, active AGENTS guidance, skills and task registry",
+    "Updated maintenance instructions to reflect merged #97 reviewed mutable source",
+    "Record five exact IMGENGINE current/upstream blob matches and unchanged Language/Design original heads",
+    "Separate source authority, actual version, historical security/rights, operator/device and deployment decisions"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not create further speculative release infrastructure or change original authority",
+      "reason": "Technical release pipeline is implemented; exact integrated CI and actual owner/provider/rights evidence are now the remaining dependencies"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PRs #102 and #103 merged after complete checks",
+      "evidence": "ab7d873e99a69004c2e592e8dc1ac042b9d088ea; 57f27459139e6ac8fb1c285a2fa6e5032d528ad4"
+    },
+    {
+      "status": "passed",
+      "claim": "Original read-only main comparison and five exact blob matches",
+      "evidence": "IMGENGINE 2207b630d29f6776f911197842b9803e2e08077c; Language 2f99f2bbbb708a2d116ca03bc0779addc294e037; Design 07100cae537fd5aba05580dd128c44d9f22920e4"
+    },
+    {
+      "status": "pending",
+      "claim": "Exact new integrated main push and documentation PR checks",
+      "evidence": "Fresh CI required"
+    }
+  ],
+  "risks": [
+    "Original release history and provider state unknown",
+    "Historical credential remediation, rights and actual owner acceptance unresolved",
+    "No authority transfer inferred"
+  ],
+  "rollback": "Revert documentation checkpoint only; retain all historical and current technical controls.",
+  "next": [
+    {
+      "task": "Complete exact main CI and actual owner decisions/evidence under issue #88",
+      "status": "pending",
+      "owner": "Product Platform owner and engineer",
+      "acceptance": "Explicit recorded decisions and real evidence; no speculative clearance"
+    }
+  ]
+}

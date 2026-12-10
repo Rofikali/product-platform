@@ -1,5 +1,7 @@
 # Engineering skills and verification
 
+Current practice (2026-12-10): independently verify immutable historical Git-object source recovery, current tracked application bytes and path admission, frozen unified dependency/build and current product/browser acceptance; use exact local static/HTTP/security evidence and independent version proposals. Distinguish historical original-toolchain tests from current code tests. The approved public web-only import is complete; private/full-history transfer, actual release authority, legal/rights clearance and deployment remain separately gated. See the maintenance/cutover runbook and issue #88. Older entries below are chronological migration techniques, not a replacement for current admission controls.
+
 - Git: pinned source commits, non-squashed subtree imports, exact tree comparison, ancestry checks and object integrity. Never claim branch/tag/issue/release migration from main-only ancestry.
 - Security: private destination, historical secret scanning with redacted output, LFS/submodule/large-object review, licence and provenance review, least-privilege credentials.
 - Build: retain each original toolchain and lockfile initially; establish independent reproducible builds before reconciling pnpm workspaces.
