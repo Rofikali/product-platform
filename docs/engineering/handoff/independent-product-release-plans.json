@@ -1,0 +1,40 @@
+{
+  "id": "independent-product-release-plans",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Independent per-product version proposals and exact candidate release planning",
+  "baseline": "65b24b36aee7b9305fb956aefd7edce371f8653d",
+  "objective": "Support independent product releases without inferring published versions or authorization",
+  "changes": [
+    "Four-product proposed version registry, namespaced tags and draft change notes",
+    "Verified exact target/config/static and pending rights metadata binding",
+    "Regression tests and actual CI fixture plan generation/verification"
+  ],
+  "decisions": [
+    {
+      "decision": "Propose 1.0.0 separately for each product, do not assign actual version or infer existing history",
+      "reason": "No verified tag/release enumeration; actual release requires separate product approval and history review"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "New plan tests and actual four-site fixture receipt verification",
+      "evidence": "Fresh exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Existing Git/Cloudflare history unknown",
+    "Unsigned plans are not authorization or actual deployment evidence",
+    "Rights and owner/provider acceptance remain open"
+  ],
+  "rollback": "Revert registry, planning script/tests and metadata CI step; no tags or deployment exist from this work.",
+  "next": [
+    {
+      "task": "Verify exact CI and independently review real release history before final version decisions",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Verified proposals and distinct product-specific approvals; no release claims inferred"
+    }
+  ]
+}
