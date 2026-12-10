@@ -251,3 +251,7 @@ Add an accessible, native same-page details disclosure in the maintained Design 
 ### MONO-07 — fixed origin input and exact four-site review closure (2026-12-10)
 
 Snapshot validated origin JSON before the long build into an owned temporary directory; use that immutable input for hosted launcher generation and confirm the final receipt matches the initial mapping. Clean only the owned temporary input directory. Add exact four-site final review record binding recomputed application release and rights records and the hosted launcher receipt, all four origins and provider static hashes, plus five pending launcher asset rights rows. Keep noindex, publicationAuthorized=false, no DNS/provider calls and no legal approval inference. CI retains metadata-only final review, with synthetic and real exact-head acceptance required. No new dependencies or native builds.
+
+### MONO-04 — direct canvas and tools navigation (2026-12-10)
+
+Add two native in-page editor shortcuts with shared 44px minimum height and focus tokens, focusable named destinations on the existing canvas and tools, and wrapped responsive layout. Native anchors do not replace, reset, export or save the design. Preserve print hiding of the topbar and exact reversible canonical source adaptation; pin canonical blob d141f3326799015fe1c89c49592a1ff67f8daf26. Verify real Chromium keyboard activation, fragment/focus destinations, rendered size and unchanged synthetic autosave; full original and unified acceptance required. No new storage, dependencies, native build, paid services or publication.

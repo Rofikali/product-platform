@@ -70,6 +70,17 @@ export async function verifyUnifiedNavigation(chromium,dir){
     assert.equal(await page.evaluate(()=>localStorage.getItem('design-platform:document:v1')),before);
     assert.equal(page.url(),destination);
     console.log('DESIGN_LOCAL_DATA_NOTICE_PASS');
+    const shortcuts=page.getByRole('navigation',{name:'Editor sections',exact:true});
+    for(const [label,target] of [['Go to canvas','design-canvas'],['Go to tools','design-tools']]){
+     const shortcut=shortcuts.getByRole('link',{name:label,exact:true});
+     assert.ok(await shortcut.evaluate(e=>e.getBoundingClientRect().height>=44));
+     await shortcut.focus();await page.keyboard.press('Enter');
+     await page.waitForFunction(id=>location.hash==='#'+id&&document.activeElement?.id===id,target);
+     assert.equal(await page.locator('#'+target).count(),1);
+     assert.equal(await page.evaluate(()=>localStorage.getItem('design-platform:document:v1')),before);
+    }
+    assert.equal(await movement.count(),1);
+    console.log('DESIGN_SECTION_NAVIGATION_PASS');
    }
    if(id==='language-platform'){
     const editor=page.locator('#editor');assert.equal(await editor.count(),1);

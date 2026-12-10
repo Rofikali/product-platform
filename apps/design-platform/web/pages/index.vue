@@ -626,11 +626,15 @@ onMounted(async () => {
         <p class="eyebrow">DESIGN PLATFORM · EARLY PROTOTYPE</p>
         <h1>Make a design</h1>
       </div>
+      <nav class="editor-shortcuts" aria-label="Editor sections">
+        <a href="#design-canvas">Go to canvas</a>
+        <a href="#design-tools">Go to tools</a>
+      </nav>
       <span class="status">Local-only prototype</span>
     </header>
 
     <section class="workspace">
-      <aside class="panel tools-panel" aria-label="Design tools">
+      <aside id="design-tools" tabindex="-1" class="panel tools-panel" aria-label="Design tools">
         <h2>Start from a template</h2>
         <div class="template-controls">
           <label class="field" for="template-choice">
@@ -847,6 +851,8 @@ onMounted(async () => {
       </aside>
 
       <EditorCanvas
+        id="design-canvas"
+        tabindex="-1"
         :elements="elements"
         :selected-id="selectedId"
         :page-width="pageWidth"
@@ -872,6 +878,9 @@ button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 .app-shell { min-height: 100vh; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 28px; background: white; border-bottom: 1px solid #e2e7ef; }
+.editor-shortcuts { display: flex; flex-wrap: wrap; gap: var(--pp-space-2, 8px); max-width: 100%; min-width: 0; }
+.editor-shortcuts a { display: inline-flex; align-items: center; min-height: var(--pp-control-min, 2.75rem); padding: 6px 10px; color: var(--pp-accent, #1d4ed8); border-radius: var(--pp-radius, 8px); text-decoration: underline; }
+.editor-shortcuts a:focus-visible, #design-canvas:focus-visible, #design-tools:focus-visible { outline: 3px solid var(--pp-focus, #0b57d0); outline-offset: 2px; }
 .eyebrow { margin: 0 0 6px; color: #596780; font-size: 11px; font-weight: 750; letter-spacing: .12em; }
 h1 { margin: 0; font-size: 24px; }
 .status { padding: 7px 10px; border-radius: 999px; background: #fff4d6; color: #805b00; font-size: 12px; font-weight: 650; }
