@@ -31,8 +31,9 @@ export function preflight(base,originFile){
  return file;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- assert.equal(process.argv.length,3,'usage: pnpm run product:release:prepare -- /absolute/path/to/origins.json (inside Linux workspace)');
- const file=preflight(root,process.argv[2]);
+ const args=process.argv.slice(2);if(args[0]==='--')args.shift();
+ assert.equal(args.length,1,'usage: pnpm run product:release:prepare -- /absolute/path/to/origins.json (inside Linux workspace)');
+ const file=preflight(root,args[0]);
  for(const args of planReviewSteps(file)){
   console.log('REVIEW_STEP '+args[0]);
   execFileSync(process.execPath,args,{cwd:root,stdio:'inherit',timeout:30*60*1000,shell:false});
