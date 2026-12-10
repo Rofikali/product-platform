@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {verifyStaticRoutes} from './static-route-acceptance.mjs';
 import {loadPortal,loadUnifiedProduct,startPreview,ports} from './product-preview.mjs';
 export async function verifyUnifiedNavigation(chromium,dir){
  const ids=['imgengine-free','language-platform','design-platform'];
@@ -59,6 +60,11 @@ export async function verifyUnifiedNavigation(chromium,dir){
    }
    else assert.ok(await page.locator('body').innerText());
   }
+  const routeEvidence={};
+  for(const product of products.filter(p=>p.id!=='product-portal')){
+   routeEvidence[product.id]=await verifyStaticRoutes(page,product,'http://127.0.0.1:'+ports[product.id]);
+  }
+  console.log('STATIC_ROUTE_ACCEPTANCE '+JSON.stringify({products:routeEvidence,status:'local-only-not-provider-acceptance'}));
   assert.deepEqual(external,[],'unexpected external request');
   assert.deepEqual(errors,[],'unexpected page error');
   await context.close();
