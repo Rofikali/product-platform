@@ -12,7 +12,7 @@ const label=/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const status='workers-dev-target-prepared-not-authorized';
 function read(p,max=1024*1024){const s=lstatSync(p);assert.ok(s.isFile()&&!s.isSymbolicLink()&&s.size>0&&s.size<=max);const bytes=readFileSync(p);assert.equal(bytes.length,s.size);return bytes;}
 function dir(p){const s=lstatSync(p);assert.ok(s.isDirectory()&&!s.isSymbolicLink());}
-export function workerTarget(origin,subdomain,config){
+export function workerNameForOrigin(origin,subdomain){
  assert.ok(typeof subdomain==='string'&&label.test(subdomain),'explicit account workers.dev subdomain required');
  assert.ok(typeof origin==='string');
  const u=new URL(origin);assert.equal(u.origin,origin);
@@ -21,6 +21,10 @@ export function workerTarget(origin,subdomain,config){
  const [name,account,service,tld]=parts;
  assert.ok(label.test(name)&&account===subdomain&&service==='workers'&&tld==='dev','origin must be a Worker under the explicitly selected account subdomain');
  assert.equal(origin,'https://'+name+'.'+subdomain+'.workers.dev');
+ return name;
+}
+export function workerTarget(origin,subdomain,config){
+ const name=workerNameForOrigin(origin,subdomain);
  assert.deepEqual(Object.keys(config).sort(),['assets','compatibility_date','name','preview_urls','workers_dev']);
  assert.equal(config.workers_dev,false);assert.equal(config.preview_urls,false);
  assert.match(config.name,/^pp-review-[a-z-]+$/);

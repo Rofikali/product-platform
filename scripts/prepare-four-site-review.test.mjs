@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {planReviewSteps,preflight,readOrigins,withOriginSnapshot,validateOperatorOrigins} from './prepare-four-site-review.mjs';
+import {planReviewSteps,preflight,readOrigins,withOriginSnapshot,validateOperatorOrigins,validateWorkersOperatorOrigins} from './prepare-four-site-review.mjs';
 import {buildPortal} from './product-portal.mjs';
 import {loadHostedPortalProduct,checkExactHttpAssets} from './provider-package-http.mjs';
 const origins={'product-portal':'https://portal.example.invalid','imgengine-free':'https://images.example.invalid','language-platform':'https://language.example.invalid','design-platform':'https://design.example.invalid'};
@@ -39,4 +39,17 @@ test('operator preflight rejects reserved fixture destinations; fixture builders
  const syntactic=Object.fromEntries(Object.keys(origins).map(k=>[k,'https://'+k+'.review-demo-domain.net']));
  assert.deepEqual(validateOperatorOrigins(syntactic),syntactic);
  for(const host of ['example.com','x.example.net','x.example.org','x.example','x.invalid','x.onion'])assert.throws(()=>validateOperatorOrigins({...syntactic,'imgengine-free':'https://'+host}));
+});
+
+
+test('optional workers.dev plan is explicit and validates all four targets before building',()=>{
+ const account='review-operator-account';
+ const mapping=Object.fromEntries(Object.keys(origins).map(id=>[id,'https://'+id+'.'+account+'.workers.dev']));
+ assert.deepEqual(validateWorkersOperatorOrigins(mapping,account),mapping);
+ assert.deepEqual(planReviewSteps('/tmp/origins.json',account).slice(-2),[['scripts/workers-dev-review.mjs','stage',account],['scripts/workers-dev-review.mjs','verify',account]]);
+ assert.throws(()=>validateWorkersOperatorOrigins(mapping,'other'));
+ assert.throws(()=>validateWorkersOperatorOrigins(origins,account));
+ const fixture=Object.fromEntries(Object.keys(origins).map(id=>[id,'https://'+id+'.pp-offline-ci-fixture.workers.dev']));
+ assert.throws(()=>validateWorkersOperatorOrigins(fixture,'pp-offline-ci-fixture'),/fixture/);
+ assert.throws(()=>validateOperatorOrigins(fixture),/fixture/);
 });

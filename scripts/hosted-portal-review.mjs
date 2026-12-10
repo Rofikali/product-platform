@@ -8,6 +8,8 @@ import {verifyProvider} from './cloudflare-static-preflight.mjs';
 import {digest} from './scoped-transfer-lib.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const status='hosted-portal-review-not-authorized';
+export const offlineWorkersFixtureAccount='pp-offline-ci-fixture';
+export const offlineWorkersFixture=Object.freeze(Object.fromEntries(['design-platform','imgengine-free','language-platform','product-portal'].map(id=>[id,'https://'+id+'.'+offlineWorkersFixtureAccount+'.workers.dev'])));
 const fixture={'product-portal':'https://portal.example.invalid','imgengine-free':'https://images.example.invalid','language-platform':'https://language.example.invalid','design-platform':'https://design.example.invalid'};
 function read(path,max=65536){const s=lstatSync(path);assert.ok(s.isFile()&&!s.isSymbolicLink()&&s.size>0&&s.size<=max);return readFileSync(path);}
 function config(){return {name:'pp-review-product-portal',compatibility_date:'2026-11-26',workers_dev:false,preview_urls:false,assets:{directory:'./public',html_handling:'auto-trailing-slash',not_found_handling:'none'}};}
@@ -51,7 +53,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [action,arg,...rest]=process.argv.slice(2),dist=join(root,'dist');
  assert.equal(rest.length,0);
  let result;
- if(action==='stage'){assert.ok(arg,'explicit origin JSON file or --fixture required');result=stageHostedPortal(dist,arg==='--fixture'?fixture:JSON.parse(read(arg,4096)));}
+ if(action==='stage'){assert.ok(arg,'explicit origin JSON file or --fixture required');result=stageHostedPortal(dist,arg==='--fixture'?fixture:arg==='--offline-workers-fixture'?offlineWorkersFixture:JSON.parse(read(arg,4096)));}
  else{assert.equal(action,'verify');assert.equal(arg,undefined);result=verifyHostedPortal(dist);}
  console.log('HOSTED_PORTAL_REVIEW '+JSON.stringify(result));
 }
