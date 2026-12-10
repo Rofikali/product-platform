@@ -40,9 +40,18 @@ export function withOriginSnapshot(origins,run){
   return run(file);
  }finally{rmSync(temp,{recursive:true,force:true});}
 }
+export function validateOperatorOrigins(origins){
+ validateHostedOrigins(origins);
+ for(const value of Object.values(origins)){
+  const host=new URL(value).hostname;
+  assert.ok(!['invalid','example','onion'].includes(host.split('.').at(-1))&&!['example.com','example.net','example.org'].some(domain=>host===domain||host.endsWith('.'+domain)),'reserved review fixture is not an operator destination');
+ }
+ return origins;
+}
 export function preflight(base,originFile){
  const origins=readOrigins(originFile);
  assert.ok(!existsSync(join(base,'dist')),'fresh checkout with no dist required; existing review outputs will not be deleted');
+ validateOperatorOrigins(origins);
  const git=args=>execFileSync('git',args,{cwd:base,encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024});
  assert.equal(git(['status','--porcelain','--untracked-files=all']),'','clean source checkout required; keep origin file outside repository');
  assert.equal(process.version,'v24.23.0','exact pinned Node version required');
