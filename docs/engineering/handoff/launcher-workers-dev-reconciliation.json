@@ -1,0 +1,38 @@
+{
+  "id": "launcher-workers-dev-reconciliation",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Combine independent launcher data-boundary and workers.dev target preparation branches.",
+  "baseline": "20e375a490abba36a92e58893225a02436ab47be",
+  "objective": "Retain both implementations and verify a single ordered merge sequence.",
+  "changes": [
+    "Reuse six exact PR #84 source, test and handoff blobs.",
+    "Merge PR #84 as second parent and retain PR #85 target preparation and workflow.",
+    "Reconcile all four governance documents."
+  ],
+  "decisions": [
+    {
+      "decision": "Require fresh combined-head CI.",
+      "reason": "Independent prior checks cannot establish combined behavior."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Combined-head acceptance",
+      "evidence": "Fresh CI required; parents not yet merged."
+    }
+  ],
+  "risks": [
+    "Remaining parent CI and actual account/rights acceptance remain separate."
+  ],
+  "rollback": "Revert reconciliation or restore preserved parent commits without deleting history.",
+  "next": [
+    {
+      "task": "Merge only after parent and combined exact-head CI succeeds",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All required CI successful; no deployment."
+    }
+  ]
+}
