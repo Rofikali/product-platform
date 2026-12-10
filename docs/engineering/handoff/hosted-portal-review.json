@@ -1,0 +1,40 @@
+{
+  "id": "hosted-portal-review",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Explicit origin hosted portal review artifact, no provider deployment.",
+  "baseline": "0d8acd07eadcbc000cc58376279fb3d057a374d4",
+  "objective": "Replace loopback-only launcher limitation with a reproducible hosted review mode without choosing real destinations.",
+  "changes": [
+    "Validate four distinct canonical HTTPS DNS origins.",
+    "Render static hosted portal using existing shared CSS and review-only security headers.",
+    "Stage and verify exact output against provider receipt and regenerated static inventory.",
+    "Exercise non-resolving fixture origins in actual candidate CI."
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve distinct product origins and noindex; no production domain assumptions.",
+      "reason": "Language service-worker isolation and unconfirmed real hosting addresses."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Synthetic and actual hosted portal fixture verification",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Real origins and provider settings require independent confirmation.",
+    "Noindex is not an access-control mechanism; do not publish this review package."
+  ],
+  "rollback": "Revert hosted mode and staging tooling; local launcher remains available.",
+  "next": [
+    {
+      "task": "Verify hosted portal and merge after parent PRs",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head workflows pass and hosted candidate remains non-publishing."
+    }
+  ]
+}
