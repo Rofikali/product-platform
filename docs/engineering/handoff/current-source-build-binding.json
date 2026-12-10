@@ -1,0 +1,46 @@
+{
+  "id": "current-source-build-binding",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual current app build input and bound release/replay source summaries",
+  "baseline": "f7bd3e50075fc9ac0a98590753bf968af459f7c2",
+  "objective": "Move actual build to verified current tracked source with explicit evidence binding before enabling general mutable paths",
+  "changes": [
+    "Current source snapshot copy and byte verification before/after build",
+    "Bind current per-product inventory in unified candidate and replay receipts",
+    "Recompute current source summary in release review and distinguish current asset provenance",
+    "Regression tests for changed copies, invalid/mismatched source summaries and direct assets"
+  ],
+  "decisions": [
+    {
+      "decision": "Retain old source guard until full replacement and current feature tests are proven",
+      "reason": "This changes actual build data path without weakening historical, rights or release gates"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #94 full CI and real source/final target scans",
+      "evidence": "48468538940; merge f7bd3e50075fc9ac0a98590753bf968af459f7c2"
+    },
+    {
+      "status": "pending",
+      "claim": "New build/replay and release evidence binding",
+      "evidence": "Fresh full exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Current source still parity-locked; normal feature edits require separate transition",
+    "Receipts are unsigned local metadata; no independent security or rights approval",
+    "Historical credential findings remain unresolved"
+  ],
+  "rollback": "Revert build source binding and receipt schema additions; preserve #94 scanner and historical proof.",
+  "next": [
+    {
+      "task": "Validate full CI then separate historical-only verification from reviewed mutable canonical admission",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual edited/add/deleted source build and tests with immutable historical proof and strict source/rights gates"
+    }
+  ]
+}

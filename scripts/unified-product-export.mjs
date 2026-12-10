@@ -5,6 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {digest} from './scoped-transfer-lib.mjs';
 import {inventory} from './product-workspace.mjs';
 import {parseReplayProject} from './mixed-lock-replay.mjs';
+import {validateCurrentSummary} from './current-app-source.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const ids=['design-platform','imgengine-free','language-platform'];
 const status='unified-candidate-not-release-approved';
@@ -19,6 +20,7 @@ function regular(p,max){const s=lstatSync(p);assert.ok(s.isFile()&&!s.isSymbolic
 function directory(p){const s=lstatSync(p);assert.ok(s.isDirectory()&&!s.isSymbolicLink());}
 function identity(input,pin){
  assert.match(input.checkoutCommit,/^[a-f0-9]{40}$/);
+ validateCurrentSummary(input.currentSource);
  assert.equal(input.lockSha256,pin.lock.sha256);assert.equal(input.policySha256,pin.lock.policySha256);assert.deepEqual(input.manifests,pin.lock.manifests);
  assert.equal(input.audit.blocked,false);
  for(const key of ['low','moderate','high','critical'])assert.ok(Number.isSafeInteger(input.audit.counts[key])&&input.audit.counts[key]>=0);

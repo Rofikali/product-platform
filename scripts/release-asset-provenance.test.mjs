@@ -12,6 +12,14 @@ test('Language direct public bytes match complete source baseline only',()=>{
  assert.throws(()=>classifyAssets('language-platform',[],[record]));
  assert.throws(()=>classifyAssets('language-platform',[row,{...row,path:'extra.js'}],[record]));
 });
+test('current direct bytes distinguish changed/new source from historical import',()=>{
+ const p='apps/language-platform/public/index.html',b=Buffer.from('updated'),row={path:'index.html',bytes:b.length,sha256:'synthetic',gitBlob:gitBlobId(b)};
+ const historical=[{path:p,sha:gitBlobId(Buffer.from('old'))}],live=[{path:p,sha:row.gitBlob}];
+ assert.equal(classifyAssets('language-platform',[row],historical,{},live)[0].classification,'exact-current-public-file-review-required');
+ assert.equal(classifyAssets('language-platform',[row],[],{},live)[0].classification,'exact-current-public-file-review-required');
+ assert.throws(()=>classifyAssets('language-platform',[row],historical,{},[]));
+ assert.throws(()=>classifyAssets('language-platform',[{...row,gitBlob:'wrong'}],historical,{},live));
+});
 test('generated and unmapped records never receive source-ownership claims',()=>{
  const base={bytes:1,sha256:'synthetic',gitBlob:'synthetic'};
  const rows=['_headers','_nuxt/third-party-licenses.json','index.html'].map(path=>({path,...base}));

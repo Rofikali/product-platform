@@ -79,6 +79,28 @@ export function summarizeCurrentApps(products){
   return [id,{files:rows.length,bytes:rows.reduce((n,r)=>n+r.size,0),inventorySha256:digest(Buffer.from(JSON.stringify(rows)))}];
  }));
 }
+export function validateCurrentSummary(summary){
+ assert.ok(summary&&typeof summary==='object'&&!Array.isArray(summary));
+ assert.deepEqual(Object.keys(summary).sort(),appIds);
+ let files=0,bytes=0;
+ for(const id of appIds){
+  const row=summary[id];assert.ok(row&&typeof row==='object');
+  assert.deepEqual(Object.keys(row).sort(),['bytes','files','inventorySha256']);
+  assert.ok(Number.isSafeInteger(row.files)&&row.files>0&&row.files<=maxFiles);
+  assert.ok(Number.isSafeInteger(row.bytes)&&row.bytes>=0&&row.bytes<=maxBytes);
+  assert.match(row.inventorySha256,/^[a-f0-9]{64}$/);
+  files+=row.files;bytes+=row.bytes;
+ }
+ assert.ok(files<=maxFiles&&bytes<=maxBytes);return summary;
+}
+export function verifyCopiedCurrentApps(products,dest){
+ for(const id of appIds)for(const row of products[id]){
+  assert.equal(assertAppPath(row.path),id);
+  const content=readIndexed(dest,row.path,row);
+  assert.equal(content.length,row.size);assert.equal(digest(content),row.sha256);
+ }
+ return validateCurrentSummary(summarizeCurrentApps(products));
+}
 export function sourceDelta(previous,current){
  const live=new Map(Object.values(current).flat().map(r=>[r.path,{mode:r.mode,sha:r.sha}])),changes={added:[],modified:[],deleted:[]};
  for(const [path,record] of live){const old=previous.get(path);if(!old)changes.added.push(path);else if(old.sha!==record.sha||old.mode!==record.mode)changes.modified.push(path);}
@@ -104,7 +126,7 @@ export function scanCurrentApps(base=root,scanner={verify:verifyScannerVersion,s
  const temp=mkdtempSync(join(tmpdir(),'pp-current-app-scan-'));
  try{
   const stage=join(temp,'snapshot');mkdirSync(stage);copyCurrentApps(products,stage);scanner.verify();scanner.scan(temp,stage);
-  for(const rows of Object.values(products))for(const row of rows){assert.equal(gitBlobId(readIndexed(stage,row.path,row)),row.sha);}
+  assert.deepEqual(verifyCopiedCurrentApps(products,stage),summary);
   assert.deepEqual(summarizeCurrentApps(readCurrentApps(base)),summary,'current app source changed during scan');
   return {schema:1,status:'current-app-source-scan-not-release-approval',checkoutCommit:git(base,['rev-parse','HEAD']).trim(),scanner:{name:'gitleaks',version:SCANNER_VERSION},products:summary,publicationAuthorized:false};
  }finally{rmSync(temp,{recursive:true,force:true});}
