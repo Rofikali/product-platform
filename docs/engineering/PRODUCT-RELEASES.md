@@ -22,11 +22,11 @@ These describe candidate scope, not claims of production availability, rights cl
 
 ## Exact candidate planning
 
-After full four-site local preparation and verified target receipt, run:
+The workers.dev form of the full local preparation command writes and verifies the independent release plans automatically. With an already prepared output, verify only:
 ```sh
-node scripts/independent-product-release.mjs write ACCOUNT_SUBDOMAIN
 node scripts/independent-product-release.mjs verify ACCOUNT_SUBDOMAIN
 ```
+For separately staged verified targets that do not yet contain release-plan output, the explicit `write` command creates it once; never overwrite existing metadata.
 
 The resulting dist/independent-product-release-plans.json binds each proposal to the same checkout, lock, target configuration and static tree, complete pending rights-row count, and exact four-site review and version registry/notes hashes. The CI account fixture is explicitly marked and is never an actual destination. No Git or provider writes. Metadata is unsigned planning evidence, not an attestation or release approval.
 
