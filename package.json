@@ -23,7 +23,8 @@
     "product:profile:verify": "node scripts/durable-workspace-profile.mjs",
     "product:root:verify": "node scripts/canonical-root-workspace.mjs",
     "product:release:review": "node scripts/consolidated-release-review.mjs prepare",
-    "product:release:verify": "node scripts/consolidated-release-review.mjs verify"
+    "product:release:verify": "node scripts/consolidated-release-review.mjs verify",
+    "product:release:prepare": "node scripts/prepare-four-site-review.mjs"
   },
   "devDependencies": {
     "@product-platform/browser-wasm": "workspace:*",
