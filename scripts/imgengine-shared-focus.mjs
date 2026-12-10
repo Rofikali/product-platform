@@ -11,7 +11,8 @@ const replacements=[
   [
     "outline: 3px solid var(--img-color-link-focus); outline-offset: 3px;",
     "outline: 3px solid var(--pp-focus, var(--img-color-link-focus)); outline-offset: 3px;"
-  ]
+  ],
+  ["min-height: 2.75rem; padding: .65rem 1rem;","min-height: var(--pp-control-min, 2.75rem); padding: .65rem 1rem;"]
 ];
 export function transformImgengineFocus(source){
  let out=source;

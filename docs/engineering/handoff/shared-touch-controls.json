@@ -1,0 +1,40 @@
+{
+  "id": "shared-touch-controls",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Canonical IMGENGINE action and Design directional movement sizing.",
+  "baseline": "5482c1e960870153bf259727cd07710c29231d6d",
+  "objective": "Adopt shared action sizing and enlarge previously 34px movement controls.",
+  "changes": [
+    "Use shared minimum size on IMGENGINE primary and secondary actions.",
+    "Use shared minimum size on Design directional movement buttons.",
+    "Update deterministic transformations and actual canonical blob checks.",
+    "Check rendered controls on actual unified browser applications."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep Language Platform's existing 44px sizing unchanged.",
+      "reason": "Avoid unrelated offline shell version changes."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual application computed and rendered size checks",
+      "evidence": "Fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Design mobile layout and original editor regression tests must pass.",
+    "Targeted sizing is not full accessibility conformance."
+  ],
+  "rollback": "Revert both exact canonical source transformations and regression expectations together.",
+  "next": [
+    {
+      "task": "Verify full CI then merge after parent branches",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head CI passes including shared control checks and historical acceptance."
+    }
+  ]
+}

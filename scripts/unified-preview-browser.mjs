@@ -34,6 +34,12 @@ export async function verifyUnifiedNavigation(chromium,dir){
     assert.equal(await skip.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(147, 197, 253)');
     assert.equal(await skip.evaluate(e=>getComputedStyle(e).outlineWidth),'3px');
     console.log('IMGENGINE_SHARED_FOCUS_PASS');
+    await page.goto(destination+'image-to-pdf/',{waitUntil:'load'});
+    const create=page.getByRole('button',{name:'Create PDF',exact:false}).first();
+    assert.equal(await create.count(),1);
+    assert.equal(await create.evaluate(e=>getComputedStyle(e).minHeight),'44px');
+    assert.ok(await create.evaluate(e=>e.getBoundingClientRect().height>=44));
+    console.log('IMGENGINE_SHARED_CONTROL_PASS');
    }
    if(id==='design-platform'){
     const main=page.locator('main.app-shell.pp-ui[data-theme="light"]');assert.equal(await main.count(),1);
@@ -45,6 +51,12 @@ export async function verifyUnifiedNavigation(chromium,dir){
     assert.equal(await choice.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(29, 78, 216)');
     assert.equal(await choice.evaluate(e=>getComputedStyle(e).outlineWidth),'3px');
     console.log('DESIGN_SHARED_FOCUS_PASS');
+    await page.getByRole('button',{name:'Add text',exact:false}).click();
+    const movement=page.getByRole('button',{name:'Move up',exact:true});
+    assert.equal(await movement.count(),1);
+    assert.equal(await movement.evaluate(e=>getComputedStyle(e).minHeight),'44px');
+    assert.ok(await movement.evaluate(e=>e.getBoundingClientRect().height>=44));
+    console.log('DESIGN_SHARED_CONTROL_PASS');
    }
    if(id==='language-platform'){
     const editor=page.locator('#editor');assert.equal(await editor.count(),1);
