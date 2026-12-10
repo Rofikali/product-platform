@@ -676,6 +676,13 @@ onMounted(async () => {
           <button type="button" @click="downloadRecoveryCopy">Download recovery copy</button>
           <button type="button" class="primary" @click="replaceInvalidAutosaveWithCurrentDesign">Replace saved data with current design</button>
         </section>
+        <details id="local-data-notice">
+          <summary>Local design data and privacy</summary>
+          <p class="hint">This editor can save your current design, including text and background images, in this browser's site storage. Saved data may remain after you close the tab. Avoid sensitive designs on shared devices.</p>
+          <p class="hint">Use Download JSON to keep a separate copy. PNG and PDF exports are saved through your device's download or print controls.</p>
+          <p class="hint">To remove the saved browser design, first export anything you want to keep, close all Design Platform tabs, then clear this site's data using your browser settings. This may remove your saved design; downloaded files are separate and are not deleted by clearing site data.</p>
+          <p class="hint">This is an application behavior notice for the review candidate, not final publication terms.</p>
+        </details>
         <p class="hint">Select an element on the page to edit it.</p>
         <hr />
         <h2>Selection</h2>

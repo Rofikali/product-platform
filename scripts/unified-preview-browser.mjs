@@ -57,6 +57,19 @@ export async function verifyUnifiedNavigation(chromium,dir){
     assert.equal(await movement.evaluate(e=>getComputedStyle(e).minHeight),'44px');
     assert.ok(await movement.evaluate(e=>e.getBoundingClientRect().height>=44));
     console.log('DESIGN_SHARED_CONTROL_PASS');
+    const disclosure=page.locator('#local-data-notice');
+    await page.waitForFunction(()=>localStorage.getItem('design-platform:document:v1')!==null);
+    const before=await page.evaluate(()=>localStorage.getItem('design-platform:document:v1'));
+    assert.ok(before);
+    await disclosure.locator('summary').click();
+    assert.equal(await disclosure.evaluate(e=>e.open),true);
+    assert.match(await disclosure.innerText(),/Saved data may remain after you close the tab/);
+    assert.equal(await movement.count(),1);
+    await disclosure.locator('summary').click();
+    assert.equal(await disclosure.evaluate(e=>e.open),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('design-platform:document:v1')),before);
+    assert.equal(page.url(),destination);
+    console.log('DESIGN_LOCAL_DATA_NOTICE_PASS');
    }
    if(id==='language-platform'){
     const editor=page.locator('#editor');assert.equal(await editor.count(),1);
