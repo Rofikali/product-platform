@@ -5,12 +5,16 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
+import {languageAdaptations} from './language-shared-focus.mjs';
 import {transformImgengineFocus} from './imgengine-shared-focus.mjs';
 import {transformDesignFocus} from './design-shared-focus.mjs';
 import {transformDesignNoticeReport} from './bundled-notice-evidence.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 export const archivePrefix='migration/original-workspace/';
 export const archives=Object.freeze({
+  "apps/language-platform/public/style.css": "a0dba3cbedd6d6e97ffe06c46cd962df714be759",
+  "apps/language-platform/public/offline-policy.js": "d9448c9809215f0476410374e26756ca47d8b05a",
+  "apps/language-platform/public/shell-integrity.js": "4aac4e7d5a56fe2e516096730a809477413f052e",
   "pnpm-lock.yaml": "e2f8821ee9d7367e6b424c00df717ce02cfc7ea9",
   "pnpm-workspace.yaml": "10074aff060e083aa8205ed2ce0e63c63224a219",
   "apps/imgengine-free/app.vue": "42ade704e152c14d9ef02ad8523380ec15851f33",
@@ -62,6 +66,7 @@ export function verifyCanonicalRoot(base=root){
   const original=bytes(base,originalPath(p)),source=original.toString('utf8');assert.deepEqual(Buffer.from(source),original);
   assert.deepEqual(checkIndexed(base,index,p),Buffer.from(transform(source)),'canonical application adaptation drift '+p);
  }
+ for(const [p,content] of Object.entries(languageAdaptations(base)))assert.deepEqual(checkIndexed(base,index,p),Buffer.from(content),'Language canonical adaptation drift '+p);
  return {profile,pin,index};
 }
 export function originalAppInventory(base,app,relative){

@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {languageAdaptations,transformLanguageStyle,transformLanguagePolicy} from './language-shared-focus.mjs';
+import {classifyAssets} from './release-asset-provenance.mjs';
+import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url)),prefix='apps/language-platform/public/';
+test('canonical language cache v30 includes shared focus and exact changed shell hashes',()=>{
+ const entries=languageAdaptations(root);
+ for(const [p,v] of Object.entries(entries))assert.equal(readFileSync(join(root,p),'utf8'),v);
+ assert.match(entries[prefix+'style.css'],/--focus-ring:#1d4ed8/);
+ assert.match(entries[prefix+'style.css'],/--focus-ring:#93c5fd/);
+ assert.match(entries[prefix+'offline-policy.js'],/CACHE_PREFIX\+'v30'/);
+ assert.throws(()=>transformLanguageStyle(entries[prefix+'style.css'],''));
+ assert.throws(()=>transformLanguagePolicy(entries[prefix+'offline-policy.js']));
+ const records=Object.keys(entries).map(path=>({path,sha:gitBlobId(readFileSync(join(root,'migration/original-workspace',path)))}));
+ const rows=Object.entries(entries).map(([path,v])=>({path:path.slice(prefix.length),bytes:Buffer.byteLength(v),sha256:digest(Buffer.from(v)),gitBlob:gitBlobId(Buffer.from(v))}));
+ assert.equal(classifyAssets('language-platform',rows,records,entries).every(x=>x.classification==='canonical-adapted-public-file-review-required'),true);
+ assert.throws(()=>classifyAssets('language-platform',[{...rows[0],gitBlob:'changed'},...rows.slice(1)],records,entries));
+});
