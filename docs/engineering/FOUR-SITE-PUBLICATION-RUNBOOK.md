@@ -53,3 +53,8 @@ On a failed existing-site deployment, pause further changes, identify the exact 
 - https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
 
 Static assets are intended to be served without Worker script invocations; actual Free account and terms must be verified. workers.dev is intended for non-business-critical/personal projects; reassess before commercial use. Provider limits and behavior can change.
+
+
+### MONO-09A — independent product version proposals and exact release plans (2026-12-10)
+
+Introduce four independent proposed stable versions (1.0.0 each, not actual published versions) and namespaced Git tag patterns in `engineering/product-release-plans.json`, draft per-product change notes in [Product Releases](docs/engineering/PRODUCT-RELEASES.md), deterministic `scripts/independent-product-release.mjs write|verify ACCOUNT_SUBDOMAIN` bound to verified four-site/Workers target receipts, exact checkout/lock/config/static hashes, complete pending asset rights rows, registry and notes hashes. Actual CI generates and verifies fixture-only metadata; no provider or Git tag writes. Existing tag/release history could not be enumerated through connector, so previousPublishedVersion remains null/unknown and releaseHistoryVerified=false; do not infer absence. Independent final version choice and verified actual release history, exact CI, rights, device/account/provider/owner approvals and verified rollout precede tag creation. Portal requires verified app destinations. No package/dependency change, native work, original repo mutation or source authority cutover. Full fresh CI and ordered merges required.

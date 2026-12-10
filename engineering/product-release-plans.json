@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "status": "proposals-only-not-published",
+  "publicationAuthorized": false,
+  "products": {
+    "design-platform": {
+      "proposedVersion": "1.0.0",
+      "previousPublishedVersion": null,
+      "releaseHistoryVerified": false,
+      "notesPath": "docs/engineering/PRODUCT-RELEASES.md",
+      "tagPrefix": "design-platform/v"
+    },
+    "imgengine-free": {
+      "proposedVersion": "1.0.0",
+      "previousPublishedVersion": null,
+      "releaseHistoryVerified": false,
+      "notesPath": "docs/engineering/PRODUCT-RELEASES.md",
+      "tagPrefix": "imgengine-free/v"
+    },
+    "language-platform": {
+      "proposedVersion": "1.0.0",
+      "previousPublishedVersion": null,
+      "releaseHistoryVerified": false,
+      "notesPath": "docs/engineering/PRODUCT-RELEASES.md",
+      "tagPrefix": "language-platform/v"
+    },
+    "product-portal": {
+      "proposedVersion": "1.0.0",
+      "previousPublishedVersion": null,
+      "releaseHistoryVerified": false,
+      "notesPath": "docs/engineering/PRODUCT-RELEASES.md",
+      "tagPrefix": "product-portal/v"
+    }
+  }
+}
