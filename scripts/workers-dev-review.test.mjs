@@ -25,10 +25,13 @@ test('stage exact four static trees; verify HTTP bytes, evidence tampering and n
    writeFileSync(join(pub,'index.html'),'<h1>'+id+'</h1>');
    writeFileSync(join(pub,'_headers'),headers);
    writeFileSync(join(folder,'wrangler.json'),JSON.stringify(config(id)));
-   products[id]={origin:origin(id),static:inventory(pub),candidateWorkerName:config(id).name};
+   products[id]={origin:origin(id),static:inventory(pub),candidateWorkerName:config(id).name,assetReviewRows:2};
   }
   const review={schema:1,status:'four-site-review-not-authorized',checkoutCommit:'a'.repeat(40),publicationAuthorized:false,products};
   const file=join(dist,'four-site-final-review.json');writeFileSync(file,JSON.stringify(review,null,2)+'\n');const build=()=>review;
+  review.products['design-platform'].assetReviewRows=1;writeFileSync(file,JSON.stringify(review,null,2)+'\n');
+  assert.throws(()=>stageWorkersDevReview(base,subdomain,build),/rights review coverage mismatch/);
+  review.products['design-platform'].assetReviewRows=2;writeFileSync(file,JSON.stringify(review,null,2)+'\n');
   const out=join(dist,'workers-dev-review'),result=stageWorkersDevReview(base,subdomain,build);
   assert.equal(result.publicationAuthorized,false);assert.equal(result.providerCallsMade,false);
   assert.deepEqual(verifyWorkersDevReview(base,subdomain,build),result);
