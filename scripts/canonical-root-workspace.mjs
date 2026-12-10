@@ -5,6 +5,8 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
+import {transformDesignFocus} from './design-shared-focus.mjs';
+import {transformDesignNoticeReport} from './bundled-notice-evidence.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 export const archivePrefix='migration/original-workspace/';
 export const archives=Object.freeze({
@@ -14,8 +16,11 @@ export const archives=Object.freeze({
   "apps/imgengine-free/pnpm-lock.yaml": "74d4c82bab667bf99430bf5ee5efd6037bdd3c29",
   "apps/imgengine-free/pnpm-workspace.yaml": "ba5f54c006b078ec71c53d75f6cfc7b2965e1e91",
   "apps/design-platform/web/package.json": "c0180ba58211e5531507db4e746781239c514026",
-  "apps/design-platform/web/pnpm-lock.yaml": "0a8db9b11d8da601d9dbc96c5e6a5018af22917b"
+  "apps/design-platform/web/pnpm-lock.yaml": "0a8db9b11d8da601d9dbc96c5e6a5018af22917b",
+  "apps/design-platform/web/pages/index.vue": "e2e22cbd702630118f147e72f2b7ed9437bec521",
+  "apps/design-platform/web/nuxt.config.ts": "ea467c4ca976aac3018453cdc0c4f01b3196e4b8"
 });
+const adaptations=Object.freeze({'apps/design-platform/web/pages/index.vue':transformDesignFocus,'apps/design-platform/web/nuxt.config.ts':transformDesignNoticeReport});
 const removed=['apps/imgengine-free/pnpm-lock.yaml','apps/imgengine-free/pnpm-workspace.yaml','apps/design-platform/web/pnpm-lock.yaml'];
 const added='apps/language-platform/package.json';
 const encode=v=>Buffer.from(JSON.stringify(v,null,2)+'\n');
@@ -51,6 +56,10 @@ export function verifyCanonicalRoot(base=root){
  for(const p of removed)assert.ok(!index.has(p)&&!existsSync(join(base,p)),'nested dependency policy must be absent');
  assert.deepEqual([...index.keys()].filter(p=>p.startsWith(archivePrefix)).sort(),Object.keys(archives).map(originalPath).sort());
  for(const [p,sha] of Object.entries(archives))checkIndexed(base,index,originalPath(p),sha);
+ for(const [p,transform] of Object.entries(adaptations)){
+  const original=bytes(base,originalPath(p)),source=original.toString('utf8');assert.deepEqual(Buffer.from(source),original);
+  assert.deepEqual(checkIndexed(base,index,p),Buffer.from(transform(source)),'canonical Design adaptation drift '+p);
+ }
  return {profile,pin,index};
 }
 export function originalAppInventory(base,app,relative){
@@ -63,6 +72,19 @@ export function originalAppInventory(base,app,relative){
 export function copyOriginalProduct(base,app,dest,records){
  assert.ok(records.length>0&&records.every(r=>r.path.startsWith(app+'/')));
  for(const r of records){const p=originalPath(r.path),b=bytes(base,p);assert.equal(gitBlobId(b),r.sha);const out=join(dest,r.path.slice(app.length+1));mkdirSync(dirname(out),{recursive:true});writeFileSync(out,b,{flag:'wx',mode:r.mode==='100755'?0o755:0o644});}
+}
+export function copyCanonicalProduct(base,app,dest,records){
+ assert.ok(records.length>0&&records.every(r=>r.path.startsWith(app+'/')));
+ const {index}=verifyCanonicalRoot(base);
+ const expected=records.filter(r=>!removed.includes(r.path)).map(r=>r.path);
+ if(app==='apps/language-platform')expected.push(added);
+ assert.deepEqual([...index.keys()].filter(p=>p.startsWith(app+'/')).sort(),expected.sort());
+ const originals=new Map(records.map(r=>[r.path,r]));
+ for(const p of expected){
+  const r=index.get(p),original=originals.get(p),b=checkIndexed(base,index,p,r.sha);
+  if(!Object.hasOwn(archives,p)&&p!==added)assert.deepEqual(r,{mode:original.mode,sha:original.sha});
+  const out=join(dest,p.slice(app.length+1));mkdirSync(dirname(out),{recursive:true});writeFileSync(out,b,{flag:'wx',mode:r.mode==='100755'?0o755:0o644});
+ }
 }
 export function copyTrackedPackages(base,dest){
  const index=trackedIndex(base,['packages']);assert.ok(index.size>0);

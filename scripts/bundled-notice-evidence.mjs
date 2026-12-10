@@ -6,11 +6,14 @@ import {verifyUnifiedProducts} from './unified-product-export.mjs';
 const namePattern=/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i;
 const versionPattern=/^[0-9][a-z0-9.+-]{0,127}$/i;
 const key=r=>r.name+'@'+r.version;
+export function transformDesignNoticeReport(text){
+ const marker='export default defineNuxtConfig({';
+ assert.equal(text.split(marker).length,2);assert.ok(!/\bbuild:\s*\{\s*license:/.test(text));
+ return text.replace(marker,marker+"\n  // Emit the browser-bundled license report in the canonical static build.\n  vite: { build: { license: { fileName: '_nuxt/third-party-licenses.json' } } },");
+}
 export function enableDesignNoticeReport(path){
  const st=lstatSync(path);assert.ok(st.isFile()&&!st.isSymbolicLink()&&st.size<=65536);
- const text=readFileSync(path,'utf8'),marker='export default defineNuxtConfig({';
- assert.equal(text.split(marker).length,2);assert.ok(!/\bbuild:\s*\{\s*license:/.test(text));
- writeFileSync(path,text.replace(marker,marker+"\n  // Temporary candidate-only Vite license report; original config is unchanged.\n  vite: { build: { license: { fileName: '_nuxt/third-party-licenses.json' } } },"));
+ writeFileSync(path,transformDesignNoticeReport(readFileSync(path,'utf8')));
 }
 function normalize(rows){
  assert.ok(Array.isArray(rows)&&rows.length>0&&rows.length<=1000);
