@@ -1,0 +1,46 @@
+{
+  "id": "imgengine-upstream-mobile-acceptance",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Actual IMGENGINE web test/diagnostic upstream reconciliation",
+  "baseline": "d5a5b72358756a712a1760301a42c80855a317cf",
+  "objective": "Exercise reviewed mutable-source maintenance with substantive upstream browser acceptance improvements",
+  "changes": [
+    "scripts/free-security-headers.mjs: 37d8863ee6a90b7f6f8996a5208ea74119c528ca -> f64b5b3de4a246d266c4178a64fc956e5da4fd96",
+    "tests/browser/local-resize.spec.ts: 6010ee804c3ccd917164d2701f2869057c4ff022 -> 7d693dbe32befea957b4cedf62cb123ead4704ec",
+    "tests/browser/local-signature.spec.ts: cb7835f8d6c6ec9928bcb614edc9a314bff60758 -> 0acf9f96c1d473c1c8e65a2a0f7020e86d81eece",
+    "tests/browser/static-payload.ts: dee63869abf1c9bc285598e4038243b413a350d4 -> 5223686064d7f24d546a5e6b021c527370408608"
+  ],
+  "decisions": [
+    {
+      "decision": "Use exact existing upstream web blobs only; retain immutable migration evidence",
+      "reason": "All four current files match original pinned upstream bytes before reconciliation; standalone publication script is excluded and equivalent compiled disclosure assertion exists"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Exact current/original and new upstream blob comparison; #95 full candidate/replay merged",
+      "evidence": "original 37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a; upstream 2207b630d29f6776f911197842b9803e2e08077c; #95 merge 45a3a6fffe4bb40222decd1da874925f363dace1"
+    },
+    {
+      "status": "pending",
+      "claim": "Actual modified-source build and touch/hydration/resize browser assertions",
+      "evidence": "Fresh exact-head full CI required"
+    }
+  ],
+  "risks": [
+    "CDP touch lane is mobile Chromium only; Firefox/WebKit retain mouse path",
+    "Legacy tests do not prove current browser acceptance",
+    "Historical credential findings and owner release authority remain separate"
+  ],
+  "rollback": "Revert these four current files and the associated documentation; do not rewrite original source receipts or history.",
+  "next": [
+    {
+      "task": "Verify all fresh checks and merge after #96/#97; proceed to independent version/release records",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Current delta includes four modified paths, historical proof unchanged, actual current mobile and desktop browser acceptance passes"
+    }
+  ]
+}

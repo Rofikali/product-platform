@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { isApprovedStaticNuxtPayload, expectedLocalToolOrigin } from './static-payload'
+import { isApprovedStaticNuxtPayload, expectedLocalToolOrigin, waitForFreeVueHydration } from './static-payload'
 import AxeBuilder from '@axe-core/playwright'
 import { oriented } from './orientation'
 
@@ -226,6 +226,7 @@ test('accepted four-megapixel boundary produces exact PNG dimensions', async ({ 
 
 test('a replaced slow file cannot publish a stale preview', async ({ page }) => {
   await page.goto('/resize-image', { waitUntil: 'domcontentloaded' })
+  await waitForFreeVueHydration(page)
   const slow = await fixture(page)
   const small = Buffer.from(await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 1; c.height = 1
@@ -242,6 +243,7 @@ test('a replaced slow file cannot publish a stale preview', async ({ page }) => 
     }
   })
   await page.getByLabel('Choose a JPEG or PNG', { exact: true }).setInputFiles({ name: 'slow', mimeType: 'image/png', buffer: slow })
+  await expect(page.getByRole('status')).toHaveText('Opening locally…')
   await select(page, small)
   await page.waitForFunction(() => (window as unknown as { slowReadFinished: boolean }).slowReadFinished)
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('1')

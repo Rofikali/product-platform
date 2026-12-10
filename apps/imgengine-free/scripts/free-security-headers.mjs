@@ -168,7 +168,7 @@ export function buildFreeHeaders(dist) {
   }
   const output = ['/*', ...Object.entries(rules).map(([name, value]) => '  ' + name + ': ' + value), ''].join('\n')
   for (const line of output.split('\n')) if (line.length > MAX_LINE) {
-    throw Error('Cloudflare Pages _headers line > 2000 characters; use verified per-route CSP hash policy')
+    throw Error('Cloudflare static asset _headers line > 2000 characters; use verified per-route CSP hash policy')
   }
   return output
 }
