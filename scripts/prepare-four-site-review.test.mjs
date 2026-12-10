@@ -1,15 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {planReviewSteps,preflight} from './prepare-four-site-review.mjs';
+import {planReviewSteps,preflight,readOrigins,withOriginSnapshot} from './prepare-four-site-review.mjs';
 import {buildPortal} from './product-portal.mjs';
 import {loadHostedPortalProduct,checkExactHttpAssets} from './provider-package-http.mjs';
 const origins={'product-portal':'https://portal.example.invalid','imgengine-free':'https://images.example.invalid','language-platform':'https://language.example.invalid','design-platform':'https://design.example.invalid'};
 test('offline operator sequence has exact fixed commands and explicit origin file',()=>{
  const args=planReviewSteps('/tmp/origins.json');
- assert.equal(args.length,10);assert.deepEqual(args.at(-1),['scripts/provider-package-http.mjs','--include-hosted-portal']);
+ assert.equal(args.length,12);assert.deepEqual(args[9],['scripts/provider-package-http.mjs','--include-hosted-portal']);assert.deepEqual(args.at(-1),['scripts/four-site-final-review.mjs','verify']);
  assert.deepEqual(args[7],['scripts/hosted-portal-review.mjs','stage','/tmp/origins.json']);
  assert.ok(!args.flat().some(x=>/deploy|wrangler|publish|--fixture/.test(x)));
  assert.throws(()=>planReviewSteps(''));
@@ -21,4 +21,15 @@ test('preflight refuses invalid origins and existing dist without deleting it',(
 test('exact hosted portal public bytes served, metadata and missing paths refused',async()=>{
  const dist=mkdtempSync(join(tmpdir(),'pp-four-http-'));
  try{const folder=join(dist,'hosted-portal-review');mkdirSync(folder);const summary=buildPortal(join(folder,'public'),undefined,origins);const product=loadHostedPortalProduct(dist,{static:summary});const result=await checkExactHttpAssets(product);assert.equal(result.served,4);assert.equal(result.hiddenPolicyFiles,1);assert.throws(()=>loadHostedPortalProduct(dist,{static:{...summary,bytes:0}}));}finally{rmSync(dist,{recursive:true,force:true});}
+});
+
+test('initial origin snapshot is immutable across input edit and is cleaned up on failure',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'pp-origin-test-'));let snapshot;
+ try{
+  const path=join(dir,'origins.json');writeFileSync(path,JSON.stringify(origins));
+  const initial=readOrigins(path);assert.ok(Object.isFrozen(initial));
+  writeFileSync(path,JSON.stringify({...origins,'imgengine-free':'https://changed.example.invalid'}));
+  assert.throws(()=>withOriginSnapshot(initial,file=>{snapshot=file;assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),origins);throw Error('synthetic failure');}),/synthetic failure/);
+  assert.equal(existsSync(snapshot),false);
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });

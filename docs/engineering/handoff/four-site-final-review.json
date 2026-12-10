@@ -1,0 +1,40 @@
+{
+  "id": "four-site-final-review",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Immutable operator origin input and exact four-site artifact review closure.",
+  "baseline": "6bdf3f2247bf79bfd80fdf091f3fcb582073f1fb",
+  "objective": "Prevent origin input drift during build and cover hosted launcher asset review in final package metadata.",
+  "changes": [
+    "Read and freeze initial validated origins; stage from an owned snapshot.",
+    "Bind three verified application review records and hosted portal receipt.",
+    "Inventory all five exact launcher files as pending rights tasks.",
+    "Add regression and actual CI verification, metadata-only retention."
+  ],
+  "decisions": [
+    {
+      "decision": "No deployment or automatic rights clearance.",
+      "reason": "Final exact origin ownership, legal and provider checks remain separate."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head full CI",
+      "evidence": "Fresh candidate and frozen replay required."
+    }
+  ],
+  "risks": [
+    "Local unsigned metadata does not prove production acceptance.",
+    "Origin mappings require separate owner verification."
+  ],
+  "rollback": "Revert final review and origin snapshot changes; existing four-site packages remain reproducible.",
+  "next": [
+    {
+      "task": "Verify four-site final review and parent merges",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head CI passes, four-site receipt recomputes and no publication."
+    }
+  ]
+}
