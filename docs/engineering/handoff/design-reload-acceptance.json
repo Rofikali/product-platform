@@ -1,0 +1,45 @@
+{
+  "id": "design-reload-acceptance",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Current Design browser autosave reload acceptance race investigation",
+  "baseline": "536ebddca8a73dd531e8cf34839cb4cff8d6214c",
+  "objective": "Require a fresh hydrated document and exact restored element identities without relaxing persistence acceptance",
+  "changes": [
+    "Capture persisted unique IDs and old document timeOrigin",
+    "Single bounded post-reload observation of new document, hydration, restored status, text, count and IDs",
+    "Record actual historical main failure and rerun"
+  ],
+  "decisions": [
+    {
+      "decision": "Change current harness only, not immutable historical source or runtime autosave",
+      "reason": "Observed sequential check may cross navigation, but failure cause not conclusively proven"
+    }
+  ],
+  "verification": [
+    {
+      "status": "failed",
+      "claim": "Original historical main Design static acceptance first attempt",
+      "evidence": "48472350062/job 148899463172: Autosave did not restore added elements: 2 elements"
+    },
+    {
+      "status": "pending",
+      "claim": "Historical rerun and full current candidate browser acceptance",
+      "evidence": "Exact failed job rerun requested; fresh CI required"
+    }
+  ],
+  "risks": [
+    "Actual persistence bug not ruled out; no failed assertion suppressed",
+    "Historical rerun does not prove runtime reliability",
+    "No publication or rights approval"
+  ],
+  "rollback": "Revert current browser test change; retain immutable historical evidence and failed run record.",
+  "next": [
+    {
+      "task": "Inspect exact historical rerun and current full candidate results; investigate runtime if restoration still fails",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "New document restores exact IDs and text within existing timeout; full CI and actual owner device acceptance remain required"
+    }
+  ]
+}
