@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {lstatSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {lstatSync,readFileSync,mkdirSync,writeFileSync,readdirSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
@@ -92,7 +92,7 @@ export function verifyHistoricalSnapshot(base=root){
 // Caller supplies a newly created owned empty destination; no overwrite.
 export function recoverHistoricalProduct(records,id,dest){
  assert.ok(Object.hasOwn(receipts,id));const rows=records[id];assert.equal(rows.length,receipts[id].count);
- const s=lstatSync(dest);assert.ok(s.isDirectory()&&!s.isSymbolicLink());
+ const s=lstatSync(dest);assert.ok(s.isDirectory()&&!s.isSymbolicLink());assert.deepEqual(readdirSync(dest),[],'historical recovery destination must be empty');
  for(const r of rows){
   assert.ok(safe(r.relative)&&r.path==='apps/'+id+'/'+r.relative);
   validateHistoricalBytes(r.bytes,r);
@@ -104,6 +104,15 @@ export function recoverHistoricalProduct(records,id,dest){
   writeFileSync(join(dest,r.relative),r.bytes,{flag:'wx',mode:r.mode==='100755'?0o755:0o644});
  }
 }
+export function stageHistoricalProduct(base,id,dest){
+ assert.ok(Object.hasOwn(receipts,id),'unknown historical product');
+ const verified=verifyHistoricalSnapshot(base);
+ mkdirSync(dest,{recursive:true,mode:0o700});
+ recoverHistoricalProduct(verified.records,id,dest);
+ return {anchor:verified.summary.anchor,product:id,...verified.summary.products[id]};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- assert.equal(process.argv.length,2);console.log('HISTORICAL_SOURCE_PASS '+JSON.stringify(verifyHistoricalSnapshot().summary));
+ const args=process.argv.slice(2);
+ if(args.length===0)console.log('HISTORICAL_SOURCE_PASS '+JSON.stringify(verifyHistoricalSnapshot().summary));
+ else{assert.equal(args.length,3);assert.equal(args[0],'stage');assert.ok(args[2].startsWith('/'),'explicit absolute historical destination required');console.log('HISTORICAL_PRODUCT_STAGED '+JSON.stringify(stageHistoricalProduct(root,args[1],args[2])));}
 }

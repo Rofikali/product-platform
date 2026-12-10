@@ -1,0 +1,46 @@
+{
+  "id": "legacy-acceptance-isolation",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Historical acceptance isolation and current-vs-historical harness distinction",
+  "baseline": "df76034b10bae197b0326c93a803fc2e11f94aa8",
+  "objective": "Make legacy product acceptance independent of current app edits while preserving original tests and locks",
+  "changes": [
+    "Independent exact Git-object recovery stage CLI",
+    "Product-workspace original toolchain now stages immutable historical records",
+    "Imported IMGENGINE and Design workflows use historical stage and full history",
+    "Refuse nonempty destination, actual restore regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep original acceptance and current unified acceptance distinct",
+      "reason": "Historical passing tests cannot attest new source changes; current build still has separate full matrix"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #95 migration, shared, continuity checks at observation",
+      "evidence": "48470531400; 48470531110; 48470531105"
+    },
+    {
+      "status": "pending",
+      "claim": "Historical stage CLI, all legacy product and imported CI",
+      "evidence": "Fresh full CI required"
+    }
+  ],
+  "risks": [
+    "Full Git history mandatory",
+    "Existing current canonical guard still blocks arbitrary app edits",
+    "Historical candidate artifacts not current release evidence"
+  ],
+  "rollback": "Revert stage helper and historical CI staging changes; preserve prior immutable verifier and current source inventory.",
+  "next": [
+    {
+      "task": "Complete historical isolation CI and activate independent current canonical guard with actual feature-edit proof",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Actual current source build after normal edits while legacy source proof remains unchanged"
+    }
+  ]
+}
