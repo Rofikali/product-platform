@@ -3,6 +3,13 @@ import {lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {digest} from './scoped-transfer-lib.mjs';
 const projects=['mobile-chromium','desktop-firefox','desktop-webkit'];
+// OS package downloads can exceed the ordinary five-minute subprocess budget.
+export const browserInstallTimeoutMs=15*60*1000;
+export function browserInstallArgs(project=null){
+ if(project===null)return ['exec','playwright','install','--with-deps','chromium','firefox','webkit'];
+ assert.ok(projects.includes(project),'unsupported install browser project');
+ return ['exec','playwright','install','--with-deps',project==='mobile-chromium'?'chromium':project.split('-').at(-1)];
+}
 export function parseReplayProject(args){
  if(args.length!==1||!args[0].startsWith('--replay='))return null;
  const value=args[0].slice(9);assert.ok(projects.includes(value),'unsupported replay browser project');return value;
