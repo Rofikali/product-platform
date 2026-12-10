@@ -1,0 +1,46 @@
+{
+  "id": "workers-dev-target-preparation",
+  "date": "2026-12-10",
+  "status": "in-progress",
+  "scope": "Explicit offline workers.dev target config preparation from the exact four-site review.",
+  "baseline": "06658b4fbe46e9c4faee14c19b889ee951d9abfb",
+  "objective": "Close the gap between disabled placeholder review configs and owner-selected assets-only workers.dev targets without performing deployment.",
+  "changes": [
+    "Validate four exact HTTPS origins under one explicit account subdomain.",
+    "Generate exact candidate trees with only worker name and workers_dev config changed; retain preview disable and noindex.",
+    "Verify original and copied static tree digests, strict config and bound final review.",
+    "Add synthetic regression for mismatched origin, unknown config, overwrite and byte mutation."
+  ],
+  "decisions": [
+    {
+      "decision": "Use separate staged outputs, no direct provider calls.",
+      "reason": "Actual account entitlement, name availability, rights and owner release authorization are not established."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #83 candidate navigation and final review",
+      "evidence": "Run 48459067732 job 148854511427; DESIGN_SECTION_NAVIGATION_PASS, FOUR_SITE_FINAL_REVIEW digest 98c956ed8fbf28cf38c3ee9aa5487375c16c9ab836ba18eed038f67468e7b554."
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head regression and full candidate acceptance",
+      "evidence": "Fresh CI required."
+    }
+  ],
+  "risks": [
+    "Noindex is not access control; actual deployment can expose assets publicly.",
+    "No provider access, entitlement or name availability confirmed.",
+    "Actual owner-selected origin input and final rights/physical acceptance still required."
+  ],
+  "rollback": "Remove only new candidate outputs after preserving any needed evidence; original verified packages remain unchanged. Revert the script and workflow integration if needed.",
+  "next": [
+    {
+      "task": "Verify full CI and obtain actual owner-selected origins and release evidence",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Full exact-head CI passes; no deployment; independently confirmed real account/rights prerequisites before public exposure."
+    }
+  ]
+}
