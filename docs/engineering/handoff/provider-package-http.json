@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "milestone": "MONO-07",
+  "status": "implementation-pending-exact-ci",
+  "command": "node scripts/provider-package-http.mjs",
+  "input": "verified dist/cloudflare-review and dist/unified-products",
+  "network": "ephemeral loopback only",
+  "publicationAuthorized": false,
+  "limitations": [
+    "Local diagnostic behavior only",
+    "Actual provider routing, billing, security and publication authorization remain outstanding"
+  ]
+}
