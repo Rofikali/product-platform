@@ -5,6 +5,8 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
+import {verifyHistoricalSnapshot} from './historical-source-snapshot.mjs';
+import {readCurrentApps,summarizeCurrentApps} from './current-app-source.mjs';
 import {languageAdaptations} from './language-shared-focus.mjs';
 import {transformImgengineFocus,transformImgengineHostNotice} from './imgengine-shared-focus.mjs';
 import {transformDesignFocus} from './design-shared-focus.mjs';
@@ -53,9 +55,14 @@ export function canonicalAppPaths(original){
  const set=new Set(original);for(const p of removed){assert.ok(set.delete(p),'missing historical nested lock');}
  assert.ok(!set.has(added));set.add(added);return [...set].sort();
 }
+export function maintainableWorkspace(base=root){
+ const mode=JSON.parse(bytes(base,'engineering/public-portfolio.json')).status;
+ assert.ok(['public-monorepo-canonical-workspace','public-monorepo-maintainable-workspace'].includes(mode),'unsupported canonical workspace mode');
+ return mode==='public-monorepo-maintainable-workspace';
+}
 export function verifyCanonicalRoot(base=root){
  const {profile,pin,policyBytes,manifests,lock}=loadWorkspaceProfile(base);
- const index=trackedIndex(base,['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','apps','migration/original-workspace']);
+ const index=trackedIndex(base,['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','apps','migration/original-workspace','engineering/public-portfolio.json','migration/public-language-baseline.json','migration/public-design-baseline.json','migration/public-imgengine-free-baseline.json','migration/scope/language-writing-closure.json','migration/sources.tsv']);
  assert.deepEqual(checkIndexed(base,index,'pnpm-lock.yaml',pin.lock.gitBlob),lock);
  assert.deepEqual(checkIndexed(base,index,'pnpm-workspace.yaml'),policyBytes);
  checkIndexed(base,index,'package.json');
@@ -63,6 +70,11 @@ export function verifyCanonicalRoot(base=root){
  for(const p of removed)assert.ok(!index.has(p)&&!existsSync(join(base,p)),'nested dependency policy must be absent');
  assert.deepEqual([...index.keys()].filter(p=>p.startsWith(archivePrefix)).sort(),Object.keys(archives).map(originalPath).sort());
  for(const [p,sha] of Object.entries(archives))checkIndexed(base,index,originalPath(p),sha);
+ if(maintainableWorkspace(base)){
+  for(const p of ['engineering/public-portfolio.json','migration/public-language-baseline.json','migration/public-design-baseline.json','migration/public-imgengine-free-baseline.json','migration/scope/language-writing-closure.json','migration/sources.tsv'])checkIndexed(base,index,p);
+  const historical=verifyHistoricalSnapshot(base),current=readCurrentApps(base);
+  return {profile,pin,index,historical,current,currentSource:summarizeCurrentApps(current)};
+ }
  for(const [p,transform] of Object.entries(adaptations)){
   const original=bytes(base,originalPath(p)),source=original.toString('utf8');assert.deepEqual(Buffer.from(source),original);
   assert.deepEqual(checkIndexed(base,index,p),Buffer.from(transform(source)),'canonical application adaptation drift '+p);

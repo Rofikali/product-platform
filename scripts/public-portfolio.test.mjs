@@ -52,3 +52,12 @@ test('canonical workspace admits only reviewed manifest replacements and archive
  assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,'apps/extra'],old));assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,'apps/imgengine-free/pnpm-lock.yaml'],old));
  assert.throws(()=>verifyPortfolio(c,manifest,tracked.filter(p=>p!==archived[0]),old));assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,archivePrefix+'extra'],old));
 });
+
+test('maintainable workspace accepts only reviewed current path inventory and all immutable receipts/archives',()=>{
+ const c={...fixture(),status:'public-monorepo-maintainable-workspace'},live=['apps/imgengine-free/utils/new.ts','apps/language-platform/public/app.js','apps/design-platform/web/pages/index.vue'];
+ const receipts=['migration/public-language-baseline.json','migration/public-design-baseline.json','migration/public-imgengine-free-baseline.json'],archived=Object.keys(archives).map(originalPath),tracked=[...live,...receipts,...archived];
+ assert.equal(verifyPortfolio(c,manifest,tracked,live).length,3);
+ for(const bad of [[...tracked,'apps/imgengine-free/utils/extra.ts'],tracked.filter(p=>p!==receipts[0]),[...tracked,archivePrefix+'extra'],[...tracked,'migration/transfer-receipt.json']])assert.throws(()=>verifyPortfolio(c,manifest,bad,live));
+ const native='apps/imgengine-free/utils/native.c';assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,native],[...live,native]));
+ assert.throws(()=>verifyPortfolio(c,manifest,tracked,live.slice(1)));
+});

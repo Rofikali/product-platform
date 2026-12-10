@@ -6,15 +6,11 @@ import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 import {inventory} from './product-workspace.mjs';
 import {verifyUnifiedProducts} from './unified-product-export.mjs';
 import {verifyProvider} from './cloudflare-static-preflight.mjs';
-import {languageAdaptations} from './language-shared-focus.mjs';
+import {verifyHistoricalSnapshot} from './historical-source-snapshot.mjs';
 import {readCurrentApps,summarizeCurrentApps} from './current-app-source.mjs';
-import {verifyLanguageBaseline} from './public-language-baseline.mjs';
-import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
-import {verifyDesignBaseline} from './public-design-baseline.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const ids=['design-platform','imgengine-free','language-platform'];
 const sourcePrefixes={'design-platform':'apps/design-platform/web/public/','imgengine-free':'apps/imgengine-free/public/','language-platform':'apps/language-platform/public/'};
-const baselines={'design-platform':verifyDesignBaseline,'imgengine-free':verifyImgengineBaseline,'language-platform':verifyLanguageBaseline};
 const receipts={'design-platform':'migration/public-design-baseline.json','imgengine-free':'migration/public-imgengine-free-baseline.json','language-platform':'migration/public-language-baseline.json'};
 function read(p,max=1024*1024){
  const s=lstatSync(p);assert.ok(s.isFile()&&!s.isSymbolicLink()&&s.size<=max);
@@ -66,10 +62,10 @@ export function classifyAssets(id,rows,records,adapted={},currentRecords=null){
 export function buildProvenance(source,provider,sourceRoot=root){
  const unified=verifyUnifiedProducts(source),staged=verifyProvider(source,provider);
  const current=readCurrentApps(sourceRoot);assert.deepEqual(unified.currentSource,summarizeCurrentApps(current),'asset provenance current source differs from build');
- const products={};
+ const historical=verifyHistoricalSnapshot(sourceRoot),products={};
  for(const id of ids){
-  const records=baselines[id](sourceRoot),baseline=JSON.parse(read(join(sourceRoot,receipts[id])));
-  const rows=classifyAssets(id,artifactRows(join(source,id,'public')),records,id==='language-platform'?languageAdaptations(sourceRoot):{},current[id]);
+  const records=historical.records[id],baseline=JSON.parse(read(join(sourceRoot,receipts[id])));
+  const rows=classifyAssets(id,artifactRows(join(source,id,'public')),records,{},current[id]);
   const classes={};for(const row of rows)classes[row.classification]=(classes[row.classification]??0)+1;
   products[id]={sourceRepository:baseline.source,sourceCommit:baseline.commit,sourceTree:baseline.tree,sourceReceiptSha256:digest(read(join(sourceRoot,receipts[id]))),currentSource:unified.currentSource[id],unifiedStaticSha256:unified.products[id].static.sha256,providerStaticSha256:staged.products[id].static.sha256,classes,rows};
  }

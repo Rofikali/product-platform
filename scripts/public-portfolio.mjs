@@ -5,13 +5,14 @@ import {join} from 'node:path';
 import {canonicalAppPaths,originalPath,archivePrefix,archives,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readPublicBundle,bundlePath} from './public-transfer-verify.mjs';
+import {assertAppPath,appIds} from './current-app-source.mjs';
 import {verifyLanguageBaseline,languageReceipt} from './public-language-baseline.mjs';
 import {verifyDesignBaseline,designReceipt} from './public-design-baseline.mjs';
 import {verifyImgengineBaseline,imgengineReceipt} from './public-imgengine-free-baseline.mjs';
 const names=['imgengine','language-platform','design-platform'];
 const sha=/^[0-9a-f]{40}$/;
 export function verifyPortfolio(config,manifest,tracked,verifiedPaths=[]){
- assert.ok(['public-federated-no-import','public-monorepo-reviewed-import','public-monorepo-language-baseline','public-monorepo-language-design-baselines','public-monorepo-three-baselines','public-monorepo-canonical-workspace'].includes(config.status));
+ assert.ok(['public-federated-no-import','public-monorepo-reviewed-import','public-monorepo-language-baseline','public-monorepo-language-design-baselines','public-monorepo-three-baselines','public-monorepo-canonical-workspace','public-monorepo-maintainable-workspace'].includes(config.status));
  assert.ok(config.publicImportKeySha256==null||/^[0-9a-f]{64}$/.test(config.publicImportKeySha256));
  assert.equal(config.visibility,'public');
  assert.equal(config.paidServicesAuthorized,false);
@@ -28,6 +29,12 @@ export function verifyPortfolio(config,manifest,tracked,verifiedPaths=[]){
  assert.ok(!tracked.some(p=>/^products(?:\/|$)/.test(p)||p==='migration/transfer-receipt.json'),'private transfer artifacts forbidden');
  const imported=tracked.filter(p=>/^apps(?:\/|$)/.test(p)||p===bundlePath||p===languageReceipt||p===designReceipt||p===imgengineReceipt).sort();
  if(config.status==='public-federated-no-import')assert.deepEqual(imported,[]);
+ else if(config.status==='public-monorepo-maintainable-workspace'){
+  assert.ok(verifiedPaths.length>0&&verifiedPaths.length<=4096&&new Set(verifiedPaths).size===verifiedPaths.length);
+  assert.deepEqual([...new Set(verifiedPaths.map(assertAppPath))].sort(),appIds);
+  assert.deepEqual(imported,[languageReceipt,designReceipt,imgengineReceipt,...verifiedPaths].sort(),'current verified app paths only');
+  assert.deepEqual(tracked.filter(p=>p.startsWith(archivePrefix)).sort(),Object.keys(archives).map(originalPath).sort());
+ }
  else if(config.status==='public-monorepo-canonical-workspace'){
   assert.equal(verifiedPaths.length,261);assert.deepEqual(imported,[languageReceipt,designReceipt,imgengineReceipt,...canonicalAppPaths(verifiedPaths)].sort());
   assert.deepEqual(tracked.filter(p=>p.startsWith(archivePrefix)).sort(),Object.keys(archives).map(originalPath).sort());
@@ -64,7 +71,11 @@ function main(){
  const config=JSON.parse(readFileSync(join(root,'engineering/public-portfolio.json'),'utf8'));
  const tracked=command('git',['ls-files','-z']).split('\0').filter(Boolean);
  let verified=[];
- if(config.status==='public-monorepo-reviewed-import'||config.status==='public-monorepo-language-baseline'||config.status==='public-monorepo-language-design-baselines'||config.status==='public-monorepo-three-baselines'||config.status==='public-monorepo-canonical-workspace'){
+ if(config.status==='public-monorepo-maintainable-workspace'){
+  const {current,historical}=verifyCanonicalRoot(root);
+  assert.equal(Object.values(historical.records).reduce((n,rows)=>n+rows.length,0),261);
+  verified=Object.values(current).flat().map(r=>r.path);
+ }else if(config.status==='public-monorepo-reviewed-import'||config.status==='public-monorepo-language-baseline'||config.status==='public-monorepo-language-design-baselines'||config.status==='public-monorepo-three-baselines'||config.status==='public-monorepo-canonical-workspace'){
   if(config.status==='public-monorepo-reviewed-import'&&process.env.GITHUB_EVENT_NAME==='pull_request'){
    const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),base=event.pull_request.base.sha;
    assert.match(base,sha);

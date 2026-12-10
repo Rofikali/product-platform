@@ -18,7 +18,7 @@ import {verifyHostedOriginBrowser} from './hosted-origin-browser.mjs';
 import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {writeBundleEvidence} from './bundled-notice-evidence.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
-import {copyTrackedPackages,verifyCanonicalRoot} from './canonical-root-workspace.mjs';
+import {copyTrackedPackages,verifyCanonicalRoot,maintainableWorkspace} from './canonical-root-workspace.mjs';
 import {readCurrentApps,summarizeCurrentApps,copyCurrentApps,verifyCopiedCurrentApps} from './current-app-source.mjs';
 import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -28,10 +28,9 @@ const write=(p,v)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-platform'];
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
 assert.equal(process.version,'v'+dev.node);const {capture,exportProducts,replay}=parseUnifiedArgs(process.argv.slice(2));
-verifyCanonicalRoot(root);
-// Preserve all existing historical/canonical parity checks during this transition.
-verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);
-const currentApps=readCurrentApps(root),currentSource=summarizeCurrentApps(currentApps);
+const verified=verifyCanonicalRoot(root);
+if(!maintainableWorkspace(root)){verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);}
+const currentApps=verified.current??readCurrentApps(root),currentSource=summarizeCurrentApps(currentApps);
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
 for(const k of ['PATH','HOME','TMPDIR','LANG','XDG_CACHE_HOME'])if(process.env[k])env[k]=process.env[k];
