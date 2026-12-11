@@ -21,6 +21,7 @@ import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
 import {copyTrackedPackages,verifyCanonicalRoot,maintainableWorkspace} from './canonical-root-workspace.mjs';
 import {readCurrentApps,summarizeCurrentApps,copyCurrentApps,verifyCopiedCurrentApps} from './current-app-source.mjs';
 import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
+import {makeBuildInventory,compareBuildInventories,writeBuildInventory,readBuildInventory,writeBuildObservation} from './build-drift-observation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
@@ -114,6 +115,11 @@ try{
   assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);
   for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
   verifySource();
+  const inputs={checkoutCommit:checked('git',['rev-parse','HEAD'],root,{},true),lockSha256:digest(lock),node:process.version,pnpm:target.pnpm,currentSource};
+  const first=readBuildInventory(join(root,'dist','build-drift-candidate'),inputs),again=makeBuildInventory(join(img,'.output/public'),inputs);
+  const comparison=compareBuildInventories(first,again,inputs,replay);
+  writeBuildObservation(join(root,'dist','build-drift-observation'),comparison);
+  console.log('UNIFIED_BUILD_DRIFT '+JSON.stringify({project:replay,identical:comparison.identical,counts:comparison.counts,unchanged:comparison.unchanged,candidateTree:comparison.candidateTree,replayTree:comparison.replayTree,publicationAuthorized:false}));
   console.log('UNIFIED_FROZEN_BROWSER_PASS '+JSON.stringify({project:replay,lockSha256:digest(lock),...inventory(join(img,'.output/public')),status:'diagnostic-not-approved'}));
  }else{
  const lang=join(ws,paths[2]);node(['--test',...readdirSync(join(lang,'tests')).filter(x=>x.endsWith('.test.js')).map(x=>'tests/'+x)],lang);node(['infra/http-smoke.mjs'],lang);
@@ -180,6 +186,10 @@ try{
   const receiptBytes=Buffer.from(JSON.stringify(receipt,null,2)+'\n');assert.ok(receiptBytes.length<=8192);
   mkdirSync(targetDir,{mode:0o700});writeFileSync(join(targetDir,'pnpm-lock.yaml'),lock,{flag:'wx'});writeFileSync(join(targetDir,'receipt.json'),receiptBytes,{flag:'wx'});
   assert.equal(digest(readFileSync(join(targetDir,'pnpm-lock.yaml'))),receipt.lock.sha256);
+  const inputs={checkoutCommit,lockSha256:digest(lock),node:process.version,pnpm:target.pnpm,currentSource};
+  const imgInventory=makeBuildInventory(join(img,'.output/public'),inputs);
+  writeBuildInventory(join(output,'build-drift-candidate'),imgInventory);
+  console.log('UNIFIED_BUILD_DRIFT_CANDIDATE '+JSON.stringify({tree:imgInventory.tree,rowsSha256:imgInventory.rowsSha256,publicationAuthorized:false}));
   console.log('UNIFIED_CAPTURE '+JSON.stringify({sha256:receipt.lock.sha256,bytes:receipt.lock.bytes,receiptSha256:digest(receiptBytes),status:receipt.status}));
  }
  console.log('UNIFIED_MIXED_LOCK_BROWSER_PASS; mixed-version candidate, desktop Chromium IMGENGINE and Design cross-browser, not production approval');
