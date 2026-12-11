@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createServer} from 'node:net';
+import {ports} from './product-preview.mjs';
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -44,4 +46,58 @@ test('exact four-site snapshot retains real portal link bytes and rejects drift'
   const path=join(base,'dist','workers-dev-review','product-portal','public','index.html');
   writeFileSync(path,'changed');assert.throws(()=>loadExactTargets(base,account,sha,build));
  }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+async function occupy(port){
+ const server=createServer(socket=>socket.destroy());
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.off('error',reject);resolve();});});
+ return server;
+}
+async function release(server){
+ if(server?.listening)await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+}
+async function assertPortsReusable(ids){
+ const listeners=[];
+ try{for(const id of ids)listeners.push(await occupy(ports[id]));}
+ finally{for(const server of listeners)await release(server);}
+}
+test('operator serve opens four exact loopback snapshots and closes all listeners',async()=>{
+ const base=mkdtempSync(join(tmpdir(),'pp-exact-serve-'));let session;
+ try{
+  const {build,sha}=fixture(base),target=loadExactTargets(base,account,sha,build);
+  session=await serveExactTargets(base,account,sha,build);
+  assert.equal(session.observation.targetReceiptSha256,sha);
+  assert.equal(session.observation.providerCallsMade,false);
+  for(const product of target.products){
+   const local='http://127.0.0.1:'+ports[product.id];
+   assert.equal(session.observation.products[product.id].origin,local);
+   const response=await fetch(local+'/',{redirect:'manual',signal:AbortSignal.timeout(5000)});
+   assert.equal(response.status,200);
+   assert.deepEqual(Buffer.from(await response.arrayBuffer()),product.files.get('/index.html'));
+   assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
+   const denied=await fetch(local+'/_headers',{redirect:'manual',signal:AbortSignal.timeout(5000)});
+   assert.equal(denied.status,404);await denied.arrayBuffer();
+  }
+  // Only the verified, pre-loaded bytes are served for this session.
+  writeFileSync(join(base,'dist','workers-dev-review','product-portal','public','index.html'),'changed on disk');
+  const portal=await fetch('http://127.0.0.1:'+ports['product-portal']+'/',{signal:AbortSignal.timeout(5000)});
+  assert.equal(await portal.text(),'<a href="'+origin('imgengine-free')+'">IMGENGINE</a>');
+  assert.throws(()=>loadExactTargets(base,account,sha,build));
+  await session.close();await session.close();session=null;
+  await assertPortsReusable(ids);
+ }finally{if(session)await session.close();rmSync(base,{recursive:true,force:true});}
+});
+test('occupied third preview port rolls back earlier binds without touching blocker',async()=>{
+ const base=mkdtempSync(join(tmpdir(),'pp-exact-bind-failure-'));let blocker,session;
+ try{
+  const {build,sha}=fixture(base);
+  blocker=await occupy(ports['language-platform']);
+  await assert.rejects(async()=>{session=await serveExactTargets(base,account,sha,build);},error=>error.code==='EADDRINUSE');
+  assert.equal(blocker.listening,true);
+  await assertPortsReusable(['design-platform','imgengine-free','product-portal']);
+  await release(blocker);blocker=null;
+  session=await serveExactTargets(base,account,sha,build);
+  await session.close();session=null;
+  await assertPortsReusable(ids);
+ }finally{if(session)await session.close();await release(blocker);rmSync(base,{recursive:true,force:true});}
 });
