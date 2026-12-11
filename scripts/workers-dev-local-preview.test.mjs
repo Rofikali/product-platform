@@ -108,7 +108,12 @@ test('explicit exact browser replay stages only reviewed IMGENGINE bytes, never 
  try{
   const {build,sha}=fixture(base),args=['--exact-target-replay=desktop-firefox','--account='+account,'--receipt-sha256='+sha];
   const options=parseExactImgengineReplay(args);
-  assert.deepEqual(options,{project:'desktop-firefox',account,sha});
+  assert.deepEqual(options,{project:'desktop-firefox',account,sha,offlineFixture:false});
+  const fixtureArgs=['--exact-fixture-replay=desktop-chromium','--receipt-sha256='+sha];
+  assert.deepEqual(parseExactImgengineReplay(fixtureArgs),{project:'desktop-chromium',account:offlineWorkersFixtureAccount,sha,offlineFixture:true});
+  assert.throws(()=>parseExactImgengineReplay(['--exact-fixture-replay=desktop-firefox',fixtureArgs[1]]));
+  assert.throws(()=>parseExactImgengineReplay([...fixtureArgs,'--account='+account]));
+  assert.throws(()=>loadExactImgengineReplay(base,{...options,offlineFixture:true},'a'.repeat(40),build));
   assert.equal(parseExactImgengineReplay(['--replay=desktop-firefox']),null);
   for(const bad of [[...args,'--capture'],args.slice(0,2),['--exact-target-replay=all',...args.slice(1)],[args[0],'--account='+offlineWorkersFixtureAccount,args[2]],[...args.slice(0,2),'--receipt-sha256=bad']])assert.throws(()=>parseExactImgengineReplay(bad));
   const loaded=loadExactImgengineReplay(base,options,'a'.repeat(40),build);

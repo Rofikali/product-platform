@@ -95,6 +95,11 @@ jobs:
         run: |
           node scripts/independent-product-release.mjs write pp-offline-ci-fixture
           node scripts/independent-product-release.mjs verify pp-offline-ci-fixture
+      - name: Run exact prepared IMGENGINE fixture browser replay (no generation or provider)
+        run: |
+          set -euo pipefail
+          receipt_sha=$(sha256sum dist/workers-dev-review/receipt.json | cut -d ' ' -f1)
+          node scripts/actual-unified-workspace.mjs --exact-fixture-replay=desktop-chromium --receipt-sha256="$receipt_sha"
       - name: Retain bounded workers.dev target, HTTP and scanner metadata only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

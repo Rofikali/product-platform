@@ -111,7 +111,11 @@ try{
  const pm=(args,cwd,extra={})=>checked('pnpm',args,cwd,extra);
  if(exactReplay){
   const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'},out=join(img,'.output','public');
-  mkdirSync(join(img,'.output'),{mode:0o700});
+  // Playwright resolves the app tsconfig, which extends .nuxt/tsconfig.json.
+  // Prepare only test metadata before staging; never generate or overwrite public bytes.
+  pm(['exec','nuxt','prepare'],img,im);
+  assert.ok(!existsSync(out),'prepare must not produce static output in exact replay');
+  mkdirSync(join(img,'.output'),{recursive:true,mode:0o700});
   stageExactImgengineReplay(exactTarget,out);
   node(['scripts/verify-free-static.mjs'],img,im);
   const installProject=exactReplay.project==='desktop-chromium'?'mobile-chromium':exactReplay.project;
@@ -126,7 +130,7 @@ try{
   assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);
   for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
   verifySource();
-  console.log('EXACT_IMGENGINE_BROWSER_REPLAY '+JSON.stringify({schema:1,status:'exact-local-target-browser-replay-not-release-approval',project:exactReplay.project,checkoutCommit:exactTarget.receipt.checkoutCommit,targetReceiptSha256:exactReplay.sha,lockSha256:digest(lock),static:staticSummary,publicationAuthorized:false,providerCallsMade:false}));
+  console.log('EXACT_IMGENGINE_BROWSER_REPLAY '+JSON.stringify({schema:1,status:'exact-local-target-browser-replay-not-release-approval',offlineFixture:exactReplay.offlineFixture,project:exactReplay.project,checkoutCommit:exactTarget.receipt.checkoutCommit,targetReceiptSha256:exactReplay.sha,lockSha256:digest(lock),static:staticSummary,publicationAuthorized:false,providerCallsMade:false}));
  }else if(replay){
   const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
   pm(['exec','nuxt','prepare'],img,im);

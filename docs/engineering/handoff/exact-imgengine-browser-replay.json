@@ -8,7 +8,9 @@
   "changes": [
     "Strict explicit project/account/receipt CLI mode",
     "Receipt-bound copy into isolated temporary static output; verify before and after original full selected browser tests",
-    "Regression tests for flags, wrong checkout, overwrite and tampering"
+    "Regression tests for flags, wrong checkout, overwrite and tampering",
+    "Prepare generated test TypeScript metadata before copying exact static assets; no generated public output allowed",
+    "Explicit offline fixture-only desktop Chromium mode and actual end-to-end CI step"
   ],
   "decisions": [
     {
@@ -26,12 +28,18 @@
       "status": "pending",
       "claim": "New staging regression and full stacked CI",
       "evidence": "Fresh exact-head CI required; actual real operator browser run not performed"
+    },
+    {
+      "status": "pending",
+      "claim": "Full exact prepared offline fixture browser replay",
+      "evidence": "Fresh CI candidate must execute the actual mode; real target not tested"
     }
   ],
   "risks": [
     "Test-only server is not provider routing",
     "Only IMGENGINE, selected individual browser suite; no physical device evidence",
-    "Dependency/browser prerequisite installation may access network"
+    "Dependency/browser prerequisite installation may access network",
+    "Additional dependency install and Chromium suite increases candidate duration; no new generation"
   ],
   "rollback": "Revert optional mode and regression/docs; preserve existing rebuild replay and exact static preview.",
   "next": [
