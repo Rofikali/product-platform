@@ -44,8 +44,17 @@ export function validateBuildInventory(value,inputs){
  assert.equal(value.rowsSha256,digest(Buffer.from(JSON.stringify(value.rows))));
  assert.deepEqual(Object.keys(value.tree).sort(),['bytes','files','sha256']);
  assert.equal(value.tree.files,value.rows.length);assert.equal(value.tree.bytes,value.rows.reduce((n,r)=>n+r.bytes,0));assert.match(value.tree.sha256,hex);
- // product-workspace uses sorted traversal; lexical path sorting may differ
- // for directory/file name ordering, so do not claim rowsSha256 equals tree.
+ // Reconstruct product-workspace's sorted directory traversal, not simple
+ // full-path ordering (e.g. foo/entry precedes foo.txt).
+ const traversal=[...value.rows].sort((a,b)=>{
+  const left=a.path.split('/'),right=b.path.split('/');
+  for(let i=0;i<Math.min(left.length,right.length);i++){
+   if(left[i]!==right[i])return left[i]<right[i]?-1:1;
+  }
+  return left.length-right.length;
+ });
+ for(let i=1;i<traversal.length;i++)assert.ok(!traversal[i].path.startsWith(traversal[i-1].path+'/'),'file/directory collision');
+ assert.equal(value.tree.sha256,digest(Buffer.from(JSON.stringify(traversal))),'inventory tree digest mismatch');
  return value;
 }
 export function compareBuildInventories(candidate,replay,inputs,project){

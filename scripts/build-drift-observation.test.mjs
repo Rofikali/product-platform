@@ -20,5 +20,8 @@ test('same input exact row drift classified without normalizing or claiming repr
   assert.throws(()=>compareBuildInventories(first,next,inputs,'all'));
   const tampered=structuredClone(first);tampered.rows[0].sha256='d'.repeat(64);assert.throws(()=>validateBuildInventory(tampered,inputs));
   const unsafe=structuredClone(first);unsafe.rows[0].path='../secret';assert.throws(()=>validateBuildInventory(unsafe,inputs));
+  const badTree=structuredClone(first);badTree.tree.sha256='d'.repeat(64);assert.throws(()=>validateBuildInventory(badTree,inputs),/tree digest mismatch/);
+  mkdirSync(join(a,'foo'));writeFileSync(join(a,'foo','entry'),'nested');writeFileSync(join(a,'foo.txt'),'sibling');
+  const nested=makeBuildInventory(a,inputs);assert.deepEqual(validateBuildInventory(nested,inputs),nested);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
