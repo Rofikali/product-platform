@@ -22,7 +22,7 @@ import {copyTrackedPackages,verifyCanonicalRoot,maintainableWorkspace} from './c
 import {readCurrentApps,summarizeCurrentApps,copyCurrentApps,verifyCopiedCurrentApps} from './current-app-source.mjs';
 import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
 import {makeBuildInventory,compareBuildInventories,writeBuildInventory,readBuildInventory,writeBuildObservation} from './build-drift-observation.mjs';
-import {parseExactImgengineReplay,loadExactImgengineReplay,stageExactImgengineReplay,verifyExactImgengineReplay} from './exact-imgengine-replay.mjs';
+import {parseExactImgengineReplay,loadExactImgengineReplay,stageExactImgengineReplay,verifyExactImgengineReplay,exactReplayEvidencePath,makeExactReplayEvidence,writeExactReplayEvidence} from './exact-imgengine-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
@@ -38,6 +38,7 @@ const currentApps=verified.current??readCurrentApps(root),currentSource=summariz
 const exactCheckout=exactReplay?spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',timeout:30000}):null;
 if(exactCheckout)assert.equal(exactCheckout.status,0);
 const exactTarget=exactReplay?loadExactImgengineReplay(root,exactReplay,exactCheckout.stdout.trim()):null;
+if(exactReplay)assert.ok(!existsSync(exactReplayEvidencePath(root,exactReplay)),'exact replay evidence exists; preserve previous receipt and use fresh reviewed output');
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
 for(const k of ['PATH','HOME','TMPDIR','LANG','XDG_CACHE_HOME'])if(process.env[k])env[k]=process.env[k];
@@ -130,7 +131,9 @@ try{
   assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);
   for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
   verifySource();
-  console.log('EXACT_IMGENGINE_BROWSER_REPLAY '+JSON.stringify({schema:1,status:'exact-local-target-browser-replay-not-release-approval',offlineFixture:exactReplay.offlineFixture,project:exactReplay.project,checkoutCommit:exactTarget.receipt.checkoutCommit,targetReceiptSha256:exactReplay.sha,lockSha256:digest(lock),static:staticSummary,publicationAuthorized:false,providerCallsMade:false}));
+  const evidence=makeExactReplayEvidence(exactReplay,exactTarget,staticSummary,{checkoutCommit:exactCheckout.stdout.trim(),lockSha256:digest(lock),policySha256:digest(policyBytes),node:process.version,pnpm:target.pnpm,currentSource});
+  const evidenceFile=writeExactReplayEvidence(root,exactReplay,evidence);
+  console.log('EXACT_IMGENGINE_BROWSER_REPLAY '+JSON.stringify({...evidence,evidenceFile}));
  }else if(replay){
   const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
   pm(['exec','nuxt','prepare'],img,im);
