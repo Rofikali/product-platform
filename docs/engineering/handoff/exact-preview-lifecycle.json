@@ -1,0 +1,46 @@
+{
+  "id": "exact-preview-lifecycle",
+  "date": "2026-12-11",
+  "status": "in-progress",
+  "scope": "Manual preview real loopback lifecycle coverage and Docker namespace clarification",
+  "baseline": "1114483bcfbff2e9e4792d2e49592d284983ea9d",
+  "objective": "Verify actual successful four-listener serve and rollback after partial bind failure, correct local browser accessibility instructions",
+  "changes": [
+    "Real loopback serve tests with exact bytes, noindex and hidden policy denial",
+    "In-memory snapshot stability, repeat close and port reuse",
+    "Port collision rollback preserving unrelated listener",
+    "Correct Docker loopback documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep runtime binding strictly loopback and test existing lifecycle instead of widening access",
+      "reason": "Manual exact acceptance should not expose an unapproved public or LAN preview"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Existing #106 main exact candidate and three browser replays",
+      "evidence": "48505707101; 9104a39810d04261ca56416248c7676901da45e2"
+    },
+    {
+      "status": "pending",
+      "claim": "New real listener regressions and full CI",
+      "evidence": "Fresh stacked PR checks required"
+    }
+  ],
+  "risks": [
+    "Fixed ports must be free except intentional conflict test; test failure should not affect unrelated processes",
+    "Host or physical device cannot directly reach container loopback through ordinary publishing",
+    "Actual provider/owner acceptance unresolved"
+  ],
+  "rollback": "Revert new tests and documentation only; no runtime mutation or deploy.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and ordered merge after #107",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All real listener tests pass, full CI remains green; actual owner acceptance separate"
+    }
+  ]
+}
