@@ -1,0 +1,40 @@
+{
+  "id": "exact-replay-evidence",
+  "date": "2026-12-11",
+  "status": "in-progress",
+  "scope": "Durable exact prepared IMGENGINE browser observation",
+  "baseline": "c36f047ee0f6b1554381aed6cbaa3468d49e0dc1",
+  "objective": "Retain bounded exact-package test result bound to reviewed candidate rather than relying on transient log output",
+  "changes": [
+    "Write-once JSON with selected project and explicit offline fixture flag, exact target/static/source/lock/policy and toolchain identities",
+    "Readback digest and artifact metadata retention; reject overwriting or mismatched input",
+    "Synthetic regression cases"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep receipt unsigned, separate from release plans and actual approval",
+      "reason": "A local success record is useful evidence but does not prove independent execution or release authority"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Fresh regression and actual fixture replay receipt upload",
+      "evidence": "Full stacked CI required"
+    }
+  ],
+  "risks": [
+    "Receipt is unsigned and selected browser scope only",
+    "Actual physical device and provider acceptance unresolved",
+    "Three-day retention requires preserving metadata if needed"
+  ],
+  "rollback": "Revert receipt output/tests/retention only; retain exact package replay.",
+  "next": [
+    {
+      "task": "Verify full CI and independently compare actual fixture receipt with target and lock metadata",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Exact fixture execution, write-once metadata and full matrix passed; no actual release clearance"
+    }
+  ]
+}

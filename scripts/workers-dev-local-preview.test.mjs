@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
 import {ports} from './product-preview.mjs';
-import {parseExactImgengineReplay,loadExactImgengineReplay,stageExactImgengineReplay,verifyExactImgengineReplay} from './exact-imgengine-replay.mjs';
+import {parseExactImgengineReplay,loadExactImgengineReplay,stageExactImgengineReplay,verifyExactImgengineReplay,exactReplayEvidencePath,makeExactReplayEvidence,writeExactReplayEvidence} from './exact-imgengine-replay.mjs';
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -124,5 +124,24 @@ test('explicit exact browser replay stages only reviewed IMGENGINE bytes, never 
   assert.throws(()=>stageExactImgengineReplay(loaded,output),/must not exist/);
   writeFileSync(join(output,'index.html'),'tampered');assert.throws(()=>verifyExactImgengineReplay(loaded,output));
   assert.deepEqual(loadExactImgengineReplay(base,options,'a'.repeat(40),build).receipt,loaded.receipt);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test('exact replay evidence binds successful selected project and reviewed target without overwriting',()=>{
+ const base=mkdtempSync(join(tmpdir(),'pp-exact-evidence-'));
+ try{
+  const {build,sha}=fixture(base),options=parseExactImgengineReplay(['--exact-target-replay=desktop-firefox','--account='+account,'--receipt-sha256='+sha]);
+  const loaded=loadExactImgengineReplay(base,options,'a'.repeat(40),build);
+  const inputs={checkoutCommit:'a'.repeat(40),lockSha256:'b'.repeat(64),policySha256:'c'.repeat(64),node:'v24.23.0',pnpm:'12.26.0',currentSource:Object.fromEntries(['design-platform','imgengine-free','language-platform'].map(id=>[id,{files:1,bytes:1,inventorySha256:'d'.repeat(64)}]))};
+  const evidence=makeExactReplayEvidence(options,loaded,loaded.product.summary,inputs);
+  assert.equal(evidence.publicationAuthorized,false);assert.equal(evidence.providerCallsMade,false);assert.equal(evidence.offlineFixture,false);
+  assert.equal(evidence.targetReceiptSha256,sha);assert.equal(evidence.result,'passed');
+  const written=writeExactReplayEvidence(base,options,evidence),path=exactReplayEvidencePath(base,options),bytes=readFileSync(path);
+  assert.equal(written.sha256,digest(bytes));assert.deepEqual(JSON.parse(bytes),evidence);
+  assert.throws(()=>writeExactReplayEvidence(base,options,evidence),/EEXIST/);
+  assert.throws(()=>makeExactReplayEvidence(options,loaded,{...loaded.product.summary,sha256:'e'.repeat(64)},inputs));
+  assert.throws(()=>makeExactReplayEvidence(options,loaded,loaded.product.summary,{...inputs,checkoutCommit:'f'.repeat(40)}));
+  assert.throws(()=>writeExactReplayEvidence(base,options,{...evidence,publicationAuthorized:true}));
+  assert.throws(()=>makeExactReplayEvidence({...options,offlineFixture:true},loaded,loaded.product.summary,inputs));
  }finally{rmSync(base,{recursive:true,force:true});}
 });

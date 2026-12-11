@@ -100,6 +100,13 @@ jobs:
           set -euo pipefail
           receipt_sha=$(sha256sum dist/workers-dev-review/receipt.json | cut -d ' ' -f1)
           node scripts/actual-unified-workspace.mjs --exact-fixture-replay=desktop-chromium --receipt-sha256="$receipt_sha"
+      - name: Retain exact prepared fixture browser receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-imgengine-browser-replay
+          path: dist/exact-imgengine-browser-replay/fixture-desktop-chromium.json
+          if-no-files-found: error
+          retention-days: 3
       - name: Retain bounded workers.dev target, HTTP and scanner metadata only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
