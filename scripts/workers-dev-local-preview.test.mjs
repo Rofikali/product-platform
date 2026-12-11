@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
 import {ports} from './product-preview.mjs';
+import {parseExactImgengineReplay,loadExactImgengineReplay,stageExactImgengineReplay,verifyExactImgengineReplay} from './exact-imgengine-replay.mjs';
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -100,4 +101,28 @@ test('occupied third preview port rolls back earlier binds without touching bloc
   await session.close();session=null;
   await assertPortsReusable(ids);
  }finally{if(session)await session.close();await release(blocker);rmSync(base,{recursive:true,force:true});}
+});
+
+test('explicit exact browser replay stages only reviewed IMGENGINE bytes, never overwrites or rebuilds',()=>{
+ const base=mkdtempSync(join(tmpdir(),'pp-exact-browser-'));
+ try{
+  const {build,sha}=fixture(base),args=['--exact-target-replay=desktop-firefox','--account='+account,'--receipt-sha256='+sha];
+  const options=parseExactImgengineReplay(args);
+  assert.deepEqual(options,{project:'desktop-firefox',account,sha,offlineFixture:false});
+  const fixtureArgs=['--exact-fixture-replay=desktop-chromium','--receipt-sha256='+sha];
+  assert.deepEqual(parseExactImgengineReplay(fixtureArgs),{project:'desktop-chromium',account:offlineWorkersFixtureAccount,sha,offlineFixture:true});
+  assert.throws(()=>parseExactImgengineReplay(['--exact-fixture-replay=desktop-firefox',fixtureArgs[1]]));
+  assert.throws(()=>parseExactImgengineReplay([...fixtureArgs,'--account='+account]));
+  assert.throws(()=>loadExactImgengineReplay(base,{...options,offlineFixture:true},'a'.repeat(40),build));
+  assert.equal(parseExactImgengineReplay(['--replay=desktop-firefox']),null);
+  for(const bad of [[...args,'--capture'],args.slice(0,2),['--exact-target-replay=all',...args.slice(1)],[args[0],'--account='+offlineWorkersFixtureAccount,args[2]],[...args.slice(0,2),'--receipt-sha256=bad']])assert.throws(()=>parseExactImgengineReplay(bad));
+  const loaded=loadExactImgengineReplay(base,options,'a'.repeat(40),build);
+  assert.throws(()=>loadExactImgengineReplay(base,options,'b'.repeat(40),build));
+  const output=join(base,'public');stageExactImgengineReplay(loaded,output);
+  assert.deepEqual(verifyExactImgengineReplay(loaded,output),loaded.product.summary);
+  assert.equal(readFileSync(join(output,'index.html'),'utf8'),'<h1>imgengine-free</h1>');
+  assert.throws(()=>stageExactImgengineReplay(loaded,output),/must not exist/);
+  writeFileSync(join(output,'index.html'),'tampered');assert.throws(()=>verifyExactImgengineReplay(loaded,output));
+  assert.deepEqual(loadExactImgengineReplay(base,options,'a'.repeat(40),build).receipt,loaded.receipt);
+ }finally{rmSync(base,{recursive:true,force:true});}
 });
