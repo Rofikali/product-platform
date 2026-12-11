@@ -1,0 +1,45 @@
+{
+  "id": "exact-imgengine-browser-replay",
+  "date": "2026-12-11",
+  "status": "in-progress",
+  "scope": "Optional exact prepared IMGENGINE static browser replay",
+  "baseline": "7168a464ac0ad6cb220d1a15ba619d5ea90ee887",
+  "objective": "Test the reviewed static package directly rather than recompiling different bytes",
+  "changes": [
+    "Strict explicit project/account/receipt CLI mode",
+    "Receipt-bound copy into isolated temporary static output; verify before and after original full selected browser tests",
+    "Regression tests for flags, wrong checkout, overwrite and tampering"
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve existing replay and no additional CI browser jobs; add explicit operator path using unchanged browser suite",
+      "reason": "Observed same-input generated output drift makes rebuilt test bytes different from intended static package"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#107 mobile replay completed with actual 35 changed path records",
+      "evidence": "48696880475/job 149688827860; independently downloaded inventory and comparison ZIP digests matched"
+    },
+    {
+      "status": "pending",
+      "claim": "New staging regression and full stacked CI",
+      "evidence": "Fresh exact-head CI required; actual real operator browser run not performed"
+    }
+  ],
+  "risks": [
+    "Test-only server is not provider routing",
+    "Only IMGENGINE, selected individual browser suite; no physical device evidence",
+    "Dependency/browser prerequisite installation may access network"
+  ],
+  "rollback": "Revert optional mode and regression/docs; preserve existing rebuild replay and exact static preview.",
+  "next": [
+    {
+      "task": "Verify ordered CI and use optional exact target replay if needed after real target preparation",
+      "status": "pending",
+      "owner": "Product Platform engineer and owner",
+      "acceptance": "Fresh regression and full CI pass; real exact target browser evidence recorded only if actually executed"
+    }
+  ]
+}

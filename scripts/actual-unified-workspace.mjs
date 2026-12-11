@@ -22,16 +22,22 @@ import {copyTrackedPackages,verifyCanonicalRoot,maintainableWorkspace} from './c
 import {readCurrentApps,summarizeCurrentApps,copyCurrentApps,verifyCopiedCurrentApps} from './current-app-source.mjs';
 import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
 import {makeBuildInventory,compareBuildInventories,writeBuildInventory,readBuildInventory,writeBuildObservation} from './build-drift-observation.mjs';
+import {parseExactImgengineReplay,loadExactImgengineReplay,stageExactImgengineReplay,verifyExactImgengineReplay} from './exact-imgengine-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
 const read=p=>json(join(root,p));
 const write=(p,v)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-platform'];
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
-assert.equal(process.version,'v'+dev.node);const {capture,exportProducts,replay}=parseUnifiedArgs(process.argv.slice(2));
+assert.equal(process.version,'v'+dev.node);
+const args=process.argv.slice(2),exactReplay=parseExactImgengineReplay(args);
+const {capture,exportProducts,replay}=parseUnifiedArgs(exactReplay?[]:args);
 const verified=verifyCanonicalRoot(root);
 if(!maintainableWorkspace(root)){verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);}
 const currentApps=verified.current??readCurrentApps(root),currentSource=summarizeCurrentApps(currentApps);
+const exactCheckout=exactReplay?spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',timeout:30000}):null;
+if(exactCheckout)assert.equal(exactCheckout.status,0);
+const exactTarget=exactReplay?loadExactImgengineReplay(root,exactReplay,exactCheckout.stdout.trim()):null;
 const temp=mkdtempSync(join(tmpdir(),'pp-unified-')),ws=join(temp,'workspace'),tool=join(temp,'tool');
 const env={CI:'true',npm_config_registry:'https://registry.npmjs.org/',npm_config_ignore_scripts:'true'};
 for(const k of ['PATH','HOME','TMPDIR','LANG','XDG_CACHE_HOME'])if(process.env[k])env[k]=process.env[k];
@@ -103,7 +109,25 @@ try{
  for(const n of notices.filter(x=>!x.notices.length))console.log('UNIFIED_NOTICE_LEAD '+JSON.stringify({name:n.name,version:n.version,license:n.license,status:n.status}));
  const node=(args,cwd,extra={})=>checked(process.execPath,args,cwd,extra);
  const pm=(args,cwd,extra={})=>checked('pnpm',args,cwd,extra);
- if(replay){
+ if(exactReplay){
+  const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'},out=join(img,'.output','public');
+  mkdirSync(join(img,'.output'),{mode:0o700});
+  stageExactImgengineReplay(exactTarget,out);
+  node(['scripts/verify-free-static.mjs'],img,im);
+  const installProject=exactReplay.project==='desktop-chromium'?'mobile-chromium':exactReplay.project;
+  checked('pnpm',browserInstallArgs(installProject),ws,{},false,browserInstallTimeoutMs);
+  const entry="import {runFreeStaticBrowserMatrix} from './scripts/run-free-static-browser-matrix.mjs';process.exitCode=runFreeStaticBrowserMatrix(undefined,["+JSON.stringify(exactReplay.project)+"]);";
+  checked(process.execPath,['--input-type=module','-e',entry],img,im,false,2400000);
+  const staticSummary=verifyExactImgengineReplay(exactTarget,out);
+  const after=loadExactImgengineReplay(root,exactReplay,exactCheckout.stdout.trim());
+  assert.deepEqual(after.receipt,exactTarget.receipt);assert.deepEqual(after.product.files,exactTarget.product.files);
+  assert.equal(checked('git',['rev-parse','HEAD'],root,{},true),exactCheckout.stdout.trim());
+  assert.deepEqual(readFileSync(join(ws,'pnpm-lock.yaml')),lock);
+  assert.deepEqual(readFileSync(join(ws,'pnpm-workspace.yaml')),policyBytes);
+  for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
+  verifySource();
+  console.log('EXACT_IMGENGINE_BROWSER_REPLAY '+JSON.stringify({schema:1,status:'exact-local-target-browser-replay-not-release-approval',project:exactReplay.project,checkoutCommit:exactTarget.receipt.checkoutCommit,targetReceiptSha256:exactReplay.sha,lockSha256:digest(lock),static:staticSummary,publicationAuthorized:false,providerCallsMade:false}));
+ }else if(replay){
   const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
   pm(['exec','nuxt','prepare'],img,im);
   pm(['exec','vitest','run'],img,im);
