@@ -1,0 +1,45 @@
+{
+  "id": "same-input-build-drift",
+  "date": "2026-12-11",
+  "status": "in-progress",
+  "scope": "Measure actual IMGENGINE same-input build drift in existing replay jobs",
+  "baseline": "9104a39810d04261ca56416248c7676901da45e2",
+  "objective": "Obtain precise repeated-build differences without speculative changes or additional build jobs",
+  "changes": [
+    "Bounded candidate path/hash metadata with exact checkout/current source/lock/toolchain identity",
+    "Per-browser replay comparison and retained observation metadata",
+    "Regression tests for identical, modified, added, removed, tampered and mismatched inventories"
+  ],
+  "decisions": [
+    {
+      "decision": "Observe differences without normalizing or requiring byte equality",
+      "reason": "Prior changed hashes were observed between builds, not a proven causal diagnosis; existing exact artifact and security acceptance still required"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Exact #106 integrated main all workflows and browser replays",
+      "evidence": "48505707101; 9104a39810d04261ca56416248c7676901da45e2"
+    },
+    {
+      "status": "pending",
+      "claim": "New regression and actual same-input replay observations",
+      "evidence": "Fresh CI required"
+    }
+  ],
+  "risks": [
+    "IMGENGINE only; Design same-input repeat not measured",
+    "Environment variation not controlled beyond recorded pins",
+    "Observed differences cannot substitute for exact final candidate acceptance"
+  ],
+  "rollback": "Revert diagnostic code and artifact steps only; preserve normal candidate/replay and release checks.",
+  "next": [
+    {
+      "task": "Review actual per-browser drift observations and determine whether further reproducibility fixes are justified",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "Three exact replay observations and complete CI; no unwarranted release clearance"
+    }
+  ]
+}
