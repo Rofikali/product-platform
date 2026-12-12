@@ -424,3 +424,6 @@ The exact-package replay previously logged success only. Retain a bounded write-
 
 ### Accounting financial reports
 For ACC-04–06, preserve integer-paise double entry, require reviewed opening balances and draft re-verification, and derive reports only from posted entries. Use accounting-local CI for admitted local changes; unknown or shared changes retain full coverage.
+
+### Accounting corrections and closing
+Preserve original postings, append linked exact inverses with reviewed evidence. Never double-reverse or bypass dependent balance checks. Closing requires independent balances and source/party review; no posting after close. Local control is not certified audit or official approval.
