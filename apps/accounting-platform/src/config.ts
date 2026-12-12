@@ -13,7 +13,7 @@ const mappingFields=['date','kind','amount','party','reference','meetingDate','l
 const mappingKinds=['savings','principal','interest','loan','deposit','expense'] as const
 type MappingField=typeof mappingFields[number]
 type MappingKind=typeof mappingKinds[number]
-type OcrMapping=Readonly<{fields:Readonly<Record<MappingField,readonly string[]>>;kinds:Readonly<Record<MappingKind,readonly string[]>>}>
+type OcrMapping=Readonly<{fields:Readonly<Record<MappingField,readonly string[]>>;kinds:Readonly<Record<MappingKind,readonly string[]>>;tableColumns:readonly Readonly<{id:MappingField;end:number}>[]}>
 export type BookConfig = Readonly<{version:1;profiles:readonly Profile[];fields:readonly Field[];columns:readonly FieldId[];register:RegisterConfig;ocrMapping:OcrMapping}>
 function fail():never { throw new Error('INVALID_BOOK_CONFIG') }
 function obj(x:unknown,keys:string[]):Record<string,unknown>{
@@ -47,7 +47,7 @@ export function compileBookConfig(input:unknown):BookConfig{
   const sides=obj(reg.sides,['receipt','payment'])
   const side=(v:unknown)=>{const t=obj(v,['en','as','reference']);const ref=obj(t.reference,['en','as']);return Object.freeze({en:label(t.en),as:label(t.as),reference:Object.freeze({en:label(ref.en),as:label(ref.as)})})}
   const register=Object.freeze({status:'provisional-training' as const,columns:Object.freeze(registerColumns),sides:Object.freeze({receipt:side(sides.receipt),payment:side(sides.payment)})})
-  const mapping=obj(r.ocrMapping,['fields','kinds'])
+  const mapping=obj(r.ocrMapping,['fields','kinds','tableColumns'])
   const aliases=<K extends string>(input:unknown,keys:readonly K[]):Readonly<Record<K,readonly string[]>>=>{
     const raw=obj(input,[...keys]),seen=new Set<string>(),result={} as Record<K,readonly string[]>
     for(const key of keys){
@@ -63,7 +63,16 @@ export function compileBookConfig(input:unknown):BookConfig{
     }
     return Object.freeze(result)
   }
-  const ocrMapping=Object.freeze({fields:aliases(mapping.fields,mappingFields),kinds:aliases(mapping.kinds,mappingKinds)})
+  if(!Array.isArray(mapping.tableColumns)||mapping.tableColumns.length<4||mapping.tableColumns.length>7)return fail()
+  let prior=0
+  const tableColumns=mapping.tableColumns.map(x=>{
+    const c=obj(x,['id','end'])
+    if(!mappingFields.includes(c.id as MappingField)||typeof c.end!=='number'||!Number.isInteger(c.end)||c.end-prior<20||c.end>1000)return fail()
+    prior=c.end;return Object.freeze({id:c.id as MappingField,end:c.end})
+  })
+  const tableIds=tableColumns.map(c=>c.id)
+  if(prior!==1000||new Set(tableIds).size!==tableIds.length||!(['date','kind','amount','reference'] as const).every(k=>tableIds.includes(k)))return fail()
+  const ocrMapping=Object.freeze({fields:aliases(mapping.fields,mappingFields),kinds:aliases(mapping.kinds,mappingKinds),tableColumns:Object.freeze(tableColumns)})
   return Object.freeze({version:1,profiles:Object.freeze(profiles),fields:Object.freeze(fields),columns:Object.freeze(columns),register,ocrMapping})
 }
 
@@ -126,4 +135,58 @@ export function mapOcrTable(config:BookConfig,text:string,profile:ProfileId):rea
    result.push(mapOcrDraft(config,labeled,profile))
  }
  return Object.freeze(result)
+}
+
+type OcrWord=Readonly<{left:number;top:number;width:number;height:number;confidence:number;text:string}>
+// Constrained single-line printed tables: configured normalized column edges,
+// word bounding boxes from Tesseract TSV, and an explicit matching header.
+export function extractConfiguredTable(config:BookConfig,tsv:string,width:number,height:number):Readonly<{text:string;rows:number;minimumConfidence:number}>{
+ const reject=(code:string):never=>{throw Error(code)}
+ if(typeof tsv!=='string'||tsv.length>1000000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)return reject('OCR_GEOMETRY_LIMIT')
+ const lines=tsv.trimEnd().split(/\r?\n/)
+ if(lines.shift()!=='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext'||lines.length>5000)return reject('OCR_GEOMETRY_FORMAT')
+ const words:OcrWord[]=[]
+ for(const line of lines){
+   const parts=line.split('\t')
+   if(parts.length!==12||!['1','2','3','4','5'].includes(parts[0]??'')||parts[1]!=='1')return reject('OCR_GEOMETRY_FORMAT')
+   if(parts[0]!=='5')continue
+   const [left,top,w,h,confidence]=parts.slice(6,11).map(Number)
+   const text=parts[11]??''
+   if(left===undefined||top===undefined||w===undefined||h===undefined||confidence===undefined||!Number.isInteger(left)||!Number.isInteger(top)||!Number.isInteger(w)||!Number.isInteger(h)||left<0||top<0||w<1||h<1||left+w>width||top+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!text.trim()||text.length>120||/[\u0000-\u001f\u007f]/.test(text))return reject('OCR_GEOMETRY_WORD')
+   words.push({left,top,width:w,height:h,confidence,text:text.trim()})
+ }
+ if(words.length<8||words.length>1000)return reject('OCR_GEOMETRY_LIMIT')
+ const center=(w:OcrWord)=>w.top+w.height/2
+ words.sort((a,b)=>center(a)-center(b)||a.left-b.left)
+ const groups:{anchor:OcrWord;words:OcrWord[]}[]=[]
+ for(const word of words){
+   const matches=groups.filter(g=>Math.abs(center(g.anchor)-center(word))<=Math.min(g.anchor.height,word.height)*0.65)
+   if(matches.length>1)return reject('OCR_GEOMETRY_AMBIGUOUS_ROW')
+   if(matches[0])matches[0].words.push(word)
+   else groups.push({anchor:word,words:[word]})
+ }
+ if(groups.length<2||groups.length>51)return reject('OCR_GEOMETRY_ROWS')
+ // Reject vertically overlapping neighboring row bands rather than silently splitting a row.
+ for(let i=1;i<groups.length;i++){
+   const prev=groups[i-1]!,next=groups[i]!
+   if(Math.max(...prev.words.map(w=>w.top+w.height))>Math.min(...next.words.map(w=>w.top)))return reject('OCR_GEOMETRY_AMBIGUOUS_ROW')
+ }
+ const cols=config.ocrMapping.tableColumns
+ const rows=groups.map(group=>{
+   const cells=cols.map(()=>[] as OcrWord[])
+   for(const word of group.words){
+     const index=cols.findIndex((col,i)=>word.left*1000>=(i===0?0:cols[i-1]!.end)*width&&(word.left+word.width)*1000<=col.end*width)
+     if(index<0)return reject('OCR_GEOMETRY_COLUMN_BOUNDARY')
+     cells[index]!.push(word)
+   }
+   return cells.map(cell=>{
+     cell.sort((a,b)=>a.left-b.left)
+     for(let i=1;i<cell.length;i++)if(cell[i-1]!.left+cell[i-1]!.width>cell[i]!.left)return reject('OCR_GEOMETRY_OVERLAP')
+     return cell.map(w=>w.text).join(' ')
+   })
+ })
+ if(!cols.every((c,i)=>config.ocrMapping.fields[c.id].some(a=>aliasKey(a)===aliasKey(rows[0]![i]!))))return reject('OCR_GEOMETRY_HEADER')
+ const text=rows.map(r=>r.join('\t')).join('\n')
+ if(text.length>40000)return reject('OCR_GEOMETRY_LIMIT')
+ return Object.freeze({text,rows:rows.length-1,minimumConfidence:Math.min(...words.map(w=>w.confidence))})
 }

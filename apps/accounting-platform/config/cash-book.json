@@ -202,6 +202,28 @@
         "Expense",
         "খৰচ"
       ]
-    }
+    },
+    "tableColumns": [
+      {
+        "id": "date",
+        "end": 220
+      },
+      {
+        "id": "kind",
+        "end": 440
+      },
+      {
+        "id": "amount",
+        "end": 610
+      },
+      {
+        "id": "party",
+        "end": 800
+      },
+      {
+        "id": "reference",
+        "end": 1000
+      }
+    ]
   }
 }
