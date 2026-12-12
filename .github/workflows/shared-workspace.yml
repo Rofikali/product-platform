@@ -35,6 +35,12 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           bash -n scripts/check-shared-workspace.sh
+          mode="$(node scripts/ci-product-scope.mjs "$EVENT" "$PR_BASE" "$BEFORE")"
+          if test "$mode" = accounting; then
+            echo "Accounting-only: verify shared graph and exact source, no shared package runtime tests."
+            bash scripts/check-shared-workspace.sh
+            exit 0
+          fi
           base="$BEFORE"
           if test "$EVENT" = pull_request; then base="$PR_BASE"; fi
           if test "$EVENT" = workflow_dispatch || ! [[ "$base" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then

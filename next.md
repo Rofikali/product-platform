@@ -1,5 +1,10 @@
 # Product Platform task registry
 
+### ACC-02 product-local CI routing (2026-12-12)
+
+PR #113 merged at bddd0d80ee3d5c632dc3f8dfe16137c2d91be6af; all six PR workflows succeeded. Owner requests no legacy product runtime testing on accounting-only changes. New exact-diff routing policy, regression tests, dedicated scan and scoped workflows proposed. [Decision](docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md) / [handoff](docs/engineering/handoff/acc-02-product-local-ci.json). Next: verify this policy's full CI, then prove fast lane in an actual accounting-only feature PR. Continue ACC-03–06 initial implementation and full canonical workspace admission as separately required; existing release boundaries unchanged.
+
+
 ### ACC-02–05 initial candidate (2026-12-12)
 
 PR #112 merged b685a1c140acafd685dc076f88fb06fd8e4a8e7e. Three main workflows passed; integrated run 48973594344 pending at observation. New authored accounting candidate implements initial configuration/journal/manual form and tests, separate source admission and isolated candidate lock/static browser workflow. Exact-head acceptance pending. See [candidate runbook](docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md) and [handoff](docs/engineering/handoff/acc-02-candidate-foundation.json). Next: verify CI; reviewed current successor workspace lock adoption; complete schema, accounting lifecycle, official forms and books. ACC-06–15 and existing release boundaries unchanged.
@@ -498,3 +503,6 @@ IMGENGINE's tracked tsconfig extends .nuxt/tsconfig.json; isolated exact-package
 ### MONO-11C — durable exact-package browser observation (2026-12-11)
 
 The exact-package replay previously logged success only. Retain a bounded write-once unsigned JSON receipt after the original selected suite completes and original/copied static bytes, checkout, source and lock are revalidated. Bind target receipt SHA-256, static tree, source inventory, frozen lock and policy, Node/pnpm, selected project, fixture/real distinction and explicit non-authorization. Reject existing evidence before expensive replay; do not overwrite earlier evidence. Actual fixture candidate uploads only the small JSON receipt (three-day retention) and logs its SHA-256. Operator keeps real target receipts locally with reviewed target evidence; no raw test input or browser traces. This is a record of execution, not an independent attestation, provider/physical-device acceptance or rights clearance. No new job, generation or dependency. Stacked on #109; full exact-head CI required.
+
+### ACC-04–06 successor checkpoint (2026-12-12)
+Opening balance and financial-year entry plus monthly/annual report projections proposed on accounting/opening-and-reports, dependent on #114 scoped CI. Verify exact-head accounting tests/scan/static browser and actual legacy step skips. Retarget to main after #114 merge; do not merge before required verification. Next: official layout, posting lifecycle and correction, schema/report configuration, then image intake. No deployment authorization.

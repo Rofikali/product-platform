@@ -1,5 +1,10 @@
 # Engineering skills and verification
 
+### Product-local CI execution
+
+Use `node --test scripts/ci-product-scope.test.mjs` and inspect the exact diff and workflow step evidence. Accounting-only changes still execute real accounting scan, tests and browser candidate; legacy builds/replays are not affected. Full routing-policy and shared changes remain tested. Never claim saved time before observed evidence. See docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md.
+
+
 ### Accounting candidate execution
 
 Run `node --test scripts/accounting-candidate-source.test.mjs apps/accounting-platform/tests/core.test.ts` and `bash scripts/accounting-candidate-build.sh` inside pinned Ubuntu environment. Check pure TS posting, config, exact source admission and actual Nuxt static browser smoke. Inspect candidate lock evidence separately; preserve canonical workspace and old release coverage. See docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md.
@@ -408,3 +413,5 @@ IMGENGINE's tracked tsconfig extends .nuxt/tsconfig.json; isolated exact-package
 ### MONO-11C — durable exact-package browser observation (2026-12-11)
 
 The exact-package replay previously logged success only. Retain a bounded write-once unsigned JSON receipt after the original selected suite completes and original/copied static bytes, checkout, source and lock are revalidated. Bind target receipt SHA-256, static tree, source inventory, frozen lock and policy, Node/pnpm, selected project, fixture/real distinction and explicit non-authorization. Reject existing evidence before expensive replay; do not overwrite earlier evidence. Actual fixture candidate uploads only the small JSON receipt (three-day retention) and logs its SHA-256. Operator keeps real target receipts locally with reviewed target evidence; no raw test input or browser traces. This is a record of execution, not an independent attestation, provider/physical-device acceptance or rights clearance. No new job, generation or dependency. Stacked on #109; full exact-head CI required.
+
+Accounting report verification: compare fixture month balances, contra-free external totals, balanced trial balance, party totals and financial position; exercise invalid opening rejection and opening lock in browser. See candidate runbook.

@@ -1,10 +1,10 @@
 name: Accounting candidate CI
 on:
   pull_request:
-    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
   push:
     branches: [main]
-    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,24 @@ jobs:
           echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Verify accounting source and domain tests
         run: node --test scripts/accounting-candidate-source.test.mjs apps/accounting-platform/tests/core.test.ts
+      - name: Verify official versioned scanner release checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXXXX")"
+          cd "$dir"
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.24.2
+          archive=gitleaks_8.24.2_linux_x64.tar.gz
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/$archive" -o "$archive"
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/gitleaks_8.24.2_checksums.txt" -o checksums.txt
+          awk -v f="$archive" '$2 == f {print}' checksums.txt > selected.sha256
+          test "$(wc -l < selected.sha256)" = 1
+          sha256sum --check --strict selected.sha256
+          tar -xzf "$archive" -- gitleaks
+          test "$(./gitleaks version)" = 8.24.2
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Scan exact accounting source (no raw findings)
+        run: node scripts/accounting-candidate-source.mjs --scan
       - name: Isolated workspace lock and browser candidate
         env:
           ACCOUNTING_CANDIDATE_EVIDENCE_DIR: ${{ runner.temp }}/accounting-candidate-lock

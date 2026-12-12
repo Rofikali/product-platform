@@ -1,15 +1,43 @@
 name: Product workspace acceptance
 on:
   pull_request:
-    paths: ['scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   push:
     branches: [main]
-    paths: ['scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Determine product impact from exact Git diff
+        id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mode="$(node scripts/ci-product-scope.mjs "$EVENT" "$PR_BASE" "$BEFORE")"
+          [[ "$mode" = accounting || "$mode" = full ]]
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "CI coverage: $mode (unknown or shared changes require full verification)"
   product:
+    needs: scope
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -32,23 +60,30 @@ jobs:
             node: '24.23.0'
             args: '--install-browsers --browser=desktop-webkit'
     steps:
+      - name: Accounting-only — no historical product tests
+        if: needs.scope.outputs.mode == 'accounting'
+        run: echo 'Not affected; historical acceptance intentionally not executed.'
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: needs.scope.outputs.mode != 'accounting'
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: needs.scope.outputs.mode != 'accounting'
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - name: Root orchestration regression
+        if: needs.scope.outputs.mode != 'accounting'
         run: node --test scripts/product-workspace.test.mjs scripts/product-preview.test.mjs
       - name: Language browser and Office prerequisites
-        if: matrix.product == 'language-platform'
+        if: needs.scope.outputs.mode != 'accounting' && matrix.product == 'language-platform'
         run: |
           command -v google-chrome
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core
       - name: Historical snapshot acceptance (original toolchain)
+        if: needs.scope.outputs.mode != 'accounting'
         env:
           PRODUCT: ${{ matrix.product }}
           FLAGS: ${{ matrix.args }}
@@ -56,12 +91,15 @@ jobs:
           read -ra flags <<< "$FLAGS"
           node scripts/product-workspace.mjs accept "$PRODUCT" "${flags[@]}" --export-candidate
       - name: Verify actual accepted candidate export
+        if: needs.scope.outputs.mode != 'accounting'
         env:
           PRODUCT: ${{ matrix.product }}
         run: node scripts/product-workspace.mjs verify "$PRODUCT"
       - name: Serve actual accepted candidate over loopback and check response policy
+        if: needs.scope.outputs.mode != 'accounting'
         env:
           PRODUCT: ${{ matrix.product }}
         run: node scripts/product-preview.mjs check "$PRODUCT"
       - name: Ensure no source or lock mutation
+        if: needs.scope.outputs.mode != 'accounting'
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"

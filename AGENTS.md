@@ -1,5 +1,10 @@
 # Global engineering instructions
 
+### Accounting-only CI scope (2026-12-12)
+
+Follow docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md. Do not rerun unrelated legacy product tests for explicitly admitted accounting-only changes; use the exact-diff classifier, candidate tests/scan/build/browser and source/governance gates. Unknown, mixed, shared, root lock or policy changes and manual runs must retain full checks. Do not edit rulesets, weaken gates, or report skipped tests as passed. Verify actual applicable exact-head checks and document evidence.
+
+
 ### Accounting authored candidate (ACC-02–05)
 
 Read docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md and apps/accounting-platform/AGENTS.md. Separately verify exact candidate source; preserve original imported inventories and release evidence. Use isolated candidate lock harness and review actual CI before merge; no root lock adoption without verified successor, no release/portal admission. Provisional training-only manual transactions, no sensitive data or storage.
@@ -416,3 +421,6 @@ IMGENGINE's tracked tsconfig extends .nuxt/tsconfig.json; isolated exact-package
 ### MONO-11C — durable exact-package browser observation (2026-12-11)
 
 The exact-package replay previously logged success only. Retain a bounded write-once unsigned JSON receipt after the original selected suite completes and original/copied static bytes, checkout, source and lock are revalidated. Bind target receipt SHA-256, static tree, source inventory, frozen lock and policy, Node/pnpm, selected project, fixture/real distinction and explicit non-authorization. Reject existing evidence before expensive replay; do not overwrite earlier evidence. Actual fixture candidate uploads only the small JSON receipt (three-day retention) and logs its SHA-256. Operator keeps real target receipts locally with reviewed target evidence; no raw test input or browser traces. This is a record of execution, not an independent attestation, provider/physical-device acceptance or rights clearance. No new job, generation or dependency. Stacked on #109; full exact-head CI required.
+
+### Accounting financial reports
+For ACC-04–06, preserve integer-paise double entry, require reviewed opening balances and draft re-verification, and derive reports only from posted entries. Use accounting-local CI for admitted local changes; unknown or shared changes retain full coverage.

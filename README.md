@@ -1,5 +1,10 @@
 # Product Platform
 
+### Accounting-local CI
+
+[Product-local CI decision](docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md): accounting-only changes use accounting runtime tests and lightweight portfolio/source checks; shared/root/unknown/routing changes retain full coverage. Existing named matrix checks may acknowledge unaffected scope without running legacy tests. No release authorization or branch-rule changes.
+
+
 ### Accounting development candidate (ACC-02–05)
 
 [Candidate implementation and runbook](docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md): authored Nuxt/Vue training application at `apps/accounting-platform`, initial config/journal and manual transaction view. Separate bounded source admission and isolated candidate build; canonical lock and release registry remain unchanged. No OCR or production readiness.
@@ -442,3 +447,5 @@ IMGENGINE's tracked tsconfig extends .nuxt/tsconfig.json; isolated exact-package
 ### MONO-11C — durable exact-package browser observation (2026-12-11)
 
 The exact-package replay previously logged success only. Retain a bounded write-once unsigned JSON receipt after the original selected suite completes and original/copied static bytes, checkout, source and lock are revalidated. Bind target receipt SHA-256, static tree, source inventory, frozen lock and policy, Node/pnpm, selected project, fixture/real distinction and explicit non-authorization. Reject existing evidence before expensive replay; do not overwrite earlier evidence. Actual fixture candidate uploads only the small JSON receipt (three-day retention) and logs its SHA-256. Operator keeps real target receipts locally with reviewed target evidence; no raw test input or browser traces. This is a record of execution, not an independent attestation, provider/physical-device acceptance or rights clearance. No new job, generation or dependency. Stacked on #109; full exact-head CI required.
+
+Accounting development successor includes verified opening records, selectable financial year and derived monthly/annual reports. See [candidate architecture](docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md); no production release or official register approval.

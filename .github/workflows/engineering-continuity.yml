@@ -26,7 +26,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          node --test scripts/engineering-continuity.test.mjs
+          node --test scripts/engineering-continuity.test.mjs scripts/ci-product-scope.test.mjs
           node --test fixtures/accounting/fixtures.test.mjs
           if test "$EVENT" = pull_request; then
             [[ "$PR_BASE" =~ ^[0-9a-f]{40}$ ]]
