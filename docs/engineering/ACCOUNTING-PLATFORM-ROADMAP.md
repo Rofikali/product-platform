@@ -1,0 +1,27 @@
+# Accounting Platform — milestones, acceptance and agent handoff
+
+Admission owner direction 2026-12-12: develop within Product Platform, not independent repository. Documentation only now. Existing three product and portal release work remains independent. Start from current main, inspect root AGENTS.md, README.md, skills.md, next.md, engineering handoff and architecture documents. Do not assume historical CI is current.
+
+| ID | Scope / deliverable | Observable acceptance |
+|---|---|---|
+| ACC-00 | Product charter, architecture, governance and admission plan | Reviewed documentation PR, exact-head applicable CI |
+| ACC-01 | Discovery and official domain requirements | Dated source/register matrix, synthetic examples, field/approval policy and accountant/bookkeeper review; unresolved claims marked |
+| ACC-02 | Workspace admission and minimal SPA | Explicit app path/CI/registry policy, pinned root catalog/lock, actual static build and existing products unaffected; no release inclusion |
+| ACC-03 | Config framework | Versioned schemas, stable IDs, alias mapping and dynamic form/table/export contract, invalid config rejection |
+| ACC-04 | Accounting core | Pure TS posting, money, journal, ledger, period tests, golden reconciliation |
+| ACC-05 | SHG and VO manual books | Manual entry and review, member/SHG separation, cash/bank/joma/khoros/savings/loans, synthetic year totals |
+| ACC-06 | Financial reports | Trial balance, receipts/payments, income/expenditure, balance sheet, incomplete period and two-sided print reports |
+| ACC-07 | Image intake | Reuse verified file/image/worker packages; bounded crop/rotate/enhance and table selection; actual browser checks |
+| ACC-08 | OCR research/integration | License/hash/model review, offline asm/eng recognition, table extraction benchmarks and human-review gating |
+| ACC-09 | Review/post workflow | Original/candidate side-by-side, typed correction, duplicate/provenance/verified posting tests |
+| ACC-10 | Exports | PDF/print/CSV/XLSX/JSON candidates, Assamese glyphs, spreadsheet safety, exact financial totals |
+| ACC-11 | Storage/offline | Memory default; opt-in adapter only if policy approves, schema/migrations, backup/restore, data loss warnings |
+| ACC-12 | Security/performance/accessibility | Threat model, bounded resources, no outbound financial data, cross-browser/device and accessibility acceptance |
+| ACC-13 | Release readiness | Verified official formats, independent accounting and real operator/device acceptance, rights/privacy/provider and exact artifact evidence |
+| ACC-14 | Publication | Separate owner approval and independent static provider release/rollback verification |
+| ACC-15 | Future research | CLF, handwriting models, GPU/WASM acceleration only separately scoped |
+
+All milestones except proposed ACC-00 pending. ACC-01 official compliance evidence can be collected while synthetic domain work proceeds, but do not present provisional templates as official. Do not turn missing evidence into repetitive docs PRs. Each substantive work unit updates applicable source, tests, root guidance and handoff JSON per ENGINEERING-HANDOFF.md. Review L1 implementation through L7 system strategy plus accounting, security, networking, product and Linux perspectives; no credential claims. When owner says go ahead, complete multiple eligible bounded milestones in dependency order, no arbitrary PR-count cap; stop at genuine approval/evidence blockers. No automatic merge without required checks, no weakening CI. Roll back by reverting bounded PR, not rewriting history. Keep existing original repositories untouched.
+
+## Next agent
+Inspect live main and open PRs; read the three ACCOUNTING-PLATFORM architecture docs. Verify official ASRLM material and example availability; produce traceable field matrix, review accounting assumptions and inspect existing shared APIs. Plan minimal app admission against tracked-path and exact root release/build policies before adding code. No dependency changes until reviewed; no production deployment.

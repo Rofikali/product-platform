@@ -1,5 +1,10 @@
 # Global engineering instructions
 
+## Accounting Platform admission — owner direction 2026-12-12
+
+Develop the new SHG/VO browser-local product inside Product Platform from inception; no independent repo or existing product transfer. This is a distinct new-product scope, effective as documentation plan on reviewed merge; the existing three imported web scopes and four-site release workflow are unchanged. Read docs/architecture/ACCOUNTING-PLATFORM.md and its domain/assurance companions, docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md and .agents/skills/accounting-platform/SKILL.md. Reuse existing shared packages after compatibility/rights review. Explicitly admit new app/package paths and affected CI before implementation; no automatic release/portal admission. Pure TypeScript accounting, versioned configuration, verified journal, human review of OCR, no invented data, no actual financial records in public Git, no native build, server, external OCR or paid services. Memory default; sensitive persistence requires separate policy review, never use generic storage to bypass restrictions. Follow existing handoff and exact-head gates. No production deployment authorized.
+
+
 This is the maintainable integrated public web-only Product Platform workspace. The engineering admission transition is merged (#97); reviewed bounded current application edits are permitted. Owner approval dated 2026-12-10 establishes Product Platform as the primary development repository for the three included web scopes; formal policy takes effect on merge of this record. Original release authority and actual deployment remain separately gated. Follow applicable nested product instructions, resolve conflicts explicitly, and do not rewrite imported source history.
 
 ## Active operating instructions (2026-12-10)

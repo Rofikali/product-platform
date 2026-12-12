@@ -1,5 +1,10 @@
 # Product Platform task registry
 
+## Parallel new-product track — Accounting Platform (2026-12-12)
+
+Owner selected existing Product Platform as the primary repository for new SHG/VO accounting development. ACC-00 documentation proposed; [handoff](docs/engineering/handoff/acc-00-accounting-platform-admission.json), [architecture](docs/architecture/ACCOUNTING-PLATFORM.md), [roadmap ACC-00–15](docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md). Next ACC-01: verify official register sources, produce field matrix and synthetic domain fixtures, inspect shared package interfaces. ACC-02: reviewed minimal workspace admission, explicit path/CI/lock impact, actual static build. Existing MONO-11 release evidence and three app/portal work remain independent; no fifth release site, code, dependency or provider changes in ACC-00. No deployment authorized. Review exact-head CI and update status using actual evidence.
+
+
 ## Active checkpoint — 2026-12-10
 
 | Milestone | Current status |
