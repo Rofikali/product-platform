@@ -1,5 +1,10 @@
 # Engineering skills and verification
 
+### Product-local CI execution
+
+Use `node --test scripts/ci-product-scope.test.mjs` and inspect the exact diff and workflow step evidence. Accounting-only changes still execute real accounting scan, tests and browser candidate; legacy builds/replays are not affected. Full routing-policy and shared changes remain tested. Never claim saved time before observed evidence. See docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md.
+
+
 ### Accounting candidate execution
 
 Run `node --test scripts/accounting-candidate-source.test.mjs apps/accounting-platform/tests/core.test.ts` and `bash scripts/accounting-candidate-build.sh` inside pinned Ubuntu environment. Check pure TS posting, config, exact source admission and actual Nuxt static browser smoke. Inspect candidate lock evidence separately; preserve canonical workspace and old release coverage. See docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md.
