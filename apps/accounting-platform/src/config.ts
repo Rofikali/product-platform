@@ -103,3 +103,27 @@ export function mapOcrDraft(config:BookConfig,text:string,profile:ProfileId):Map
  const ledgerFolio=fields.get('ledgerFolio')
  return Object.freeze({date,kind,amount,reference,...(party!==undefined?{party}:{}),...(meetingDate!==undefined?{meetingDate}:{}),...(ledgerFolio!==undefined?{ledgerFolio}:{})})
 }
+
+// Explicit tabular transcription only: delimiter is a literal tab, not guessed whitespace.
+export function mapOcrTable(config:BookConfig,text:string,profile:ProfileId):readonly MappedDraft[]{
+ const reject=(code:string):never=>{throw Error(code)}
+ if(typeof text!=='string'||text.length>40000)return reject('OCR_TABLE_LIMIT')
+ const rows=text.trimEnd().split(/\r?\n/)
+ if(rows.length<2||rows.length>51)return reject('OCR_TABLE_LIMIT')
+ const header=rows[0]!.split('\t').map(x=>x.trim())
+ if(header.length<4||header.length>mappingFields.length)return reject('OCR_TABLE_HEADER')
+ const keys=header.map(h=>mappingFields.find(k=>config.ocrMapping.fields[k].some(a=>aliasKey(a)===aliasKey(h))))
+ if(keys.some(k=>!k)||new Set(keys).size!==keys.length||!(['date','kind','amount','reference'] as const).every(k=>keys.includes(k)))return reject('OCR_TABLE_HEADER')
+ const result:MappedDraft[]=[]
+ for(const row of rows.slice(1)){
+   const cells=row.split('\t')
+   if(cells.length!==header.length)return reject('OCR_TABLE_COLUMNS')
+   const labeled=cells.flatMap((value,i)=>{
+     const key=keys[i]!
+     if(!value.trim()&&['party','meetingDate','ledgerFolio'].includes(key))return []
+     return [header[i]+': '+value]
+   }).join('\n')
+   result.push(mapOcrDraft(config,labeled,profile))
+ }
+ return Object.freeze(result)
+}
