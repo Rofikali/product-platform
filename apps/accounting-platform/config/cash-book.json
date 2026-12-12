@@ -77,5 +77,63 @@
     "bankReceipt",
     "bankPayment",
     "bankBalance"
-  ]
+  ],
+  "register": {
+    "status": "provisional-training",
+    "columns": [
+      {
+        "id": "meetingDate",
+        "en": "Meeting date",
+        "as": "সভাৰ তাৰিখ"
+      },
+      {
+        "id": "particulars",
+        "en": "Particulars",
+        "as": "বিৱৰণ"
+      },
+      {
+        "id": "ledgerFolio",
+        "en": "Ledger folio",
+        "as": "খতিয়ান পৃষ্ঠা"
+      },
+      {
+        "id": "reference",
+        "en": "Receipt / voucher",
+        "as": "ৰচিদ / ভাউচাৰ"
+      },
+      {
+        "id": "cash",
+        "en": "Cash",
+        "as": "নগদ"
+      },
+      {
+        "id": "bank",
+        "en": "Bank",
+        "as": "বেংক"
+      },
+      {
+        "id": "total",
+        "en": "Total",
+        "as": "মুঠ"
+      }
+    ],
+    "sides": {
+      "receipt": {
+        "en": "Receipts",
+        "as": "জমা",
+        "reference": {
+          "en": "Receipt number",
+          "as": "ৰচিদ নম্বৰ"
+        }
+      },
+      "payment": {
+        "en": "Payments",
+        "as": "খৰচ",
+        "reference": {
+          "en": "Voucher number",
+          "as": "ভাউচাৰ নম্বৰ"
+        }
+      }
+    }
+  }
 }
