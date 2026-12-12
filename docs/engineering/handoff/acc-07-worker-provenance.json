@@ -1,0 +1,53 @@
+{
+  "id": "acc-07-worker-provenance",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Worker-backed local image preparation, ephemeral SHA-256 source/preview fingerprints and OCR dependency discovery",
+  "baseline": "a6d4779240ca4ff12e6b084ac6ac838d66272e5e",
+  "objective": "Reduce UI-thread image work and establish local provenance groundwork before OCR",
+  "changes": [
+    "Dedicated same-origin shared image worker, single job and timeout",
+    "Abort/close and stale-generation guard on clear",
+    "Original and processed SHA-256 fingerprints",
+    "Browser worker/digest assertions and actual integration handoff",
+    "Official Tesseract.js local asset research"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not introduce OCR dependency/model until reviewed",
+      "reason": "Require exact version, licensing, integrity, static asset budget and verified no-CDN behavior"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior scoped #117 exact-head acceptance and integration",
+      "evidence": "48978766993: 16/16, scan, audit, typecheck, browser; #114/#116/#117 merged into main a6d4779240ca4ff12e6b084ac6ac838d66272e5e; base comparisons zero changed files"
+    },
+    {
+      "status": "not-run",
+      "claim": "Worker successor exact-head CI",
+      "evidence": "Pending PR; check actual dedicated worker and digest smoke"
+    }
+  ],
+  "risks": [
+    "Worker support and secure context required",
+    "SHA-256 is not identity or audit proof",
+    "No actual recognition or official VO register acceptance"
+  ],
+  "rollback": "Revert scoped worker PR; shared packages, root lock and release registry unchanged",
+  "next": [
+    {
+      "task": "Verify successor exact-head static browser and merge",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Dedicated same-origin worker observed and exact source/preview digest assertions pass"
+    },
+    {
+      "task": "ACC-08 review pinned OCR packages/models and integrate local recognition",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Reviewed license/hash/size, real printed Assamese/English and no-upload benchmark"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue'
-import { transformImage, type ImageOptions } from '@product-platform/image-tools'
+import type { ImageOptions } from '@product-platform/image-tools'
+import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
+import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { balances, closePeriod, createProject, financialYear, kinds, parseRupees, post, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow } from '../src/core'
@@ -40,31 +42,47 @@ const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,
 const imageBusy=ref(false),imageError=ref(''),previewUrl=ref(''),imageWidth=ref(0),imageHeight=ref(0)
 const rotation=ref<0|90|180|270>(0),cropX=ref(0),cropY=ref(0),cropWidth=ref(0),cropHeight=ref(0)
 const previewWidth=ref(0),previewHeight=ref(0)
+const sourceDigest=ref(''),previewDigest=ref('')
 let imageSource:Blob|null=null, generation=0
+let activeWorker:ImageWorker|null=null, activeAbort:AbortController|null=null
 const limits={maxPixels:8_000_000,maxSide:4096,maxInputBytes:12*1024*1024,maxOutputBytes:12*1024*1024,format:'image/png' as const}
 function clearImage(){
- generation++;imageSource=null
+ generation++;activeAbort?.abort();activeWorker?.close();activeAbort=null;activeWorker=null;imageBusy.value=false;imageSource=null;sourceDigest.value='';previewDigest.value=''
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
  previewUrl.value='';imageError.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
  cropX.value=0;cropY.value=0;cropWidth.value=0;cropHeight.value=0;rotation.value=0
 }
-function showImage(result:Awaited<ReturnType<typeof transformImage>>){
+function showImage(result:Awaited<ReturnType<ImageWorker['transform']>>){
  const next=URL.createObjectURL(result.blob)
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
  previewUrl.value=next;previewWidth.value=result.width;previewHeight.value=result.height
+}
+async function sha256(blob:Blob){
+ if(!globalThis.crypto?.subtle)throw Error('IMAGE_DIGEST_UNAVAILABLE')
+ const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
+ return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
 }
 async function prepareImage(blob:Blob,first:boolean,options:ImageOptions={}){
  if(imageBusy.value)return
  if(first)clearImage()
  const ticket=++generation;imageBusy.value=true;imageError.value=''
+ let worker:ImageWorker|null=null
  try{
-   const result=await transformImage(blob,{...limits,...options})
+   const abort=new AbortController();activeAbort=abort
+   worker=createImageWorker(imageWorkerUrl,{concurrency:1,timeoutMs:15000});activeWorker=worker
+   const result=await worker.transform(blob,{...limits,...options},{signal:abort.signal})
    if(ticket!==generation)return
-   if(first){imageSource=result.blob;imageWidth.value=result.width;imageHeight.value=result.height;cropWidth.value=result.width;cropHeight.value=result.height}
-   showImage(result)
+   const originalHash=first?await sha256(blob):sourceDigest.value
+   const processedHash=await sha256(result.blob)
+   if(ticket!==generation)return
+   if(first){imageSource=result.blob;sourceDigest.value=originalHash;imageWidth.value=result.width;imageHeight.value=result.height;cropWidth.value=result.width;cropHeight.value=result.height}
+   showImage(result);previewDigest.value=processedHash
  }catch(e){
    if(ticket===generation)imageError.value=e instanceof Error?e.message:'IMAGE_PROCESS_FAILED'
- }finally{imageBusy.value=false}
+ }finally{
+   worker?.close()
+   if(ticket===generation){activeWorker=null;activeAbort=null;imageBusy.value=false}
+ }
 }
 function selectImage(event:Event){
  const input=event.target as HTMLInputElement
@@ -148,13 +166,13 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <h2>{{profileConfig[language]}} · FY {{activeYear}}</h2>
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
-    <section aria-label="Image preparation"><h2>Prepare a cash book image</h2><p>One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is not connected yet. Crop coordinates use the normalized source, before rotation.</p>
+    <section aria-label="Image preparation"><h2>Prepare a cash book image</h2><p>One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is not connected yet. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <label>Select document image <input type="file" accept="image/png,image/jpeg" :disabled="imageBusy" @change="selectImage"></label>
       <p v-if="imageBusy" role="status">Preparing image…</p>
       <p v-if="imageError" role="alert">{{imageError}}</p>
       <div v-if="previewUrl" class="image-workspace">
         <img :src="previewUrl" alt="Prepared document preview" class="document-preview">
-        <p>Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p>
+        <p>Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p><dl class="image-digests"><dt>Original SHA-256</dt><dd data-testid="source-digest">{{sourceDigest}}</dd><dt>Preview SHA-256</dt><dd data-testid="preview-digest">{{previewDigest}}</dd></dl>
         <form @submit.prevent="applyImage"><fieldset :disabled="imageBusy"><legend>Crop and rotate</legend><div class="opening-grid">
           <label>Crop X <input v-model.number="cropX" type="number" min="0" step="1" required></label>
           <label>Crop Y <input v-model.number="cropY" type="number" min="0" step="1" required></label>
@@ -220,4 +238,5 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 *{box-sizing:border-box}body{margin:0;background:#f5f7f8;color:#172a33;font:16px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:24px}header{border-bottom:1px solid #ccd8de;margin-bottom:20px}header p:first-child{font-size:12px;letter-spacing:1px;font-weight:700}h1{font-size:32px;margin:8px 0}h2{font-size:20px}section{background:white;border:1px solid #ccd8de;border-radius:8px;padding:16px;margin:16px 0}.settings,form{display:flex;flex-wrap:wrap;align-items:end;gap:14px}label{display:grid;gap:6px}input,select,button{font:inherit;padding:9px;border:1px solid #7c929c;border-radius:5px;background:white;color:inherit;max-width:100%}button{background:#164c58;color:white;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #167a86;outline-offset:2px}.check{display:flex;align-items:center}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.summary div{padding:14px;background:white;border:1px solid #ccd8de;border-radius:8px}.summary strong{display:block;font-size:22px;margin-top:5px}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{border:1px solid #ccd8de;padding:10px;text-align:left}th{background:#eef4f5}p[role=alert]{color:#a02020}footer{font-size:14px;color:#455c65}
 fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
+.image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 </style>

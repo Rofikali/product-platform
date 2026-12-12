@@ -34,3 +34,6 @@ Append-only full reversal, independent cash/bank reconciliation and reviewed per
 
 ### ACC-03/05/07 register and image intake checkpoint
 Two-sided configured register and local PNG/JPEG intake/crop/rotation are implemented on accounting/register-image-intake; exact-head CI pending. Official format review, dynamic schema migration, OCR worker/model, image enhancement and source-linked verified extraction remain open. No deployment authorization.
+
+### ACC-07 integrated checkpoint
+#114, #116 and #117 merged into main; all respective PR workflows passed, and #117 accounting run 48978766993 passed 16/16 source/domain tests, scan, audit, typecheck, static build and Chromium. Worker-based preparation and ephemeral hashes are proposed in successor; exact-head verification pending. ACC-08 official Tesseract.js self-hosting research recorded; actual OCR model/dependency admission and recognition remain pending.

@@ -430,3 +430,6 @@ Preserve original postings, append linked exact inverses with reviewed evidence.
 
 ### Accounting document intake
 Reuse approved image-tools; enforce encoded/decoded limits, one operation, ephemeral source and preview cleanup. No external upload, OCR claims or financial posting from image alone. Provisional two-sided cash/bank register balances per column; never infer absent meeting date or ledger folio.
+
+### Accounting worker and OCR boundary
+Use existing same-origin image worker adapter with timeout, abort and bounded one-job execution. Source/preview SHA-256 are local evidence only. OCR dependency/model admission must pin and review licenses, hashes and static budgets; no default CDN or remote OCR, no auto-post. Verify real browser network and cleanup.

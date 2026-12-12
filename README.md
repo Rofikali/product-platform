@@ -453,3 +453,5 @@ Accounting development successor includes verified opening records, selectable f
 Accounting candidate successor adds append-only corrections, cash/bank reconciliation and reviewed period closing. See candidate architecture; still local memory-only training scope.
 
 Accounting successor adds a configurable two-sided cash/bank register and local image intake/crop/rotation. See candidate architecture. OCR, official layouts and production release remain pending.
+
+Accounting CI, reports, corrections/closing and two-sided register/image intake merged into main. Worker-based preparation and ephemeral original/preview digests are the next candidate; actual OCR remains pending. See candidate runbook.

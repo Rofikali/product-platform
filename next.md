@@ -512,3 +512,6 @@ On accounting/reconciliation-corrections, dependent on PR #115. Adds exact linke
 
 ### ACC-03/05/07 register and image intake successor
 On accounting/register-image-intake, dependent on #116. Verify exact-head scoped CI for config, register and image preparation; merge #114 then retarget #116 and successor to main in order. Next: worker-backed image enhancement and table selection, licensed/hash-reviewed browser-local Assamese/English OCR, source-linked draft review. Canonical workspace admission and official register review remain pending. No deployment.
+
+### ACC-07 worker successor / actual integration evidence
+#114 merged e33dd1e12119c2ea9a10227c5d308402b41143ed; #116 merged 7afa7aabdc51478308f5086d042125499f8ac409; #117 merged a6d4779240ca4ff12e6b084ac6ac838d66272e5e. #117 exact head accounting run 48978766993 passed 16/16 and real static browser. Retargeted bases had zero file differences. Worker/image digest successor on accounting/worker-image-preparation, exact-head pending. Next ACC-08: licensed pinned same-origin OCR assets and actual recognition benchmark; then ACC-09 verified source-linked extraction. No production deployment or canonical workspace admission.
