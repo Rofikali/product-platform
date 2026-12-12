@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue'
+import { transformImage, type ImageOptions } from '@product-platform/image-tools'
 import source from '../config/cash-book.json'
-import { compileBookConfig, type ProfileId, type FieldId } from '../src/config'
-import { balances, closePeriod, createProject, financialYear, kinds, parseRupees, post, reconcile, reports, reverse, type Kind, type Account } from '../src/core'
+import { compileBookConfig, type ProfileId, type FieldId, type RegisterId } from '../src/config'
+import { balances, closePeriod, createProject, financialYear, kinds, parseRupees, post, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -14,6 +15,10 @@ let nextOpeningKey=1
 const kind=ref<Kind>('savings'),amount=ref(''),date=ref(project.value.start),party=ref('M01'),reference=ref(''),verified=ref(false),error=ref('')
 watch([year,openingCash,openingBank,openingFund,openingRows],()=>{openingVerified.value=false},{deep:true,flush:'sync'})
 watch([kind,amount,date,party,reference],()=>{verified.value=false},{flush:'sync'})
+const meetingDate=ref(''),ledgerFolio=ref('')
+watch([meetingDate,ledgerFolio],()=>{verified.value=false},{flush:'sync'})
+const register=computed(()=>registerBook(project.value))
+const sides=['receipt','payment'] as const
 const needsParty=computed(()=>['savings','principal','interest','loan'].includes(kind.value))
 const summary=computed(()=>balances(project.value))
 const annual=computed(()=>reports(project.value))
@@ -31,10 +36,51 @@ const columns=computed(()=>config.columns.map(id=>config.fields.find(f=>f.id===i
 const profileConfig=computed(()=>config.profiles.find(p=>p.id===profile.value)!)
 const text=(id:FieldId)=>config.fields.find(f=>f.id===id)![language.value]
 const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
+// Ephemeral, bounded image preparation. No OCR, persistence or network.
+const imageBusy=ref(false),imageError=ref(''),previewUrl=ref(''),imageWidth=ref(0),imageHeight=ref(0)
+const rotation=ref<0|90|180|270>(0),cropX=ref(0),cropY=ref(0),cropWidth=ref(0),cropHeight=ref(0)
+const previewWidth=ref(0),previewHeight=ref(0)
+let imageSource:Blob|null=null, generation=0
+const limits={maxPixels:8_000_000,maxSide:4096,maxInputBytes:12*1024*1024,maxOutputBytes:12*1024*1024,format:'image/png' as const}
+function clearImage(){
+ generation++;imageSource=null
+ if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
+ previewUrl.value='';imageError.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
+ cropX.value=0;cropY.value=0;cropWidth.value=0;cropHeight.value=0;rotation.value=0
+}
+function showImage(result:Awaited<ReturnType<typeof transformImage>>){
+ const next=URL.createObjectURL(result.blob)
+ if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
+ previewUrl.value=next;previewWidth.value=result.width;previewHeight.value=result.height
+}
+async function prepareImage(blob:Blob,first:boolean,options:ImageOptions={}){
+ if(imageBusy.value)return
+ if(first)clearImage()
+ const ticket=++generation;imageBusy.value=true;imageError.value=''
+ try{
+   const result=await transformImage(blob,{...limits,...options})
+   if(ticket!==generation)return
+   if(first){imageSource=result.blob;imageWidth.value=result.width;imageHeight.value=result.height;cropWidth.value=result.width;cropHeight.value=result.height}
+   showImage(result)
+ }catch(e){
+   if(ticket===generation)imageError.value=e instanceof Error?e.message:'IMAGE_PROCESS_FAILED'
+ }finally{imageBusy.value=false}
+}
+function selectImage(event:Event){
+ const input=event.target as HTMLInputElement
+ const file=input.files?.[0];input.value=''
+ if(file&&!imageBusy.value)void prepareImage(file,true)
+}
+function applyImage(){
+ if(!imageSource)return
+ void prepareImage(imageSource,false,{crop:{x:cropX.value,y:cropY.value,width:cropWidth.value,height:cropHeight.value},rotation:rotation.value})
+}
+onBeforeUnmount(clearImage)
+
 function clearDraft(){year.value=project.value.start.slice(0,4);openingCash.value='0';openingBank.value='0';openingFund.value='0';openingRows.value=[];openingVerified.value=false;setupError.value=''}
 function changeProfile(){
   if(locked.value||summary.value.assets!==0){profile.value=project.value.profile;setupError.value='Clear the training project before switching organisation type.';return}
-  project.value=initial(Number(project.value.start.slice(0,4)));party.value=profile.value==='SHG'?'M01':'SHG01';date.value=project.value.start;clearDraft();error.value=''
+  clearImage();project.value=initial(Number(project.value.start.slice(0,4)));party.value=profile.value==='SHG'?'M01':'SHG01';date.value=project.value.start;clearDraft();error.value=''
 }
 function addOpeningParty(){if(openingRows.value.length>=100){setupError.value='Maximum 100 opening parties in this training candidate.';return}openingRows.value.push({key:nextOpeningKey++,party:'',loan:'0',savings:'0'})}
 function applyOpening(){
@@ -52,13 +98,18 @@ function applyOpening(){
     date.value=p.start;openingVerified.value=false;verified.value=false;error.value=''
   }catch(e){openingVerified.value=false;setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
 }
-function reset(){project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value='';reversalTarget.value='';reversalDate.value=project.value.start;reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value=''}
+function reset(){clearImage();meetingDate.value='';ledgerFolio.value='';project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value='';reversalTarget.value='';reversalDate.value=project.value.start;reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value=''}
 function submitReversal(){reversalError.value='';try{project.value=reverse(project.value,{id:'T'+(project.value.entries.length+1),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value});date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value=''}catch(e){reversalVerified.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}}
 function submitClose(){closingError.value='';try{project.value=closePeriod(project.value,{date:project.value.end,cash:parseRupees(countCash.value,true),bank:parseRupees(countBank.value,true),evidence:closingEvidence.value,verified:closingVerified.value,recordsReviewed:recordsReviewed.value,partiesReviewed:partiesReviewed.value})}catch(e){closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;closingError.value=e instanceof Error?e.message:'INVALID_CLOSING'}}
 
-function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value});amount.value='';reference.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
+function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
 const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
 const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',expense:'Expense'}
+function registerCell(row:RegisterRow,id:RegisterId):string {
+ if(id==='particulars')return row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+names[row.entry.kind]+' · '+row.actualDate+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):row.particulars+' · '+row.actualDate
+ if(id==='meetingDate'||id==='ledgerFolio'||id==='reference')return row[id]||'—'
+ return money(row[id])
+}
 function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string {
   if(id==='date')return row.entry.date
   if(id==='particulars')return row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': '+names[row.entry.kind]:names[row.entry.kind]
@@ -69,7 +120,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 </script>
 <template>
   <main>
-    <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. No OCR, save or upload. Reload discards records.</p></header>
+    <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. No OCR or server upload. Local image preparation only; reload discards records.</p></header>
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
@@ -97,16 +148,42 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <h2>{{profileConfig[language]}} · FY {{activeYear}}</h2>
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
+    <section aria-label="Image preparation"><h2>Prepare a cash book image</h2><p>One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is not connected yet. Crop coordinates use the normalized source, before rotation.</p>
+      <label>Select document image <input type="file" accept="image/png,image/jpeg" :disabled="imageBusy" @change="selectImage"></label>
+      <p v-if="imageBusy" role="status">Preparing image…</p>
+      <p v-if="imageError" role="alert">{{imageError}}</p>
+      <div v-if="previewUrl" class="image-workspace">
+        <img :src="previewUrl" alt="Prepared document preview" class="document-preview">
+        <p>Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p>
+        <form @submit.prevent="applyImage"><fieldset :disabled="imageBusy"><legend>Crop and rotate</legend><div class="opening-grid">
+          <label>Crop X <input v-model.number="cropX" type="number" min="0" step="1" required></label>
+          <label>Crop Y <input v-model.number="cropY" type="number" min="0" step="1" required></label>
+          <label>Crop width <input v-model.number="cropWidth" type="number" min="1" step="1" required></label>
+          <label>Crop height <input v-model.number="cropHeight" type="number" min="1" step="1" required></label>
+          <label>Rotation <select v-model.number="rotation"><option :value="0">0°</option><option :value="90">90°</option><option :value="180">180°</option><option :value="270">270°</option></select></label>
+          <button type="submit">Apply image preparation</button>
+        </div></fieldset></form>
+      </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage">Clear document image</button>
+    </section>
     <section><h2>Record verified transaction</h2><p v-if="closed">Period closed; posting disabled.</p><form @submit.prevent="submit"><fieldset :disabled="closed"><legend>Posting details</legend><div class="opening-grid">
       <label>{{text('date')}} <input v-model="date" type="date" :min="project.start" :max="project.end" required></label>
       <label>{{text('particulars')}} <select v-model="kind"><option v-for="k in kinds" :key="k" :value="k">{{names[k]}}</option></select></label>
       <label v-if="needsParty">{{profileConfig.partyLabel}} <input v-model="party" required maxlength="64"></label>
       <label>{{text('reference')}} <input v-model="reference" required maxlength="120"></label>
+      <label>{{config.register.columns.find(c=>c.id==='meetingDate')![language]}} <input v-model="meetingDate" type="date" :min="date" :max="project.end"></label>
+      <label>{{config.register.columns.find(c=>c.id==='ledgerFolio')![language]}} <input v-model="ledgerFolio" maxlength="120"></label>
       <label>Amount (₹) <input v-model="amount" inputmode="decimal" required maxlength="15"></label>
       <label class="check"><input v-model="verified" type="checkbox" required> I verified the source and amount</label>
       <button type="submit">Post transaction</button></div></fieldset>
     </form><p v-if="error" role="alert">{{error}}</p></section>
     <section><h2>Cash and bank book</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Cash and bank book table"><table><thead><tr><th v-for="c in columns" :key="c.id" scope="col">{{c[language]}}</th></tr></thead><tbody><tr v-for="row in summary.rows" :key="row.entry.id"><td v-for="c in columns" :key="c.id">{{cell(row,c.id)}}</td></tr></tbody></table></div><p v-if="!summary.rows.length">No posted transactions.</p></section>
+    <section aria-label="Two-sided register"><h2>Two-sided cash and bank register</h2><p>Provisional training layout; official VO format and local labels are not validated. A dash means a missing source reference, not an inferred value. Opening and closing lines balance the register; they are not transactions.</p>
+      <div v-for="side in sides" :key="side" class="table-scroll" tabindex="0" role="region" :aria-label="side==='receipt'?'Receipt register':'Payment register'">
+        <table><caption>{{config.register.sides[side][language]}}</caption><thead><tr><th v-for="c in config.register.columns" :key="c.id" scope="col">{{c.id==='reference'?config.register.sides[side].reference[language]:c[language]}}</th></tr></thead>
+        <tbody><tr v-for="row in register[side]" :key="row.type+row.id"><td v-for="c in config.register.columns" :key="c.id">{{registerCell(row,c.id)}}</td></tr></tbody>
+        <tfoot><tr><td v-for="c in config.register.columns" :key="c.id">{{c.id==='cash'||c.id==='bank'||c.id==='total'?money(register.totals[side][c.id]):c.id==='particulars'?'Total':''}}</td></tr></tfoot></table>
+      </div>
+    </section>
     <section aria-label="Corrections"><h2>Correct posted transaction</h2><p>Append a full reversing entry. Original journal records remain unchanged. If later transactions depend on the original, correction can be rejected; do not invent balances.</p>
       <form @submit.prevent="submitReversal"><fieldset :disabled="closed||!reversible.length"><legend>Reversal details</legend><div class="opening-grid">
         <label>Original posting <select v-model="reversalTarget" required><option value="" disabled>Select posting</option><option v-for="e in reversible" :key="e.id" :value="e.id">{{e.id}} — {{e.reference}} — {{names[e.kind]}}</option></select></label>
@@ -142,4 +219,5 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7f8;color:#172a33;font:16px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:24px}header{border-bottom:1px solid #ccd8de;margin-bottom:20px}header p:first-child{font-size:12px;letter-spacing:1px;font-weight:700}h1{font-size:32px;margin:8px 0}h2{font-size:20px}section{background:white;border:1px solid #ccd8de;border-radius:8px;padding:16px;margin:16px 0}.settings,form{display:flex;flex-wrap:wrap;align-items:end;gap:14px}label{display:grid;gap:6px}input,select,button{font:inherit;padding:9px;border:1px solid #7c929c;border-radius:5px;background:white;color:inherit;max-width:100%}button{background:#164c58;color:white;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #167a86;outline-offset:2px}.check{display:flex;align-items:center}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.summary div{padding:14px;background:white;border:1px solid #ccd8de;border-radius:8px}.summary strong{display:block;font-size:22px;margin-top:5px}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{border:1px solid #ccd8de;padding:10px;text-align:left}th{background:#eef4f5}p[role=alert]{color:#a02020}footer{font-size:14px;color:#455c65}
 fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
+.document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 </style>
