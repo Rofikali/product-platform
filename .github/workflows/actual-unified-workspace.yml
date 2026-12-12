@@ -224,7 +224,6 @@ jobs:
 
   frozen-replay:
     needs: candidate
-    if: needs.candidate.outputs.mode != 'accounting'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -232,29 +231,39 @@ jobs:
       matrix:
         browser: [mobile-chromium, desktop-firefox, desktop-webkit]
     steps:
+      - name: Accounting-only — no IMGENGINE browser replay
+        if: needs.candidate.outputs.mode == 'accounting'
+        run: echo 'Not affected; browser replay intentionally not executed.'
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: needs.candidate.outputs.mode != 'accounting'
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: needs.candidate.outputs.mode != 'accounting'
         with:
           node-version: '24.23.0'
           package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.candidate.outputs.mode != 'accounting'
         with:
           name: mixed-lock-candidate
           path: dist/mixed-lock-candidate
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.candidate.outputs.mode != 'accounting'
         with:
           name: build-drift-candidate
           path: dist/build-drift-candidate
       - name: Exact frozen candidate and original browser project
+        if: needs.candidate.outputs.mode != 'accounting'
         env:
           BROWSER: ${{ matrix.browser }}
         run: node scripts/actual-unified-workspace.mjs "--replay=$BROWSER"
       - name: No application or lock mutation
+        if: needs.candidate.outputs.mode != 'accounting'
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
       - name: Retain same-input build drift observation metadata only
+        if: needs.candidate.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: build-drift-${{ matrix.browser }}
