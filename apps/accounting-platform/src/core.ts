@@ -78,7 +78,7 @@ export function post(project:Project,input:Input):Project{
     kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:[line('expense',a,0),line('cash',0,a)]
   const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  reports(next);return next
+  reports(next);registerBook(next);return next
 }
 
 export type ReversalInput=Readonly<{id:string;date:string;originalId:string;reference:string;reason:string;verified:boolean}>
@@ -95,7 +95,7 @@ export function reverse(project:Project,input:ReversalInput):Project{
   const lines=original.lines.map(l=>Object.freeze({...l,debit:l.credit,credit:l.debit}))
   const entry:Entry=Object.freeze({id:input.id,date:input.date,kind:original.kind,amount:original.amount,...(original.party!==undefined?{party:original.party}:{}),reference:input.reference,reversalOf:original.id,reason:input.reason,lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  reports(next);return next
+  reports(next);registerBook(next);return next
 }
 export type ClosingInput=Readonly<{date:string;cash:number;bank:number;evidence:string;verified:boolean;recordsReviewed:boolean;partiesReviewed:boolean}>
 export function reconcile(project:Project,cash:number,bank:number){
