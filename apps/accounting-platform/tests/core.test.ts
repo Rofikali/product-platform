@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,closePeriod,createProject,financialYear,parseRupees,post,reconcile,registerBook,reports,reverse,type Input} from '../src/core.ts'
-import {compileBookConfig,mapOcrDraft,type ProfileId} from '../src/config.ts'
+import {balances,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,reverse,type Input} from '../src/core.ts'
+import {compileBookConfig,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -144,4 +144,32 @@ test('source evidence requires reviewed posting, is immutable, and rejects exact
  source.previewSha256='d'.repeat(64);assert.equal(q.entries[0]?.source?.previewSha256,'b'.repeat(64))
  assert.throws(()=>post(q,{...sample,id:'T2',source}),/DUPLICATE_SOURCE_DRAFT/)
  assert.equal(p.entries.length,0);assert.equal(q.entries.length,1)
+})
+
+test('explicit tabular mapping respects column order, optional blanks and Assamese aliases',()=>{
+ const c=compileBookConfig(read('../config/cash-book.json'))
+ const t='Date\tType\tAmount\tMember ID\tReceipt\tLedger folio\n2025-04-05\tSavings\t1000\tM01\tR1\tL1\n2025-04-06\tExpense\t20\t\tV2\t'
+ const rows=mapOcrTable(c,t,'SHG')
+ assert.equal(rows.length,2);assert.equal(rows[0]?.ledgerFolio,'L1');assert.equal(rows[1]?.party,undefined)
+ assert.equal(rows[1]?.ledgerFolio,undefined);assert.equal(rows[1]?.kind,'expense')
+ const a=mapOcrTable(c,'তাৰিখ\tলেনদেনৰ প্ৰকাৰ\tটকা\tগোট নম্বৰ\tৰচিদ নম্বৰ\n২০২৫-০৪-০৫\tসঞ্চয়\t১০০\tSHG০১\tR1','VO')
+ assert.equal(a[0]?.amount,'100');assert.equal(a[0]?.party,'SHG01')
+ for(const bad of [t.replace('Member ID','Amount'),t.replace('Date','Unknown'),t.replace('1000',''),t.replace('V2\t','V2'),t.replace('2025-04-06','2025-02-30'),t.replaceAll('\t',' '),t+'\ninvalid'])assert.throws(()=>mapOcrTable(c,bad,'SHG'))
+})
+test('batch posting is atomic and rejects unreviewed or invalid later entries',()=>{
+ const p=fresh(),a={...sample,kind:'savings' as const},b={...sample,id:'T2',date:'2025-04-06'}
+ const q=postBatch(p,[a,b],true)
+ assert.equal(q.entries.length,2);assert.equal(balances(q).cash,100000)
+ assert.throws(()=>postBatch(p,[a,b],false),/BATCH_REVIEW_REQUIRED/)
+ assert.throws(()=>postBatch(p,[a,{...b,amount:9999999}],true),/INSUFFICIENT_BALANCE/)
+ assert.throws(()=>postBatch(p,[a,{...b,id:a.id}],true),/DUPLICATE_OR_INVALID_ID/)
+ assert.throws(()=>postBatch(p,[],true),/BATCH_LIMIT/)
+ assert.equal(p.entries.length,0);assert.equal(balances(p).cash,100000)
+})
+test('CSV uses exact decimal amounts, quotes text and neutralizes formula prefixes',()=>{
+ assert.equal(csvReport([['Label','INR'],['সঞ্চয়',12345],['-negative',-1],[' =SUM(1,2)',0],['a"b',100]]),
+ '\uFEFF"Label","INR"\r\n"সঞ্চয়",123.45\r\n"\'-negative",-0.01\r\n"\' =SUM(1,2)",0.00\r\n"a""b",1.00\r\n')
+ for(const t of ['=1','+1','-1','@x','\tA','＝1'])assert.ok(csvReport([[t]]).startsWith('\uFEFF"\''))
+ assert.throws(()=>csvReport([['a'],['b','c']]),/CSV_COLUMN_MISMATCH/)
+ assert.throws(()=>csvReport([[0.1]]),/MONEY_LIMIT/)
 })
