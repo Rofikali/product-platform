@@ -200,7 +200,7 @@ function submitBatch(){
  try{
    const next=postBatch(project.value,batch.value,batchVerified.value)
    project.value=next
-   verified.value=false
+   error.value='';verified.value=false
  }catch(e){batchVerified.value=false;batchError.value=e instanceof Error?e.message:'BATCH_FAILED'}
 }
 function exportCsv(){
