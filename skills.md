@@ -419,3 +419,5 @@ Accounting report verification: compare fixture month balances, contra-free exte
 For correction/closing tests, verify exact inverse postings, original preservation, duplicate/dependent reversal rejection, internal contra totals, mismatches and closed-period posting rejection. Record actual browser and unit evidence.
 
 Accounting register/image checks: validate side-specific config, opening/closing and contra balance, optional source metadata, PNG/JPEG header/decode limits, crop/rotation, clear and no outbound data. Do not claim OCR before recognition and human verification tests.
+
+For ACC-07 worker verification, check actual worker URL, local origin, source SHA-256, changed transformed digest, cancellation/cleanup and unchanged financial records. For ACC-08 review official local installation, exact dependency/model rights and digests before bundling; do not use runtime CDN.
