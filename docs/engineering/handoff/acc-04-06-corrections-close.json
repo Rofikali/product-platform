@@ -1,0 +1,51 @@
+{
+  "id": "acc-04-06-corrections-close",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Local append-only corrections, reconciliation and closing; no new dependencies or release changes",
+  "baseline": "9e49bbe355a6de8133d2c97a1b53b7101bcc156f",
+  "objective": "Advance ACC-04–06 accounting integrity and closure",
+  "changes": [
+    "Exact linked reversal, review, reference and reason",
+    "Independent cash/bank reconciliation and immutable closure",
+    "UI and unit/browser regressions",
+    "Continuity and roadmap updates"
+  ],
+  "decisions": [
+    {
+      "decision": "No destructive editing, reopen or fabricated balancing entries",
+      "reason": "Preserve journal and require verified corrective evidence"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Accounting-only scope skips unrelated runtime checks on #115 initial head",
+      "evidence": "Runs 48977305637, 48977305647, 48977305652 and shared logs; actual skipped steps observed"
+    },
+    {
+      "status": "not-run",
+      "claim": "New exact-head acceptance",
+      "evidence": "Pending PR; parent #115 strict TypeScript failure corrected in 9e49bbe; verify before merging"
+    }
+  ],
+  "risks": [
+    "Closure is local human attestation not independently certified audit",
+    "No persistence, official VO layout or next-year carry-forward"
+  ],
+  "rollback": "Revert scoped feature PR; existing products and root lock unchanged",
+  "next": [
+    {
+      "task": "Verify prerequisite #114/#115 and correction PR; retarget to main",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Required exact-head CI and actual browser evidence pass"
+    },
+    {
+      "task": "Implement configuration-driven register layouts and image intake",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Validated templates, bounded image processing and verified source review"
+    }
+  ]
+}

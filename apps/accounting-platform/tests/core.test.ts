@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,createProject,financialYear,parseRupees,post,reports,type Input} from '../src/core.ts'
+import {balances,closePeriod,createProject,financialYear,parseRupees,post,reconcile,reports,reverse,type Input} from '../src/core.ts'
 import {compileBookConfig,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -62,4 +62,38 @@ test('financial year, opening funds and missing month reporting',()=>{
  const r=reports(p);assert.equal(r.position.assets,7000);assert.equal(r.position.liabilitiesAndFunds,7000)
  assert.equal(r.months.length,12);assert.ok(r.months.every(m=>m.entries===0&&m.closingCash===1000&&m.closingBank===2000))
  assert.throws(()=>createProject('VO','TRAINING',period.start,period.end,{cash:1000,bank:2000,loans:{SHG01:4000},savings:{SHG01:5000},fund:0}))
+})
+
+test('append-only correction preserves original and restores account values',()=>{
+ const p=post(fresh(),sample)
+ const input={id:'T2',date:'2025-04-06',originalId:'T1',reference:'V2',reason:'Duplicate training record',verified:true}
+ const q=reverse(p,input)
+ assert.equal(p.entries.length,1);assert.equal(q.entries.length,2)
+ assert.equal(q.entries[0],p.entries[0]);assert.equal(q.entries[1]?.reversalOf,'T1')
+ assert.equal(q.entries[1]?.reason,input.reason)
+ assert.equal(balances(q).cash,100000);assert.equal(balances(q).loans,0)
+ assert.equal(reports(q).totals.externalPayments,10000);assert.equal(reports(q).totals.externalReceipts,10000)
+ for(const bad of [{...input,verified:false},{...input,reason:''},{...input,originalId:'unknown'},{...input,date:'2025-04-01'}])assert.throws(()=>reverse(p,bad))
+ assert.throws(()=>reverse(q,{...input,id:'T3'}),/INVALID_REVERSAL_TARGET/)
+ assert.throws(()=>reverse(q,{...input,id:'T3',originalId:'T2'}),/INVALID_REVERSAL_TARGET/)
+})
+test('contra reversal is not external movement and consumed funds cannot be reversed blindly',()=>{
+ const p=post(fresh(),{...sample,kind:'deposit',party:undefined})
+ const q=reverse(p,{id:'T2',date:'2025-04-06',originalId:'T1',reference:'V2',reason:'Bank correction',verified:true})
+ const b=reports(q);assert.equal(b.totals.externalPayments,0);assert.equal(b.totals.externalReceipts,0)
+ assert.equal(b.position.cash,100000);assert.equal(b.position.bank,0)
+ const loan=post(fresh(),sample)
+ const recovered=post(loan,{...sample,id:'T2',kind:'principal',date:'2025-04-06'})
+ assert.throws(()=>reverse(recovered,{id:'T3',date:'2025-04-07',originalId:'T1',reference:'V3',reason:'Invalid order',verified:true}),/INSUFFICIENT_BALANCE/)
+})
+test('period closure requires evidence, independent matching balances and explicit review',()=>{
+ const p=post(fresh(),sample)
+ const input={date:p.end,cash:90000,bank:0,evidence:'Training cash count and bank statement',verified:true,recordsReviewed:true,partiesReviewed:true}
+ assert.equal(reconcile(p,89999,0).cashDifference,-1);assert.equal(reconcile(p,90000,0).matched,true)
+ for(const x of [{...input,cash:89999},{...input,bank:1},{...input,verified:false},{...input,recordsReviewed:false},{...input,partiesReviewed:false},{...input,date:p.start},{...input,evidence:''}])assert.throws(()=>closePeriod(p,x))
+ const q=closePeriod(p,input);assert.equal(p.closure,undefined);assert.equal(q.closure?.entries,1)
+ assert.ok(Object.isFrozen(q.closure));assert.equal(reports(q).closure?.verified,true)
+ assert.throws(()=>post(q,{...sample,id:'T2'}),/PERIOD_CLOSED/)
+ assert.throws(()=>reverse(q,{id:'T2',date:p.end,originalId:'T1',reason:'Correction',reference:'V2',verified:true}),/PERIOD_CLOSED/)
+ assert.throws(()=>closePeriod(q,input),/PERIOD_CLOSED/)
 })
