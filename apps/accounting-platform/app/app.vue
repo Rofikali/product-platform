@@ -43,10 +43,11 @@ const imageBusy=ref(false),imageError=ref(''),previewUrl=ref(''),imageWidth=ref(
 const rotation=ref<0|90|180|270>(0),cropX=ref(0),cropY=ref(0),cropWidth=ref(0),cropHeight=ref(0)
 const previewWidth=ref(0),previewHeight=ref(0)
 const sourceDigest=ref(''),previewDigest=ref('')
-let imageSource:Blob|null=null, generation=0
+let imageSource:Blob|null=null, preparedBlob:Blob|null=null, generation=0
 let activeWorker:ImageWorker|null=null, activeAbort:AbortController|null=null
 const limits={maxPixels:8_000_000,maxSide:4096,maxInputBytes:12*1024*1024,maxOutputBytes:12*1024*1024,format:'image/png' as const}
 function clearImage(){
+ clearRecognition();preparedBlob=null;
  generation++;activeAbort?.abort();activeWorker?.close();activeAbort=null;activeWorker=null;imageBusy.value=false;imageSource=null;sourceDigest.value='';previewDigest.value=''
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
  previewUrl.value='';imageError.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
@@ -55,7 +56,7 @@ function clearImage(){
 function showImage(result:Awaited<ReturnType<ImageWorker['transform']>>){
  const next=URL.createObjectURL(result.blob)
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
- previewUrl.value=next;previewWidth.value=result.width;previewHeight.value=result.height
+ clearRecognition();preparedBlob=result.blob;previewUrl.value=next;previewWidth.value=result.width;previewHeight.value=result.height
 }
 async function sha256(blob:Blob){
  if(!globalThis.crypto?.subtle)throw Error('IMAGE_DIGEST_UNAVAILABLE')
@@ -92,6 +93,62 @@ function selectImage(event:Event){
 function applyImage(){
  if(!imageSource)return
  void prepareImage(imageSource,false,{crop:{x:cropX.value,y:cropY.value,width:cropWidth.value,height:cropHeight.value},rotation:rotation.value})
+}
+// Recognition is a separate, unposted draft. No model cache or document upload.
+const ocrLanguage=ref<'eng'|'asm'|'both'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
+let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
+let ocrCancel:(()=>void)|null=null
+watch([ocrLanguage,ocrText],()=>{ocrReviewed.value=false},{flush:'sync'})
+watch(ocrLanguage,()=>clearRecognition(),{flush:'sync'})
+function clearRecognition(){
+ ocrGeneration++;ocrCancel?.();ocrCancel=null
+ if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
+ ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value=''
+}
+async function recognizeImage(){
+ if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
+ clearRecognition()
+ const ticket=++ocrGeneration,blob=preparedBlob,digest=previewDigest.value
+ const lang=ocrLanguage.value
+ ocrBusy.value=true;ocrStatus.value='Loading local OCR assets'
+ let worker:typeof ocrWorker=null, timer:ReturnType<typeof setTimeout>|undefined
+ let initializing=false,expired=false
+ try{
+   const {createWorker}=await import('tesseract.js')
+   if(ticket!==ocrGeneration)return
+   const base=new URL('/ocr/',window.location.origin).href
+   const deadline=new Promise<never>((_,reject)=>{
+     ocrCancel=()=>reject(Error('OCR_CANCELLED'))
+     timer=setTimeout(()=>{expired=true;reject(Error('OCR_TIMEOUT'))},60000)
+   })
+   initializing=true
+   const pending=createWorker(lang==='both'?['eng','asm']:lang,1,{
+     workerPath:base+'worker.min.js',corePath:base,langPath:base.slice(0,-1),
+     workerBlobURL:false,cacheMethod:'none',gzip:true,
+     logger:()=>{},errorHandler:()=>{}
+   }).then(async w=>{
+     initializing=false
+     if(ticket!==ocrGeneration||expired){await w.terminate();throw Error('OCR_CANCELLED')}
+     worker=w;ocrWorker=w;return w
+   },e=>{initializing=false;throw e})
+   const ready=await Promise.race([pending,deadline])
+   ocrStatus.value='Recognizing text locally'
+   const result=await Promise.race([ready.recognize(blob),deadline])
+   if(ticket!==ocrGeneration||expired)return
+   if(typeof result.data.text!=='string'||result.data.text.length>100000)throw Error('OCR_RESULT_LIMIT')
+   ocrText.value=result.data.text;ocrSource.value=digest
+   ocrStatus.value='Recognition complete — verify against the image'
+ }catch(e){
+   if(ticket===ocrGeneration){ocrError.value=e instanceof Error&&['OCR_TIMEOUT','OCR_RESULT_LIMIT'].includes(e.message)?e.message:'OCR_PROCESS_FAILED';ocrStatus.value=''}
+ }finally{
+   if(timer!==undefined)clearTimeout(timer)
+   // createWorker has no public handle until initialization resolves. Late
+   // handles terminate in the continuation; require reload if initialization hung.
+   if(worker)await (worker as NonNullable<typeof ocrWorker>).terminate().catch(()=>{})
+   ocrWorker=null;ocrCancel=null
+   if(initializing){ocrStatus.value='OCR initialization did not settle. Reload to retry.'}
+   else ocrBusy.value=false
+ }
 }
 onBeforeUnmount(clearImage)
 
@@ -138,7 +195,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 </script>
 <template>
   <main>
-    <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. No OCR or server upload. Local image preparation only; reload discards records.</p></header>
+    <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Reload discards records.</p></header>
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
@@ -166,7 +223,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <h2>{{profileConfig[language]}} · FY {{activeYear}}</h2>
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
-    <section aria-label="Image preparation"><h2>Prepare a cash book image</h2><p>One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is not connected yet. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
+    <section aria-label="Image preparation"><h2>Prepare a cash book image</h2><p>One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <label>Select document image <input type="file" accept="image/png,image/jpeg" :disabled="imageBusy" @change="selectImage"></label>
       <p v-if="imageBusy" role="status">Preparing image…</p>
       <p v-if="imageError" role="alert">{{imageError}}</p>
@@ -182,6 +239,19 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <button type="submit">Apply image preparation</button>
         </div></fieldset></form>
       </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage">Clear document image</button>
+      <div v-if="previewUrl" class="ocr-panel">
+        <h3>Recognize document text</h3>
+        <p>Experimental printed-text recognition. Check every extracted character and amount. This draft cannot post transactions.</p>
+        <label>OCR language <select v-model="ocrLanguage" :disabled="ocrBusy"><option value="eng">English</option><option value="asm">Assamese</option><option value="both">Assamese and English</option></select></label>
+        <button type="button" :disabled="ocrBusy||imageBusy" @click="recognizeImage">Recognize text locally</button>
+        <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
+        <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
+        <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
+          <label>Recognized text draft <textarea v-model="ocrText" rows="8" maxlength="100000"></textarea></label>
+          <label class="check"><input v-model="ocrReviewed" type="checkbox"> I checked this text against the source image</label>
+          <p v-if="ocrReviewed">Text reviewed only. Enter and verify financial transactions separately.</p>
+        </div>
+      </div>
     </section>
     <section><h2>Record verified transaction</h2><p v-if="closed">Period closed; posting disabled.</p><form @submit.prevent="submit"><fieldset :disabled="closed"><legend>Posting details</legend><div class="opening-grid">
       <label>{{text('date')}} <input v-model="date" type="date" :min="project.start" :max="project.end" required></label>
@@ -239,4 +309,5 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 </style>
