@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import source from '../config/cash-book.json'
 import { compileBookConfig, type ProfileId, type FieldId } from '../src/config'
-import { balances, createProject, financialYear, kinds, parseRupees, post, reports, type Kind, type Account } from '../src/core'
+import { balances, closePeriod, createProject, financialYear, kinds, parseRupees, post, reconcile, reports, reverse, type Kind, type Account } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -17,7 +17,15 @@ watch([kind,amount,date,party,reference],()=>{verified.value=false},{flush:'sync
 const needsParty=computed(()=>['savings','principal','interest','loan'].includes(kind.value))
 const summary=computed(()=>balances(project.value))
 const annual=computed(()=>reports(project.value))
-const locked=computed(()=>project.value.entries.length>0)
+const closed=computed(()=>!!project.value.closure)
+const locked=computed(()=>project.value.entries.length>0||closed.value)
+const reversalTarget=ref(''),reversalDate=ref(project.value.start),reversalReference=ref(''),reversalReason=ref(''),reversalVerified=ref(false),reversalError=ref('')
+const countCash=ref(''),countBank=ref(''),closingEvidence=ref(''),closingVerified=ref(false),recordsReviewed=ref(false),partiesReviewed=ref(false),closingError=ref('')
+const reversible=computed(()=>project.value.entries.filter(e=>!e.reversalOf&&!project.value.entries.some(x=>x.reversalOf===e.id)))
+const reconciliation=computed(()=>{try{return reconcile(project.value,parseRupees(countCash.value,true),parseRupees(countBank.value,true))}catch{return null}})
+watch([reversalTarget,reversalDate,reversalReference,reversalReason],()=>{reversalVerified.value=false},{flush:'sync'})
+watch([countCash,countBank,closingEvidence],()=>{closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false},{flush:'sync'})
+watch(project,()=>{closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;reversalVerified.value=false},{flush:'sync'})
 const activeYear=computed(()=>project.value.start.slice(0,4)+'–'+project.value.end.slice(0,4))
 const columns=computed(()=>config.columns.map(id=>config.fields.find(f=>f.id===id)!))
 const profileConfig=computed(()=>config.profiles.find(p=>p.id===profile.value)!)
@@ -44,16 +52,18 @@ function applyOpening(){
     date.value=p.start;openingVerified.value=false;verified.value=false;error.value=''
   }catch(e){openingVerified.value=false;setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
 }
-function reset(){project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value=''}
+function reset(){project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value='';reversalTarget.value='';reversalDate.value=project.value.start;reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value=''}
+function submitReversal(){reversalError.value='';try{project.value=reverse(project.value,{id:'T'+(project.value.entries.length+1),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value});date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value=''}catch(e){reversalVerified.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}}
+function submitClose(){closingError.value='';try{project.value=closePeriod(project.value,{date:project.value.end,cash:parseRupees(countCash.value,true),bank:parseRupees(countBank.value,true),evidence:closingEvidence.value,verified:closingVerified.value,recordsReviewed:recordsReviewed.value,partiesReviewed:partiesReviewed.value})}catch(e){closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;closingError.value=e instanceof Error?e.message:'INVALID_CLOSING'}}
 
 function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value});amount.value='';reference.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
 const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
 const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',expense:'Expense'}
 function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string {
   if(id==='date')return row.entry.date
-  if(id==='particulars')return names[row.entry.kind]
+  if(id==='particulars')return row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': '+names[row.entry.kind]:names[row.entry.kind]
   if(id==='party')return row.entry.party??'—'
-  if(id==='reference')return row.entry.reference
+  if(id==='reference')return row.entry.reference+(row.entry.reason?' — '+row.entry.reason:'')
   return money(row[id])
 }
 </script>
@@ -87,17 +97,38 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <h2>{{profileConfig[language]}} · FY {{activeYear}}</h2>
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
-    <section><h2>Record verified transaction</h2><form @submit.prevent="submit">
+    <section><h2>Record verified transaction</h2><p v-if="closed">Period closed; posting disabled.</p><form @submit.prevent="submit"><fieldset :disabled="closed"><legend>Posting details</legend><div class="opening-grid">
       <label>{{text('date')}} <input v-model="date" type="date" :min="project.start" :max="project.end" required></label>
       <label>{{text('particulars')}} <select v-model="kind"><option v-for="k in kinds" :key="k" :value="k">{{names[k]}}</option></select></label>
       <label v-if="needsParty">{{profileConfig.partyLabel}} <input v-model="party" required maxlength="64"></label>
       <label>{{text('reference')}} <input v-model="reference" required maxlength="120"></label>
       <label>Amount (₹) <input v-model="amount" inputmode="decimal" required maxlength="15"></label>
       <label class="check"><input v-model="verified" type="checkbox" required> I verified the source and amount</label>
-      <button type="submit">Post transaction</button>
+      <button type="submit">Post transaction</button></div></fieldset>
     </form><p v-if="error" role="alert">{{error}}</p></section>
     <section><h2>Cash and bank book</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Cash and bank book table"><table><thead><tr><th v-for="c in columns" :key="c.id" scope="col">{{c[language]}}</th></tr></thead><tbody><tr v-for="row in summary.rows" :key="row.entry.id"><td v-for="c in columns" :key="c.id">{{cell(row,c.id)}}</td></tr></tbody></table></div><p v-if="!summary.rows.length">No posted transactions.</p></section>
-    <section aria-label="Annual reports"><h2>Monthly cash and bank summary</h2><p>Posted records only; completeness is not established. “No records” does not mean verified zero activity. Internal bank deposits are excluded from external totals.</p>
+    <section aria-label="Corrections"><h2>Correct posted transaction</h2><p>Append a full reversing entry. Original journal records remain unchanged. If later transactions depend on the original, correction can be rejected; do not invent balances.</p>
+      <form @submit.prevent="submitReversal"><fieldset :disabled="closed||!reversible.length"><legend>Reversal details</legend><div class="opening-grid">
+        <label>Original posting <select v-model="reversalTarget" required><option value="" disabled>Select posting</option><option v-for="e in reversible" :key="e.id" :value="e.id">{{e.id}} — {{e.reference}} — {{names[e.kind]}}</option></select></label>
+        <label>Reversal date <input v-model="reversalDate" type="date" :min="project.entries.at(-1)?.date??project.start" :max="project.end" required></label>
+        <label>Correction voucher <input v-model="reversalReference" maxlength="120" required></label>
+        <label>Correction reason <input v-model="reversalReason" maxlength="120" required></label>
+        <label class="check"><input v-model="reversalVerified" type="checkbox" required> I reviewed the correction</label><button type="submit">Post reversal</button>
+      </div></fieldset></form><p v-if="reversalError" role="alert">{{reversalError}}</p>
+    </section>
+    <section aria-label="Reconciliation and closing"><h2>Reconciliation and period closing</h2><p>Enter independently observed end-of-period balances. Closure is a local training control, not an audit or official approval.</p>
+      <p v-if="project.closure" role="status">Period closed on {{project.closure.date}} — {{project.closure.entries}} postings. Evidence: {{project.closure.evidence}}</p>
+      <form v-else @submit.prevent="submitClose"><fieldset><legend>Independent balances and review</legend><div class="opening-grid">
+        <label>Physical cash (₹) <input v-model="countCash" inputmode="decimal" maxlength="15" required></label>
+        <label>Statement bank balance (₹) <input v-model="countBank" inputmode="decimal" maxlength="15" required></label>
+        <label>Closing evidence reference <input v-model="closingEvidence" maxlength="120" required></label>
+      </div><p v-if="reconciliation">Cash difference: ₹{{money(reconciliation.cashDifference)}} · Bank difference: ₹{{money(reconciliation.bankDifference)}} · {{reconciliation.matched?'Matched':'Not matched'}}</p>
+      <label class="check"><input v-model="recordsReviewed" type="checkbox" required> I reviewed all period source records</label>
+      <label class="check"><input v-model="partiesReviewed" type="checkbox" required> I reconciled member / SHG ledgers</label>
+      <label class="check"><input v-model="closingVerified" type="checkbox" required> I confirm independent closing balances</label>
+      <button type="submit">Close training period</button></fieldset></form><p v-if="closingError" role="alert">{{closingError}}</p>
+    </section>
+    <section aria-label="Annual reports"><h2>Monthly cash and bank summary</h2><p>Posted records only; {{closed?'locally reviewed at closure; independent audit not established.':'completeness is not established.'}} “No records” does not mean verified zero activity. Internal bank deposits are excluded from external totals.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Monthly summary"><table><thead><tr><th scope="col">Month</th><th scope="col">Cash opening</th><th scope="col">Cash receipts</th><th scope="col">Cash payments</th><th scope="col">Cash closing</th><th scope="col">Bank opening</th><th scope="col">Bank receipts</th><th scope="col">Bank payments</th><th scope="col">Bank closing</th><th scope="col">Records</th></tr></thead><tbody><tr v-for="m in annual.months" :key="m.month"><th scope="row">{{m.month}}</th><td>{{money(m.openingCash)}}</td><td>{{money(m.cashReceipts)}}</td><td>{{money(m.cashPayments)}}</td><td>{{money(m.closingCash)}}</td><td>{{money(m.openingBank)}}</td><td>{{money(m.bankReceipts)}}</td><td>{{money(m.bankPayments)}}</td><td>{{money(m.closingBank)}}</td><td>{{m.entries||'No records'}}</td></tr></tbody></table></div>
       <p>External receipts: ₹{{money(annual.totals.externalReceipts)}} · External payments: ₹{{money(annual.totals.externalPayments)}}</p>
       <h2>Trial balance</h2><div class="table-scroll"><table aria-label="Trial balance"><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in annual.trialBalance" :key="r.account"><th scope="row">{{accountNames[r.account]}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(annual.debit)}}</td><td>{{money(annual.credit)}}</td></tr></tfoot></table></div>
