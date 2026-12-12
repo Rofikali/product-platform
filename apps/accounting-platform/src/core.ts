@@ -178,3 +178,33 @@ export function registerBook(project:Project){
  if(a.cash!==z.cash||a.bank!==z.bank||a.total!==z.total)reject('REGISTER_RECONCILIATION')
  return Object.freeze({receipt:Object.freeze(receipt),payment:Object.freeze(payment),totals:Object.freeze({receipt:Object.freeze(a),payment:Object.freeze(z)})})
 }
+
+/** Apply a reviewed batch atomically, in source order; no partial journal mutation. */
+export function postBatch(project:Project,inputs:readonly Input[],verified:boolean):Project{
+ if(verified!==true)reject('BATCH_REVIEW_REQUIRED')
+ if(!Array.isArray(inputs)||inputs.length<1||inputs.length>50)reject('BATCH_LIMIT')
+ let next=project
+ for(const input of inputs)next=post(next,input)
+ return next
+}
+export type CsvCell=string|number
+// Numbers are typed integer paise and rendered as exact decimal INR, not locale text.
+// Text is quoted and formula-neutralized before spreadsheet import.
+export function csvReport(rows:readonly (readonly CsvCell[])[]):string{
+ if(rows.length<1||rows.length>20000)reject('CSV_ROW_LIMIT')
+ const width=rows[0]!.length
+ if(width<1||width>64)reject('CSV_COLUMN_LIMIT')
+ const render=(v:CsvCell)=>{
+   if(typeof v==='number'){
+     checked(v)
+     const n=Math.abs(v)
+     return (v<0?'-':'')+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')
+   }
+   if(typeof v!=='string'||v.length>4096)reject('CSV_CELL_LIMIT')
+   const safe=/^[\s\uFEFF]*[=+\-@\t\r\n]/u.test(v)?"'"+v:v
+   return '"'+safe.replace(/"/g,'""')+'"'
+ }
+ const data=rows.map(row=>{if(row.length!==width)reject('CSV_COLUMN_MISMATCH');return row.map(render).join(',')}).join('\r\n')+'\r\n'
+ if(data.length>8*1024*1024)reject('CSV_SIZE_LIMIT')
+ return '\uFEFF'+data
+}
