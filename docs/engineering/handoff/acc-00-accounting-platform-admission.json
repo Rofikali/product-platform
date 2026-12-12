@@ -1,0 +1,45 @@
+{
+  "id": "acc-00-accounting-platform-admission",
+  "date": "2026-12-12",
+  "status": "proposed",
+  "scope": "Documentation-only admission of new SHG/VO browser-local product to Product Platform; no runtime, workspace, release or provider changes",
+  "baseline": "c1afe578d93d4224294144025357f687191f442c",
+  "objective": "Record owner choice and actionable engineering architecture for future agents",
+  "changes": [
+    "Proposed accounting architecture, domain, assurance, roadmap and skill; root guidance indexes"
+  ],
+  "decisions": [
+    {
+      "decision": "Develop in existing monorepo",
+      "reason": "Owner choice; reuse existing shared packages and governance while preserving current release scope"
+    }
+  ],
+  "verification": [
+    {
+      "status": "not-run",
+      "claim": "Exact-head applicable CI and reviewed merge",
+      "evidence": "Pending PR; no runtime implementation or tests claimed"
+    }
+  ],
+  "risks": [
+    "Official register formats and accounting treatment pending validation",
+    "Assamese handwriting recognition unmeasured",
+    "Sensitive browser persistence requires dedicated policy review",
+    "New app requires explicit workspace and CI path admission"
+  ],
+  "rollback": "Revert documentation PR; no existing product or release artifacts changed",
+  "next": [
+    {
+      "task": "ACC-01 official source/field matrix and synthetic domain review",
+      "status": "pending",
+      "owner": "Engineering and domain reviewer",
+      "acceptance": "Dated sourced register and field matrix with uncertainties and synthetic golden fixtures"
+    },
+    {
+      "task": "ACC-02 minimal scoped workspace admission",
+      "status": "pending",
+      "owner": "Platform engineer",
+      "acceptance": "Reviewed path/CI/lock policy and exact-head actual static build; no existing release expansion"
+    }
+  ]
+}
