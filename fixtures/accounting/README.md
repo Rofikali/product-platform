@@ -1,0 +1,3 @@
+# Synthetic accounting discovery fixtures
+
+These are fictional inputs and expected results, not production schemas or official register templates. INR integer paise. SHG monthly savings and loan allocations deliberately preserve per-member balances. VO simplified example uses one SHG, contributions provisionally classified as savings; confirm policy separately. Run `node --test fixtures/accounting/fixtures.test.mjs` inside Ubuntu. The independent test oracle checks the fixtures, not an implemented accounting engine. No real records, no app admission or release target. Source matrix: ../../docs/architecture/ACCOUNTING-PLATFORM-REGISTER-SOURCES.md.
