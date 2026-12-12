@@ -1,5 +1,10 @@
 # Engineering skills and verification
 
+### Accounting source traceability and fixture verification (2026-12-12)
+
+Use docs/architecture/ACCOUNTING-PLATFORM-REGISTER-SOURCES.md and ACCOUNTING-PLATFORM-WORKSPACE-ADMISSION.md. Run `node --test fixtures/accounting/fixtures.test.mjs`; check per-party receivables, monthly balances, cash/bank contra, accounting equation, and field references. Source review distinguishes observed text/visual evidence from unverified local practice. Verify actual frozen root install and old-product browser parity before new app admission.
+
+
 ## Accounting Platform engineering — ACC series (2026-12-12)
 
 Use [.agents/skills/accounting-platform/SKILL.md](.agents/skills/accounting-platform/SKILL.md), [architecture](docs/architecture/ACCOUNTING-PLATFORM.md), [domain rules](docs/architecture/ACCOUNTING-PLATFORM-DOMAIN.md), [assurance](docs/architecture/ACCOUNTING-PLATFORM-ASSURANCE.md) and [roadmap](docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md). Distinguish official register evidence from training examples; test double-entry, integer paise, reconciliation, field/schema versioning, OCR provenance/human review, browser no-upload and explicit project storage. Inspect existing shared modules first; no new dependency or CI/release registration by documentation alone. Continue approved eligible milestones without arbitrary PR count; record tests actually run and preserve existing products.

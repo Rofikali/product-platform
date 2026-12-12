@@ -1,0 +1,1227 @@
+{
+  "version": 1,
+  "kind": "SHG",
+  "currency": "INR",
+  "unit": "paise",
+  "period": {
+    "start": "2025-04-01",
+    "end": "2026-03-31"
+  },
+  "opening": {
+    "cash": 300000,
+    "bank": 0,
+    "loans": {
+      "M01": 100000
+    },
+    "savings": {},
+    "fund": 400000
+  },
+  "transactions": [
+    {
+      "id": "T001",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T002",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T003",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T004",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T005",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T006",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T007",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T008",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T009",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T010",
+      "date": "2025-04-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T011",
+      "date": "2025-04-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M01"
+    },
+    {
+      "id": "T012",
+      "date": "2025-04-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M01"
+    },
+    {
+      "id": "T013",
+      "date": "2025-04-10",
+      "kind": "loan",
+      "amount": 200000,
+      "party": "M02"
+    },
+    {
+      "id": "T014",
+      "date": "2025-04-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T015",
+      "date": "2025-04-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T016",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T017",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T018",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T019",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T020",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T021",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T022",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T023",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T024",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T025",
+      "date": "2025-05-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T026",
+      "date": "2025-05-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M01"
+    },
+    {
+      "id": "T027",
+      "date": "2025-05-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M01"
+    },
+    {
+      "id": "T028",
+      "date": "2025-05-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T029",
+      "date": "2025-05-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T030",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T031",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T032",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T033",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T034",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T035",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T036",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T037",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T038",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T039",
+      "date": "2025-06-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T040",
+      "date": "2025-06-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M02"
+    },
+    {
+      "id": "T041",
+      "date": "2025-06-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M02"
+    },
+    {
+      "id": "T042",
+      "date": "2025-06-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T043",
+      "date": "2025-06-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T044",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T045",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T046",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T047",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T048",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T049",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T050",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T051",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T052",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T053",
+      "date": "2025-07-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T054",
+      "date": "2025-07-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M02"
+    },
+    {
+      "id": "T055",
+      "date": "2025-07-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M02"
+    },
+    {
+      "id": "T056",
+      "date": "2025-07-10",
+      "kind": "loan",
+      "amount": 300000,
+      "party": "M03"
+    },
+    {
+      "id": "T057",
+      "date": "2025-07-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T058",
+      "date": "2025-07-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T059",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T060",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T061",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T062",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T063",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T064",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T065",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T066",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T067",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T068",
+      "date": "2025-08-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T069",
+      "date": "2025-08-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M02"
+    },
+    {
+      "id": "T070",
+      "date": "2025-08-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M02"
+    },
+    {
+      "id": "T071",
+      "date": "2025-08-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T072",
+      "date": "2025-08-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T073",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T074",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T075",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T076",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T077",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T078",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T079",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T080",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T081",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T082",
+      "date": "2025-09-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T083",
+      "date": "2025-09-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M02"
+    },
+    {
+      "id": "T084",
+      "date": "2025-09-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M02"
+    },
+    {
+      "id": "T085",
+      "date": "2025-09-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T086",
+      "date": "2025-09-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T087",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T088",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T089",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T090",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T091",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T092",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T093",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T094",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T095",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T096",
+      "date": "2025-10-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T097",
+      "date": "2025-10-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M03"
+    },
+    {
+      "id": "T098",
+      "date": "2025-10-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M03"
+    },
+    {
+      "id": "T099",
+      "date": "2025-10-10",
+      "kind": "loan",
+      "amount": 300000,
+      "party": "M04"
+    },
+    {
+      "id": "T100",
+      "date": "2025-10-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T101",
+      "date": "2025-10-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T102",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T103",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T104",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T105",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T106",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T107",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T108",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T109",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T110",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T111",
+      "date": "2025-11-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T112",
+      "date": "2025-11-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M03"
+    },
+    {
+      "id": "T113",
+      "date": "2025-11-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M03"
+    },
+    {
+      "id": "T114",
+      "date": "2025-11-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T115",
+      "date": "2025-11-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T116",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T117",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T118",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T119",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T120",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T121",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T122",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T123",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T124",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T125",
+      "date": "2025-12-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T126",
+      "date": "2025-12-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M03"
+    },
+    {
+      "id": "T127",
+      "date": "2025-12-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M03"
+    },
+    {
+      "id": "T128",
+      "date": "2025-12-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T129",
+      "date": "2025-12-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T130",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T131",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T132",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T133",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T134",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T135",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T136",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T137",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T138",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T139",
+      "date": "2026-01-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T140",
+      "date": "2026-01-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M03"
+    },
+    {
+      "id": "T141",
+      "date": "2026-01-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M03"
+    },
+    {
+      "id": "T142",
+      "date": "2026-01-10",
+      "kind": "loan",
+      "amount": 200000,
+      "party": "M05"
+    },
+    {
+      "id": "T143",
+      "date": "2026-01-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T144",
+      "date": "2026-01-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T145",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T146",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T147",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T148",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T149",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T150",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T151",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T152",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T153",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T154",
+      "date": "2026-02-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T155",
+      "date": "2026-02-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M03"
+    },
+    {
+      "id": "T156",
+      "date": "2026-02-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M03"
+    },
+    {
+      "id": "T157",
+      "date": "2026-02-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T158",
+      "date": "2026-02-20",
+      "kind": "expense",
+      "amount": 5000
+    },
+    {
+      "id": "T159",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M01"
+    },
+    {
+      "id": "T160",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M02"
+    },
+    {
+      "id": "T161",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M03"
+    },
+    {
+      "id": "T162",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M04"
+    },
+    {
+      "id": "T163",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M05"
+    },
+    {
+      "id": "T164",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M06"
+    },
+    {
+      "id": "T165",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M07"
+    },
+    {
+      "id": "T166",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M08"
+    },
+    {
+      "id": "T167",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M09"
+    },
+    {
+      "id": "T168",
+      "date": "2026-03-05",
+      "kind": "savings",
+      "amount": 10000,
+      "party": "M10"
+    },
+    {
+      "id": "T169",
+      "date": "2026-03-05",
+      "kind": "principal",
+      "amount": 50000,
+      "party": "M03"
+    },
+    {
+      "id": "T170",
+      "date": "2026-03-05",
+      "kind": "interest",
+      "amount": 5000,
+      "party": "M03"
+    },
+    {
+      "id": "T171",
+      "date": "2026-03-15",
+      "kind": "deposit",
+      "amount": 50000
+    },
+    {
+      "id": "T172",
+      "date": "2026-03-20",
+      "kind": "expense",
+      "amount": 5000
+    }
+  ],
+  "expected": {
+    "cash": 500000,
+    "bank": 600000,
+    "loans": 500000,
+    "savings": 1200000,
+    "interest": 60000,
+    "expenses": 60000,
+    "fund": 400000,
+    "assets": 1600000,
+    "cashReceipts": 1860000,
+    "cashPayments": 1660000,
+    "monthlyCash": [
+      200000,
+      300000,
+      400000,
+      200000,
+      300000,
+      400000,
+      200000,
+      300000,
+      400000,
+      300000,
+      400000,
+      500000
+    ]
+  }
+}

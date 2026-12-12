@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "kind": "VO",
+  "currency": "INR",
+  "unit": "paise",
+  "period": {
+    "start": "2025-04-01",
+    "end": "2026-03-31"
+  },
+  "opening": {
+    "cash": 1000000,
+    "bank": 0,
+    "loans": {},
+    "savings": {},
+    "fund": 1000000
+  },
+  "transactions": [
+    {
+      "id": "T001",
+      "date": "2025-04-02",
+      "kind": "savings",
+      "amount": 200000,
+      "party": "SHG01"
+    },
+    {
+      "id": "T002",
+      "date": "2025-04-04",
+      "kind": "loan",
+      "amount": 700000,
+      "party": "SHG01"
+    },
+    {
+      "id": "T003",
+      "date": "2025-04-10",
+      "kind": "principal",
+      "amount": 200000,
+      "party": "SHG01"
+    },
+    {
+      "id": "T004",
+      "date": "2025-04-10",
+      "kind": "interest",
+      "amount": 10000,
+      "party": "SHG01"
+    },
+    {
+      "id": "T005",
+      "date": "2025-04-15",
+      "kind": "deposit",
+      "amount": 100000
+    },
+    {
+      "id": "T006",
+      "date": "2025-04-20",
+      "kind": "expense",
+      "amount": 10000
+    }
+  ],
+  "expected": {
+    "cash": 600000,
+    "bank": 100000,
+    "loans": 500000,
+    "savings": 200000,
+    "interest": 10000,
+    "expenses": 10000,
+    "fund": 1000000,
+    "assets": 1200000,
+    "cashReceipts": 410000,
+    "cashPayments": 810000,
+    "monthlyCash": [
+      600000,
+      600000,
+      600000,
+      600000,
+      600000,
+      600000,
+      600000,
+      600000,
+      600000,
+      600000,
+      600000,
+      600000
+    ]
+  }
+}

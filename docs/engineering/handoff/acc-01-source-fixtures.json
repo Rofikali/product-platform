@@ -1,0 +1,55 @@
+{
+  "id": "acc-01-source-fixtures",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Official source research, provisional field contract, synthetic annual SHG and VO fixtures, workspace admission inventory",
+  "baseline": "e606fae22429b54e7290a1ab13f195b714734428",
+  "objective": "Make domain requirements testable without altering existing app/release admission",
+  "changes": [
+    "Source and field matrix with combined cash/bank format",
+    "Synthetic fixture and independent Node test oracle",
+    "Observed shared APIs and exact workspace admission constraints"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep new app out of guarded paths until reviewed policy/lock integration",
+      "reason": "Exact imported-product and durable lock checks currently reject new scope; preserve historical evidence"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-00 exact PR and integrated main CI",
+      "evidence": "PR #111, PR runs 48947151223/48947151292/48947151301; main runs 48947282642/48947282660/48947282655/48947282661 success"
+    },
+    {
+      "status": "not-run",
+      "claim": "New fixture Node suite and exact-head CI",
+      "evidence": "Pending new PR; oracle is fixture verification only"
+    },
+    {
+      "status": "unavailable",
+      "claim": "ASRLM official current VO layout, SHG PDF image, independent domain review",
+      "evidence": "VO master circular inventory inspected; state-specific layout and local validation outstanding; SHG extracted text only"
+    }
+  ],
+  "risks": [
+    "Assamese label and official edition validation outstanding",
+    "No actual production configuration engine or app yet"
+  ],
+  "rollback": "Revert bounded fixture/source PR; no workspace lock or release changes",
+  "next": [
+    {
+      "task": "ACC-02 explicit minimal workspace admission",
+      "status": "eligible",
+      "owner": "Platform engineer",
+      "acceptance": "Reviewed current successor policy and real frozen lock/build/CI preserving three-product release boundaries"
+    },
+    {
+      "task": "Independent local register review",
+      "status": "pending",
+      "owner": "Bookkeeper/domain reviewer",
+      "acceptance": "Current authorised SHG and VO register specimens, labels, controls, and policy confirmed"
+    }
+  ]
+}

@@ -27,6 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test scripts/engineering-continuity.test.mjs
+          node --test fixtures/accounting/fixtures.test.mjs
           if test "$EVENT" = pull_request; then
             [[ "$PR_BASE" =~ ^[0-9a-f]{40}$ ]]
             git cat-file -e "$PR_BASE^{commit}"

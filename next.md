@@ -1,5 +1,10 @@
 # Product Platform task registry
 
+### ACC-01 source and synthetic evidence / ACC-02 admission preflight (2026-12-12)
+
+ACC-00 merged in #111 at e606fae22429b54e7290a1ab13f195b714734428; three PR and four main workflows succeeded. ACC-01 source/field matrix, synthetic SHG/VO fixtures and test oracle proposed; exact-head CI pending. Official VO/Assamese layout and independent domain review remain open. ACC-02 inspected exact shared package APIs and hardcoded source/lock boundaries; actual app admission pending. See [source traceability](docs/architecture/ACCOUNTING-PLATFORM-REGISTER-SOURCES.md), [admission impact](docs/architecture/ACCOUNTING-PLATFORM-WORKSPACE-ADMISSION.md), and [handoff](docs/engineering/handoff/acc-01-source-fixtures.json). Continue ACC-02 with explicit current policy/lock successor preserving historical artifacts and existing release registry; do not create another preparation-only PR unless evidence changes.
+
+
 ## Parallel new-product track — Accounting Platform (2026-12-12)
 
 Owner selected existing Product Platform as the primary repository for new SHG/VO accounting development. ACC-00 documentation proposed; [handoff](docs/engineering/handoff/acc-00-accounting-platform-admission.json), [architecture](docs/architecture/ACCOUNTING-PLATFORM.md), [roadmap ACC-00–15](docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md). Next ACC-01: verify official register sources, produce field matrix and synthetic domain fixtures, inspect shared package interfaces. ACC-02: reviewed minimal workspace admission, explicit path/CI/lock impact, actual static build. Existing MONO-11 release evidence and three app/portal work remain independent; no fifth release site, code, dependency or provider changes in ACC-00. No deployment authorized. Review exact-head CI and update status using actual evidence.
