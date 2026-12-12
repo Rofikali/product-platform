@@ -1,5 +1,10 @@
 # Engineering skills and verification
 
+## Accounting Platform engineering — ACC series (2026-12-12)
+
+Use [.agents/skills/accounting-platform/SKILL.md](.agents/skills/accounting-platform/SKILL.md), [architecture](docs/architecture/ACCOUNTING-PLATFORM.md), [domain rules](docs/architecture/ACCOUNTING-PLATFORM-DOMAIN.md), [assurance](docs/architecture/ACCOUNTING-PLATFORM-ASSURANCE.md) and [roadmap](docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md). Distinguish official register evidence from training examples; test double-entry, integer paise, reconciliation, field/schema versioning, OCR provenance/human review, browser no-upload and explicit project storage. Inspect existing shared modules first; no new dependency or CI/release registration by documentation alone. Continue approved eligible milestones without arbitrary PR count; record tests actually run and preserve existing products.
+
+
 Current practice (2026-12-10): independently verify immutable historical Git-object source recovery, current tracked application bytes and path admission, frozen unified dependency/build and current product/browser acceptance; use exact local static/HTTP/security evidence and independent version proposals. Distinguish historical original-toolchain tests from current code tests. The approved public web-only import is complete. Owner-approved primary development authority belongs to Product Platform for the three included web scopes, effective on reviewed policy merge; private/full-history transfer, original release authority, legal/rights clearance and deployment remain separately gated. See the maintenance/cutover runbook and issue #88. Older entries below are chronological migration techniques, not a replacement for current admission controls.
 
 - Git: pinned source commits, non-squashed subtree imports, exact tree comparison, ancestry checks and object integrity. Never claim branch/tag/issue/release migration from main-only ancestry.
