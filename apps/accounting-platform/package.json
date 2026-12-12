@@ -7,7 +7,8 @@
   "dependencies": {
     "nuxt": "catalog:",
     "vue": "catalog:",
-    "@product-platform/design-system": "workspace:*"
+    "@product-platform/design-system": "workspace:*",
+    "@product-platform/image-tools": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:",
