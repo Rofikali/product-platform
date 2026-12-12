@@ -1,0 +1,56 @@
+{
+  "id": "acc-02-product-local-ci",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Accounting-only CI routing; no production or application changes",
+  "baseline": "bddd0d80ee3d5c632dc3f8dfe16137c2d91be6af",
+  "objective": "Stop unrelated legacy product builds/tests on isolated accounting work while preserving shared and release gates",
+  "changes": [
+    "Exact Git diff classifier and regression tests",
+    "Scoped legacy portfolio/build/replay, shared and migration workflow steps",
+    "Real accounting scanner moved into dedicated candidate CI; existing full scanner retained",
+    "Root and agent docs updated"
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve named workflow/matrix checks with short scope acknowledgements",
+      "reason": "Avoid required check disappearance; distinguish skipped runtime from successful verification"
+    },
+    {
+      "decision": "Full on unknown/shared/root/CI changes",
+      "reason": "Fail closed; this policy PR must exercise existing full coverage"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #113 accounting application foundation",
+      "evidence": "Six exact-head PR workflows succeeded; merged main bddd0d80ee3d5c632dc3f8dfe16137c2d91be6af"
+    },
+    {
+      "status": "not-run",
+      "claim": "New routing policy and real fast-lane observation",
+      "evidence": "Pending PR CI and accounting-only follow-up; no actual saved time claimed"
+    }
+  ],
+  "risks": [
+    "No branch-rules change; validate actual named status checks",
+    "Candidate dependencies still resolve isolated workspace graph",
+    "Unknown new paths require review and full validation"
+  ],
+  "rollback": "Revert CI routing PR; original release registry and source remain unchanged",
+  "next": [
+    {
+      "task": "Verify routing PR exact-head full checks",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All applicable workflows successful; inspect named jobs and scope output"
+    },
+    {
+      "task": "Exercise real accounting-only feature PR",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Accounting candidate tests/scan/build/browser succeed; legacy runtime steps show skipped, preserve full lane for shared changes"
+    }
+  ]
+}
