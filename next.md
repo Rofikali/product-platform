@@ -1,5 +1,10 @@
 # Product Platform task registry
 
+### ACC-02 product-local CI routing (2026-12-12)
+
+PR #113 merged at bddd0d80ee3d5c632dc3f8dfe16137c2d91be6af; all six PR workflows succeeded. Owner requests no legacy product runtime testing on accounting-only changes. New exact-diff routing policy, regression tests, dedicated scan and scoped workflows proposed. [Decision](docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md) / [handoff](docs/engineering/handoff/acc-02-product-local-ci.json). Next: verify this policy's full CI, then prove fast lane in an actual accounting-only feature PR. Continue ACC-03–06 initial implementation and full canonical workspace admission as separately required; existing release boundaries unchanged.
+
+
 ### ACC-02–05 initial candidate (2026-12-12)
 
 PR #112 merged b685a1c140acafd685dc076f88fb06fd8e4a8e7e. Three main workflows passed; integrated run 48973594344 pending at observation. New authored accounting candidate implements initial configuration/journal/manual form and tests, separate source admission and isolated candidate lock/static browser workflow. Exact-head acceptance pending. See [candidate runbook](docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md) and [handoff](docs/engineering/handoff/acc-02-candidate-foundation.json). Next: verify CI; reviewed current successor workspace lock adoption; complete schema, accounting lifecycle, official forms and books. ACC-06–15 and existing release boundaries unchanged.
