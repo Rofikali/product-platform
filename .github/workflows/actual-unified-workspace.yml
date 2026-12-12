@@ -45,7 +45,9 @@ jobs:
       - name: Test actual scanner with synthetic files
         run: node scripts/scoped-transfer-real-scanner.acceptance.mjs
       - name: Scan exact current tracked app source (no raw findings)
-        run: node scripts/current-app-source.mjs --scan
+        run: |
+          node scripts/current-app-source.mjs --scan
+          node scripts/accounting-candidate-source.mjs --scan
       - name: Actual pinned single-lock build, acceptance and export
         run: node scripts/actual-unified-workspace.mjs --capture --export-products
       - name: Verify exact unified product exports
