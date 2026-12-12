@@ -1,5 +1,10 @@
 # Global engineering instructions
 
+### Accounting-only CI scope (2026-12-12)
+
+Follow docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md. Do not rerun unrelated legacy product tests for explicitly admitted accounting-only changes; use the exact-diff classifier, candidate tests/scan/build/browser and source/governance gates. Unknown, mixed, shared, root lock or policy changes and manual runs must retain full checks. Do not edit rulesets, weaken gates, or report skipped tests as passed. Verify actual applicable exact-head checks and document evidence.
+
+
 ### Accounting authored candidate (ACC-02–05)
 
 Read docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md and apps/accounting-platform/AGENTS.md. Separately verify exact candidate source; preserve original imported inventories and release evidence. Use isolated candidate lock harness and review actual CI before merge; no root lock adoption without verified successor, no release/portal admission. Provisional training-only manual transactions, no sensitive data or storage.
