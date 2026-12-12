@@ -64,6 +64,32 @@ try{
  assert.equal(await april.getByRole('cell',{name:'1,500.00',exact:true}).count(),1);
  assert.equal(await page.getByLabel('Opening cash (₹)').isDisabled(),true);
  assert.equal(await page.getByRole('table',{name:'Trial balance'}).getByRole('cell',{name:'7,000.00',exact:true}).count(),2);
+ await page.getByLabel('Original posting').selectOption('T1');
+ await page.getByLabel('Reversal date').fill('2026-04-02');
+ await page.getByLabel('Correction voucher').fill('V3');
+ await page.getByLabel('Correction reason').fill('Training correction');
+ await page.getByText('I reviewed the correction').click();
+ await page.getByRole('button',{name:'Post reversal'}).click();
+ await page.getByRole('cell',{name:'Reversal of T1: Loan principal recovery',exact:true}).waitFor();
+ await page.getByRole('table',{name:'Party balances'}).getByRole('cell',{name:'4,000.00',exact:true}).waitFor();
+ await page.getByLabel('Physical cash (₹)').fill('999');
+ await page.getByLabel('Statement bank balance (₹)').fill('2000');
+ await page.getByLabel('Closing evidence reference').fill('Training count and statement');
+ const reviewClose=async()=>{
+   await page.getByText('I reviewed all period source records').click();
+   await page.getByText('I reconciled member / SHG ledgers').click();
+   await page.getByText('I confirm independent closing balances').click();
+ };
+ await reviewClose();
+ await page.getByRole('button',{name:'Close training period'}).click();
+ await page.getByRole('alert').filter({hasText:'RECONCILIATION_MISMATCH'}).waitFor();
+ await page.getByLabel('Physical cash (₹)').fill('1000');
+ await reviewClose();
+ await page.getByRole('button',{name:'Close training period'}).click();
+ await page.getByRole('status').filter({hasText:'Period closed on 2027-03-31'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
+ assert.equal(await page.getByRole('button',{name:'Post reversal'}).isDisabled(),true);
+
  await page.getByRole('button',{name:'Clear training project'}).click();
  await page.getByText('No posted transactions.').waitFor();
 
