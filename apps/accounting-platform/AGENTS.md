@@ -1,0 +1,2 @@
+# Accounting candidate instructions
+Follow root AGENTS.md and ACC roadmap. Scope: memory-only manual bookkeeping and declarative fields. Pure TypeScript core, verified postings, integer paise, no inferred data, no financial data in Git. Do not add new paths without updating reviewed candidate allowlist and tests. No backend, native code, remote OCR, paid services, storage or release exposure. Use Ubuntu and root frozen candidate harness; do not modify historical lock evidence. Configuration changes require validation and versioning.
