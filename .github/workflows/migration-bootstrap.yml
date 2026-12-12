@@ -25,7 +25,26 @@ jobs:
         with:
           node-version: '24.23.0'
           package-manager-cache: false
+      - name: Determine product impact from exact Git diff
+        id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mode="$(node scripts/ci-product-scope.mjs "$EVENT" "$PR_BASE" "$BEFORE")"
+          [[ "$mode" = accounting || "$mode" = full ]]
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "CI coverage: $mode (unknown or shared changes require full verification)"
+      - name: Accounting-only exact source and portfolio boundary
+        if: steps.scope.outputs.mode == 'accounting'
+        run: |
+          node scripts/public-portfolio.mjs
+          node scripts/accounting-candidate-source.mjs
       - name: Verify public portfolio boundaries
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node --test scripts/public-portfolio.test.mjs
           node scripts/public-portfolio.mjs
@@ -39,7 +58,7 @@ jobs:
           node --test scripts/public-language-review.test.mjs
           node scripts/public-language-review.mjs
       - name: Verify imported Language application
-        if: ${{ hashFiles('apps/language-platform/public/index.html') != '' }}
+        if: steps.scope.outputs.mode != 'accounting' && hashFiles('apps/language-platform/public/index.html') != ''
         working-directory: apps/language-platform
         run: |
           node --test --test-reporter=tap tests/*.test.js
