@@ -1,15 +1,44 @@
 name: Product workspace acceptance
 on:
   pull_request:
-    paths: ['scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   push:
     branches: [main]
-    paths: ['scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Determine product impact from exact Git diff
+        id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mode="$(node scripts/ci-product-scope.mjs "$EVENT" "$PR_BASE" "$BEFORE")"
+          [[ "$mode" = accounting || "$mode" = full ]]
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "CI coverage: $mode (unknown or shared changes require full verification)"
   product:
+    needs: scope
+    if: needs.scope.outputs.mode != 'accounting'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
