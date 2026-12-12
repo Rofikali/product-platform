@@ -201,7 +201,7 @@ export function csvReport(rows:readonly (readonly CsvCell[])[]):string{
      return (v<0?'-':'')+Math.floor(n/100)+'.'+String(n%100).padStart(2,'0')
    }
    if(typeof v!=='string'||v.length>4096)reject('CSV_CELL_LIMIT')
-   const safe=/^[\s\uFEFF]*[=+\-@\t\r\n]/u.test(v)?"'"+v:v
+   const safe=(/^[\s\uFEFF]*[=+\-@＝＋－＠]/u.test(v)||/^[\t\r\n]/.test(v))?"'"+v:v
    return '"'+safe.replace(/"/g,'""')+'"'
  }
  const data=rows.map(row=>{if(row.length!==width)reject('CSV_COLUMN_MISMATCH');return row.map(render).join(',')}).join('\r\n')+'\r\n'
