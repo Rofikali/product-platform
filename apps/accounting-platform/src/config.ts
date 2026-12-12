@@ -108,7 +108,7 @@ export function mapOcrDraft(config:BookConfig,text:string,profile:ProfileId):Map
 export function mapOcrTable(config:BookConfig,text:string,profile:ProfileId):readonly MappedDraft[]{
  const reject=(code:string):never=>{throw Error(code)}
  if(typeof text!=='string'||text.length>40000)return reject('OCR_TABLE_LIMIT')
- const rows=text.trimEnd().split(/\r?\n/)
+ const rows=text.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(rows.length<2||rows.length>51)return reject('OCR_TABLE_LIMIT')
  const header=rows[0]!.split('\t').map(x=>x.trim())
  if(header.length<4||header.length>mappingFields.length)return reject('OCR_TABLE_HEADER')
