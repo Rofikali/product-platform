@@ -9,9 +9,12 @@ import {assertAppPath,appIds} from './current-app-source.mjs';
 import {verifyLanguageBaseline,languageReceipt} from './public-language-baseline.mjs';
 import {verifyDesignBaseline,designReceipt} from './public-design-baseline.mjs';
 import {verifyImgengineBaseline,imgengineReceipt} from './public-imgengine-free-baseline.mjs';
+import {readAccountingCandidate,verifyAccountingPaths} from './accounting-candidate-source.mjs';
 const names=['imgengine','language-platform','design-platform'];
 const sha=/^[0-9a-f]{40}$/;
-export function verifyPortfolio(config,manifest,tracked,verifiedPaths=[]){
+export function verifyPortfolio(config,manifest,tracked,verifiedPaths=[],accountingPaths=[]){
+ verifyAccountingPaths(accountingPaths);
+ if(config.status!=='public-monorepo-maintainable-workspace')assert.equal(accountingPaths.length,0,'accounting candidate requires maintainable mode');
  assert.ok(['public-federated-no-import','public-monorepo-reviewed-import','public-monorepo-language-baseline','public-monorepo-language-design-baselines','public-monorepo-three-baselines','public-monorepo-canonical-workspace','public-monorepo-maintainable-workspace'].includes(config.status));
  assert.ok(config.publicImportKeySha256==null||/^[0-9a-f]{64}$/.test(config.publicImportKeySha256));
  assert.equal(config.visibility,'public');
@@ -32,7 +35,7 @@ export function verifyPortfolio(config,manifest,tracked,verifiedPaths=[]){
  else if(config.status==='public-monorepo-maintainable-workspace'){
   assert.ok(verifiedPaths.length>0&&verifiedPaths.length<=4096&&new Set(verifiedPaths).size===verifiedPaths.length);
   assert.deepEqual([...new Set(verifiedPaths.map(assertAppPath))].sort(),appIds);
-  assert.deepEqual(imported,[languageReceipt,designReceipt,imgengineReceipt,...verifiedPaths].sort(),'current verified app paths only');
+  assert.deepEqual(imported,[languageReceipt,designReceipt,imgengineReceipt,...verifiedPaths,...accountingPaths].sort(),'current verified app paths only');
   assert.deepEqual(tracked.filter(p=>p.startsWith(archivePrefix)).sort(),Object.keys(archives).map(originalPath).sort());
  }
  else if(config.status==='public-monorepo-canonical-workspace'){
@@ -89,7 +92,7 @@ function main(){
   for(const rec of records)assert.deepEqual(index.get(config.status==='public-monorepo-canonical-workspace'?originalPath(rec.path):rec.path),{mode:rec.mode,sha:rec.sha},'staged source parity mismatch');
   verified=records.map(r=>r.path);
  }
- const pins=verifyPortfolio(config,readFileSync(join(root,'migration/sources.tsv'),'utf8'),tracked,verified);
+ const pins=verifyPortfolio(config,readFileSync(join(root,'migration/sources.tsv'),'utf8'),tracked,verified,config.status==='public-monorepo-maintainable-workspace'?readAccountingCandidate(root).map(r=>r.path):[]);
  if(args.length)verifyLiveHeads(pins,name=>{
   try{return command('gh',['api','repos/Rofikali/'+name+'/git/refs/heads/main','--jq','.object.sha']).trim();}
   catch{throw Error('source metadata unavailable; inspect authentication locally');}
