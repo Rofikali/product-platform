@@ -133,6 +133,39 @@ try{
  assert.equal(pdf.subarray(0,4).toString(),'%PDF');
  await page.emulateMedia({media:'screen'});
  console.log('ACCOUNTING_BATCH_EXPORT_PASS — atomic posting, CSV totals, browser print PDF');
+ // Actual printed table image, independent of manually edited TSV tests above.
+ await page.getByRole('button',{name:'Clear training project'}).click();
+ await page.getByText('No posted transactions.').waitFor();
+ const tableImage=await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=1400;c.height=280;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   ctx.fillStyle='#000';ctx.font='40px Arial, sans-serif';
+   const xs=[30,330,650,880,1150],rows=[['Date','Type','Amount','Party','Receipt'],['2025-04-05','Savings','1000','M01','R101'],['2025-04-06','Expense','20','','V102']];
+   rows.forEach((row,i)=>row.forEach((cell,j)=>ctx.fillText(cell,xs[j],65+i*80)));
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ });
+ await page.getByLabel('Select document image').setInputFiles({name:'printed-table.png',mimeType:'image/png',buffer:Buffer.from(tableImage)});
+ await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+ await page.getByLabel('OCR language').selectOption('eng');
+ await page.getByRole('button',{name:'Recognize text locally'}).click();
+ await draft.waitFor({timeout:70000});
+ await page.getByRole('button',{name:'Extract configured table from image'}).click();
+ await page.getByRole('status').filter({hasText:'Extracted 2 candidate rows'}).waitFor();
+ const extracted=await draft.inputValue();
+ assert.match(extracted,/2025-04-05\tSavings\t1000\tM01\tR101/);
+ assert.match(extracted,/2025-04-06\tExpense\t20\t\tV102/);
+ assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
+ await page.getByText('I checked this text against the source image').click();
+ await page.getByRole('button',{name:'Map reviewed table'}).click();
+ await page.getByRole('region',{name:'Batch transaction preview'}).waitFor();
+ await page.getByText('No posted transactions.').waitFor();
+ await page.getByText('I verified every mapped transaction against the source').click();
+ await page.getByRole('button',{name:'Post reviewed batch'}).click();
+ await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:/V102 · OCR source/}).waitFor();
+ assert.ok(await page.getByRole('cell',{name:'980.00',exact:true}).count()>=1);
+ console.log('ACCOUNTING_IMAGE_TABLE_PASS — actual image to reviewed two-row journal');
+
 
  await page.getByRole('button',{name:'Clear training project'}).click();
  await page.getByText('No posted transactions.').waitFor();
