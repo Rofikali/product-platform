@@ -40,3 +40,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-08 recognition candidate checkpoint
 #118 merged and verified all six main checks. Pinned local OCR assets, English/Assamese/both selection, text recognition and unposted draft review are implemented on accounting/local-ocr-candidate; exact-head CI pending. Initial smoke requires both local models to load and printed English text to match, not Assamese or handwriting accuracy. ACC-09 automatic table extraction/source-linked transaction candidates, independent rights review, model hash approval and canonical root lock adoption remain pending. No deployment.
+
+### ACC-08/09 checkpoint
+#119 merged and all six main checks passed, including actual English printed recognition with both local models loaded. ACC-08 handwriting/Assamese accuracy and independent licensing/model acceptance remain open. ACC-09 initial explicit labelled single-transaction mapper and source-linked verified posting implemented on accounting/ocr-field-mapping; CI pending. Automatic row/table extraction, broader duplicate review and official format validation remain pending. Next ACC-10 report exports and ACC-11 controlled local storage after field and accounting validation.

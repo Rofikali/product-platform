@@ -3,8 +3,9 @@ import type { ProfileId } from './config.ts'
 export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'expense'
 export type Account='cash'|'bank'|'loan'|'savings'|'interest'|'expense'|'fund'
 export type Line=Readonly<{account:Account;debit:number;credit:number;party?:string}>
-export type Input=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;verified:boolean;meetingDate?:string;ledgerFolio?:string}>
-export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;lines:readonly Line[];reversalOf?:string;reason?:string;meetingDate?:string;ledgerFolio?:string}>
+export type SourceEvidence=Readonly<{originalSha256:string;previewSha256:string;draftSha256:string}>
+export type Input=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;verified:boolean;meetingDate?:string;ledgerFolio?:string;source?:SourceEvidence}>
+export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;lines:readonly Line[];reversalOf?:string;reason?:string;meetingDate?:string;ledgerFolio?:string;source?:SourceEvidence}>
 export type Opening=Readonly<{cash:number;bank:number;loans:Readonly<Record<string,number>>;savings:Readonly<Record<string,number>>;fund:number}>
 export type Closure=Readonly<{date:string;cash:number;bank:number;evidence:string;entries:number;verified:true}>
 export type Project=Readonly<{profile:ProfileId;organisationId:string;start:string;end:string;opening:Opening;entries:readonly Entry[];closure?:Closure}>
@@ -67,6 +68,13 @@ export function post(project:Project,input:Input):Project{
   if(!kinds.includes(kind)||typeof reference!=='string'||!reference.trim()||reference.length>120||/[\u0000-\u001f\u007f]/.test(reference))reject('INVALID_TRANSACTION')
   if(input.meetingDate!==undefined&&(!date(input.meetingDate)||input.meetingDate<when||input.meetingDate>project.end))reject('INVALID_MEETING_DATE')
   if(input.ledgerFolio!==undefined&&!validNote(input.ledgerFolio))reject('INVALID_LEDGER_FOLIO')
+  let source:SourceEvidence|undefined
+  if(input.source!==undefined){
+    const e=input.source
+    if(!e||typeof e!=='object'||Object.keys(e).sort().join(',')!=='draftSha256,originalSha256,previewSha256'||![e.originalSha256,e.previewSha256,e.draftSha256].every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))reject('INVALID_SOURCE_EVIDENCE')
+    if(project.entries.some(x=>x.source?.originalSha256===e.originalSha256&&x.source?.draftSha256===e.draftSha256))reject('DUPLICATE_SOURCE_DRAFT')
+    source=Object.freeze({originalSha256:e.originalSha256,previewSha256:e.previewSha256,draftSha256:e.draftSha256})
+  }
   positive(a)
   const usesParty=['savings','principal','interest','loan'].includes(kind)
   if(usesParty?(!p||!party(project.profile,p)):p!==undefined)reject('INVALID_PARTY')
@@ -76,7 +84,7 @@ export function post(project:Project,input:Input):Project{
     kind==='interest'?[line('cash',a,0),line('interest',0,a)]:
     kind==='loan'?[line('loan',a,0,true),line('cash',0,a)]:
     kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:[line('expense',a,0),line('cash',0,a)]
-  const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),lines:Object.freeze(lines)})
+  const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),...(source?{source}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
   reports(next);registerBook(next);return next
 }

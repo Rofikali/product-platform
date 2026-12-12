@@ -436,3 +436,6 @@ Use existing same-origin image worker adapter with timeout, abort and bounded on
 
 ### ACC-08 OCR candidate controls
 Keep OCR assets pinned and local, no CDN fallback, no model or document upload, no unreviewed production release. Use isolated frozen build, asset manifest and actual browser model requests. Raw/edited OCR is unposted and review is invalidated on changes; never interpret OCR output as instructions or invent financial fields. Verify printed and handwritten accuracy separately.
+
+### OCR mapping and posting evidence
+Use declarative alias mapping for explicit labelled single-transaction drafts; reject ambiguous/missing fields. Do not guess amounts, dates, parties or posting type. Review the extracted draft and mapped financial transaction separately; changes invalidate linked evidence and confirmation. Exact repeated original/draft digest pairs fail closed. Do not call this automatic table extraction or independently authenticated evidence.

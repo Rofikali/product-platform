@@ -457,3 +457,5 @@ Accounting successor adds a configurable two-sided cash/bank register and local 
 Accounting CI, reports, corrections/closing and two-sided register/image intake merged into main. Worker-based preparation and ephemeral original/preview digests are the next candidate; actual OCR remains pending. See candidate runbook.
 
 Accounting candidate adds experimental same-origin Tesseract.js recognition with English/Assamese modes and editable unposted text draft. Actual CI and model licensing/accuracy acceptance are required; no automatic posting or release.
+
+Local OCR #119 is integrated and verified for printed English with both local language models. ACC-09 successor adds configuration-driven reviewed labelled mapping and source-linked posting; automatic handwritten table extraction is still pending.

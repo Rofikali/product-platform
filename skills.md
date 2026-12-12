@@ -423,3 +423,5 @@ Accounting register/image checks: validate side-specific config, opening/closing
 For ACC-07 worker verification, check actual worker URL, local origin, source SHA-256, changed transformed digest, cancellation/cleanup and unchanged financial records. For ACC-08 review official local installation, exact dependency/model rights and digests before bundling; do not use runtime CDN.
 
 ACC-08 verification: pinned npm install, audit, asset budget and SHA-256 manifest, actual browser worker/core/model fetches and recognition, source-linked unposted draft, review invalidation, no remote document traffic. Distinguish initial smoke from language/handwriting benchmark and independent license approval.
+
+ACC-09 verify explicit bilingual field aliases, normalized numerals, invalid/duplicate label and missing field rejection, separate review and posting, source digest preservation, duplicate draft rejection and no journal side effect before posting. Test actual OCR independently of edited structured draft; never claim automatic table extraction from the latter.

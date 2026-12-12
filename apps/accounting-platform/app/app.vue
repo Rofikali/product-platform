@@ -4,8 +4,8 @@ import type { ImageOptions } from '@product-platform/image-tools'
 import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
-import { compileBookConfig, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { balances, closePeriod, createProject, financialYear, kinds, parseRupees, post, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow } from '../src/core'
+import { compileBookConfig, mapOcrDraft, type ProfileId, type FieldId, type RegisterId } from '../src/config'
+import { balances, closePeriod, createProject, financialYear, kinds, parseRupees, post, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow, type SourceEvidence } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -98,9 +98,15 @@ function applyImage(){
 const ocrLanguage=ref<'eng'|'asm'|'both'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
 let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
 let ocrCancel:(()=>void)|null=null
+const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),mappingBusy=ref(false)
+let mappingGeneration=0
+function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false}
+watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
+watch([ocrLanguage,ocrText,ocrReviewed],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText],()=>{ocrReviewed.value=false},{flush:'sync'})
 watch(ocrLanguage,()=>clearRecognition(),{flush:'sync'})
 function clearRecognition(){
+ invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
  ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value=''
@@ -150,6 +156,24 @@ async function recognizeImage(){
    else ocrBusy.value=false
  }
 }
+async function mapReviewedDraft(){
+ if(mappingBusy.value||ocrBusy.value||imageBusy.value||!ocrReviewed.value||!sourceDigest.value||!ocrSource.value||ocrSource.value!==previewDigest.value||closed.value)return
+ invalidateMapping()
+ const ticket=mappingGeneration,text=ocrText.value,original=sourceDigest.value,preview=ocrSource.value
+ mappingBusy.value=true
+ try{
+   const fields=mapOcrDraft(config,text,profile.value)
+   parseRupees(fields.amount)
+   if(fields.date<project.value.start||fields.date>project.value.end||fields.date<(project.value.entries.at(-1)?.date??project.value.start)||(fields.meetingDate&&fields.meetingDate>project.value.end))throw Error('INVALID_DATE')
+   const draftHash=await sha256(new Blob([text],{type:'text/plain'}))
+   if(ticket!==mappingGeneration||!ocrReviewed.value||closed.value)return
+   date.value=fields.date;kind.value=fields.kind;amount.value=fields.amount;party.value=fields.party??'';reference.value=fields.reference
+   meetingDate.value=fields.meetingDate??'';ledgerFolio.value=fields.ledgerFolio??''
+   mappedEvidence.value=Object.freeze({originalSha256:original,previewSha256:preview,draftSha256:draftHash})
+   verified.value=false
+ }catch(e){if(ticket===mappingGeneration)mappingError.value=e instanceof Error?e.message:'OCR_MAPPING_FAILED'}
+ finally{mappingBusy.value=false}
+}
 onBeforeUnmount(clearImage)
 
 function clearDraft(){year.value=project.value.start.slice(0,4);openingCash.value='0';openingBank.value='0';openingFund.value='0';openingRows.value=[];openingVerified.value=false;setupError.value=''}
@@ -177,7 +201,7 @@ function reset(){clearImage();meetingDate.value='';ledgerFolio.value='';project.
 function submitReversal(){reversalError.value='';try{project.value=reverse(project.value,{id:'T'+(project.value.entries.length+1),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value});date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value=''}catch(e){reversalVerified.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}}
 function submitClose(){closingError.value='';try{project.value=closePeriod(project.value,{date:project.value.end,cash:parseRupees(countCash.value,true),bank:parseRupees(countBank.value,true),evidence:closingEvidence.value,verified:closingVerified.value,recordsReviewed:recordsReviewed.value,partiesReviewed:partiesReviewed.value})}catch(e){closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;closingError.value=e instanceof Error?e.message:'INVALID_CLOSING'}}
 
-function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
+function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
 const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
 const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',expense:'Expense'}
 function registerCell(row:RegisterRow,id:RegisterId):string {
@@ -189,7 +213,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
   if(id==='date')return row.entry.date
   if(id==='particulars')return row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': '+names[row.entry.kind]:names[row.entry.kind]
   if(id==='party')return row.entry.party??'—'
-  if(id==='reference')return row.entry.reference+(row.entry.reason?' — '+row.entry.reason:'')
+  if(id==='reference')return row.entry.reference+(row.entry.reason?' — '+row.entry.reason:'')+(row.entry.source?' · OCR source '+row.entry.source.originalSha256.slice(0,12):'')
   return money(row[id])
 }
 </script>
@@ -250,10 +274,13 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <label>Recognized text draft <textarea v-model="ocrText" rows="8" maxlength="100000"></textarea></label>
           <label class="check"><input v-model="ocrReviewed" type="checkbox"> I checked this text against the source image</label>
           <p v-if="ocrReviewed">Text reviewed only. Enter and verify financial transactions separately.</p>
+          <p>For a single transaction, use explicit labels and values, one per line (for example Date: 2025-04-05, Type: Savings, Amount: 1000, Member ID: M01, Receipt: R1). Do not invent missing values. Assamese aliases are configured.</p>
+          <button type="button" :disabled="!ocrReviewed||mappingBusy||ocrBusy||imageBusy||closed" @click="mapReviewedDraft">Map reviewed text to transaction</button>
+          <p v-if="mappingError" role="alert">{{mappingError}}</p>
         </div>
       </div>
     </section>
-    <section><h2>Record verified transaction</h2><p v-if="closed">Period closed; posting disabled.</p><form @submit.prevent="submit"><fieldset :disabled="closed"><legend>Posting details</legend><div class="opening-grid">
+    <section><h2>Record verified transaction</h2><p v-if="closed">Period closed; posting disabled.</p><form @submit.prevent="submit"><fieldset :disabled="closed"><legend>Posting details</legend><p v-if="mappedEvidence" role="status">Source-linked transaction draft — review the fields and confirm posting separately.</p><div class="opening-grid">
       <label>{{text('date')}} <input v-model="date" type="date" :min="project.start" :max="project.end" required></label>
       <label>{{text('particulars')}} <select v-model="kind"><option v-for="k in kinds" :key="k" :value="k">{{names[k]}}</option></select></label>
       <label v-if="needsParty">{{profileConfig.partyLabel}} <input v-model="party" required maxlength="64"></label>
