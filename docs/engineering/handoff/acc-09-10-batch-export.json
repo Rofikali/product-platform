@@ -1,0 +1,52 @@
+{
+  "id": "acc-09-10-batch-export",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Explicit tabular transcription, atomic reviewed batch and CSV/print reports",
+  "baseline": "f6c48762128a4f3f0261e1cb3cf171502d07bbba",
+  "objective": "Advance multi-record accounting and portable financial reports without new dependencies",
+  "changes": [
+    "Config-driven bounded TSV mapping",
+    "Dry-run and reviewed atomic batch posting",
+    "Seven UTF-8 CSV reports and browser print/PDF path",
+    "Unit and browser download/print tests, roadmap and handoff"
+  ],
+  "decisions": [
+    {
+      "decision": "Use literal TSV and browser printing instead of speculative layout inference or new export dependency",
+      "reason": "Preserve financial correctness and scoped CI; automatic extraction and native XLSX remain separate"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #120 main acceptance",
+      "evidence": "All six main workflows succeeded including 48980690849"
+    },
+    {
+      "status": "not-run",
+      "claim": "New exact-head batch and export acceptance",
+      "evidence": "Pending PR CI; test CSV bytes and PDF header, no visual PDF claim"
+    }
+  ],
+  "risks": [
+    "Exact duplicate detection limited and single/batch hashes differ",
+    "No automatic image table layout recognition",
+    "Browser print and spreadsheet behavior require independent review"
+  ],
+  "rollback": "Revert accounting-only PR; root lock, existing products and release registry unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Actual batch atomicity, CSV amount and browser print checks succeed"
+    },
+    {
+      "task": "Automatic table extraction and validated backup/restore",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Grounded layout accuracy and fail-closed restore tests"
+    }
+  ]
+}

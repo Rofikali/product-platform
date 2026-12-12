@@ -521,3 +521,6 @@ On accounting/register-image-intake, dependent on #116. Verify exact-head scoped
 
 ### ACC-08/09 successor
 #119 merged db0990fc73b5b3d43d71698b3b9fe294242f1611 and all six post-merge checks passed. Actual browser OCR printed English, both local models, 11 assets/24,833,801 bytes. On accounting/ocr-field-mapping, initial explicit labelled mapper, review-to-posting and immutable source digest evidence with exact duplicate rejection. Verify exact-head CI and review. Next: benchmark Assamese printed and handwriting samples; automatic table layout/row extraction; ACC-10 report exports; ACC-11 safe local storage. Independent model rights, canonical lock, official register review and deployment remain pending.
+
+### ACC-09/10 batch mapping and exports
+#120 merged f6c48762128a4f3f0261e1cb3cf171502d07bbba; all six main checks passed. On accounting/batch-mapping-exports: bounded explicit TSV mapping, reviewed atomic batch, seven CSV exports and browser print/PDF pathway. Verify exact-head CI and actual download and print tests; document observed outcomes. Next: actual table geometry/row extraction, printed Assamese and handwriting benchmarks, native XLSX and independent PDF/print review, ACC-11 validated local backup/restore and storage. Canonical workspace admission, rights and official local review pending; no deployment.

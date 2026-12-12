@@ -4,8 +4,8 @@ import type { ImageOptions } from '@product-platform/image-tools'
 import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
-import { compileBookConfig, mapOcrDraft, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { balances, closePeriod, createProject, financialYear, kinds, parseRupees, post, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow, type SourceEvidence } from '../src/core'
+import { compileBookConfig, mapOcrDraft, mapOcrTable, type ProfileId, type FieldId, type RegisterId } from '../src/config'
+import { balances, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -99,8 +99,10 @@ const ocrLanguage=ref<'eng'|'asm'|'both'>('both'),ocrBusy=ref(false),ocrError=re
 let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
 let ocrCancel:(()=>void)|null=null
 const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),mappingBusy=ref(false)
+const batch=shallowRef<readonly Input[]>([]),batchVerified=ref(false),batchError=ref('')
+const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'>('receipt'),exportError=ref('')
 let mappingGeneration=0
-function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false}
+function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;batch.value=[];batchVerified.value=false;batchError.value=''}
 watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText,ocrReviewed],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText],()=>{ocrReviewed.value=false},{flush:'sync'})
@@ -174,6 +176,64 @@ async function mapReviewedDraft(){
  }catch(e){if(ticket===mappingGeneration)mappingError.value=e instanceof Error?e.message:'OCR_MAPPING_FAILED'}
  finally{mappingBusy.value=false}
 }
+async function mapReviewedTable(){
+ if(mappingBusy.value||ocrBusy.value||imageBusy.value||!ocrReviewed.value||!sourceDigest.value||ocrSource.value!==previewDigest.value||closed.value)return
+ invalidateMapping()
+ const ticket=mappingGeneration,base=project.value,original=sourceDigest.value,preview=ocrSource.value
+ mappingBusy.value=true
+ try{
+   const fields=mapOcrTable(config,ocrText.value,base.profile)
+   const inputs:Input[]=[]
+   for(const row of fields){
+     const a=parseRupees(row.amount)
+     const hash=await sha256(new Blob([JSON.stringify({...row,amount:a})],{type:'application/json'}))
+     if(ticket!==mappingGeneration)return
+     inputs.push(Object.freeze({id:'T'+(base.entries.length+inputs.length+1),date:row.date,kind:row.kind,amount:a,reference:row.reference,...(row.party?{party:row.party}:{}),...(row.meetingDate?{meetingDate:row.meetingDate}:{}),...(row.ledgerFolio?{ledgerFolio:row.ledgerFolio}:{}),verified:true,source:Object.freeze({originalSha256:original,previewSha256:preview,draftSha256:hash})}))
+   }
+   // Dry run only. A second explicit review is required to commit the whole batch.
+   postBatch(base,inputs,true)
+   if(ticket===mappingGeneration&&base===project.value&&ocrReviewed.value)batch.value=Object.freeze(inputs)
+ }catch(e){if(ticket===mappingGeneration)batchError.value=e instanceof Error?e.message:'OCR_TABLE_FAILED'}
+ finally{mappingBusy.value=false}
+}
+function submitBatch(){
+ try{
+   const next=postBatch(project.value,batch.value,batchVerified.value)
+   project.value=next
+   error.value='';verified.value=false
+ }catch(e){batchVerified.value=false;batchError.value=e instanceof Error?e.message:'BATCH_FAILED'}
+}
+function exportCsv(){
+ exportError.value=''
+ try{
+   const p=project.value,r=reports(p),book=registerBook(p),type=exportType.value
+   let rows:CsvCell[][]
+   if(type==='receipt'||type==='payment'){
+     const fields=config.register.columns
+     rows=[fields.map(c=>c.id==='reference'?config.register.sides[type].reference[language.value]:c[language.value]),
+       ...book[type].map(row=>fields.map(c=>c.id==='cash'||c.id==='bank'||c.id==='total'?row[c.id]:registerCell(row,c.id))),
+       fields.map(c=>c.id==='cash'||c.id==='bank'||c.id==='total'?book.totals[type][c.id]:c.id==='particulars'?'Total':'')]
+   }else if(type==='monthly'){
+     rows=[['Month','Cash opening','Cash receipts','Cash payments','Cash closing','Bank opening','Bank receipts','Bank payments','Bank closing','Records'],
+       ...r.months.map(m=>[m.month,m.openingCash,m.cashReceipts,m.cashPayments,m.closingCash,m.openingBank,m.bankReceipts,m.bankPayments,m.closingBank,String(m.entries)])]
+   }else if(type==='trial'){
+     rows=[['Account','Debit INR','Credit INR'],...r.trialBalance.map(x=>[accountNames[x.account],x.debit,x.credit]),['Total',r.debit,r.credit]]
+   }else if(type==='parties'){
+     rows=[['Party','Loan INR','Savings INR'],...r.partyBalances.map(x=>[x.party,x.loan,x.savings])]
+   }else if(type==='income'){
+     rows=[['Account','INR'],['Income',r.incomeExpenditure.income],['Expense',r.incomeExpenditure.expense],['Surplus / deficit',r.incomeExpenditure.surplus]]
+   }else{
+     rows=[['Account','INR'],...Object.entries(r.position).map(([key,value])=>[key,value] as CsvCell[])]
+   }
+   // Label every file as provisional and potentially incomplete; do not include raw source text.
+   const note=['TRAINING — posted records only; completeness not established; '+p.profile+' '+p.start+' to '+p.end,...Array.from({length:rows[0]!.length-1},()=>'')]
+   const data=csvReport([note,...rows])
+   const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}))
+   const link=document.createElement('a');link.href=url;link.download='training-'+p.profile+'-'+p.start+'-'+type+'.csv'
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }catch(e){exportError.value=e instanceof Error?e.message:'EXPORT_FAILED'}
+}
+function printReports(){window.print()}
 onBeforeUnmount(clearImage)
 
 function clearDraft(){year.value=project.value.start.slice(0,4);openingCash.value='0';openingBank.value='0';openingFund.value='0';openingRows.value=[];openingVerified.value=false;setupError.value=''}
@@ -277,6 +337,14 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p>For a single transaction, use explicit labels and values, one per line (for example Date: 2025-04-05, Type: Savings, Amount: 1000, Member ID: M01, Receipt: R1). Do not invent missing values. Assamese aliases are configured.</p>
           <button type="button" :disabled="!ocrReviewed||mappingBusy||ocrBusy||imageBusy||closed" @click="mapReviewedDraft">Map reviewed text to transaction</button>
           <p v-if="mappingError" role="alert">{{mappingError}}</p>
+          <p>For multiple transactions, enter a tab-separated table with explicit headers and one complete record per line (maximum 50). Unknown fields, missing amounts and uncertain columns are not inferred.</p>
+          <button type="button" :disabled="!ocrReviewed||mappingBusy||ocrBusy||imageBusy||closed" @click="mapReviewedTable">Map reviewed table</button>
+          <div v-if="batch.length" class="table-scroll" role="region" aria-label="Batch transaction preview" tabindex="0">
+            <table><caption>Unposted batch — {{batch.length}} records</caption><thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Reference</th><th>Amount (₹)</th><th>Meeting date</th><th>Ledger folio</th></tr></thead>
+            <tbody><tr v-for="item in batch" :key="item.id"><td>{{item.date}}</td><td>{{names[item.kind]}}</td><td>{{item.party??'—'}}</td><td>{{item.reference}}</td><td>{{money(item.amount)}}</td><td>{{item.meetingDate??'—'}}</td><td>{{item.ledgerFolio??'—'}}</td></tr></tbody></table>
+            <label class="check"><input v-model="batchVerified" type="checkbox"> I verified every mapped transaction against the source</label>
+            <button type="button" :disabled="!batchVerified||closed||mappingBusy||imageBusy||ocrBusy" @click="submitBatch">Post reviewed batch</button>
+          </div><p v-if="batchError" role="alert">{{batchError}}</p>
         </div>
       </div>
     </section>
@@ -291,8 +359,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label class="check"><input v-model="verified" type="checkbox" required> I verified the source and amount</label>
       <button type="submit">Post transaction</button></div></fieldset>
     </form><p v-if="error" role="alert">{{error}}</p></section>
-    <section><h2>Cash and bank book</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Cash and bank book table"><table><thead><tr><th v-for="c in columns" :key="c.id" scope="col">{{c[language]}}</th></tr></thead><tbody><tr v-for="row in summary.rows" :key="row.entry.id"><td v-for="c in columns" :key="c.id">{{cell(row,c.id)}}</td></tr></tbody></table></div><p v-if="!summary.rows.length">No posted transactions.</p></section>
-    <section aria-label="Two-sided register"><h2>Two-sided cash and bank register</h2><p>Provisional training layout; official VO format and local labels are not validated. A dash means a missing source reference, not an inferred value. Opening and closing lines balance the register; they are not transactions.</p>
+    <section class="print-report"><h2>Cash and bank book</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Cash and bank book table"><table><thead><tr><th v-for="c in columns" :key="c.id" scope="col">{{c[language]}}</th></tr></thead><tbody><tr v-for="row in summary.rows" :key="row.entry.id"><td v-for="c in columns" :key="c.id">{{cell(row,c.id)}}</td></tr></tbody></table></div><p v-if="!summary.rows.length">No posted transactions.</p></section>
+    <section class="print-report" aria-label="Two-sided register"><h2>Two-sided cash and bank register</h2><p>Provisional training layout; official VO format and local labels are not validated. A dash means a missing source reference, not an inferred value. Opening and closing lines balance the register; they are not transactions.</p>
       <div v-for="side in sides" :key="side" class="table-scroll" tabindex="0" role="region" :aria-label="side==='receipt'?'Receipt register':'Payment register'">
         <table><caption>{{config.register.sides[side][language]}}</caption><thead><tr><th v-for="c in config.register.columns" :key="c.id" scope="col">{{c.id==='reference'?config.register.sides[side].reference[language]:c[language]}}</th></tr></thead>
         <tbody><tr v-for="row in register[side]" :key="row.type+row.id"><td v-for="c in config.register.columns" :key="c.id">{{registerCell(row,c.id)}}</td></tr></tbody>
@@ -320,13 +388,17 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label class="check"><input v-model="closingVerified" type="checkbox" required> I confirm independent closing balances</label>
       <button type="submit">Close training period</button></fieldset></form><p v-if="closingError" role="alert">{{closingError}}</p>
     </section>
-    <section aria-label="Annual reports"><h2>Monthly cash and bank summary</h2><p>Posted records only; {{closed?'locally reviewed at closure; independent audit not established.':'completeness is not established.'}} “No records” does not mean verified zero activity. Internal bank deposits are excluded from external totals.</p>
+    <section class="print-report" aria-label="Annual reports"><h2>Monthly cash and bank summary</h2><p>Posted records only; {{closed?'locally reviewed at closure; independent audit not established.':'completeness is not established.'}} “No records” does not mean verified zero activity. Internal bank deposits are excluded from external totals.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Monthly summary"><table><thead><tr><th scope="col">Month</th><th scope="col">Cash opening</th><th scope="col">Cash receipts</th><th scope="col">Cash payments</th><th scope="col">Cash closing</th><th scope="col">Bank opening</th><th scope="col">Bank receipts</th><th scope="col">Bank payments</th><th scope="col">Bank closing</th><th scope="col">Records</th></tr></thead><tbody><tr v-for="m in annual.months" :key="m.month"><th scope="row">{{m.month}}</th><td>{{money(m.openingCash)}}</td><td>{{money(m.cashReceipts)}}</td><td>{{money(m.cashPayments)}}</td><td>{{money(m.closingCash)}}</td><td>{{money(m.openingBank)}}</td><td>{{money(m.bankReceipts)}}</td><td>{{money(m.bankPayments)}}</td><td>{{money(m.closingBank)}}</td><td>{{m.entries||'No records'}}</td></tr></tbody></table></div>
       <p>External receipts: ₹{{money(annual.totals.externalReceipts)}} · External payments: ₹{{money(annual.totals.externalPayments)}}</p>
       <h2>Trial balance</h2><div class="table-scroll"><table aria-label="Trial balance"><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in annual.trialBalance" :key="r.account"><th scope="row">{{accountNames[r.account]}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(annual.debit)}}</td><td>{{money(annual.credit)}}</td></tr></tfoot></table></div>
       <h2>Party balances</h2><table aria-label="Party balances"><thead><tr><th scope="col">{{profileConfig.partyLabel}}</th><th scope="col">Loan receivable (₹)</th><th scope="col">Savings (₹)</th></tr></thead><tbody><tr v-for="p in annual.partyBalances" :key="p.party"><th scope="row">{{p.party}}</th><td>{{money(p.loan)}}</td><td>{{money(p.savings)}}</td></tr></tbody></table>
       <h2>Income and expenditure</h2><dl><dt>Interest income</dt><dd>₹{{money(annual.incomeExpenditure.income)}}</dd><dt>Expenditure</dt><dd>₹{{money(annual.incomeExpenditure.expense)}}</dd><dt>Surplus / deficit</dt><dd>₹{{money(annual.incomeExpenditure.surplus)}}</dd></dl>
       <h2>Financial position</h2><dl><dt>Total assets</dt><dd>₹{{money(annual.position.assets)}}</dd><dt>Member / SHG savings</dt><dd>₹{{money(annual.position.savings)}}</dd><dt>Opening own fund</dt><dd>₹{{money(annual.position.fund)}}</dd><dt>Current surplus / deficit</dt><dd>₹{{money(annual.position.surplus)}}</dd><dt>Total liabilities and funds</dt><dd>₹{{money(annual.position.liabilitiesAndFunds)}}</dd></dl>
+    </section>
+    <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
+      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
+      <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
     <footer>Provisional training format. Real financial records and official register validation are outside this candidate.</footer>
   </main>
@@ -337,4 +409,5 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 .ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+@media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 </style>
