@@ -1,7 +1,7 @@
 name: Actual single-lock workspace candidate
 on:
   pull_request:
-    paths: ['scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', 'scripts/unified-product-export*', 'scripts/unified-preview-browser.mjs', 'scripts/static-route-acceptance*', 'scripts/product-preview*', 'scripts/product-portal*', 'scripts/hosted-portal-review*', 'scripts/hosted-origin-browser*', 'scripts/mixed-notice-leads*', 'scripts/cloudflare-static-preflight*', 'scripts/bundled-notice-evidence*', 'scripts/pdf-worker-notice-evidence*', 'scripts/release-asset-provenance*', 'scripts/design-shared-focus*', 'scripts/imgengine-shared-focus*', 'scripts/language-shared-focus*', 'scripts/durable-workspace-profile*', 'scripts/canonical-root-workspace*', 'scripts/current-app-source*', 'scripts/historical-source-snapshot*', 'scripts/public-portfolio*', 'engineering/public-portfolio.json', 'scripts/product-workspace*', 'scripts/consolidated-release-review*', 'scripts/asset-rights-inventory*', 'scripts/provider-package-http*', 'scripts/prepare-four-site-review*', 'scripts/four-site-final-review*', 'scripts/workers-dev-review*', 'scripts/independent-product-release*', 'scripts/hosted-target-verification*', 'scripts/workers-dev-local-preview*', 'scripts/exact-imgengine-replay*', 'scripts/build-drift-observation*', 'engineering/product-release-plans.json', 'docs/engineering/PRODUCT-RELEASES.md', 'scripts/scoped-transfer-scanner.mjs', 'scripts/scoped-transfer-real-scanner.acceptance.mjs', 'scripts/public-*-baseline.mjs', 'apps/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'migration/original-workspace/**', 'package.json', 'packages/**', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**', 'migration/mixed-lock-verified/**']
+    paths: ['scripts/ci-product-scope*', 'scripts/actual-unified-workspace.mjs', 'scripts/mixed-lock-replay*', 'scripts/unified-product-export*', 'scripts/unified-preview-browser.mjs', 'scripts/static-route-acceptance*', 'scripts/product-preview*', 'scripts/product-portal*', 'scripts/hosted-portal-review*', 'scripts/hosted-origin-browser*', 'scripts/mixed-notice-leads*', 'scripts/cloudflare-static-preflight*', 'scripts/bundled-notice-evidence*', 'scripts/pdf-worker-notice-evidence*', 'scripts/release-asset-provenance*', 'scripts/design-shared-focus*', 'scripts/imgengine-shared-focus*', 'scripts/language-shared-focus*', 'scripts/durable-workspace-profile*', 'scripts/canonical-root-workspace*', 'scripts/current-app-source*', 'scripts/historical-source-snapshot*', 'scripts/public-portfolio*', 'engineering/public-portfolio.json', 'scripts/product-workspace*', 'scripts/consolidated-release-review*', 'scripts/asset-rights-inventory*', 'scripts/provider-package-http*', 'scripts/prepare-four-site-review*', 'scripts/four-site-final-review*', 'scripts/workers-dev-review*', 'scripts/independent-product-release*', 'scripts/hosted-target-verification*', 'scripts/workers-dev-local-preview*', 'scripts/exact-imgengine-replay*', 'scripts/build-drift-observation*', 'engineering/product-release-plans.json', 'docs/engineering/PRODUCT-RELEASES.md', 'scripts/scoped-transfer-scanner.mjs', 'scripts/scoped-transfer-real-scanner.acceptance.mjs', 'scripts/public-*-baseline.mjs', 'apps/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'migration/original-workspace/**', 'package.json', 'packages/**', '.github/workflows/actual-unified-workspace.yml', 'migration/unified-workspace-candidate/**', 'migration/mixed-lock-verified/**']
   push:
     branches: [main]
   workflow_dispatch:
@@ -9,6 +9,8 @@ permissions:
   contents: read
 jobs:
   candidate:
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -20,13 +22,32 @@ jobs:
         with:
           node-version: '24.23.0'
           package-manager-cache: false
+      - name: Determine product impact from exact Git diff
+        id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mode="$(node scripts/ci-product-scope.mjs "$EVENT" "$PR_BASE" "$BEFORE")"
+          [[ "$mode" = accounting || "$mode" = full ]]
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "CI coverage: $mode (unknown or shared changes require full verification)"
+      - name: Accounting-only scope result (no portfolio build)
+        if: steps.scope.outputs.mode == 'accounting'
+        run: node scripts/accounting-candidate-source.mjs
       - name: Frozen replay receipt regression
+        if: steps.scope.outputs.mode != 'accounting'
         run: node --test scripts/mixed-lock-replay.test.mjs scripts/unified-product-export.test.mjs scripts/static-route-acceptance.test.mjs scripts/product-portal.test.mjs scripts/hosted-portal-review.test.mjs scripts/hosted-origin-browser.test.mjs scripts/mixed-notice-leads.test.mjs scripts/cloudflare-static-preflight.test.mjs scripts/bundled-notice-evidence.test.mjs scripts/pdf-worker-notice-evidence.test.mjs scripts/release-asset-provenance.test.mjs scripts/design-shared-focus.test.mjs scripts/imgengine-shared-focus.test.mjs scripts/language-shared-focus.test.mjs scripts/durable-workspace-profile.test.mjs scripts/canonical-root-workspace.test.mjs scripts/consolidated-release-review.test.mjs scripts/asset-rights-inventory.test.mjs scripts/provider-package-http.test.mjs scripts/prepare-four-site-review.test.mjs scripts/four-site-final-review.test.mjs scripts/workers-dev-review.test.mjs scripts/independent-product-release.test.mjs scripts/hosted-target-verification.test.mjs scripts/workers-dev-local-preview.test.mjs scripts/build-drift-observation.test.mjs
       - name: Language Office and PDF prerequisites
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core
       - name: Verify official versioned scanner release checksum
+        if: steps.scope.outputs.mode != 'accounting'
         shell: bash
         run: |
           set -euo pipefail
@@ -43,66 +64,83 @@ jobs:
           test "$(./gitleaks version)" = 8.24.2
           echo "$dir" >> "$GITHUB_PATH"
       - name: Test actual scanner with synthetic files
+        if: steps.scope.outputs.mode != 'accounting'
         run: node scripts/scoped-transfer-real-scanner.acceptance.mjs
       - name: Scan exact current tracked app source (no raw findings)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/current-app-source.mjs --scan
           node scripts/accounting-candidate-source.mjs --scan
       - name: Actual pinned single-lock build, acceptance and export
+        if: steps.scope.outputs.mode != 'accounting'
         run: node scripts/actual-unified-workspace.mjs --capture --export-products
       - name: Verify exact unified product exports
+        if: steps.scope.outputs.mode != 'accounting'
         run: node scripts/unified-product-export.mjs
       - name: Offline provider packaging and exact verification (no deploy)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/cloudflare-static-preflight.mjs stage
           node scripts/cloudflare-static-preflight.mjs verify
       - name: Stage and verify hosted portal with offline workers.dev syntax fixture (no DNS or deploy)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/hosted-portal-review.mjs stage --offline-workers-fixture
           node scripts/hosted-portal-review.mjs verify
       - name: Local HTTP verification of exact provider package bytes (no provider calls)
+        if: steps.scope.outputs.mode != 'accounting'
         run: node scripts/provider-package-http.mjs --include-hosted-portal
       - name: Verify exact direct assets and generated file lineage
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/release-asset-provenance.mjs write
           node scripts/release-asset-provenance.mjs verify
       - name: Consolidated release evidence verification (publication blocked)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/consolidated-release-review.mjs write
           node scripts/consolidated-release-review.mjs verify
       - name: Verify actual asset format and rights review inventory
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/asset-rights-inventory.mjs write
           node scripts/asset-rights-inventory.mjs verify
       - name: Verify four-site final review closure (no deploy)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/four-site-final-review.mjs write
           node scripts/four-site-final-review.mjs verify
       - name: Stage and verify actual built four-site workers.dev target bytes (offline fixture only)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/workers-dev-review.mjs stage pp-offline-ci-fixture
           node scripts/workers-dev-review.mjs verify pp-offline-ci-fixture
           node scripts/workers-dev-review.mjs http-write pp-offline-ci-fixture
           node scripts/workers-dev-review.mjs http-verify pp-offline-ci-fixture
       - name: Scan exact final static targets and configurations (no raw findings)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/workers-dev-review.mjs scan-write pp-offline-ci-fixture
           node scripts/workers-dev-review.mjs scan-verify pp-offline-ci-fixture
       - name: Verify manual acceptance preview of exact prepared fixture (loopback only)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           set -euo pipefail
           receipt_sha=$(sha256sum dist/workers-dev-review/receipt.json | cut -d ' ' -f1)
           node scripts/workers-dev-local-preview.mjs check pp-offline-ci-fixture "$receipt_sha"
       - name: Verify independent product release proposals (no tags or deploy)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           node scripts/independent-product-release.mjs write pp-offline-ci-fixture
           node scripts/independent-product-release.mjs verify pp-offline-ci-fixture
       - name: Run exact prepared IMGENGINE fixture browser replay (no generation or provider)
+        if: steps.scope.outputs.mode != 'accounting'
         run: |
           set -euo pipefail
           receipt_sha=$(sha256sum dist/workers-dev-review/receipt.json | cut -d ' ' -f1)
           node scripts/actual-unified-workspace.mjs --exact-fixture-replay=desktop-chromium --receipt-sha256="$receipt_sha"
       - name: Retain exact prepared fixture browser receipt only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: exact-imgengine-browser-replay
@@ -110,6 +148,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Retain bounded workers.dev target, HTTP and scanner metadata only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: workers-dev-target-review
@@ -121,6 +160,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Retain bounded four-site review metadata only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: four-site-final-review
@@ -128,6 +168,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Retain bounded asset rights review metadata only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: asset-rights-inventory
@@ -135,6 +176,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Retain bounded consolidated release review metadata only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: consolidated-release-review
@@ -142,6 +184,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Retain bounded release asset provenance only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: release-asset-provenance
@@ -149,6 +192,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Retain bounded bundled notice evidence only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: bundled-notice-evidence
@@ -156,8 +200,10 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: No application or lock mutation
+        if: steps.scope.outputs.mode != 'accounting'
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
       - name: Retain exact tested candidate lock and receipt only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mixed-lock-candidate
@@ -168,6 +214,7 @@ jobs:
           retention-days: 3
 
       - name: Retain same-input build comparison inventory metadata only
+        if: steps.scope.outputs.mode != 'accounting'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: build-drift-candidate
@@ -177,6 +224,7 @@ jobs:
 
   frozen-replay:
     needs: candidate
+    if: needs.candidate.outputs.mode != 'accounting'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
