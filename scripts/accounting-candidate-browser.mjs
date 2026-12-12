@@ -5,10 +5,12 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('apps/accounting-platform/.output/public');
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm','.gz':'application/octet-stream'};
+const requested=new Set();
 const server=createServer(async(req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+  requested.add(pathname);
   const file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   assert.ok(file.startsWith(root+sep));
   const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream'});res.end(bytes);
@@ -23,7 +25,7 @@ try{
  const unexpected=[],errors=[],workerUrls=[];
  page.on('worker',worker=>workerUrls.push(worker.url()));
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===origin)return route.continue();unexpected.push(url.origin);return route.abort();});
+ await page.context().route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===origin)return route.continue();unexpected.push(url.origin);return route.abort();});
  await page.goto(origin);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  const imageBytes=await page.evaluate(async()=>{
@@ -55,6 +57,32 @@ try{
  await page.getByLabel('Select document image').setInputFiles({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
  await page.getByRole('alert').filter({hasText:'INPUT_REJECTED'}).waitFor();
  await page.getByRole('button',{name:'Clear document image'}).click();
+ const textImage=await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=900;c.height=220;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   ctx.fillStyle='#000';ctx.font='72px Arial, sans-serif';ctx.fillText('SAVINGS 1000',45,125);
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ });
+ await page.getByLabel('Select document image').setInputFiles({name:'printed-english.png',mimeType:'image/png',buffer:Buffer.from(textImage)});
+ await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+ await page.getByLabel('OCR language').selectOption('both');
+ await page.getByRole('button',{name:'Recognize text locally'}).click();
+ const draft=page.getByLabel('Recognized text draft');
+ await draft.waitFor({timeout:70000});
+ const recognized=await draft.inputValue();
+ assert.match(recognized,/SAVINGS\s+1000/i,'printed English OCR regression');
+ assert.ok(requested.has('/ocr/worker.min.js'));
+ assert.ok(requested.has('/ocr/eng.traineddata.gz')&&requested.has('/ocr/asm.traineddata.gz'),'both local models must actually load');
+ assert.ok([...requested].some(p=>p.startsWith('/ocr/tesseract-core-')&&p.endsWith('.wasm.js')));
+ await page.getByText('I checked this text against the source image').click();
+ await page.getByText('Text reviewed only. Enter and verify financial transactions separately.').waitFor();
+ await draft.fill('Corrected draft');
+ assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
+ await page.getByText('No posted transactions.').waitFor();
+ await page.getByRole('button',{name:'Clear document image'}).click();
+ assert.equal(await draft.count(),0);
+ console.log('ACCOUNTING_LOCAL_OCR_PASS — printed English, both local models loaded, draft-only');
  await page.getByLabel('Receipt / voucher').fill('R1');
  await page.getByLabel('Meeting date').fill('2025-04-05');
  await page.getByLabel('Ledger folio').fill('L1');
