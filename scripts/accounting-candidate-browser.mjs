@@ -117,7 +117,7 @@ try{
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:/B2 · OCR source/}).waitFor();
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),4);
  await page.getByRole('button',{name:'Map reviewed table'}).click();
- await page.getByRole('alert').filter({hasText:/DUPLICATE_SOURCE_DRAFT|INVALID_DATE/}).waitFor();
+ await page.getByRole('region',{name:'Image preparation'}).getByRole('alert').filter({hasText:/DUPLICATE_SOURCE_DRAFT|INVALID_DATE/}).waitFor();
  await page.getByLabel('Report to export').selectOption('monthly');
  const downloadPromise=page.waitForEvent('download');
  await page.getByRole('button',{name:'Download report CSV'}).click();
