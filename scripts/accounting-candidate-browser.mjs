@@ -48,6 +48,7 @@ try{
  await page.getByRole('button',{name:'Apply opening balances'}).click();
  await page.getByRole('alert').filter({hasText:'UNBALANCED_OPENING'}).waitFor();
  await page.getByLabel('Opening own fund (₹)').fill('2000');
+ await page.getByText('I verified the opening balances').click();
  await page.getByRole('button',{name:'Apply opening balances'}).click();
  await page.getByRole('heading',{name:/FY 2026–2027/}).waitFor();
  await page.getByRole('table',{name:'Party balances'}).getByRole('cell',{name:'4,000.00',exact:true}).waitFor();
