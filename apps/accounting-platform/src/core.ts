@@ -4,9 +4,10 @@ export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'expense'
 export type Account='cash'|'bank'|'loan'|'savings'|'interest'|'expense'|'fund'
 export type Line=Readonly<{account:Account;debit:number;credit:number;party?:string}>
 export type Input=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;verified:boolean}>
-export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;lines:readonly Line[]}>
+export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;lines:readonly Line[];reversalOf?:string;reason?:string}>
 export type Opening=Readonly<{cash:number;bank:number;loans:Readonly<Record<string,number>>;savings:Readonly<Record<string,number>>;fund:number}>
-export type Project=Readonly<{profile:ProfileId;organisationId:string;start:string;end:string;opening:Opening;entries:readonly Entry[]}>
+export type Closure=Readonly<{date:string;cash:number;bank:number;evidence:string;entries:number;verified:true}>
+export type Project=Readonly<{profile:ProfileId;organisationId:string;start:string;end:string;opening:Opening;entries:readonly Entry[];closure?:Closure}>
 export const kinds:readonly Kind[]=Object.freeze(['savings','principal','interest','loan','deposit','expense'])
 const max=1_000_000_000_000
 function reject(reason:string):never{throw new Error(reason)}
@@ -58,6 +59,7 @@ export function balances(project:Project){
   return {cash,bank,loans:loanTotal,savings:savingsTotal,interest,expenses,assets,surplus,fund:o.fund,rows,partyBalances}
 }
 export function post(project:Project,input:Input):Project{
+  if(project.closure)reject('PERIOD_CLOSED')
   const {id:entryId,date:when,kind,amount:a,party:p,reference,verified}=input
   if(verified!==true)reject('REVIEW_REQUIRED')
   if(!id(entryId)||project.entries.some(e=>e.id===entryId))reject('DUPLICATE_OR_INVALID_ID')
@@ -75,6 +77,37 @@ export function post(project:Project,input:Input):Project{
   const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
   reports(next);return next
+}
+
+export type ReversalInput=Readonly<{id:string;date:string;originalId:string;reference:string;reason:string;verified:boolean}>
+function validNote(value:string):boolean{return typeof value==='string'&&!!value.trim()&&value.length<=120&&!/[\u0000-\u001f\u007f]/.test(value)}
+// Append an exact inverse; never delete or mutate the original posting.
+export function reverse(project:Project,input:ReversalInput):Project{
+  if(project.closure)reject('PERIOD_CLOSED')
+  if(input.verified!==true)reject('REVIEW_REQUIRED')
+  if(!id(input.id)||project.entries.some(e=>e.id===input.id))reject('DUPLICATE_OR_INVALID_ID')
+  if(!date(input.date)||input.date<project.start||input.date>project.end||input.date<(project.entries.at(-1)?.date??project.start))reject('INVALID_DATE')
+  if(!validNote(input.reference)||!validNote(input.reason))reject('INVALID_REVERSAL_EVIDENCE')
+  const original=project.entries.find(e=>e.id===input.originalId)
+  if(!original||original.reversalOf||project.entries.some(e=>e.reversalOf===original.id))return reject('INVALID_REVERSAL_TARGET')
+  const lines=original.lines.map(l=>Object.freeze({...l,debit:l.credit,credit:l.debit}))
+  const entry:Entry=Object.freeze({...original,id:input.id,date:input.date,reference:input.reference,reversalOf:original.id,reason:input.reason,lines:Object.freeze(lines)})
+  const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
+  reports(next);return next
+}
+export type ClosingInput=Readonly<{date:string;cash:number;bank:number;evidence:string;verified:boolean;recordsReviewed:boolean;partiesReviewed:boolean}>
+export function reconcile(project:Project,cash:number,bank:number){
+  positive(cash,true);positive(bank,true)
+  const b=balances(project),cashDifference=checked(cash-b.cash),bankDifference=checked(bank-b.bank)
+  return Object.freeze({cashExpected:b.cash,bankExpected:b.bank,cashDifference,bankDifference,matched:cashDifference===0&&bankDifference===0})
+}
+export function closePeriod(project:Project,input:ClosingInput):Project{
+  if(project.closure)reject('PERIOD_CLOSED')
+  if(input.verified!==true||input.recordsReviewed!==true||input.partiesReviewed!==true)reject('CLOSING_REVIEW_REQUIRED')
+  if(input.date!==project.end||!validNote(input.evidence))reject('INVALID_CLOSING_EVIDENCE')
+  if(!reconcile(project,input.cash,input.bank).matched)reject('RECONCILIATION_MISMATCH')
+  reports(project)
+  return Object.freeze({...project,closure:Object.freeze({date:input.date,cash:input.cash,bank:input.bank,evidence:input.evidence,entries:project.entries.length,verified:true as const})})
 }
 
 export function financialYear(year:number):Readonly<{start:string;end:string}>{
@@ -115,5 +148,5 @@ export function reports(project:Project){
   if(index!==b.rows.length||cash!==b.cash||bank!==b.bank)reject('REPORT_RECONCILIATION')
   const totals={cashReceipts:sum(months.map(x=>x.cashReceipts)),cashPayments:sum(months.map(x=>x.cashPayments)),bankReceipts:sum(months.map(x=>x.bankReceipts)),bankPayments:sum(months.map(x=>x.bankPayments)),externalReceipts:sum(months.map(x=>x.externalReceipts)),externalPayments:sum(months.map(x=>x.externalPayments))}
   if(checked(o.cash+o.bank+totals.externalReceipts-totals.externalPayments)!==sum([b.cash,b.bank]))reject('REPORT_RECONCILIATION')
-  return {months,totals,trialBalance,debit,credit,partyBalances:b.partyBalances,incomeExpenditure:{income:b.interest,expense:b.expenses,surplus:b.surplus},position:{cash:b.cash,bank:b.bank,loans:b.loans,assets:b.assets,savings:b.savings,fund:b.fund,surplus:b.surplus,liabilitiesAndFunds:sum([b.savings,b.fund,b.surplus])}}
+  return {months,totals,trialBalance,debit,credit,closure:project.closure??null,partyBalances:b.partyBalances,incomeExpenditure:{income:b.interest,expense:b.expenses,surplus:b.surplus},position:{cash:b.cash,bank:b.bank,loans:b.loans,assets:b.assets,savings:b.savings,fund:b.fund,surplus:b.surplus,liabilitiesAndFunds:sum([b.savings,b.fund,b.surplus])}}
 }
