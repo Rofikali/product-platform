@@ -1,5 +1,10 @@
 # Product Platform
 
+### Accounting development candidate (ACC-02–05)
+
+[Candidate implementation and runbook](docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md): authored Nuxt/Vue training application at `apps/accounting-platform`, initial config/journal and manual transaction view. Separate bounded source admission and isolated candidate build; canonical lock and release registry remain unchanged. No OCR or production readiness.
+
+
 ### Accounting Platform — source research and fixtures (ACC-01)
 
 [Register sources and field traceability](docs/architecture/ACCOUNTING-PLATFORM-REGISTER-SOURCES.md), [workspace admission impact](docs/architecture/ACCOUNTING-PLATFORM-WORKSPACE-ADMISSION.md) and [synthetic SHG/VO fixtures](fixtures/accounting/README.md). The source-observed SHG cash book has cash and bank columns on both sides; VO official layout and local review remain pending. Run `node --test fixtures/accounting/fixtures.test.mjs` in Ubuntu; this checks fictional data, not production implementation.
