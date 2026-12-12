@@ -151,7 +151,11 @@ try{
  await page.getByRole('button',{name:'Recognize text locally'}).click();
  await draft.waitFor({timeout:70000});
  await page.getByRole('button',{name:'Extract configured table from image'}).click();
- await page.getByRole('status').filter({hasText:'Extracted 2 candidate rows'}).waitFor();
+ const imageRegion=page.getByRole('region',{name:'Image preparation'});
+ const geometryResult=imageRegion.getByRole('status').filter({hasText:/Extracted \d+ candidate rows/}).or(imageRegion.getByRole('alert'));
+ await geometryResult.waitFor();
+ const geometryMessage=await geometryResult.textContent();
+ assert.match(geometryMessage??'',/Extracted 2 candidate rows/,'synthetic table geometry result: '+geometryMessage);
  const extracted=await draft.inputValue();
  assert.match(extracted,/2025-04-05\tSavings\t1000\tM01\tR101/);
  assert.match(extracted,/2025-04-06\tExpense\t20\t\tV102/);
