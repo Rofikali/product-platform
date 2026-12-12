@@ -23,6 +23,7 @@ export function parseRupees(text:string,allowZero=false):number{
 const sum=(v:Iterable<number>)=>{let n=0;for(const a of v)n=checked(n+a);return n}
 export function createProject(profile:ProfileId,organisationId:string,start:string,end:string,opening:Opening):Project{
   if(!['SHG','VO'].includes(profile)||!id(organisationId)||!date(start)||!date(end)||start>end)reject('INVALID_PROJECT')
+  if((Number(end.slice(0,4))-Number(start.slice(0,4)))*12+Number(end.slice(5,7))-Number(start.slice(5,7))>=120)reject('REPORT_PERIOD_LIMIT')
   const loans=Object.fromEntries(Object.entries(opening.loans).map(([p,v])=>{if(!party(profile,p))return reject('INVALID_PARTY');return [p,positive(v,true)]}))
   const savings=Object.fromEntries(Object.entries(opening.savings).map(([p,v])=>{if(!party(profile,p))return reject('INVALID_PARTY');return [p,positive(v,true)]}))
   const cash=positive(opening.cash,true),bank=positive(opening.bank,true),fund=positive(opening.fund,true)
@@ -73,7 +74,7 @@ export function post(project:Project,input:Input):Project{
     kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:[line('expense',a,0),line('cash',0,a)]
   const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  balances(next);return next
+  reports(next);return next
 }
 
 export function financialYear(year:number):Readonly<{start:string;end:string}>{
