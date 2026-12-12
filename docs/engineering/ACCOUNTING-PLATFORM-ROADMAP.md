@@ -28,3 +28,6 @@ Inspect live main and open PRs; read the three ACCOUNTING-PLATFORM architecture 
 
 ## Successor checkpoint — 2026-12-12
 ACC-00 and ACC-01 research/fixtures merged; official local review remains pending. ACC-02 initial candidate merged via #113; canonical root admission remains pending. ACC-03 first configuration compiler exists; full schemas/migrations pending. ACC-04–06 successor adds financial-year/opening entry, report projections and browser tests; exact-head verification pending. ACC-07–15 remain pending. CI routing PR #114 is the prerequisite for product-local fast lane. Do not infer official compliance or production acceptance.
+
+### ACC-04–06 correction lifecycle checkpoint
+Append-only full reversal, independent cash/bank reconciliation and reviewed period closure implemented on accounting/reconciliation-corrections; acceptance pending. Full official layouts, ledger/export configuration, source review, next-year carry-forward and OCR remain outstanding. Do not equate local close with regulatory audit.
