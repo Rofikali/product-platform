@@ -421,3 +421,5 @@ For correction/closing tests, verify exact inverse postings, original preservati
 Accounting register/image checks: validate side-specific config, opening/closing and contra balance, optional source metadata, PNG/JPEG header/decode limits, crop/rotation, clear and no outbound data. Do not claim OCR before recognition and human verification tests.
 
 For ACC-07 worker verification, check actual worker URL, local origin, source SHA-256, changed transformed digest, cancellation/cleanup and unchanged financial records. For ACC-08 review official local installation, exact dependency/model rights and digests before bundling; do not use runtime CDN.
+
+ACC-08 verification: pinned npm install, audit, asset budget and SHA-256 manifest, actual browser worker/core/model fetches and recognition, source-linked unposted draft, review invalidation, no remote document traffic. Distinguish initial smoke from language/handwriting benchmark and independent license approval.
