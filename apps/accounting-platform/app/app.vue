@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import source from '../config/cash-book.json'
 import { compileBookConfig, type ProfileId, type FieldId } from '../src/config'
 import { balances, createProject, financialYear, kinds, parseRupees, post, reports, type Kind, type Account } from '../src/core'
@@ -12,6 +12,8 @@ const year=ref('2025'),openingCash=ref('0'),openingBank=ref('0'),openingFund=ref
 const openingRows=ref<{key:number;party:string;loan:string;savings:string}[]>([])
 let nextOpeningKey=1
 const kind=ref<Kind>('savings'),amount=ref(''),date=ref(project.value.start),party=ref('M01'),reference=ref(''),verified=ref(false),error=ref('')
+watch([year,openingCash,openingBank,openingFund,openingRows],()=>{openingVerified.value=false},{deep:true,flush:'sync'})
+watch([kind,amount,date,party,reference],()=>{verified.value=false},{flush:'sync'})
 const needsParty=computed(()=>['savings','principal','interest','loan'].includes(kind.value))
 const summary=computed(()=>balances(project.value))
 const annual=computed(()=>reports(project.value))
@@ -40,11 +42,11 @@ function applyOpening(){
     }
     project.value=createProject(profile.value,'TRAINING',p.start,p.end,{cash:parseRupees(openingCash.value,true),bank:parseRupees(openingBank.value,true),fund:parseRupees(openingFund.value,true),loans:Object.fromEntries(loans),savings:Object.fromEntries(savings)})
     date.value=p.start;openingVerified.value=false;verified.value=false;error.value=''
-  }catch(e){setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
+  }catch(e){openingVerified.value=false;setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
 }
 function reset(){project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value=''}
 
-function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value});amount.value='';reference.value='';verified.value=false}catch(e){error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
+function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value});amount.value='';reference.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
 const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
 const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',expense:'Expense'}
 function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string {
