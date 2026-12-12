@@ -427,3 +427,6 @@ For ACC-04–06, preserve integer-paise double entry, require reviewed opening b
 
 ### Accounting corrections and closing
 Preserve original postings, append linked exact inverses with reviewed evidence. Never double-reverse or bypass dependent balance checks. Closing requires independent balances and source/party review; no posting after close. Local control is not certified audit or official approval.
+
+### Accounting document intake
+Reuse approved image-tools; enforce encoded/decoded limits, one operation, ephemeral source and preview cleanup. No external upload, OCR claims or financial posting from image alone. Provisional two-sided cash/bank register balances per column; never infer absent meeting date or ledger folio.
