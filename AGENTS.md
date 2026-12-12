@@ -1,5 +1,10 @@
 # Global engineering instructions
 
+### Accounting authored candidate (ACC-02–05)
+
+Read docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md and apps/accounting-platform/AGENTS.md. Separately verify exact candidate source; preserve original imported inventories and release evidence. Use isolated candidate lock harness and review actual CI before merge; no root lock adoption without verified successor, no release/portal admission. Provisional training-only manual transactions, no sensitive data or storage.
+
+
 ### Accounting ACC-01/02 boundary (2026-12-12)
 
 Read the new register-source and workspace-admission documents. Preserve combined SHG cash/bank columns and separate meeting/actual transaction dates. Do not label VO layouts official based on SHG material. Synthetic fixtures are not a production implementation. New app paths currently fail the three-app source allowlist and exact workspace profile; make explicit reviewed successor policy/lock/CI changes preserving historical receipts, not a bypass. No production target expansion.

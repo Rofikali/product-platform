@@ -1,0 +1,41 @@
+name: Accounting candidate CI
+on:
+  pull_request:
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+  push:
+    branches: [main]
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install pinned pnpm
+        run: |
+          pm="$(jq -er .versions.pnpm engineering/dependencies/targets.json)"
+          npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund "pnpm@$pm"
+          echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Verify accounting source and domain tests
+        run: node --test scripts/accounting-candidate-source.test.mjs apps/accounting-platform/tests/core.test.ts
+      - name: Isolated workspace lock and browser candidate
+        env:
+          ACCOUNTING_CANDIDATE_EVIDENCE_DIR: ${{ runner.temp }}/accounting-candidate-lock
+        run: bash scripts/accounting-candidate-build.sh
+      - name: Retain candidate lock only (not production admission)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: accounting-candidate-lock
+          path: ${{ runner.temp }}/accounting-candidate-lock/
+          if-no-files-found: error
+          retention-days: 3

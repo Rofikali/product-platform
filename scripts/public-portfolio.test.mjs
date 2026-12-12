@@ -61,3 +61,13 @@ test('maintainable workspace accepts only reviewed current path inventory and al
  const native='apps/imgengine-free/utils/native.c';assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,native],[...live,native]));
  assert.throws(()=>verifyPortfolio(c,manifest,tracked,live.slice(1)));
 });
+
+import {candidatePaths} from './accounting-candidate-source.mjs';
+test('new authored candidate is admitted separately without changing original product receipts',()=>{
+ const c={...fixture(),status:'public-monorepo-maintainable-workspace'},live=['apps/imgengine-free/utils/new.ts','apps/language-platform/public/app.js','apps/design-platform/web/pages/index.vue'];
+ const receipts=['migration/public-language-baseline.json','migration/public-design-baseline.json','migration/public-imgengine-free-baseline.json'],archived=Object.keys(archives).map(originalPath),tracked=[...live,...receipts,...archived,...candidatePaths];
+ assert.equal(verifyPortfolio(c,manifest,tracked,live,candidatePaths).length,3);
+ assert.throws(()=>verifyPortfolio(c,manifest,tracked,live));
+ assert.throws(()=>verifyPortfolio(c,manifest,[...tracked,'apps/accounting-platform/server/api.ts'],live,candidatePaths));
+ assert.throws(()=>verifyPortfolio(c,manifest,tracked,live,candidatePaths.slice(1)));
+});

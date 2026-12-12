@@ -1,0 +1,20 @@
+{
+  "name": "@product-platform/accounting-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "dependencies": {
+    "nuxt": "catalog:",
+    "vue": "catalog:",
+    "@product-platform/design-system": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vue-tsc": "catalog:"
+  },
+  "scripts": {
+    "build:static": "nuxt generate",
+    "typecheck": "nuxt typecheck"
+  }
+}

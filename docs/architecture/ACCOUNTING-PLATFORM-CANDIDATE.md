@@ -1,0 +1,18 @@
+# ACC-02–05 — initial authored accounting candidate
+
+Baseline b685a1c140acafd685dc076f88fb06fd8e4a8e7e, PR #112 merged; continuity, migration and shared workspace main checks passed; integrated candidate main run 48973594344 was still running at observation. New source is under apps/accounting-platform, not a separate repo.
+
+## Admission
+Exact ten UTF-8 source paths admitted by scripts/accounting-candidate-source.mjs, with file/index identity and size/mode checks. Old current-app-source and public-portfolio boundaries still require the original three product inventories and historical receipts; the new authored candidate is verified separately, not counted in original imports, copied into legacy release inputs or added to provider/portal/release registries. The existing integrated workflow separately scans the candidate with the existing scanner. Unknown paths still fail closed. Candidate path additions require reviewed allowlist changes. No historical receipts, original source, root lock or workspace manifest changes.
+
+## Actual initial features
+Nuxt SPA source, browser-local manual SHG/VO transaction input, configurable bilingual cash/bank columns, immutable journal postings for savings, principal, interest, loan, bank deposit and expense, integer paise, review requirement, per-party loan balances, period/date/duplicate checks, cash/bank/assets projections, and golden fixture tests. Uses current catalog Nuxt/Vue/TS and shared CSS tokens only. Training scope, zero opening balances in UI, fixed FY 2025–26; core supports supplied balanced opening records. No OCR, official register claim, persistence, user authentication, reversal/closing, full ledgers, report/export or release. Manual type and party ID scheme are provisional. Field compiler supports labels/order and fixed reviewed semantic fields; arbitrary new fields and version migrations are not yet supported. The UI is not yet the official two-sided layout; meeting date/folio/total and other required fields remain pending. No user financial data should be entered in this prototype.
+
+## Reproducible candidate
+From clean committed checkout inside Ubuntu with pinned Node/pnpm, run:
+    node --test scripts/accounting-candidate-source.test.mjs apps/accounting-platform/tests/core.test.ts
+    bash scripts/accounting-candidate-build.sh
+The script stages git archive HEAD into a disposable directory, appends the candidate app to a copied workspace policy, generates candidate lock, installs frozen with strict peers and no lifecycle scripts, audits, typechecks, generates static output and runs a Chromium smoke over loopback, then removes the directory. Original workspace policy and lock digest checked unchanged. CI retains only candidate lock/policy for three days after success, not deployed assets. Candidate lock resolution is diagnostic; do not adopt it until package-level diff, notices, exact source and integrated old-product acceptance reviewed. No production deployment or release authority. Source scan and browser smoke do not replace accounting/domain or privacy acceptance.
+
+## Next
+Verify exact-head CI and resolve actual failures without weakening policy; only then consider reviewed merge. ACC-02 full root workspace admission remains pending: preserve immutable archived profiles, introduce reviewed current successor lock/profile, verify root frozen install and existing products. ACC-03 schema/migration, full configured forms and print mapping; ACC-04 closing, adjustments, broader posting rules, provenance, exact report tests; ACC-05 complete manual books and official layouts. ACC-06–15 unchanged. Real VO register and local domain/Assamese review still pending.

@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {balances,createProject,parseRupees,post,type Input} from '../src/core.ts'
+import {compileBookConfig,type ProfileId} from '../src/config.ts'
+const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
+for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
+ const f=read('../../../fixtures/accounting/'+filename)
+ let p=createProject(f.kind,'TRAINING',f.period.start,f.period.end,f.opening)
+ for(const t of f.transactions)p=post(p,{...t,reference:t.id,verified:true})
+ const b=balances(p),e=f.expected
+ for(const k of ['cash','bank','loans','savings','interest','expenses','fund','assets'] as const)assert.equal(b[k],e[k],k)
+ assert.equal(b.rows.reduce((n,r)=>n+r.receipt,0),e.cashReceipts)
+ assert.equal(b.rows.reduce((n,r)=>n+r.payment,0),e.cashPayments)
+ for(const entry of p.entries)assert.equal(entry.lines.reduce((n,l)=>n+l.debit-l.credit,0),0)
+})
+const fresh=(profile:ProfileId='SHG')=>createProject(profile,'TRAINING','2025-04-01','2026-03-31',{cash:100000,bank:0,loans:{},savings:{},fund:100000})
+const sample:Input={id:'T1',date:'2025-04-05',kind:'loan',amount:10000,party:'M01',reference:'R1',verified:true}
+test('posting immutable and rejects invalid review, amounts, dates, party and duplicates',()=>{
+ const p=fresh(),q=post(p,sample)
+ assert.equal(p.entries.length,0);assert.equal(balances(q).cash,90000);assert.equal(balances(q).loans,10000)
+ for(const t of [{...sample,verified:false},{...sample,amount:1.5},{...sample,amount:Infinity},{...sample,date:'2025-02-30'},{...sample,date:'2027-04-01'},{...sample,party:'SHG01'},{...sample,amount:100001},{...sample,kind:'principal' as const}])assert.throws(()=>post(p,t))
+ assert.throws(()=>post(q,sample));assert.throws(()=>post(fresh('VO'),sample))
+ assert.equal(p.entries.length,0)
+})
+test('contra transfer has no income or expense',()=>{
+ const p=post(fresh(),{...sample,kind:'deposit',party:undefined})
+ const b=balances(p);assert.equal(b.cash,90000);assert.equal(b.bank,10000);assert.equal(b.surplus,0);assert.equal(b.assets,100000)
+})
+test('exact Assamese and ASCII decimals',()=>{
+ assert.equal(parseRupees('১২৩.৪৫'),12345);assert.equal(parseRupees('0.01'),1)
+ for(const x of ['0','1.001','1e3','-1','1,000','NaN',''])assert.throws(()=>parseRupees(x))
+})
+test('strict configuration, labels and order',()=>{
+ const f=read('../config/cash-book.json'),c=compileBookConfig(f)
+ assert.equal(c.profiles.length,2);assert.ok(Object.isFrozen(c.columns))
+ f.fields[0].en='New date';f.columns.reverse()
+ const changed=compileBookConfig(f);assert.equal(changed.fields[0].en,'New date');assert.equal(changed.columns[0],'bankBalance')
+ for(const bad of [{...f,version:2},{...f,extra:true},{...f,columns:f.columns.map(()=> 'date')},{...f,fields:f.fields.map((x:object)=>({...x,formula:'eval'}))}])assert.throws(()=>compileBookConfig(bad))
+})

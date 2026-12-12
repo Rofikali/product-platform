@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "SHG",
+      "en": "Self-Help Group",
+      "as": "আত্মসহায়ক গোট",
+      "partyLabel": "Member ID"
+    },
+    {
+      "id": "VO",
+      "en": "Village Organisation",
+      "as": "গ্ৰাম্য সংগঠন",
+      "partyLabel": "SHG ID"
+    }
+  ],
+  "fields": [
+    {
+      "id": "date",
+      "en": "Transaction date",
+      "as": "লেনদেনৰ তাৰিখ"
+    },
+    {
+      "id": "particulars",
+      "en": "Particulars",
+      "as": "বিৱৰণ"
+    },
+    {
+      "id": "party",
+      "en": "Party",
+      "as": "সদস্য / গোট"
+    },
+    {
+      "id": "reference",
+      "en": "Receipt / voucher",
+      "as": "ৰচিদ / ভাউচাৰ"
+    },
+    {
+      "id": "receipt",
+      "en": "Cash receipt",
+      "as": "জমা"
+    },
+    {
+      "id": "payment",
+      "en": "Cash payment",
+      "as": "খৰচ"
+    },
+    {
+      "id": "balance",
+      "en": "Cash balance",
+      "as": "নগদ ধন"
+    },
+    {
+      "id": "bankReceipt",
+      "en": "Bank receipt",
+      "as": "বেংক জমা"
+    },
+    {
+      "id": "bankPayment",
+      "en": "Bank payment",
+      "as": "বেংক খৰচ"
+    },
+    {
+      "id": "bankBalance",
+      "en": "Bank balance",
+      "as": "বেংকত থকা ধন"
+    }
+  ],
+  "columns": [
+    "date",
+    "particulars",
+    "party",
+    "reference",
+    "receipt",
+    "payment",
+    "balance",
+    "bankReceipt",
+    "bankPayment",
+    "bankBalance"
+  ]
+}

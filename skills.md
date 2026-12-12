@@ -1,5 +1,10 @@
 # Engineering skills and verification
 
+### Accounting candidate execution
+
+Run `node --test scripts/accounting-candidate-source.test.mjs apps/accounting-platform/tests/core.test.ts` and `bash scripts/accounting-candidate-build.sh` inside pinned Ubuntu environment. Check pure TS posting, config, exact source admission and actual Nuxt static browser smoke. Inspect candidate lock evidence separately; preserve canonical workspace and old release coverage. See docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md.
+
+
 ### Accounting source traceability and fixture verification (2026-12-12)
 
 Use docs/architecture/ACCOUNTING-PLATFORM-REGISTER-SOURCES.md and ACCOUNTING-PLATFORM-WORKSPACE-ADMISSION.md. Run `node --test fixtures/accounting/fixtures.test.mjs`; check per-party receivables, monthly balances, cash/bank contra, accounting equation, and field references. Source review distinguishes observed text/visual evidence from unverified local practice. Verify actual frozen root install and old-product browser parity before new app admission.
