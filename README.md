@@ -1,5 +1,10 @@
 # Product Platform
 
+### Accounting Platform — source research and fixtures (ACC-01)
+
+[Register sources and field traceability](docs/architecture/ACCOUNTING-PLATFORM-REGISTER-SOURCES.md), [workspace admission impact](docs/architecture/ACCOUNTING-PLATFORM-WORKSPACE-ADMISSION.md) and [synthetic SHG/VO fixtures](fixtures/accounting/README.md). The source-observed SHG cash book has cash and bank columns on both sides; VO official layout and local review remain pending. Run `node --test fixtures/accounting/fixtures.test.mjs` in Ubuntu; this checks fictional data, not production implementation.
+
+
 ## Planned fourth application — Accounting Platform (SHG / VO)
 
 Owner decision 2026-12-12: build Accounting Platform directly in this monorepo. [Architecture and folder layout](docs/architecture/ACCOUNTING-PLATFORM.md), [accounting requirements and synthetic annual example](docs/architecture/ACCOUNTING-PLATFORM-DOMAIN.md), [OCR, security and release assurance](docs/architecture/ACCOUNTING-PLATFORM-ASSURANCE.md), and [ACC milestones](docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md). Browser-only, configuration-driven Assamese/English bookkeeping with verified image OCR, no backend or paid services. Proposed documentation scope only; not yet a workspace app, portal link, or production release target. Preserve the existing three apps and portal.
