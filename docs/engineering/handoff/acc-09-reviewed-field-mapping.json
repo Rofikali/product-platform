@@ -1,0 +1,52 @@
+{
+  "id": "acc-09-reviewed-field-mapping",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Explicit labelled single-transaction mapping and verified source-linked posting",
+  "baseline": "db0990fc73b5b3d43d71698b3b9fe294242f1611",
+  "objective": "Bridge local OCR and journal through explicit human review without guessing",
+  "changes": [
+    "Bilingual config-driven field/type aliases and strict single-record mapper",
+    "Original/preview/draft digest evidence and exact repeated draft rejection",
+    "Separate text review, field mapping and posting confirmation",
+    "Unit and Chromium tests, updated continuity"
+  ],
+  "decisions": [
+    {
+      "decision": "Require explicit labelled text and independent posting review",
+      "reason": "Raw OCR does not reliably identify financial rows or classifications"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-08 actual local OCR and post-merge",
+      "evidence": "48980012131: 16/16, actual printed English/both local models; #119 merged db0990fc and all six main checks passed"
+    },
+    {
+      "status": "not-run",
+      "claim": "ACC-09 mapping successor",
+      "evidence": "Pending exact-head CI; browser test uses manually structured edited text, not automatic table recognition"
+    }
+  ],
+  "risks": [
+    "No automatic table extraction or handwriting accuracy evidence",
+    "Exact duplicate guard does not detect edited or visually different duplicates",
+    "Independent official register/model review and canonical lock remain pending"
+  ],
+  "rollback": "Revert scoped feature PR; root lock and production registry unchanged",
+  "next": [
+    {
+      "task": "Verify successor exact-head and actual mapping/posting browser test",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All applicable checks pass; reject missing/ambiguous and duplicates; no posting before explicit confirmation"
+    },
+    {
+      "task": "Automatic table extraction and report exports",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Grounded field/row benchmarks and safe verified exports"
+    }
+  ]
+}
