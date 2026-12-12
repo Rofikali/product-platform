@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,createProject,parseRupees,post,type Input} from '../src/core.ts'
+import {balances,createProject,financialYear,parseRupees,post,reports,type Input} from '../src/core.ts'
 import {compileBookConfig,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -37,4 +37,29 @@ test('strict configuration, labels and order',()=>{
  f.fields[0].en='New date';f.columns.reverse()
  const changed=compileBookConfig(f);assert.equal(changed.fields[0].en,'New date');assert.equal(changed.columns[0],'bankBalance')
  for(const bad of [{...f,version:2},{...f,extra:true},{...f,columns:f.columns.map(()=> 'date')},{...f,fields:f.fields.map((x:object)=>({...x,formula:'eval'}))}])assert.throws(()=>compileBookConfig(bad))
+})
+
+for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' derived annual reports',()=>{
+ const f=read('../../../fixtures/accounting/'+filename)
+ let p=createProject(f.kind,'TRAINING',f.period.start,f.period.end,f.opening)
+ for(const t of f.transactions)p=post(p,{...t,reference:t.id,verified:true})
+ const b=reports(p),e=f.expected
+ assert.equal(b.months.length,12)
+ assert.deepEqual(b.months.map(m=>m.closingCash),e.monthlyCash)
+ assert.equal(b.totals.cashReceipts,e.cashReceipts);assert.equal(b.totals.cashPayments,e.cashPayments)
+ assert.equal(b.totals.externalPayments,e.cashPayments-b.totals.bankReceipts)
+ assert.equal(b.debit,b.credit)
+ assert.equal(b.position.assets,e.assets);assert.equal(b.position.liabilitiesAndFunds,e.assets)
+ assert.equal(b.partyBalances.reduce((s,x)=>s+x.loan,0),e.loans)
+ assert.equal(b.partyBalances.reduce((s,x)=>s+x.savings,0),e.savings)
+})
+test('financial year, opening funds and missing month reporting',()=>{
+ assert.deepEqual(financialYear(2026),{start:'2026-04-01',end:'2027-03-31'})
+ for(const y of [0,2026.5,9999,NaN])assert.throws(()=>financialYear(y))
+ assert.equal(parseRupees('০',true),0);assert.throws(()=>parseRupees('0'))
+ const period=financialYear(2026)
+ const p=createProject('VO','TRAINING',period.start,period.end,{cash:1000,bank:2000,loans:{SHG01:4000},savings:{SHG01:5000},fund:2000})
+ const r=reports(p);assert.equal(r.position.assets,7000);assert.equal(r.position.liabilitiesAndFunds,7000)
+ assert.equal(r.months.length,12);assert.ok(r.months.every(m=>m.entries===0&&m.closingCash===1000&&m.closingBank===2000))
+ assert.throws(()=>createProject('VO','TRAINING',period.start,period.end,{cash:1000,bank:2000,loans:{SHG01:4000},savings:{SHG01:5000},fund:0}))
 })
