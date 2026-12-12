@@ -135,5 +135,73 @@
         }
       }
     }
+  },
+  "ocrMapping": {
+    "fields": {
+      "date": [
+        "Date",
+        "Transaction date",
+        "তাৰিখ",
+        "লেনদেনৰ তাৰিখ"
+      ],
+      "kind": [
+        "Type",
+        "Transaction type",
+        "লেনদেনৰ প্ৰকাৰ"
+      ],
+      "amount": [
+        "Amount",
+        "টকা",
+        "পৰিমাণ"
+      ],
+      "party": [
+        "Member ID",
+        "SHG ID",
+        "Party",
+        "সদস্য নম্বৰ",
+        "গোট নম্বৰ"
+      ],
+      "reference": [
+        "Receipt",
+        "Voucher",
+        "Reference",
+        "ৰচিদ নম্বৰ",
+        "ভাউচাৰ নম্বৰ"
+      ],
+      "meetingDate": [
+        "Meeting date",
+        "সভাৰ তাৰিখ"
+      ],
+      "ledgerFolio": [
+        "Ledger folio",
+        "খতিয়ান পৃষ্ঠা"
+      ]
+    },
+    "kinds": {
+      "savings": [
+        "Savings",
+        "সঞ্চয়"
+      ],
+      "principal": [
+        "Loan principal recovery",
+        "ঋণৰ মূলধন আদায়"
+      ],
+      "interest": [
+        "Interest received",
+        "সুত আদায়"
+      ],
+      "loan": [
+        "Loan disbursed",
+        "ঋণ প্ৰদান"
+      ],
+      "deposit": [
+        "Cash deposited to bank",
+        "বেংকত নগদ জমা"
+      ],
+      "expense": [
+        "Expense",
+        "খৰচ"
+      ]
+    }
   }
 }
