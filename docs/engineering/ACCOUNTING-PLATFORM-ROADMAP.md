@@ -31,3 +31,6 @@ ACC-00 and ACC-01 research/fixtures merged; official local review remains pendin
 
 ### ACC-04–06 correction lifecycle checkpoint
 Append-only full reversal, independent cash/bank reconciliation and reviewed period closure implemented on accounting/reconciliation-corrections; acceptance pending. Full official layouts, ledger/export configuration, source review, next-year carry-forward and OCR remain outstanding. Do not equate local close with regulatory audit.
+
+### ACC-03/05/07 register and image intake checkpoint
+Two-sided configured register and local PNG/JPEG intake/crop/rotation are implemented on accounting/register-image-intake; exact-head CI pending. Official format review, dynamic schema migration, OCR worker/model, image enhancement and source-linked verified extraction remain open. No deployment authorization.

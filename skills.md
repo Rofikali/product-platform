@@ -417,3 +417,5 @@ The exact-package replay previously logged success only. Retain a bounded write-
 Accounting report verification: compare fixture month balances, contra-free external totals, balanced trial balance, party totals and financial position; exercise invalid opening rejection and opening lock in browser. See candidate runbook.
 
 For correction/closing tests, verify exact inverse postings, original preservation, duplicate/dependent reversal rejection, internal contra totals, mismatches and closed-period posting rejection. Record actual browser and unit evidence.
+
+Accounting register/image checks: validate side-specific config, opening/closing and contra balance, optional source metadata, PNG/JPEG header/decode limits, crop/rotation, clear and no outbound data. Do not claim OCR before recognition and human verification tests.

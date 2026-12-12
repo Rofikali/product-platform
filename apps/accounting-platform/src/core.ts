@@ -3,8 +3,8 @@ import type { ProfileId } from './config.ts'
 export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'expense'
 export type Account='cash'|'bank'|'loan'|'savings'|'interest'|'expense'|'fund'
 export type Line=Readonly<{account:Account;debit:number;credit:number;party?:string}>
-export type Input=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;verified:boolean}>
-export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;lines:readonly Line[];reversalOf?:string;reason?:string}>
+export type Input=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;verified:boolean;meetingDate?:string;ledgerFolio?:string}>
+export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?:string;reference:string;lines:readonly Line[];reversalOf?:string;reason?:string;meetingDate?:string;ledgerFolio?:string}>
 export type Opening=Readonly<{cash:number;bank:number;loans:Readonly<Record<string,number>>;savings:Readonly<Record<string,number>>;fund:number}>
 export type Closure=Readonly<{date:string;cash:number;bank:number;evidence:string;entries:number;verified:true}>
 export type Project=Readonly<{profile:ProfileId;organisationId:string;start:string;end:string;opening:Opening;entries:readonly Entry[];closure?:Closure}>
@@ -65,6 +65,8 @@ export function post(project:Project,input:Input):Project{
   if(!id(entryId)||project.entries.some(e=>e.id===entryId))reject('DUPLICATE_OR_INVALID_ID')
   if(!date(when)||when<project.start||when>project.end||when<(project.entries.at(-1)?.date??project.start))reject('INVALID_DATE')
   if(!kinds.includes(kind)||typeof reference!=='string'||!reference.trim()||reference.length>120||/[\u0000-\u001f\u007f]/.test(reference))reject('INVALID_TRANSACTION')
+  if(input.meetingDate!==undefined&&(!date(input.meetingDate)||input.meetingDate<when||input.meetingDate>project.end))reject('INVALID_MEETING_DATE')
+  if(input.ledgerFolio!==undefined&&!validNote(input.ledgerFolio))reject('INVALID_LEDGER_FOLIO')
   positive(a)
   const usesParty=['savings','principal','interest','loan'].includes(kind)
   if(usesParty?(!p||!party(project.profile,p)):p!==undefined)reject('INVALID_PARTY')
@@ -74,9 +76,9 @@ export function post(project:Project,input:Input):Project{
     kind==='interest'?[line('cash',a,0),line('interest',0,a)]:
     kind==='loan'?[line('loan',a,0,true),line('cash',0,a)]:
     kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:[line('expense',a,0),line('cash',0,a)]
-  const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),lines:Object.freeze(lines)})
+  const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  reports(next);return next
+  reports(next);registerBook(next);return next
 }
 
 export type ReversalInput=Readonly<{id:string;date:string;originalId:string;reference:string;reason:string;verified:boolean}>
@@ -91,9 +93,9 @@ export function reverse(project:Project,input:ReversalInput):Project{
   const original=project.entries.find(e=>e.id===input.originalId)
   if(!original||original.reversalOf||project.entries.some(e=>e.reversalOf===original.id))return reject('INVALID_REVERSAL_TARGET')
   const lines=original.lines.map(l=>Object.freeze({...l,debit:l.credit,credit:l.debit}))
-  const entry:Entry=Object.freeze({...original,id:input.id,date:input.date,reference:input.reference,reversalOf:original.id,reason:input.reason,lines:Object.freeze(lines)})
+  const entry:Entry=Object.freeze({id:input.id,date:input.date,kind:original.kind,amount:original.amount,...(original.party!==undefined?{party:original.party}:{}),reference:input.reference,reversalOf:original.id,reason:input.reason,lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  reports(next);return next
+  reports(next);registerBook(next);return next
 }
 export type ClosingInput=Readonly<{date:string;cash:number;bank:number;evidence:string;verified:boolean;recordsReviewed:boolean;partiesReviewed:boolean}>
 export function reconcile(project:Project,cash:number,bank:number){
@@ -149,4 +151,22 @@ export function reports(project:Project){
   const totals={cashReceipts:sum(months.map(x=>x.cashReceipts)),cashPayments:sum(months.map(x=>x.cashPayments)),bankReceipts:sum(months.map(x=>x.bankReceipts)),bankPayments:sum(months.map(x=>x.bankPayments)),externalReceipts:sum(months.map(x=>x.externalReceipts)),externalPayments:sum(months.map(x=>x.externalPayments))}
   if(checked(o.cash+o.bank+totals.externalReceipts-totals.externalPayments)!==sum([b.cash,b.bank]))reject('REPORT_RECONCILIATION')
   return {months,totals,trialBalance,debit,credit,closure:project.closure??null,partyBalances:b.partyBalances,incomeExpenditure:{income:b.interest,expense:b.expenses,surplus:b.surplus},position:{cash:b.cash,bank:b.bank,loans:b.loans,assets:b.assets,savings:b.savings,fund:b.fund,surplus:b.surplus,liabilitiesAndFunds:sum([b.savings,b.fund,b.surplus])}}
+}
+
+export type RegisterRow=Readonly<{id:string;type:'opening'|'entry'|'closing';meetingDate:string;actualDate:string;particulars:string;ledgerFolio:string;reference:string;cash:number;bank:number;total:number;entry?:Entry}>
+// Gross cash and bank movements, including both sides of internal transfers.
+// Opening and balancing lines are not transactions or external flows.
+export function registerBook(project:Project){
+ const b=balances(project),o=project.opening
+ const row=(id:string,type:RegisterRow['type'],cash:number,bank:number,entry?:Entry):RegisterRow=>Object.freeze({id,type,meetingDate:entry?.meetingDate??'',actualDate:entry?.date??(type==='opening'?project.start:project.end),particulars:type==='opening'?'Opening balance':type==='closing'?'Closing balance':'',ledgerFolio:entry?.ledgerFolio??'',reference:entry?.reference??'',cash,bank,total:sum([cash,bank]),...(entry?{entry}:{})})
+ const receipt:RegisterRow[]=[row('opening','opening',o.cash,o.bank)],payment:RegisterRow[]=[]
+ for(const x of b.rows){
+   if(x.receipt||x.bankReceipt)receipt.push(row(x.entry.id,'entry',x.receipt,x.bankReceipt,x.entry))
+   if(x.payment||x.bankPayment)payment.push(row(x.entry.id,'entry',x.payment,x.bankPayment,x.entry))
+ }
+ payment.push(row('closing','closing',b.cash,b.bank))
+ const totals=(rows:RegisterRow[])=>({cash:sum(rows.map(r=>r.cash)),bank:sum(rows.map(r=>r.bank)),total:sum(rows.map(r=>r.total))})
+ const a=totals(receipt),z=totals(payment)
+ if(a.cash!==z.cash||a.bank!==z.bank||a.total!==z.total)reject('REGISTER_RECONCILIATION')
+ return Object.freeze({receipt:Object.freeze(receipt),payment:Object.freeze(payment),totals:Object.freeze({receipt:Object.freeze(a),payment:Object.freeze(z)})})
 }

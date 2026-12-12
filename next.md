@@ -509,3 +509,6 @@ Opening balance and financial-year entry plus monthly/annual report projections 
 
 ### ACC-04–06 corrections and reconciliation successor
 On accounting/reconciliation-corrections, dependent on PR #115. Adds exact linked reversals, reconciliation, local closing controls and unit/browser regressions. Verify exact-head accounting-only CI, merge prerequisites first, retarget to main and verify again. Next: configuration-driven register layouts and image intake/OCR. No deployment or official accounting approval.
+
+### ACC-03/05/07 register and image intake successor
+On accounting/register-image-intake, dependent on #116. Verify exact-head scoped CI for config, register and image preparation; merge #114 then retarget #116 and successor to main in order. Next: worker-backed image enhancement and table selection, licensed/hash-reviewed browser-local Assamese/English OCR, source-linked draft review. Canonical workspace admission and official register review remain pending. No deployment.

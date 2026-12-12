@@ -6,3 +6,6 @@ Select an April–March financial year, enter reviewed balanced opening cash, ba
 
 ## Corrections and closing
 Append reviewed full reversals with original ID, reason and correction voucher; do not edit or delete an original posting. Reconcile independently counted cash and statement bank balance, review source records and party ledgers, and close the training period only when both match. Closure locks posting and reversal. Local memory-only control, not an audit, authentication or official approval; no reopening or carry-forward yet.
+
+## Register and document preparation
+A second, configurable two-sided training register derives receipt/payment rows, separate cash/bank amounts and balancing lines. Optional actual meeting date and ledger folio are recorded only when supplied. Choose one local PNG/JPEG, prepare a normalized preview, crop and rotate with existing image-tools. No upload, OCR or file persistence. Limits: 12 MiB input/output, 8 million pixels, 4096 pixels/side; one operation at a time. Clear the image or project to release object URLs and references. This initial adapter runs on the browser main thread; worker, enhancement, extraction and verified OCR remain pending.
