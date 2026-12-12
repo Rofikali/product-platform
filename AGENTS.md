@@ -1,5 +1,10 @@
 # Global engineering instructions
 
+### Accounting ACC-01/02 boundary (2026-12-12)
+
+Read the new register-source and workspace-admission documents. Preserve combined SHG cash/bank columns and separate meeting/actual transaction dates. Do not label VO layouts official based on SHG material. Synthetic fixtures are not a production implementation. New app paths currently fail the three-app source allowlist and exact workspace profile; make explicit reviewed successor policy/lock/CI changes preserving historical receipts, not a bypass. No production target expansion.
+
+
 ## Accounting Platform admission — owner direction 2026-12-12
 
 Develop the new SHG/VO browser-local product inside Product Platform from inception; no independent repo or existing product transfer. This is a distinct new-product scope, effective as documentation plan on reviewed merge; the existing three imported web scopes and four-site release workflow are unchanged. Read docs/architecture/ACCOUNTING-PLATFORM.md and its domain/assurance companions, docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md and .agents/skills/accounting-platform/SKILL.md. Reuse existing shared packages after compatibility/rights review. Explicitly admit new app/package paths and affected CI before implementation; no automatic release/portal admission. Pure TypeScript accounting, versioned configuration, verified journal, human review of OCR, no invented data, no actual financial records in public Git, no native build, server, external OCR or paid services. Memory default; sensitive persistence requires separate policy review, never use generic storage to bypass restrictions. Follow existing handoff and exact-head gates. No production deployment authorized.
