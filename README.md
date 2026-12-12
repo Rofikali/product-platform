@@ -1,5 +1,10 @@
 # Product Platform
 
+## Planned fourth application — Accounting Platform (SHG / VO)
+
+Owner decision 2026-12-12: build Accounting Platform directly in this monorepo. [Architecture and folder layout](docs/architecture/ACCOUNTING-PLATFORM.md), [accounting requirements and synthetic annual example](docs/architecture/ACCOUNTING-PLATFORM-DOMAIN.md), [OCR, security and release assurance](docs/architecture/ACCOUNTING-PLATFORM-ASSURANCE.md), and [ACC milestones](docs/engineering/ACCOUNTING-PLATFORM-ROADMAP.md). Browser-only, configuration-driven Assamese/English bookkeeping with verified image OCR, no backend or paid services. Proposed documentation scope only; not yet a workspace app, portal link, or production release target. Preserve the existing three apps and portal.
+
+
 Maintainable web-only monorepo containing actual imported IMGENGINE Free, Language Platform and Design Platform applications, seven shared packages and a separate Product Portal. The reviewed current-source build and ordinary bounded application editing are active on main. The owner explicitly approved Product Platform as the primary development repository for the three included web scopes on 2026-12-10. Original repositories remain intact and retain their separate existing release authority; no publication is authorized. See [owner-approved development authority](docs/engineering/REPOSITORY-MAINTENANCE-AND-CUTOVER.md).
 
 ## Primary development locations and commands (2026-12-10)
