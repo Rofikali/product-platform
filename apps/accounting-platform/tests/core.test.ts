@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {balances,closePeriod,createProject,financialYear,parseRupees,post,reconcile,registerBook,reports,reverse,type Input} from '../src/core.ts'
-import {compileBookConfig,type ProfileId} from '../src/config.ts'
+import {compileBookConfig,mapOcrDraft,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -119,4 +119,29 @@ test('register configuration rejects unknown fields and official claims',()=>{
  f.register.columns.reverse();assert.equal(compileBookConfig(f).register.columns[0]?.id,'total')
  assert.throws(()=>compileBookConfig({...f,register:{...f.register,status:'official'}}))
  assert.throws(()=>compileBookConfig({...f,register:{...f.register,columns:f.register.columns.map((x:object)=>({...x,id:'cash'}))}}))
+})
+
+test('configuration-driven single transaction mapping, explicit Assamese numerals and aliases',()=>{
+ const c=compileBookConfig(read('../config/cash-book.json'))
+ const t=mapOcrDraft(c,'Date: 2025-04-05\nType: Savings\nAmount: 1000\nMember ID: M01\nReceipt: R1','SHG')
+ assert.deepEqual(t,{date:'2025-04-05',kind:'savings',amount:'1000',party:'M01',reference:'R1'})
+ const a=mapOcrDraft(c,'তাৰিখ: ২০২৫-০৪-০৫\nলেনদেনৰ প্ৰকাৰ: সঞ্চয়\nটকা: ১২৩.৪৫\nগোট নম্বৰ: SHG০১\nৰচিদ নম্বৰ: R2','VO')
+ assert.equal(a.amount,'123.45');assert.equal(a.party,'SHG01');assert.equal(parseRupees(a.amount),12345)
+ const f=read('../config/cash-book.json');f.ocrMapping.fields.date.push('Dated')
+ assert.equal(mapOcrDraft(compileBookConfig(f),'Dated: 2025-04-05\nType: Expense\nAmount: 1\nVoucher: V1','SHG').kind,'expense')
+ f.ocrMapping.fields.amount.push('Date');assert.throws(()=>compileBookConfig(f))
+})
+test('mapping rejects missing, ambiguous, unlabelled and invalid values',()=>{
+ const c=compileBookConfig(read('../config/cash-book.json'))
+ const t='Date: 2025-04-05\nType: Savings\nAmount: 1000\nMember ID: M01\nReceipt: R1'
+ for(const x of ['SAVINGS 1000',t.replace('Amount: 1000\n',''),t+'\nAmount: 2',t.replace('Type: Savings','Type: Unknown'),t.replace('1000','1,000'),t.replace('1000','1?00'),t.replace('1000','0'),t.replace('2025-04-05','2025-02-30'),t.replace('M01','SHG01'),t+'\nUnknown: x',t+'\nMeeting date: 2025-04-04'])assert.throws(()=>mapOcrDraft(c,x,'SHG'))
+})
+test('source evidence requires reviewed posting, is immutable, and rejects exact repeated draft',()=>{
+ const p=fresh(),source={originalSha256:'a'.repeat(64),previewSha256:'b'.repeat(64),draftSha256:'c'.repeat(64)}
+ assert.throws(()=>post(p,{...sample,source,verified:false}),/REVIEW_REQUIRED/)
+ assert.throws(()=>post(p,{...sample,source:{...source,draftSha256:'invalid'}}),/INVALID_SOURCE_EVIDENCE/)
+ const q=post(p,{...sample,source});assert.ok(Object.isFrozen(q.entries[0]?.source))
+ source.previewSha256='d'.repeat(64);assert.equal(q.entries[0]?.source?.previewSha256,'b'.repeat(64))
+ assert.throws(()=>post(q,{...sample,id:'T2',source}),/DUPLICATE_SOURCE_DRAFT/)
+ assert.equal(p.entries.length,0);assert.equal(q.entries.length,1)
 })
