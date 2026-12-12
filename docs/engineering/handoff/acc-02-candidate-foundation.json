@@ -1,0 +1,56 @@
+{
+  "id": "acc-02-candidate-foundation",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "New authored source candidate, isolated lock/build, initial configuration and manual accounting journal; no canonical lock or release admission",
+  "baseline": "b685a1c140acafd685dc076f88fb06fd8e4a8e7e",
+  "objective": "Implement real accounting application foundations without changing existing release inputs",
+  "changes": [
+    "Exact candidate source admission and separate scan",
+    "Nuxt/Vue training UI and TS journal/config compiler",
+    "Golden fixture tests and isolated candidate build/browser CI"
+  ],
+  "decisions": [
+    {
+      "decision": "Use separate source-candidate admission while preserving old canonical workspace",
+      "reason": "Root lock/profile and existing three-product receipts are exact historical contracts; adopt successor only after candidate evidence"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior PR #112 main continuity, shared workspace, migration",
+      "evidence": "Runs 48973594393, 48973594309, 48973594419 completed success"
+    },
+    {
+      "status": "pending",
+      "claim": "Prior integrated main candidate",
+      "evidence": "48973594344 running at observation"
+    },
+    {
+      "status": "not-run",
+      "claim": "New candidate exact-head CI, typecheck and browser smoke",
+      "evidence": "Pending new PR; no tests claimed"
+    }
+  ],
+  "risks": [
+    "New source guard and CI need actual regression evidence",
+    "Candidate lock resolution and Nuxt browser storage behavior unverified",
+    "Official VO and full SHG forms, OCR and persistence not implemented"
+  ],
+  "rollback": "Revert scoped PR; canonical root lock and existing release registry unchanged",
+  "next": [
+    {
+      "task": "Verify actual candidate and existing product CI",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head successful workflows and reviewed diff; fix real failures"
+    },
+    {
+      "task": "Adopt reviewed current successor workspace lock",
+      "status": "pending",
+      "owner": "Platform engineer",
+      "acceptance": "Exact candidate bytes, audited diff, frozen install and old-product acceptance; no release registry change"
+    }
+  ]
+}
