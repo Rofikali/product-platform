@@ -506,3 +506,6 @@ The exact-package replay previously logged success only. Retain a bounded write-
 
 ### ACC-04–06 successor checkpoint (2026-12-12)
 Opening balance and financial-year entry plus monthly/annual report projections proposed on accounting/opening-and-reports, dependent on #114 scoped CI. Verify exact-head accounting tests/scan/static browser and actual legacy step skips. Retarget to main after #114 merge; do not merge before required verification. Next: official layout, posting lifecycle and correction, schema/report configuration, then image intake. No deployment authorization.
+
+### ACC-04–06 corrections and reconciliation successor
+On accounting/reconciliation-corrections, dependent on PR #115. Adds exact linked reversals, reconciliation, local closing controls and unit/browser regressions. Verify exact-head accounting-only CI, merge prerequisites first, retarget to main and verify again. Next: configuration-driven register layouts and image intake/OCR. No deployment or official accounting approval.
