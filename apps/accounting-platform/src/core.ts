@@ -99,8 +99,9 @@ export function reports(project:Project){
   for(let m=first;m<=last;m++){
     const month=String(Math.floor(m/12)).padStart(4,'0')+'-'+String(m%12+1).padStart(2,'0')
     const row={month,openingCash:cash,openingBank:bank,cashReceipts:0,cashPayments:0,bankReceipts:0,bankPayments:0,externalReceipts:0,externalPayments:0,closingCash:cash,closingBank:bank,entries:0}
-    while(index<b.rows.length&&b.rows[index].entry.date.startsWith(month+'-')){
-      const x=b.rows[index++];row.entries++
+    for(;;){
+      const x=b.rows[index];if(!x||!x.entry.date.startsWith(month+'-'))break
+      index++;row.entries++
       row.cashReceipts=checked(row.cashReceipts+x.receipt);row.cashPayments=checked(row.cashPayments+x.payment)
       row.bankReceipts=checked(row.bankReceipts+x.bankReceipt);row.bankPayments=checked(row.bankPayments+x.bankPayment)
       if(x.entry.kind!=='deposit'){
