@@ -1,0 +1,47 @@
+{
+  "id": "acc-04-06-opening-reports",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Browser-local opening records, configurable financial year and derived reports; no dependency, workspace or release changes",
+  "baseline": "36cbb760dfa3f230a3a70c2e085791004d0a7f42",
+  "objective": "Advance ACC-04–06 while proving accounting-local CI",
+  "changes": [
+    "Verified balanced opening cash, bank, own fund and per-party loans/savings",
+    "Bounded financial year and monthly cash/bank and external receipts/payments",
+    "Trial balance, party balances, income/expenditure and financial position",
+    "Fixture and browser regression tests; reset verification on draft changes"
+  ],
+  "decisions": [
+    {
+      "decision": "Use current admitted accounting paths and stacked scope",
+      "reason": "Avoid broad CI and preserve original release boundaries"
+    }
+  ],
+  "verification": [
+    {
+      "status": "not-run",
+      "claim": "Successor exact-head tests and actual fast lane",
+      "evidence": "Pending PR; parent #114 must merge before successor retargeting"
+    }
+  ],
+  "risks": [
+    "Official layouts and local review remain pending",
+    "Provisional report labels, no export or persistence",
+    "No production readiness claim"
+  ],
+  "rollback": "Revert bounded successor PR; root dependency and release policy unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head and parent scope then retarget to main",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Accounting CI passes and unaffected legacy runtime steps are skipped"
+    },
+    {
+      "task": "Complete config, correction lifecycle and official books",
+      "status": "pending",
+      "owner": "Engineering and domain reviewer",
+      "acceptance": "Verified local evidence, tested posting and report contracts"
+    }
+  ]
+}
