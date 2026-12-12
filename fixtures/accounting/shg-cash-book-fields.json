@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "status": "provisional-training-template",
+  "book": "cash-book",
+  "profiles": [
+    "SHG"
+  ],
+  "fields": [
+    {
+      "id": "meetingDate",
+      "type": "date",
+      "en": "Meeting date",
+      "as": "সভাৰ তাৰিখ"
+    },
+    {
+      "id": "actualDate",
+      "type": "date",
+      "en": "Transaction date",
+      "as": "লেনদেনৰ তাৰিখ",
+      "presentation": "narration"
+    },
+    {
+      "id": "particulars",
+      "type": "text",
+      "en": "Particulars",
+      "as": "বিৱৰণ"
+    },
+    {
+      "id": "ledgerFolio",
+      "type": "text",
+      "en": "Ledger folio",
+      "as": "খতিয়ান পৃষ্ঠা"
+    },
+    {
+      "id": "receiptRef",
+      "type": "text",
+      "en": "Receipt reference",
+      "as": "ৰচিদ নম্বৰ",
+      "side": "receipt"
+    },
+    {
+      "id": "voucherRef",
+      "type": "text",
+      "en": "Voucher reference",
+      "as": "ভাউচাৰ নম্বৰ",
+      "side": "payment"
+    },
+    {
+      "id": "cash",
+      "type": "money",
+      "en": "Cash",
+      "as": "নগদ ধন"
+    },
+    {
+      "id": "bank",
+      "type": "money",
+      "en": "Bank",
+      "as": "বেংক"
+    },
+    {
+      "id": "total",
+      "type": "calculated",
+      "ruleId": "cashPlusBank",
+      "en": "Total",
+      "as": "মুঠ"
+    }
+  ],
+  "sides": [
+    "receipt",
+    "payment"
+  ],
+  "columns": {
+    "receipt": [
+      "meetingDate",
+      "particulars",
+      "ledgerFolio",
+      "receiptRef",
+      "cash",
+      "bank",
+      "total"
+    ],
+    "payment": [
+      "meetingDate",
+      "particulars",
+      "ledgerFolio",
+      "voucherRef",
+      "cash",
+      "bank",
+      "total"
+    ]
+  },
+  "voStatus": "layout-unverified-do-not-reuse-as-official",
+  "source": "ASRLM SHG Bookkeepers Training printed pages 17–18; extracted text; layout image unavailable; Assamese labels proposed"
+}
