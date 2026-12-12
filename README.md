@@ -461,3 +461,5 @@ Accounting candidate adds experimental same-origin Tesseract.js recognition with
 Local OCR #119 is integrated and verified for printed English with both local language models. ACC-09 successor adds configuration-driven reviewed labelled mapping and source-linked posting; automatic handwritten table extraction is still pending.
 
 Accounting successor adds reviewed multi-row TSV mapping and atomic posting, CSV exports for seven financial reports and browser printing / Save as PDF. Automatic image table extraction, XLSX and official register verification remain pending.
+
+#121 batch and CSV/print reports merged and verified. Accounting successor adds configured regular printed image-table extraction from local OCR word coordinates; actual image-to-journal regression pending. General handwriting/layout detection and XLSX remain open.
