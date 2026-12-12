@@ -25,3 +25,6 @@ All milestones except proposed ACC-00 pending. ACC-01 official compliance eviden
 
 ## Next agent
 Inspect live main and open PRs; read the three ACCOUNTING-PLATFORM architecture docs. Verify official ASRLM material and example availability; produce traceable field matrix, review accounting assumptions and inspect existing shared APIs. Plan minimal app admission against tracked-path and exact root release/build policies before adding code. No dependency changes until reviewed; no production deployment.
+
+## Successor checkpoint — 2026-12-12
+ACC-00 and ACC-01 research/fixtures merged; official local review remains pending. ACC-02 initial candidate merged via #113; canonical root admission remains pending. ACC-03 first configuration compiler exists; full schemas/migrations pending. ACC-04–06 successor adds financial-year/opening entry, report projections and browser tests; exact-head verification pending. ACC-07–15 remain pending. CI routing PR #114 is the prerequisite for product-local fast lane. Do not infer official compliance or production acceptance.
