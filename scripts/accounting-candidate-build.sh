@@ -26,6 +26,43 @@ NODE
  pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  pnpm audit --audit-level low
+ # Build-only, exact npm versions and frozen lock integrity. Do not commit models.
+ node --input-type=module - <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync,mkdirSync,readdirSync,copyFileSync,statSync,existsSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ const app='apps/accounting-platform', modules=join(app,'node_modules'), dest=join(app,'public','ocr');
+ assert.ok(!existsSync(dest),'unexpected existing OCR asset directory');
+ mkdirSync(dest,{recursive:true});
+ const packages={'tesseract.js':'7.0.0','tesseract.js-core':'7.0.0','@tesseract.js-data/eng':'1.0.0','@tesseract.js-data/asm':'1.0.0'};
+ const assets=[],licenses=[];
+ function copy(pkg,source,target){
+   const from=join(modules,pkg,source),to=join(dest,target),size=statSync(from).size;
+   assert.ok(size>0&&size<=25*1024*1024,'OCR individual asset budget');
+   copyFileSync(from,to);
+   assets.push({package:pkg,path:target,bytes:size,sha256:createHash('sha256').update(readFileSync(to)).digest('hex')});
+ }
+ for(const [name,version] of Object.entries(packages)){
+   const meta=JSON.parse(readFileSync(join(modules,name,'package.json'),'utf8'));
+   assert.equal(meta.name,name);assert.equal(meta.version,version);
+   assert.ok(['Apache-2.0','MIT'].includes(meta.license),'unreviewed OCR package license declaration');
+   licenses.push({name,version,declaredLicense:meta.license});
+   for(const file of readdirSync(join(modules,name)).filter(x=>/^(license|notice)(\.|$)/i.test(x))){
+     if(statSync(join(modules,name,file)).isFile())copy(name,file,name.replace(/[^a-z0-9.-]/gi,'_')+'-'+file);
+   }
+ }
+ copy('tesseract.js','dist/worker.min.js','worker.min.js');
+ for(const variant of ['tesseract-core-lstm','tesseract-core-simd-lstm','tesseract-core-relaxedsimd-lstm']){
+   copy('tesseract.js-core',variant+'.wasm.js',variant+'.wasm.js');
+   if(existsSync(join(modules,'tesseract.js-core',variant+'.wasm')))copy('tesseract.js-core',variant+'.wasm',variant+'.wasm');
+ }
+ for(const lang of ['eng','asm'])copy('@tesseract.js-data/'+lang,'4.0.0_best_int/'+lang+'.traineddata.gz',lang+'.traineddata.gz');
+ const total=assets.reduce((n,a)=>n+a.bytes,0);
+ assert.ok(total<=60*1024*1024,'OCR aggregate asset budget');
+ writeFileSync(join(dest,'manifest.json'),JSON.stringify({status:'development-candidate-not-release-approved',packages:licenses,totalBytes:total,assets},null,2)+'\n');
+ console.log('ACCOUNTING_OCR_ASSETS '+JSON.stringify({files:assets.length,totalBytes:total,packages:licenses}));
+NODE
  pnpm --filter @product-platform/accounting-platform run typecheck
  pnpm --filter @product-platform/accounting-platform run build:static
  test -s apps/accounting-platform/.output/public/index.html
