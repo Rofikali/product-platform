@@ -43,3 +43,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-08/09 checkpoint
 #119 merged and all six main checks passed, including actual English printed recognition with both local models loaded. ACC-08 handwriting/Assamese accuracy and independent licensing/model acceptance remain open. ACC-09 initial explicit labelled single-transaction mapper and source-linked verified posting implemented on accounting/ocr-field-mapping; CI pending. Automatic row/table extraction, broader duplicate review and official format validation remain pending. Next ACC-10 report exports and ACC-11 controlled local storage after field and accounting validation.
+
+### ACC-09/10 batch and export checkpoint
+#120 merged and all six main checks passed. New successor adds bounded TSV batch mapping, atomic reviewed posting, seven CSV report exports and browser print/PDF pathway. Exact-head CI pending. Automatic image table/row layout and Assamese handwriting benchmark remain open. Native XLSX, direct PDF/visual print verification, durable backup/restore and official register review remain pending.
