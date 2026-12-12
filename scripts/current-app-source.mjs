@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 import {verifyScannerVersion,scanSnapshot,SCANNER_VERSION} from './scoped-transfer-scanner.mjs';
+import {splitAccountingIndex,readAccountingIndex} from './accounting-candidate-source.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 export const appIds=Object.freeze(['design-platform','imgengine-free','language-platform']);
 export const currentReference='70a8077949e85264eb00c31b2483c93d1a5f4f54';
@@ -63,7 +64,9 @@ function readIndexed(base,path,record){
  return bytes;
 }
 export function readCurrentApps(base=root){
- const index=parseIndex(git(base,['ls-files','--stage','-z','--','apps']));
+ const split=splitAccountingIndex(git(base,['ls-files','--stage','-z','--','apps']));
+ readAccountingIndex(base,split.candidate); // separately admitted new authored source; never part of historical release receipt
+ const index=parseIndex(split.legacy);
  assert.equal(git(base,['ls-files','--others','--exclude-standard','-z','--','apps']),'','untracked app source; stage intended changes or remove safely');
  const products=Object.fromEntries(appIds.map(id=>[id,[]]));let bytes=0;
  for(const [path,record] of [...index].sort(([a],[b])=>a<b?-1:a>b?1:0)){
