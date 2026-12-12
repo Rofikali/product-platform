@@ -425,3 +425,5 @@ For ACC-07 worker verification, check actual worker URL, local origin, source SH
 ACC-08 verification: pinned npm install, audit, asset budget and SHA-256 manifest, actual browser worker/core/model fetches and recognition, source-linked unposted draft, review invalidation, no remote document traffic. Distinguish initial smoke from language/handwriting benchmark and independent license approval.
 
 ACC-09 verify explicit bilingual field aliases, normalized numerals, invalid/duplicate label and missing field rejection, separate review and posting, source digest preservation, duplicate draft rejection and no journal side effect before posting. Test actual OCR independently of edited structured draft; never claim automatic table extraction from the latter.
+
+ACC-09/10 verify bounded explicit TSV headers/rows, optional blank handling, all-or-nothing batch, source evidence, review invalidation, exact CSV decimals/quoting/formula protection, browser download totals and print hiding private drafts. Do not equate browser PDF magic-byte test with visual acceptance or TSV transcription with automatic table recognition.
