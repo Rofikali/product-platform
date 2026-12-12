@@ -1,0 +1,52 @@
+{
+  "id": "acc-03-05-07-register-image",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Configured two-sided training register and bounded local image preparation",
+  "baseline": "8fa4353730ef0eed141361539b3074e8df90a03c",
+  "objective": "Advance register coverage and OCR prerequisite using existing shared image tools",
+  "changes": [
+    "Bilingual side columns and strict configuration",
+    "Optional source meeting date and ledger folio, balanced receipt/payment projections",
+    "Local PNG/JPEG decode, crop/rotation and preview cleanup using shared image-tools",
+    "Unit and browser regressions and continuity documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "Use existing image-tools and retain image only in memory",
+      "reason": "Avoid new external dependency, server or duplicated image code; worker integration deferred"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #116 exact-head acceptance",
+      "evidence": "All six workflows passed, accounting run 48977847518; 14/14 tests and browser smoke"
+    },
+    {
+      "status": "not-run",
+      "claim": "Successor exact-head CI",
+      "evidence": "Pending PR; verify actual browser crop/rejection/clear and register tests"
+    }
+  ],
+  "risks": [
+    "Official VO layout and Assamese labels unverified",
+    "Main-thread image processing, no OCR or source provenance yet",
+    "Canonical lock admission still pending"
+  ],
+  "rollback": "Revert scoped feature PR; existing shared packages, root lock and release registry unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head successor CI and prerequisite merges",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required applicable checks, actual browser image and register smoke, reviewed diff"
+    },
+    {
+      "task": "Worker-backed preprocessing and OCR adapter",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Reviewed model/license/hash and no-upload recognition with human review"
+    }
+  ]
+}
