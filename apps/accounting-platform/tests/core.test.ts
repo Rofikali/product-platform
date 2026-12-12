@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,closePeriod,createProject,financialYear,parseRupees,post,reconcile,reports,reverse,type Input} from '../src/core.ts'
+import {balances,closePeriod,createProject,financialYear,parseRupees,post,reconcile,registerBook,reports,reverse,type Input} from '../src/core.ts'
 import {compileBookConfig,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -96,4 +96,27 @@ test('period closure requires evidence, independent matching balances and explic
  assert.throws(()=>post(q,{...sample,id:'T2'}),/PERIOD_CLOSED/)
  assert.throws(()=>reverse(q,{id:'T2',date:p.end,originalId:'T1',reason:'Correction',reference:'V2',verified:true}),/PERIOD_CLOSED/)
  assert.throws(()=>closePeriod(q,input),/PERIOD_CLOSED/)
+})
+
+test('two-sided register balances cash and bank and preserves source fields',()=>{
+ const p=post(fresh(),{...sample,meetingDate:'2025-04-07',ledgerFolio:'L3'})
+ const q=post(p,{...sample,id:'T2',date:'2025-04-08',kind:'deposit',party:undefined})
+ const r=registerBook(q)
+ assert.deepEqual(r.totals.receipt,r.totals.payment)
+ assert.deepEqual(r.totals.receipt,{cash:100000,bank:10000,total:110000})
+ assert.equal(r.payment.find(x=>x.id==='T1')?.meetingDate,'2025-04-07')
+ assert.equal(r.payment.find(x=>x.id==='T1')?.ledgerFolio,'L3')
+ assert.equal(r.receipt.find(x=>x.id==='T2')?.meetingDate,'')
+ assert.equal(r.payment.at(-1)?.type,'closing')
+ assert.equal(reports(q).totals.externalPayments,10000)
+ const z=reverse(q,{id:'T3',date:'2025-04-09',originalId:'T1',reason:'Correction',reference:'V3',verified:true})
+ assert.equal(registerBook(z).receipt.find(x=>x.id==='T3')?.ledgerFolio,'')
+ for(const t of [{...sample,meetingDate:'2025-04-04'},{...sample,meetingDate:'2026-04-01'},{...sample,ledgerFolio:''}])assert.throws(()=>post(fresh(),t))
+})
+test('register configuration rejects unknown fields and official claims',()=>{
+ const f=read('../config/cash-book.json'),c=compileBookConfig(f)
+ assert.equal(c.register.columns.length,7);assert.ok(Object.isFrozen(c.register.columns))
+ f.register.columns.reverse();assert.equal(compileBookConfig(f).register.columns[0]?.id,'total')
+ assert.throws(()=>compileBookConfig({...f,register:{...f.register,status:'official'}}))
+ assert.throws(()=>compileBookConfig({...f,register:{...f.register,columns:f.register.columns.map((x:object)=>({...x,id:'cash'}))}}))
 })
