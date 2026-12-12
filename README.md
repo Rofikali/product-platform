@@ -455,3 +455,5 @@ Accounting candidate successor adds append-only corrections, cash/bank reconcili
 Accounting successor adds a configurable two-sided cash/bank register and local image intake/crop/rotation. See candidate architecture. OCR, official layouts and production release remain pending.
 
 Accounting CI, reports, corrections/closing and two-sided register/image intake merged into main. Worker-based preparation and ephemeral original/preview digests are the next candidate; actual OCR remains pending. See candidate runbook.
+
+Accounting candidate adds experimental same-origin Tesseract.js recognition with English/Assamese modes and editable unposted text draft. Actual CI and model licensing/accuracy acceptance are required; no automatic posting or release.
