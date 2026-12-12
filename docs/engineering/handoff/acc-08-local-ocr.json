@@ -1,0 +1,52 @@
+{
+  "id": "acc-08-local-ocr",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Pinned local OCR development candidate and unposted review draft",
+  "baseline": "56afe4bf4bdfafc4e8e967b7ffcd8eb313125d1c",
+  "objective": "Recognize text from prepared images without server upload",
+  "changes": [
+    "Pinned Tesseract.js/core and Assamese/English language packages",
+    "Isolated asset staging and digest/budget manifest",
+    "Browser recognition, one job, draft and review invalidation",
+    "Actual printed English recognition test with both local model requests"
+  ],
+  "decisions": [
+    {
+      "decision": "No automatic posting or CDN",
+      "reason": "Recognition may misread amounts and must remain local and unverified"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior worker foundation post-merge",
+      "evidence": "All six main workflows at 56afe4bf, including 48979424529, succeeded"
+    },
+    {
+      "status": "not-run",
+      "claim": "OCR successor dependency and browser acceptance",
+      "evidence": "Pending exact-head CI; external npm registry metadata access unavailable"
+    }
+  ],
+  "risks": [
+    "Independent license/model integrity approval and root lock adoption pending",
+    "Assamese and handwriting accuracy unmeasured",
+    "Initialization timeout may require reload; no public worker handle before initialization"
+  ],
+  "rollback": "Revert scoped PR; canonical root lock, existing apps and release registry unchanged",
+  "next": [
+    {
+      "task": "Verify actual frozen candidate and browser OCR",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Actual local worker/core/models and printed text, no external traffic or posting"
+    },
+    {
+      "task": "ACC-09 source-linked field extraction",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Validated candidate mappings, explicit human verification, accounting invariants and duplicate handling"
+    }
+  ]
+}

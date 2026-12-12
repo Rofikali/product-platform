@@ -37,3 +37,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-07 integrated checkpoint
 #114, #116 and #117 merged into main; all respective PR workflows passed, and #117 accounting run 48978766993 passed 16/16 source/domain tests, scan, audit, typecheck, static build and Chromium. Worker-based preparation and ephemeral hashes are proposed in successor; exact-head verification pending. ACC-08 official Tesseract.js self-hosting research recorded; actual OCR model/dependency admission and recognition remain pending.
+
+### ACC-08 recognition candidate checkpoint
+#118 merged and verified all six main checks. Pinned local OCR assets, English/Assamese/both selection, text recognition and unposted draft review are implemented on accounting/local-ocr-candidate; exact-head CI pending. Initial smoke requires both local models to load and printed English text to match, not Assamese or handwriting accuracy. ACC-09 automatic table extraction/source-linked transaction candidates, independent rights review, model hash approval and canonical root lock adoption remain pending. No deployment.

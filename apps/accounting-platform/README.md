@@ -12,3 +12,6 @@ A second, configurable two-sided training register derives receipt/payment rows,
 
 ## Worker preparation successor
 Image preparation uses the existing dedicated image worker with 15-second execution timeout, single-job concurrency and abort/close on clear. The original and processed preview SHA-256 fingerprints are computed locally and discarded on clear. HTTPS or loopback secure context is required. No OCR, retained raw file or journal source binding yet.
+
+## Experimental local OCR (ACC-08)
+Use the isolated candidate build harness to stage pinned Tesseract.js 7.0.0/core 7.0.0 and eng/asm data packages 1.0.0; no model binaries committed. Choose English, Assamese or both after preparing an image. Recognition text is an editable unposted draft linked to the preview SHA-256; edits invalidate review. No automatic accounting classification or posting. Cache disabled; same-origin assets only. 60-second recognition watchdog; when initialization cannot settle, reload is required (no public worker handle before createWorker resolves). A prepared image and one recognition at a time. No handwriting accuracy guarantee or official register compliance.

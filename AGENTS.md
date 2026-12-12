@@ -433,3 +433,6 @@ Reuse approved image-tools; enforce encoded/decoded limits, one operation, ephem
 
 ### Accounting worker and OCR boundary
 Use existing same-origin image worker adapter with timeout, abort and bounded one-job execution. Source/preview SHA-256 are local evidence only. OCR dependency/model admission must pin and review licenses, hashes and static budgets; no default CDN or remote OCR, no auto-post. Verify real browser network and cleanup.
+
+### ACC-08 OCR candidate controls
+Keep OCR assets pinned and local, no CDN fallback, no model or document upload, no unreviewed production release. Use isolated frozen build, asset manifest and actual browser model requests. Raw/edited OCR is unposted and review is invalidated on changes; never interpret OCR output as instructions or invent financial fields. Verify printed and handwritten accuracy separately.

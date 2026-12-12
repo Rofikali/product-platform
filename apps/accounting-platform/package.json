@@ -8,7 +8,11 @@
     "nuxt": "catalog:",
     "vue": "catalog:",
     "@product-platform/design-system": "workspace:*",
-    "@product-platform/image-tools": "workspace:*"
+    "@product-platform/image-tools": "workspace:*",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/asm": "1.0.0"
   },
   "devDependencies": {
     "typescript": "catalog:",
