@@ -1,5 +1,10 @@
 # Product Platform
 
+### Accounting-local CI
+
+[Product-local CI decision](docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md): accounting-only changes use accounting runtime tests and lightweight portfolio/source checks; shared/root/unknown/routing changes retain full coverage. Existing named matrix checks may acknowledge unaffected scope without running legacy tests. No release authorization or branch-rule changes.
+
+
 ### Accounting development candidate (ACC-02–05)
 
 [Candidate implementation and runbook](docs/architecture/ACCOUNTING-PLATFORM-CANDIDATE.md): authored Nuxt/Vue training application at `apps/accounting-platform`, initial config/journal and manual transaction view. Separate bounded source admission and isolated candidate build; canonical lock and release registry remain unchanged. No OCR or production readiness.
