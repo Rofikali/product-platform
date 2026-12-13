@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
+import {balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -225,4 +225,25 @@ test('short Assamese table headers map exact financial facts with no inferred fi
  assert.equal(balances(result).cash,75000);assert.equal(reports(result).debit,reports(result).credit)
  assert.equal(p.entries.length,0)
  for(const bad of [text.replace('১০০০','১০০?'),text.replace('M01','M০I'),text.replace('২০২৫-০৪-০৫','২০২৫-০২-৩০'),text.replace('প্ৰকাৰ','বিৱৰণ')])assert.throws(()=>mapOcrTable(c,bad,'SHG'))
+})
+
+test('carry forward closed reconciled year without copying income, expenditure or entries',()=>{
+ const p=postBatch(fresh(),[
+  {...sample,kind:'savings',amount:50000},
+  {...sample,id:'T2',kind:'loan',date:'2025-04-06',amount:20000},
+  {...sample,id:'T3',kind:'interest',date:'2025-04-07',amount:3000},
+  {...sample,id:'T4',kind:'deposit',party:undefined,date:'2025-04-08',amount:10000},
+  {...sample,id:'T5',kind:'expense',party:undefined,date:'2025-04-09',amount:1000}
+ ],true)
+ assert.throws(()=>carryForward(p),/CARRY_FORWARD_REQUIRES_CLOSE/)
+ const b=balances(p),closed=closePeriod(p,{date:p.end,cash:b.cash,bank:b.bank,evidence:'Training count and statement',verified:true,recordsReviewed:true,partiesReviewed:true})
+ const next=carryForward(closed)
+ assert.equal(next.start,'2026-04-01');assert.equal(next.end,'2027-03-31')
+ assert.deepEqual(next.opening,{cash:122000,bank:10000,loans:{M01:20000},savings:{M01:50000},fund:102000})
+ assert.equal(next.entries.length,0);assert.equal(next.closure,undefined);assert.equal(balances(next).surplus,0)
+ assert.equal(closed.entries.length,5);assert.ok(closed.closure)
+ assert.deepEqual(restoreBackup(serializeBackup(next)),next)
+ const bad=post(createProject('SHG','TRAINING','2025-04-01','2026-03-31',{cash:1000,bank:0,fund:0,loans:{},savings:{M01:1000}}),{...sample,kind:'expense',party:undefined,amount:500})
+ const c=closePeriod(bad,{date:bad.end,cash:500,bank:0,evidence:'Training',verified:true,recordsReviewed:true,partiesReviewed:true})
+ assert.throws(()=>carryForward(c),/CARRY_FORWARD_NEGATIVE_FUND/)
 })
