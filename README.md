@@ -469,3 +469,5 @@ Accounting successor adds reviewed multi-row TSV mapping and atomic posting, CSV
 #123 local JSON backup and validated restoration merged. Native XLSX successor reuses CSV report projection with bounded typed cells and a pinned browser writer; verification pending. See accounting runbook.
 
 #124 native XLSX exports merged and verified. ACC-11 successor admits optional reviewed single-slot IndexedDB storage through the shared package with guarded mutations; browser acceptance pending. No automatic persistence or offline guarantee.
+
+ACC-11 offline successor introduces opt-in generated static asset/model cache, versioned integrity verification and offline OCR browser regression; pending exact-head CI and storage prerequisite. No production release.
