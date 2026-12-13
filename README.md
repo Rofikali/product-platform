@@ -489,3 +489,5 @@ Accounting successor adds an optional local OCR quality measurement panel compar
 Accounting quality measurement now explicitly flags unexpected digits even when the reference has none. This is a local review aid, not validation of financial amounts or representative OCR accuracy.
 
 Accounting candidate enforces the existing 1,000-entry backup count ceiling at journal mutation boundaries, including reversals and batches. The UI exposes remaining capacity. No automatic archive or production-scale guarantee.
+
+Accounting recovery now guards opening-party maps and carry-forward against the existing backup map ceiling; unsupported partial-year backup exports are refused explicitly. Previous closed journals remain intact.

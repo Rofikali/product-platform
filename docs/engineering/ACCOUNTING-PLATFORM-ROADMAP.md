@@ -85,3 +85,6 @@ Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da8
 
 ### ACC-04/11 journal capacity checkpoint — 2026-12-13
 Align live journal mutation with the existing 1,000-entry backup ceiling, including reversals and atomic batch preflight. Add visible capacity and synthetic full-boundary restore regression. Exact-head verification pending. Correction headroom and separate byte/party bounds remain limitations; no archival or production capacity claim.
+
+### ACC-04/06/11 opening recovery compatibility — 2026-12-13
+#135 merged with 6/6 exact-head workflows and 31/31 accounting source/domain tests (49079606094). Successor enforces 1,000 keys per opening loan/savings map before creation and carry-forward, defensive backup boundary checks, and explicit full-financial-year export policy. Test supported boundary, over-capacity closed year unchanged, and partial-period reports. Exact-head CI pending; no official or production capacity claim.

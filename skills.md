@@ -455,3 +455,5 @@ Local OCR evaluation: preserve raw recognition separately, require independently
 OCR quality regression: verify no-digit reference versus recognized digits, omitted digits and both empty digit-run sequences. Test actual browser output with the independent reference changed and verify no posting. Run engineering continuity validation against the PR diff, including four root docs and a new handoff record.
 
 Journal capacity regression: exercise the actual posting boundary, reject one-over-limit single/reversal and atomic batch, replay a full synthetic journal through backup/restore and compare balances. Keep byte/party limits separate; do not infer physical-device performance from CI.
+
+Recovery compatibility regression: test 1,000 opening keys and 1,001 rejection on both account maps; restore exact opening balances, exercise reconciled carry-forward at and above capacity, retain closed-year evidence and verify partial-period reports without unsupported backup exports.

@@ -563,3 +563,6 @@ On accounting/local-ocr-quality, stacked on #132: bounded local raw-vs-independe
 
 ### ACC-04/11 journal capacity — 2026-12-13
 Prevent live journal count from exceeding the existing 1,000-entry backup limit; expose capacity, test full boundary and replay. Stacked on corrected #134 pending parent verification. Exact-head CI required. Correction headroom, backup bytes/party counts, archival strategy, official review and physical-device limits remain open. No deployment.
+
+### ACC-04/06/11 opening recovery compatibility — 2026-12-13
+#135 merged 0405b1a338c4f49ea0a1c047cc4d35e8f0050588; all six PR checks succeeded, accounting run 49079606094 job 150971385250 passed 31/31 including full journal capacity/replay. #134 main 6/6. Successor aligns opening-party limits and carry-forward with existing backup map ceiling, rejects unsupported partial-period backup exports. Require exact-head CI; independent archival/official/device acceptance still pending. No deployment.
