@@ -1,0 +1,56 @@
+{
+  "id": "acc-09-12-duplicate-review-projection",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only duplicate review and projection reuse",
+  "baseline": "ea8659e97dfedbd291fbbd3fdcde19d09dcee7eb",
+  "objective": "Reduce accidental double posting and repeated financial calculations without changing journal or backup facts",
+  "changes": [
+    "Advisory matching across active postings and prior batch rows",
+    "Separate review acknowledgment in manual and batch UI, invalidated on changes",
+    "Combined financial projections and single replay for mutation checks",
+    "Linear reversal candidate filtering, regression tests and guidance"
+  ],
+  "decisions": [
+    {
+      "decision": "Advisory exact matching; no automatic deduplication",
+      "reason": "Identical financial facts can be legitimate; historical backup replay must remain compatible"
+    },
+    {
+      "decision": "Fresh combined projection without mutable cache",
+      "reason": "Avoid stale derived balances; retain existing accounting checks"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#136 acceptance",
+      "evidence": "Six PR workflows succeeded; run 49080093567 job 150972907261 passed 33/33; merged ea8659e97dfedbd291fbbd3fdcde19d09dcee7eb"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor acceptance",
+      "evidence": "Exact-head unit and browser CI required"
+    }
+  ],
+  "risks": [
+    "Matching cannot detect all duplicates; explicit review remains necessary",
+    "No measured physical-device speed claim",
+    "No independent accounting or production acceptance"
+  ],
+  "rollback": "Revert scoped PR; no backup schema changes or data migrations",
+  "next": [
+    {
+      "task": "Verify duplicate UI and financial projections",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Required exact-head CI green; manual review invalidation and golden SHG/VO projections pass"
+    },
+    {
+      "task": "Measure low-end device performance and review archive policy",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Measured timings and safe capacity/archival design"
+    }
+  ]
+}
