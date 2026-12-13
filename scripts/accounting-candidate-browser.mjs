@@ -111,6 +111,23 @@ try{
  console.log('ACCOUNTING_ENHANCEMENT_OCR_PASS — new preview invalidated old review and printed text recognized');
 
  await draft.fill('Corrected draft');
+ await page.getByText('Local OCR quality measurement',{exact:true}).click();
+ await page.getByLabel('Independent reference transcription').fill('SAVINGS 1000');
+ await page.getByRole('button',{name:'Measure raw OCR quality'}).click();
+ const quality=page.locator('dl[aria-label="OCR quality measurements"]');
+ await quality.waitFor();
+ assert.match(await quality.textContent(),/0\.00% \(0 edits \/ 12 reference characters\)/);
+ assert.match(await quality.textContent(),/Exact match \(reference 1, recognized 1\)/);
+ await page.getByLabel('Independent reference transcription').fill('SAVINGS 1001');
+ assert.equal(await quality.count(),0);
+ await page.getByRole('button',{name:'Measure raw OCR quality'}).click();
+ assert.match(await quality.textContent(),/8\.33% \(1 edits \/ 12 reference characters\)/);
+ assert.match(await quality.textContent(),/Mismatch \(reference 1, recognized 1\)/);
+ assert.equal(await draft.inputValue(),'Corrected draft');
+ await page.getByText('No posted transactions.').waitFor();
+ await page.getByText('Local OCR quality measurement',{exact:true}).click();
+ console.log('ACCOUNTING_LOCAL_QUALITY_PASS — raw output measured independently of edited draft, numeric mismatch surfaced, no posting');
+
  assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
  await page.getByText('No posted transactions.').waitFor();
  await page.getByText('I checked this text against the source image').click();

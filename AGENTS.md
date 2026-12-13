@@ -472,3 +472,6 @@ Retain exact configured field aliases and explicit source review; synthetic Assa
 
 ### Document preprocessing controls
 Use existing shared bounded image worker; optional manual deskew and contrast/grayscale/fixed threshold preserve default behavior. Enforce expanded output pixel and dimension budgets. Reapply from normalized source and invalidate all OCR review on preparation. Record actual synthetic before/after results; do not infer handwriting or real-photo accuracy. Shared-package changes require full applicable CI.
+
+### Local OCR quality evaluation
+Measure original whole-image recognition against independently transcribed reference, not edited or retried text. Bound input and edit-distance work; keep private evaluation ephemeral, never log, persist, export or auto-post it. Distinguish digit runs from financial correctness and individual sample measurements from representative accuracy.

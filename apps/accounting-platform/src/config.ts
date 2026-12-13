@@ -216,3 +216,31 @@ export function extractConfiguredTable(config:BookConfig,tsv:string,width:number
  })
  return Object.freeze({text,rows:rows.length-1,minimumConfidence:Math.min(...words.map(w=>w.confidence)),regions:Object.freeze(regions)})
 }
+
+
+export type OcrQuality=Readonly<{characterEdits:number;referenceCharacters:number;wordEdits:number;referenceWords:number;referenceDigitRuns:number;recognizedDigitRuns:number;numericExact:boolean;characterErrorRate:number;wordErrorRate:number}>
+// Local measurement only; NFC and whitespace normalization, no correction or
+// accounting inference. Bounded two-row edit distance; digit runs preserve zeros.
+export function measureOcrQuality(expected:string,recognized:string):OcrQuality{
+ if(typeof expected!=='string'||typeof recognized!=='string'||expected.length>4000||recognized.length>4000)throw Error('OCR_QUALITY_LIMIT')
+ const normalize=(v:string)=>v.normalize('NFC').replace(/\s+/gu,' ').trim()
+ const reference=normalize(expected),actual=normalize(recognized)
+ const a=Array.from(reference),b=Array.from(actual)
+ if(a.length<1||a.length>2000||b.length>2000)throw Error('OCR_QUALITY_LIMIT')
+ const words=(v:string)=>v.split(' ').filter(Boolean)
+ const x=words(reference),y=words(actual)
+ if(x.length>400||y.length>400)throw Error('OCR_QUALITY_LIMIT')
+ function distance(left:readonly string[],right:readonly string[]){
+   let prev=new Uint32Array(right.length+1),next=new Uint32Array(right.length+1)
+   for(let j=0;j<prev.length;j++)prev[j]=j
+   for(let i=0;i<left.length;i++){
+     next[0]=i+1
+     for(let j=0;j<right.length;j++)next[j+1]=Math.min(next[j]!+1,prev[j+1]!+1,prev[j]!+(left[i]===right[j]?0:1))
+     const swap=prev;prev=next;next=swap
+   }
+   return prev[right.length]!
+ }
+ const digitRuns=(v:string)=>digits(v).match(/[0-9]+/g)??[]
+ const p=digitRuns(reference),q=digitRuns(actual),characterEdits=distance(a,b),wordEdits=distance(x,y)
+ return Object.freeze({characterEdits,referenceCharacters:a.length,wordEdits,referenceWords:x.length,referenceDigitRuns:p.length,recognizedDigitRuns:q.length,numericExact:p.length===q.length&&p.every((v,i)=>v===q[i]),characterErrorRate:characterEdits/a.length,wordErrorRate:wordEdits/x.length})
+}

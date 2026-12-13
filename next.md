@@ -554,3 +554,6 @@ Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da8
 
 ### ACC-07/08/12 document preprocessing — 2026-12-13
 #131 merged 7ade8342baf161a2545782c0c6e0180d5cc6936d with all six main checks green; exact-head 49077495186 passed 29/29 and actual Assamese cell retry/₹750 journal reconciliation. On accounting/document-preprocessing: bounded shared manual deskew/contrast/grayscale/fixed threshold, normalized-source reset, OCR review invalidation, pixel/geometry and actual degraded printed sample tests. Verify full CI due to shared image-tools extension. Record measured before/after without assuming improvement. Next: representative authorized handwriting/photograph benchmark, accessibility/security/performance, canonical lock and official/independent release reviews. No deployment.
+
+### ACC-08/12 local OCR quality measurement — 2026-12-13
+On accounting/local-ocr-quality, stacked on #132: bounded local raw-vs-independent reference CER/WER and numeric run comparison; no private evaluation storage/upload/export, no posting. #132 accounting 49078038756 passed 29/29 and actual enhancement tests; degraded printed sample exact before and after. Verify parent full CI then retarget; verify actual measurement browser test. Next authorized representative handwritten samples and official/device/security/canonical release gates. No deployment.

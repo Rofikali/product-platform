@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
-import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
+import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -255,3 +255,14 @@ test('carry forward closed reconciled year without copying income, expenditure o
  const c=closePeriod(bad,{date:bad.end,cash:500,bank:0,evidence:'Training',verified:true,recordsReviewed:true,partiesReviewed:true})
  assert.throws(()=>carryForward(c),/CARRY_FORWARD_NEGATIVE_FUND/)
 })
+
+test('local OCR quality measures original text, whitespace and script-normalized digit runs',()=>{
+ const q=measureOcrQuality('SAVINGS 1000','SAVINGS 1001');
+ assert.equal(q.characterEdits,1);assert.equal(q.referenceCharacters,12);assert.equal(q.wordEdits,1);assert.equal(q.referenceWords,2);assert.equal(q.numericExact,false);
+ assert.equal(measureOcrQuality('জমা ০০১','জমা 001').numericExact,true);
+ assert.equal(measureOcrQuality('জমা ০০১','জমা 1').numericExact,false);
+ assert.equal(measureOcrQuality('A  B\nC','A B C').characterEdits,0);
+ assert.equal(measureOcrQuality('abc','').characterErrorRate,1);
+ assert.equal(measureOcrQuality('a','aaaa').characterErrorRate,3);
+ for(const [a,b] of [['','a'],['x'.repeat(2001),'x'],['x','x'.repeat(4001)],['a '.repeat(401),'a']])assert.throws(()=>measureOcrQuality(a,b),/OCR_QUALITY_LIMIT/);
+});
