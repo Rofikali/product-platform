@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue'
+import {openBrowserStorage, type BrowserStorage} from '@product-platform/browser-storage'
 import type { ImageOptions } from '@product-platform/image-tools'
 import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
@@ -310,6 +311,58 @@ function applyBackup(){
  reversalTarget.value='';reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value='';error.value='';setupError.value=''
  backupStatus.value='Backup restored locally. Review the reports; original source verification is not independently established.'
 }
+// Explicit single-slot storage. No database access on mount or posting.
+const storageConsent=ref(false),storageReady=ref(false),storageBusy=ref(false),storageReviewed=ref(false),storageError=ref(''),storageStatus=ref('')
+const savedProject=shallowRef<ReturnType<typeof restoreBackup>|null>(null)
+let expectedStorageJson:string|null=null
+let storageGeneration=0,storageHandle:BrowserStorage|null=null
+function forgetStorageView(){
+ storageGeneration++;storageHandle?.close();storageHandle=null;storageReady.value=false;savedProject.value=null;expectedStorageJson=null;storageReviewed.value=false;storageError.value='';storageStatus.value=''
+}
+watch(storageConsent,()=>{forgetStorageView()},{flush:'sync'})
+watch(project,()=>{storageReviewed.value=false;storageStatus.value=''},{flush:'sync'})
+onBeforeUnmount(forgetStorageView)
+async function withStorage(action:'inspect'|'save'|'delete'){
+ if(!storageConsent.value||storageBusy.value)return
+ if(action!=='inspect'&&(!storageReady.value||!storageReviewed.value))return
+ if(action==='delete'&&expectedStorageJson===null)return
+ storageBusy.value=true;storageError.value='';storageStatus.value=''
+ const ticket=++storageGeneration,expected=expectedStorageJson,snapshot=project.value
+ storageReviewed.value=false
+ let db:BrowserStorage|null=null
+ try{
+   db=await openBrowserStorage('accounting-platform')
+   if(ticket!==storageGeneration||!storageConsent.value)return
+   storageHandle=db
+   if(action==='inspect'){
+     const record=await db.get('current-project',1)
+     const candidate=record?restoreBackup(record.json):null
+     if(ticket!==storageGeneration)return
+     expectedStorageJson=record?.json??null;savedProject.value=candidate;storageReady.value=true
+     storageStatus.value=record?'Saved snapshot inspected.':'No saved project on this browser.'
+   }else if(action==='save'){
+     const text=serializeBackup(snapshot)
+     await db.put('current-project',1,text,expected)
+     if(ticket!==storageGeneration)return
+     expectedStorageJson=text;savedProject.value=snapshot
+     storageStatus.value=snapshot===project.value?'Current project saved on this browser.':'Earlier project snapshot saved; current changes are not saved.'
+   }else if(expected!==null){
+     await db.remove('current-project',expected)
+     if(ticket!==storageGeneration)return
+     expectedStorageJson=null;savedProject.value=null
+     storageStatus.value='Saved project deleted from this browser.'
+   }
+ }catch(e){
+   if(ticket===storageGeneration){
+     storageReady.value=false;savedProject.value=null;expectedStorageJson=null
+     storageError.value=e instanceof Error?e.message:'LOCAL_STORAGE_FAILED'
+   }
+ }finally{db?.close();if(storageHandle===db)storageHandle=null;storageBusy.value=false}
+}
+function previewSavedProject(){
+ if(!storageConsent.value||!storageReady.value||!savedProject.value||storageBusy.value||backupBusy.value)return
+ clearBackupDraft();backupDraft.value=savedProject.value
+}
 function printReports(){window.print()}
 onBeforeUnmount(clearImage)
 
@@ -480,7 +533,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
       <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" :disabled="xlsxBusy" @click="exportXlsx">Download report XLSX</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
-    <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload still discards this project unless you save a backup.</p>
+    <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload discards unsaved changes. Save a portable backup or explicitly save a local snapshot.</p>
       <button type="button" @click="downloadBackup">Download project backup</button>
       <label>Select project backup <input type="file" accept=".json,application/json" :disabled="backupBusy" @change="selectBackup"></label>
       <p v-if="backupBusy" role="status">Validating backup…</p><p v-if="backupError" role="alert">{{backupError}}</p>
@@ -488,6 +541,22 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <p>This will replace your entire current project, including unsaved data. Validation does not authenticate the original source records.</p>
       <label class="check"><input v-model="backupReviewed" type="checkbox"> I reviewed the backup and agree to replace this project</label><button type="button" :disabled="!backupReviewed||backupBusy" @click="applyBackup">Restore reviewed backup</button> <button type="button" @click="clearBackupDraft">Discard backup preview</button></div>
       <p v-if="backupStatus" role="status">{{backupStatus}}</p>
+    </section>
+    <section aria-label="Browser local storage"><h2>Optional device storage</h2>
+      <p>Disabled by default. One unencrypted snapshot, up to 2 MiB, in this browser's IndexedDB. Anyone with access to this browser profile or same-origin scripts may access it. Do not use a shared device. Browser data can be evicted; keep a separate backup.</p>
+      <label class="check"><input v-model="storageConsent" type="checkbox" :disabled="storageBusy"> Allow access to accounting storage on this browser</label>
+      <button type="button" :disabled="!storageConsent||storageBusy" @click="withStorage('inspect')">Inspect saved project</button>
+      <p v-if="storageBusy" role="status">Local storage operation in progress…</p>
+      <p v-if="storageStatus" role="status">{{storageStatus}}</p><p v-if="storageError" role="alert">{{storageError}} — inspect again before retrying.</p>
+      <div v-if="storageReady">
+        <p v-if="savedProject">Saved snapshot: {{savedProject.profile}} · {{savedProject.start}} to {{savedProject.end}} · {{savedProject.entries.length}} postings · {{savedProject.closure?'Closed':'Open'}} · Cash ₹{{money(balances(savedProject).cash)}}</p>
+        <p v-else>No saved snapshot.</p>
+        <p>Saving replaces the inspected snapshot. Deleting removes the saved snapshot, not the current in-memory project. Clearing the training project does not delete a saved snapshot. Turning off access does not delete data.</p>
+        <label class="check"><input v-model="storageReviewed" type="checkbox" :disabled="storageBusy"> I reviewed the current and saved project and approve the selected save or delete action</label>
+        <button type="button" :disabled="!storageReviewed||storageBusy" @click="withStorage('save')">Save current project locally</button>
+        <button type="button" :disabled="!savedProject||!storageReviewed||storageBusy" @click="withStorage('delete')">Delete saved project</button>
+        <button type="button" :disabled="!savedProject||storageBusy||backupBusy" @click="previewSavedProject">Preview saved project for restore</button>
+      </div>
     </section>
     <footer>Provisional training format. Real financial records and official register validation are outside this candidate.</footer>
   </main>
