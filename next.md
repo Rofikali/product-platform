@@ -572,3 +572,6 @@ Prevent live journal count from exceeding the existing 1,000-entry backup limit;
 
 ### ACC-06/11 year-end recovery package — 2026-12-13
 #137 merged 52b2220c1c49f59b17f37b648febbc965da70fc6; six exact-head workflows succeeded, Accounting run 49080584702 job 150974455471 passed 35/35 and actual duplicate review. Journal boundary regression 1.60s vs #135 2.42s (separate CI runs, not controlled benchmark). Successor adds bounded portable closed/opening package, exact carry-forward validation, explicit reviewed restore selection and visible correction slots. Require exact-head CI; no capacity bypass or publication.
+
+### ACC-04/09 atomic correction — 2026-12-13
+#138 merged 277ea4bed936ff1d1d35d1e1846cbd79457fb3d2; six exact-head workflows passed, accounting run 49080882451 job 150975395189 passed 36/36 and actual year-end package regression. Successor stages reversal plus same-kind/party amount/voucher replacement atomically, requires two slots, explicit review and duplicate acknowledgment if applicable. No historical mutation or copied OCR evidence. Require exact-head CI; official/physical device/release acceptance remains pending.
