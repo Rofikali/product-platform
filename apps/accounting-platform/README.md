@@ -39,3 +39,6 @@ After generating the static site with the isolated build harness, explicitly pre
 
 ## Assamese OCR benchmark
 The candidate browser harness renders four synthetic printed Assamese cash-book phrases with a pinned test-only Noto Sans Bengali font and recognizes each using the actual local asm model. It records Unicode-codepoint character error rate (CER), whitespace-token word error rate (WER), exact digit-run matching, elapsed recognition time and image/font SHA-256. This is a small reproducible smoke dataset, not representative accuracy, handwriting or production acceptance. The font is loaded into the test context from the local candidate installation, not distributed as an app asset. No financial posting occurs.
+
+## Assamese-header printed table regression
+The configured layout additionally accepts explicit short Assamese aliases প্ৰকাৰ, সদস্য and ৰচিদ. The candidate browser harness renders a two-row mixed-script table with Assamese dates and numerals and Latin member/voucher identifiers, requires exact extracted TSV before review, and checks posted cash ₹750. This is a provisional synthetic format, not an official or handwritten register. Exact-head acceptance is recorded on the PR.
