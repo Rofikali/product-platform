@@ -738,7 +738,15 @@ try{
  assert.equal(timingFile.suggestedFilename(),'training-VO-2026-04-01-bank-timing.csv');
  const timingCsv=await readFile(await timingFile.path(),'utf8');
  assert.ok(timingCsv.includes('"Deposit in transit","D1","2026-04-01","DEP1","Deposit slip pending credit",200.00'));
- assert.ok(timingCsv.includes('"Remaining difference — matched","","","", "",0.00'.replace(', "",',',"",'))||timingCsv.includes('"Remaining difference — matched","","","","",0.00'));
+ assert.ok(timingCsv.includes('"Remaining difference — matched","","","","",0.00'));
+ const timingXlsx=await xlsxDownload('bank-timing','VO','2026-04-01');
+ assert.ok((timingXlsx.sheet+timingXlsx.strings).includes('Deposit slip pending credit'));
+ const timingAmount=await page.evaluate(xml=>{
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   const cell=Array.from(doc.getElementsByTagNameNS('*','c')).find(c=>c.getAttribute('r')==='H6');
+   return {type:cell?.getAttribute('t')??'n',value:Number(cell?.getElementsByTagNameNS('*','v')[0]?.textContent)};
+ },timingXlsx.sheet);
+ assert.deepEqual(timingAmount,{type:'n',value:200});
  await timing.getByRole('button',{name:'Remove timing item D1'}).click();
  assert.equal(await timing.getByRole('status').count(),0);
  await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();
