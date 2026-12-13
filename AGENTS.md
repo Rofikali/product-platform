@@ -463,3 +463,6 @@ Measure synthetic printed recognition separately from representative handwriting
 
 ### Assamese table acceptance
 Retain exact configured field aliases and explicit source review; synthetic Assamese-header table acceptance must compare actual OCR cells before posting, not substitute ground-truth text. Keep failed geometry or field validation fail closed. Do not infer real-world, handwriting or official register acceptance from a synthetic table.
+
+### Financial year carry-forward
+Require reconciled full-year close and balanced next-year opening. Under the candidate retained-result policy, carry cash/bank and loan/savings party balances, adjust own fund by surplus/deficit, reject negative resulting fund. Do not delete or replace closed-year records or auto-persist the next year. Preserve backup and separately review official fund allocation.
