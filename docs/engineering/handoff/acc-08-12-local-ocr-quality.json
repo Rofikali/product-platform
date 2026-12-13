@@ -1,0 +1,51 @@
+{
+  "id": "acc-08-12-local-ocr-quality",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Ephemeral local single-sample OCR quality measurement",
+  "baseline": "7ca54d7dcfcc5f1760b62016f07fc1fd5fe273a7",
+  "objective": "Enable owner evaluation of private printed and handwritten samples against independent transcription",
+  "changes": [
+    "Bounded codepoint and token edit distance",
+    "Ordered digit-run comparison",
+    "Separate raw recognition from edited draft; local evaluation panel",
+    "Unit/browser tests and documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "Local only and report-only measurement",
+      "reason": "Avoid collecting sensitive records and unsupported accuracy acceptance"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior preprocessing accounting browser",
+      "evidence": "49078038756: 29/29 tests, enhancement palette and degraded synthetic print exact before/after; full integrated checks pending at observation"
+    },
+    {
+      "status": "not-run",
+      "claim": "Local quality exact-head acceptance",
+      "evidence": "Pending parent and scoped CI"
+    }
+  ],
+  "risks": [
+    "Self-transcription can introduce bias",
+    "No representative handwriting corpus or financial correctness guarantee"
+  ],
+  "rollback": "Revert scoped local panel and tests; no persisted state",
+  "next": [
+    {
+      "task": "Verify parent and local evaluation",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head browser measurements pass independent of edited draft"
+    },
+    {
+      "task": "Representative private sample validation",
+      "status": "pending",
+      "owner": "Owner and reviewers",
+      "acceptance": "Authorized samples, independently verified truth and documented quality targets"
+    }
+  ]
+}
