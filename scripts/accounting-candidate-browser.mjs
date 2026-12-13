@@ -191,12 +191,12 @@ try{
  const exported=await readFile(await download.path(),'utf8');
  assert.ok(exported.includes('"2025-04",0.00,1300.00,20.00,1280.00,0.00,0.00,0.00,0.00,"3"'));
  assert.ok(exported.startsWith('\uFEFF"TRAINING'));
- const xlsxDownload=async(type)=>{
+ const xlsxDownload=async(type,profile='SHG',start='2025-04-01')=>{
    await page.getByLabel('Report to export').selectOption(type);
    const pending=page.waitForEvent('download');
    await page.getByRole('button',{name:'Download report XLSX'}).click();
    const file=await pending, path=await file.path();
-   assert.equal(file.suggestedFilename(),'training-SHG-2025-04-01-'+type+'.xlsx');
+   assert.equal(file.suggestedFilename(),'training-'+profile+'-'+start+'-'+type+'.xlsx');
    execFileSync('unzip',['-tq',path],{stdio:'pipe'});
    const members=execFileSync('unzip',['-Z1',path],{encoding:'utf8'}).split('\n');
    assert.ok(members.includes('xl/workbook.xml')&&members.includes('[Content_Types].xml'));
@@ -382,6 +382,39 @@ try{
  await page.getByRole('button',{name:'Post reversal'}).click();
  await page.getByRole('cell',{name:'Reversal of T1: Loan principal recovery',exact:true}).waitFor();
  await page.getByRole('table',{name:'Party balances'}).getByRole('cell',{name:'4,000.00',exact:true}).waitFor();
+ await page.getByLabel('Reconciliation date').fill('2026-04-01');
+ await page.getByLabel('Observed cash (₹)').fill('1499');
+ await page.getByLabel('Observed bank (₹)').fill('2000');
+ await page.getByLabel('Reconciliation evidence reference').fill('Training interim count');
+ await page.getByRole('button',{name:'Calculate reconciliation'}).click();
+ const interim=page.getByRole('region',{name:'Interim reconciliation'});
+ await interim.getByRole('status').filter({hasText:'2026-04-01 · 1 posted records · Mismatch'}).waitFor();
+ await interim.getByRole('cell',{name:'-1.00',exact:true}).waitFor();
+ await page.getByLabel('Report to export').selectOption('reconciliation');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ await page.getByRole('region',{name:'Report exports'}).getByRole('alert').filter({hasText:'RECONCILIATION_REVIEW_REQUIRED'}).waitFor();
+ await interim.getByText('I reviewed the observed balances and differences for worksheet export').click();
+ const interimDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const interimFile=await interimDownload;
+ assert.equal(interimFile.suggestedFilename(),'training-VO-2026-04-01-reconciliation.csv');
+ const interimCsv=await readFile(await interimFile.path(),'utf8');
+ assert.ok(interimCsv.includes('"Cash",1500.00,1499.00,-1.00,"Mismatch","1"'));
+ const interimXlsx=await xlsxDownload('reconciliation','VO','2026-04-01');
+ assert.ok((interimXlsx.sheet+interimXlsx.strings).includes('Training interim count'));
+ const difference=await page.evaluate(xml=>{
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   const cell=Array.from(doc.getElementsByTagNameNS('*','c')).find(c=>c.getAttribute('r')==='F3');
+   return {type:cell?.getAttribute('t')??'n',value:Number(cell?.getElementsByTagNameNS('*','v')[0]?.textContent)};
+ },interimXlsx.sheet);
+ assert.deepEqual(difference,{type:'n',value:-1});
+ await page.getByLabel('Observed cash (₹)').fill('1500');
+ assert.equal(await interim.getByRole('status').count(),0);
+ await page.getByRole('button',{name:'Calculate reconciliation'}).click();
+ await interim.getByRole('status').filter({hasText:'2026-04-01 · 1 posted records · Matched'}).waitFor();
+ assert.equal(await interim.getByText('I reviewed the observed balances and differences for worksheet export').isChecked(),false);
+ assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),3);
+ console.log('ACCOUNTING_INTERIM_RECONCILIATION_PASS — inclusive date cutoff, mismatch export, review invalidation, unchanged journal');
  await page.getByLabel('Physical cash (₹)').fill('999');
  await page.getByLabel('Statement bank balance (₹)').fill('2000');
  await page.getByLabel('Closing evidence reference').fill('Training count and statement');

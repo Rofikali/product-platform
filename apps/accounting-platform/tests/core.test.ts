@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
+import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -213,7 +213,7 @@ test('XLSX cell conversion preserves numeric rupees and literal text without for
  assert.deepEqual(cells[2]?.[0],{value:'=SUM(1,2)',type:String,format:'@'})
  assert.deepEqual(cells[2]?.[1],{value:-0.01,type:Number,format:'0.00'})
  assert.deepEqual(cells[3]?.[0],{value:'001',type:String,format:'@'})
- for(const rows of [[],[['a'],['b','c']],[[0.1]],[['a\u0000b']],[['x'.repeat(4097)]],Array.from({length:2001},()=>['a'])])assert.throws(()=>spreadsheetCells(rows))
+ for(const rows of [[],[['a'],['b','c']],[[0.1]],[['a\u0000b']],[['x'.repeat(4097)]],Array.from({length:3003},()=>['a'])])assert.throws(()=>spreadsheetCells(rows))
 })
 
 test('short Assamese table headers map exact financial facts with no inferred fields',()=>{
@@ -416,4 +416,25 @@ test('member and SHG subsidiary ledgers isolate balances, exclude interest and r
  assert.equal(partyLedger(p,'M02','loan').closing,1000);
  assert.throws(()=>partyLedger(p,'M03','loan'),/UNKNOWN_LEDGER_PARTY/);
  assert.throws(()=>partyLedger(p,'SHG01','loan'),/INVALID_PARTY/);
+});
+
+test('interim reconciliation uses inclusive cutoff and never mutates the journal or closes a period',()=>{
+ let p=post(fresh(),sample)
+ p=post(p,{...sample,id:'D',date:'2025-04-06',kind:'deposit',party:undefined,amount:20000,reference:'D'})
+ p=reverse(p,{id:'RD',date:'2025-04-07',originalId:'D',reference:'RD',reason:'Training correction',verified:true})
+ const a=reconcileAsOf(p,p.start,100000,0)
+ assert.equal(a.entries,0);assert.equal(a.matched,true)
+ const b=reconcileAsOf(p,'2025-04-06',69999,20000)
+ assert.equal(b.entries,2);assert.equal(b.cashExpected,70000);assert.equal(b.cashDifference,-1);assert.equal(b.bankDifference,0);assert.equal(b.matched,false)
+ const c=reconcileAsOf(p,'2025-04-07',90000,0)
+ assert.equal(c.matched,true);assert.equal(c.entries,3);assert.equal(p.closure,undefined);assert.equal(p.entries.length,3)
+ assert.throws(()=>reconcileAsOf(p,'2025-02-30',0,0),/INVALID_RECONCILIATION_DATE/)
+ assert.throws(()=>reconcileAsOf(p,'2026-04-01',0,0),/INVALID_RECONCILIATION_DATE/)
+ assert.throws(()=>reconcileAsOf(p,p.end,-1,0),/INVALID_AMOUNT/)
+});
+test('party report export row limit covers both opening maps plus journal additions and CSV byte ceiling',()=>{
+ const rows=Array.from({length:3002},(_,i)=>['M'+i,0,0])
+ assert.equal(spreadsheetCells(rows).length,3002)
+ assert.throws(()=>spreadsheetCells([...rows,['extra',0,0]]),/XLSX_ROW_LIMIT/)
+ assert.throws(()=>csvReport(Array.from({length:1000},()=>['অ'.repeat(3000)])),/CSV_SIZE_LIMIT/)
 });

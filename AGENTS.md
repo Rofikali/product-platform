@@ -498,3 +498,6 @@ Stage reversal plus reviewed replacement immutably; commit only after both exist
 Project each supported account from immutable journal facts; opening and period movements must remain separate. Use exact integer paise, explicit debit/credit balance columns and reconcile signed closing balances. Preserve contra and reversal lines; do not infer completeness or official format. Export only selected account with existing typed/formula-neutralized output.
 
 Use the shared ledger projection for general and subsidiary accounts. Subsidiary rows must match the actual line party, not contextual transaction party. Reconcile to individual balances; never allocate interest to loan principal.
+
+### ACC-06/10/12 interim reconciliation and export capacity
+Interim comparison is observational, inclusive cutoff, independent observed balances, evidence reference and separate export review. Never treat matching balances as completeness or closing approval. Keep worksheet transient and invalidate on edits/project changes. Align XLSX party report row bounds with both opening maps plus journal additions and retain byte/cell limits.

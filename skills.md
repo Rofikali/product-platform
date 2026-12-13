@@ -467,3 +467,5 @@ Atomic correction regression: verify successful exact inverse and replacement, u
 General ledger regression: check all seven accounts against trial balance, exact gross movements, contra and reversal linkage, credit-normal opening/closing, and round-trip recovery; browser checks selected account and actual CSV/XLSX. Do not confuse transaction party context with party subsidiary ledger or official acceptance.
 
 Verify subsidiary loan/savings totals against control accounts on both SHG and VO fixtures; check party isolation, interest exclusion, reversal, invalid party and backup replay, and actual selected-party CSV.
+
+Verify interim opening/cutoff/reversal, exact difference direction, invalid dates/amounts, non-mutation, explicit export review and invalidation. Preserve independent closing checks. Test 3,002-row party export boundary and multibyte UTF-8 CSV rejection.

@@ -580,3 +580,6 @@ Prevent live journal count from exceeding the existing 1,000-entry backup limit;
 #139 merged 0fe759b22cd0748e6e1a90da84ef3b9e35abb961; all six exact-head workflows succeeded, Accounting run 49081386655 job 150976969299 passed 37/37 and actual atomic correction. Successor projects seven accounts with opening balance, movement, reversal linkage, signed closing reconciliation and selected-account CSV/XLSX/print. Exact-head CI required; no official format or production approval.
 
 ACC-04/05/06 scope extended in the same PR: shared ledger projection, selected member/SHG loan and savings subsidiary views, exact control-account reconciliation regression for both profiles, CSV/XLSX and print. Exact-head verification pending.
+
+### ACC-06/10/12 interim reconciliation and export capacity — 2026-12-13
+#140 already merged when inspected; verified 9f01a6b2abdc400fecfb6ab5207f9a42da4bf64f is main, all six PR and main workflows passed; Accounting run 49102376146 job 151043218690 passed 39/39 and actual general/subsidiary browser regressions. Successor implements read-only inclusive-date cash/bank comparison, independent observed values, evidence, reviewed mismatch export and edit/project invalidation; aligns party report XLSX row cap and UTF-8 CSV byte limit. Exact-head CI required. Independent accounting, representative device and release acceptance remain pending.

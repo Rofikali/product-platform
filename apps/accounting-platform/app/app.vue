@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -57,6 +57,18 @@ const replacementMatches=computed(()=>{
 })
 const countCash=ref(''),countBank=ref(''),closingEvidence=ref(''),closingVerified=ref(false),recordsReviewed=ref(false),partiesReviewed=ref(false),closingError=ref('')
 const reversible=computed(()=>{const reversed=new Set(project.value.entries.flatMap(e=>e.reversalOf?[e.reversalOf]:[]));return project.value.entries.filter(e=>!e.reversalOf&&!reversed.has(e.id))})
+const interimDate=ref(project.value.start),interimCash=ref(''),interimBank=ref(''),interimEvidence=ref(''),interimReviewed=ref(false),interimError=ref('')
+const interimResult=shallowRef<ReturnType<typeof reconcileAsOf>|null>(null)
+function invalidateInterim(){interimResult.value=null;interimReviewed.value=false;interimError.value=''}
+watch([interimDate,interimCash,interimBank,interimEvidence],invalidateInterim,{flush:'sync'})
+watch(project,()=>{interimDate.value=project.value.entries.at(-1)?.date??project.value.start;interimCash.value='';interimBank.value='';interimEvidence.value='';invalidateInterim()},{flush:'sync'})
+function calculateInterim(){
+ invalidateInterim()
+ try{
+   if(!interimEvidence.value.trim()||interimEvidence.value.length>120||/[\u0000-\u001f\u007f]/.test(interimEvidence.value))throw Error('INVALID_RECONCILIATION_EVIDENCE')
+   interimResult.value=reconcileAsOf(project.value,interimDate.value,parseRupees(interimCash.value,true),parseRupees(interimBank.value,true))
+ }catch(e){interimError.value=e instanceof Error?e.message:'RECONCILIATION_FAILED'}
+}
 const reconciliation=computed(()=>{try{return reconcile(project.value,parseRupees(countCash.value,true),parseRupees(countBank.value,true))}catch{return null}})
 watch([reversalTarget,reversalDate,reversalReference,reversalReason],()=>{reversalVerified.value=false},{flush:'sync'})
 watch([countCash,countBank,closingEvidence],()=>{closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false},{flush:'sync'})
@@ -151,7 +163,7 @@ const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),
 const batch=shallowRef<readonly Input[]>([]),batchVerified=ref(false),batchError=ref('')
 const batchDuplicateReviewed=ref(false),batchDuplicates=computed(()=>possibleDuplicates(project.value,batch.value))
 watch([batch,project],()=>{batchDuplicateReviewed.value=false},{flush:'sync'})
-const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'ledger'|'subsidiary'>('receipt'),exportError=ref('')
+const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'ledger'|'subsidiary'|'reconciliation'>('receipt'),exportError=ref('')
 let mappingGeneration=0
 function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;duplicateReviewed.value=false;batch.value=[];batchVerified.value=false;batchDuplicateReviewed.value=false;batchError.value=''}
 watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
@@ -302,6 +314,12 @@ function reportExportData(){
    }else if(type==='monthly'){
      rows=[['Month','Cash opening','Cash receipts','Cash payments','Cash closing','Bank opening','Bank receipts','Bank payments','Bank closing','Records'],
        ...r.months.map(m=>[m.month,m.openingCash,m.cashReceipts,m.cashPayments,m.closingCash,m.openingBank,m.bankReceipts,m.bankPayments,m.closingBank,String(m.entries)])]
+   }else if(type==='reconciliation'){
+     const x=interimResult.value
+     if(!x||!interimReviewed.value)throw Error('RECONCILIATION_REVIEW_REQUIRED')
+     rows=[['As-of date','Evidence reference','Account','Book balance INR','Observed balance INR','Difference INR','Result','Posted records'],
+       [x.asOf,interimEvidence.value,'Cash',x.cashExpected,x.cashObserved,x.cashDifference,x.cashDifference===0?'Matched':'Mismatch',String(x.entries)],
+       [x.asOf,interimEvidence.value,'Bank',x.bankExpected,x.bankObserved,x.bankDifference,x.bankDifference===0?'Matched':'Mismatch',String(x.entries)]]
    }else if(type==='trial'){
      rows=[['Account','Debit INR','Credit INR'],...r.trialBalance.map(x=>[accountNames[x.account],x.debit,x.credit]),['Total',r.debit,r.credit]]
    }else if(type==='ledger'||type==='subsidiary'){
@@ -716,6 +734,20 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label class="check"><input v-model="reversalVerified" type="checkbox" required> I reviewed the correction</label><button type="submit" :disabled="replaceAfterReversal&&(project.entries.length+2>JOURNAL_ENTRY_LIMIT||(replacementMatches.length>0&&!replacementDuplicateReviewed))">{{replaceAfterReversal?'Post reversal and replacement':'Post reversal'}}</button>
       </div></fieldset></form><p v-if="reversalError" role="alert">{{reversalError}}</p>
     </section>
+    <section aria-label="Interim reconciliation"><h2>Interim cash and bank reconciliation</h2><p>Compare independently observed balances at a selected date with the journal through that date, inclusive. Differences are observed minus book balance. This worksheet does not post adjustments, establish completeness or approve financial-year closing.</p>
+      <form @submit.prevent="calculateInterim"><fieldset><legend>Observed balances and evidence</legend><div class="opening-grid">
+      <label>Reconciliation date <input v-model="interimDate" type="date" :min="project.start" :max="project.end" required></label>
+      <label>Observed cash (₹) <input v-model="interimCash" inputmode="decimal" maxlength="15" required></label>
+      <label>Observed bank (₹) <input v-model="interimBank" inputmode="decimal" maxlength="15" required></label>
+      <label>Reconciliation evidence reference <input v-model="interimEvidence" maxlength="120" required></label></div>
+      <button type="submit">Calculate reconciliation</button></fieldset></form>
+      <p v-if="interimError" role="alert">{{interimError}}</p>
+      <div v-if="interimResult"><p role="status">{{interimResult.asOf}} · {{interimResult.entries}} posted records · {{interimResult.matched?'Matched':'Mismatch'}}</p>
+      <div class="table-scroll"><table aria-label="Interim reconciliation worksheet"><thead><tr><th scope="col">Account</th><th scope="col">Book (₹)</th><th scope="col">Observed (₹)</th><th scope="col">Difference (₹)</th></tr></thead><tbody>
+      <tr><th scope="row">Cash</th><td>{{money(interimResult.cashExpected)}}</td><td>{{money(interimResult.cashObserved)}}</td><td>{{money(interimResult.cashDifference)}}</td></tr>
+      <tr><th scope="row">Bank</th><td>{{money(interimResult.bankExpected)}}</td><td>{{money(interimResult.bankObserved)}}</td><td>{{money(interimResult.bankDifference)}}</td></tr></tbody></table></div>
+      <label class="check"><input v-model="interimReviewed" type="checkbox"> I reviewed the observed balances and differences for worksheet export</label></div>
+    </section>
     <section aria-label="Reconciliation and closing"><h2>Reconciliation and period closing</h2><p>Enter independently observed end-of-period balances. Closure is a local training control, not an audit or official approval.</p>
       <p v-if="project.closure" role="status">Period closed on {{project.closure.date}} — {{project.closure.entries}} postings. Evidence: {{project.closure.evidence}}</p>
       <form v-else @submit.prevent="submitClose"><fieldset><legend>Independent balances and review</legend><div class="opening-grid">
@@ -760,7 +792,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <h2>Financial position</h2><dl><dt>Total assets</dt><dd>₹{{money(annual.position.assets)}}</dd><dt>Member / SHG savings</dt><dd>₹{{money(annual.position.savings)}}</dd><dt>Opening own fund</dt><dd>₹{{money(annual.position.fund)}}</dd><dt>Current surplus / deficit</dt><dd>₹{{money(annual.position.surplus)}}</dd><dt>Total liabilities and funds</dt><dd>₹{{money(annual.position.liabilitiesAndFunds)}}</dd></dl>
     </section>
     <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV or native Excel XLSX, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
-      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
+      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="reconciliation">Reviewed interim reconciliation</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
       <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" :disabled="xlsxBusy" @click="exportXlsx">Download report XLSX</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
     <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload discards unsaved changes. Save a portable backup or explicitly save a local snapshot.</p>

@@ -102,3 +102,6 @@ Align live journal mutation with the existing 1,000-entry backup ceiling, includ
 #139 merged with six successful exact-head workflows and 37/37 tests. Successor adds account-level general ledger with exact paise, separate openings, gross movements, running debit/credit balance, reconciliation to existing balances and selected-account exports. Party context is not an independent subsidiary ledger. Exact-head acceptance pending.
 
 ACC-05 extension: member/SHG loan and savings subsidiary ledger, actual party-line filtering, interest exclusion, shared signed projection, selected-party exports and control-account reconciliation tests for both profiles. Exact-head acceptance pending.
+
+### ACC-06/10/12 interim reconciliation and export capacity — 2026-12-13
+#140 verified merged with six successful exact-head and main workflows, 39/39 source/domain tests and actual general/subsidiary browser regressions. Successor adds transient inclusive-cutoff reconciliation worksheet and reviewed CSV/XLSX, no adjustment or closure mutation; 3,002-row spreadsheet party bound and actual UTF-8 CSV byte ceiling. Exact-head acceptance pending.

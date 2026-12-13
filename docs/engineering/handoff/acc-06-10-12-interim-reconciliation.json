@@ -1,0 +1,57 @@
+{
+  "id": "acc-06-10-12-interim-reconciliation",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only interim reconciliation and export capacity",
+  "baseline": "9f01a6b2abdc400fecfb6ab5207f9a42da4bf64f",
+  "objective": "Enable independent cash/bank comparison before year-end and preserve report export compatibility at supported party counts",
+  "changes": [
+    "Read-only inclusive cutoff and observed-minus-book differences",
+    "Transient worksheet with evidence and reviewed CSV/XLSX export, including mismatches",
+    "Invalidate worksheet and review on field/project changes",
+    "Align XLSX row cap to 3,002; measure CSV ceiling in UTF-8 bytes including BOM",
+    "Domain and browser regressions"
+  ],
+  "decisions": [
+    {
+      "decision": "No automatic adjustment or closing authority",
+      "reason": "Matching observed balances does not establish completeness or independent audit"
+    },
+    {
+      "decision": "Preserve existing output cell, text and file limits",
+      "reason": "Bound resource usage while covering supported party counts"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#140 acceptance",
+      "evidence": "Six PR and main workflows; run 49102376146 job 151043218690 passed 39/39; general/subsidiary browser markers; merged 9f01a6b2abdc400fecfb6ab5207f9a42da4bf64f"
+    },
+    {
+      "status": "pending",
+      "claim": "Interim reconciliation acceptance",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Worksheet is transient and not authenticated; mismatch review is not adjustment approval",
+    "No bank timing-item reconciliation or independent accounting certification",
+    "No production authorization"
+  ],
+  "rollback": "Revert scoped PR; no journal or backup format change",
+  "next": [
+    {
+      "task": "Verify exact-head reconciliation and capacity",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required workflows pass; cutoff, mismatch export, review invalidation, capacity and unchanged journal verified"
+    },
+    {
+      "task": "Continue controlled performance and canonical workspace admission",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Measured benchmarks and verified integration without unapproved deployment"
+    }
+  ]
+}

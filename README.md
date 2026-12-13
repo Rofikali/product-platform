@@ -501,3 +501,5 @@ Accounting adds atomic reviewed reversal-plus-replacement for amount/voucher cor
 Accounting adds account-level general-ledger projection, signed balance reconciliation, selected-account CSV/XLSX and printable reports. Existing posting and backup contracts unchanged.
 
 Member/SHG subsidiary loan and savings ledgers now accompany the general ledger, with selected-party exports and control-account reconciliation regression.
+
+Accounting adds reviewed interim cash/bank reconciliation at an inclusive cutoff, including mismatch export and independent closure controls; party report XLSX row capacity and UTF-8 CSV byte enforcement aligned with journal limits.
