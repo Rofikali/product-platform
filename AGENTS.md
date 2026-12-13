@@ -445,3 +445,6 @@ Keep explicit table mapping bounded and configuration-driven; reject unknown or 
 
 ### Configured OCR geometry
 Treat word coordinates as untrusted. Require reviewed normalized column edges and matching header; reject ambiguous row/column/word layout. Never equate minimum recognition confidence with accuracy. Candidate rows are editable and unposted until explicitly reviewed and atomically posted. Do not claim arbitrary table or handwriting support.
+
+### Accounting backup boundary
+Never trust imported journal lines, balances or verification flags. Strict versioned fact schema and bounded replay through existing accounting invariants; review validated preview before replacing current state. Backup is unencrypted and unauthenticated; no real financial data in repository or CI logs. No automatic persistence without separate privacy and recovery acceptance.
