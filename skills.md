@@ -463,3 +463,5 @@ Verify duplicate matching for normalized references, distinct amounts/parties, r
 Year-end package verification: independently replay both embedded backups, compare closing/opening facts, reject valid-but-unrelated opening balances/organisation/period/postings, invalid schema and oversized input. Browser test actual package download, tampered opening refusal, selection changes invalidating approval and reviewed restoration without auto-posting.
 
 Atomic correction regression: verify successful exact inverse and replacement, unchanged original, invalid replacement after valid reversal leaving prior project intact, two-slot capacity, duplicate review, closed-period refusal and backup replay. Browser verifies failed then successful correction; preserve reversal-only flow.
+
+General ledger regression: check all seven accounts against trial balance, exact gross movements, contra and reversal linkage, credit-normal opening/closing, and round-trip recovery; browser checks selected account and actual CSV/XLSX. Do not confuse transaction party context with party subsidiary ledger or official acceptance.
