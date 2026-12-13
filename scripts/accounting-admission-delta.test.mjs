@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareAdmission} from './accounting-admission-delta.mjs';
+import {compareAdmission,inspectAdmission} from './accounting-admission-delta.mjs';
 const policy={packages:['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform'],ignoreScripts:true,strictPeerDependencies:true};
 const encode=x=>Buffer.from(JSON.stringify(x)+'\n');
 const tool="---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  pnpm@12.26.0: {}\nsnapshots:\n  pnpm@12.26.0: {}\n";
@@ -29,4 +29,16 @@ test('existing dependency, tool, settings, importer or policy drift fails closed
  ])assert.throws(()=>verify(Buffer.from(text)));
  assert.throws(()=>verify(next,{...candidate,ignoreScripts:false}));
  assert.throws(()=>verify(next,{...candidate,packages:[...candidate.packages,'apps/other']}));
+});
+
+test('isolated report identifies exact drift while strict admission remains blocked',()=>{
+ const changed=Buffer.from(next.toString().replace('version: 3.5.47','version: 3.5.48').replace('sha512-example','sha512-other'));
+ const result=inspectAdmission(base,changed,encode(policy),encode(candidate));
+ assert.equal(result.status,'blocked-existing-dependency-drift');
+ assert.equal(result.additive,false);
+ assert.equal(result.publicationAuthorized,false);
+ assert.deepEqual(result.drift.importers.changed,['apps/imgengine-free']);
+ assert.deepEqual(result.drift.packages.changed,['vue@3.5.47']);
+ assert.throws(()=>compareAdmission(base,changed,encode(policy),encode(candidate)),/canonical admission blocked/);
+ assert.throws(()=>inspectAdmission(base,changed,encode(policy),encode({...candidate,ignoreScripts:false})));
 });
