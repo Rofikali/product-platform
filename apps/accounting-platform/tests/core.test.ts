@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
+import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -335,4 +335,26 @@ test('shared journal projection agrees with independent report and register APIs
    assert.deepEqual(v.summary,balances(p));assert.deepEqual(v.annual,reports(p));assert.deepEqual(v.register,registerBook(p));
    assert.notEqual(projectViews(p).summary,v.summary);
  }
+});
+
+test('year-end package validates both independently recoverable backups and their exact transition',()=>{
+ const p=post(fresh(),sample);
+ assert.throws(()=>serializeYearEndPackage(p),/CARRY_FORWARD_REQUIRES_CLOSE/);
+ const closed=closePeriod(p,{date:p.end,cash:90000,bank:0,evidence:'Training count',verified:true,recordsReviewed:true,partiesReviewed:true});
+ const data=serializeYearEndPackage(closed),restored=restoreYearEndPackage(data);
+ assert.deepEqual(restored.closed,closed);assert.deepEqual(restored.opening,carryForward(closed));
+ assert.equal(restored.opening.entries.length,0);assert.equal(restored.opening.closure,undefined);
+ const raw=JSON.parse(data);
+ assert.deepEqual(restoreBackup(raw.closedBackup),closed);
+ assert.deepEqual(restoreBackup(raw.openingBackup),restored.opening);
+ const mutate=(fn:(x:any)=>void)=>{const x=JSON.parse(data);fn(x);return JSON.stringify(x)};
+ const wrong=(fn:(x:any)=>void)=>mutate(x=>{const o=JSON.parse(x.openingBackup);fn(o);x.openingBackup=JSON.stringify(o)});
+ assert.throws(()=>restoreYearEndPackage(wrong(o=>{o.opening.cash++;o.opening.fund++})),/YEAR_END_OPENING_MISMATCH/);
+ assert.throws(()=>restoreYearEndPackage(wrong(o=>{o.organisationId='OTHER'})),/YEAR_END_OPENING_MISMATCH/);
+ assert.throws(()=>restoreYearEndPackage(wrong(o=>{o.start='2027-04-01';o.end='2028-03-31'})),/YEAR_END_OPENING_MISMATCH/);
+ assert.throws(()=>restoreYearEndPackage(mutate(x=>{x.openingBackup=serializeBackup(post(restored.opening,{...sample,id:'NEW',date:restored.opening.start,kind:'savings',amount:1}))})),/YEAR_END_OPENING_MISMATCH/);
+ assert.throws(()=>restoreYearEndPackage(mutate(x=>{x.closedBackup=serializeBackup(p)})),/CARRY_FORWARD_REQUIRES_CLOSE/);
+ assert.throws(()=>restoreYearEndPackage(mutate(x=>{x.version=2})),/YEAR_END_PACKAGE_VERSION/);
+ assert.throws(()=>restoreYearEndPackage(mutate(x=>{x.extra=true})),/BACKUP_SCHEMA/);
+ assert.throws(()=>restoreYearEndPackage('x'.repeat(YEAR_END_PACKAGE_BYTES+1)),/YEAR_END_PACKAGE_LIMIT/);
 });
