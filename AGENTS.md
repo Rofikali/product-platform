@@ -481,3 +481,6 @@ Treat added and omitted digit runs as mismatches, including a reference with no 
 
 ### ACC-04/11 bounded journal recovery
 Keep posting/reversal and batch counts aligned with the version-1 backup entry limit; reject atomically. Do not delete journal entries or bypass limits to make room. Retain backup byte and party bounds and disclose correction headroom limitations.
+
+### Accounting recovery compatibility
+Enforce the existing version-1 opening map limits at project creation, carry-forward and backup boundaries. Never truncate parties or modify a closed year to fit capacity. Reject unsupported backup periods before download; retain partial-period domain report behavior.
