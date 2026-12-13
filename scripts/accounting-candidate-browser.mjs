@@ -400,6 +400,14 @@ try{
  assert.equal(interimFile.suggestedFilename(),'training-VO-2026-04-01-reconciliation.csv');
  const interimCsv=await readFile(await interimFile.path(),'utf8');
  assert.ok(interimCsv.includes('"Cash",1500.00,1499.00,-1.00,"Mismatch","1"'));
+ const interimXlsx=await xlsxDownload('reconciliation');
+ assert.ok((interimXlsx.sheet+interimXlsx.strings).includes('Training interim count'));
+ const difference=await page.evaluate(xml=>{
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   const cell=Array.from(doc.getElementsByTagNameNS('*','c')).find(c=>c.getAttribute('r')==='F3');
+   return {type:cell?.getAttribute('t')??'n',value:Number(cell?.getElementsByTagNameNS('*','v')[0]?.textContent)};
+ },interimXlsx.sheet);
+ assert.deepEqual(difference,{type:'n',value:-1});
  await page.getByLabel('Observed cash (₹)').fill('1500');
  assert.equal(await interim.getByRole('status').count(),0);
  await page.getByRole('button',{name:'Calculate reconciliation'}).click();
