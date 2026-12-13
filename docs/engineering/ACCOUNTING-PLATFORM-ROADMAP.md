@@ -49,3 +49,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-09/10 geometry checkpoint
 #121 merged; 22/22 source/domain tests and actual batch/CSV/print PDF checks passed, native XLSX/visual print remain pending. Successor adds bounded configured OCR word geometry for regular printed tables and real two-row image-to-journal browser regression; exact-head verification pending. General handwritten/Assamese table accuracy, official formats, backup/restore and canonical workspace admission remain open.
+
+### ACC-09/11 checkpoint — 2026-12-13
+#122 merged 2bb17070ea081f6a24c84601fbcdffcf00542c3e; 23/23 tests and actual printed image-to-journal browser test passed after headerless TSV correction. ACC-11 initial explicit versioned JSON backup/restore implemented; exact-head verification pending. Automatic persistence/offline service worker, native XLSX, independent print/model/official register review and Assamese handwriting accuracy remain pending.

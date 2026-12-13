@@ -208,3 +208,63 @@ export function csvReport(rows:readonly (readonly CsvCell[])[]):string{
  if(data.length>8*1024*1024)reject('CSV_SIZE_LIMIT')
  return '\uFEFF'+data
 }
+
+const backupMaxBytes=2*1024*1024,backupMaxEntries=1000
+function backupObject(value:unknown,required:readonly string[],optional:readonly string[]=[]):Record<string,unknown>{
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.getPrototypeOf(value)!==Object.prototype)return reject('BACKUP_SCHEMA')
+ const r=value as Record<string,unknown>,keys=Object.keys(r)
+ if(required.some(k=>!Object.hasOwn(r,k))||keys.some(k=>!required.includes(k)&&!optional.includes(k)))return reject('BACKUP_SCHEMA')
+ return r
+}
+function backupString(value:unknown):string{if(typeof value!=='string')return reject('BACKUP_SCHEMA');return value}
+function backupMoney(value:unknown):number{if(typeof value!=='number')return reject('BACKUP_SCHEMA');return positive(value,true)}
+function backupParties(value:unknown):Record<string,number>{
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.getPrototypeOf(value)!==Object.prototype)return reject('BACKUP_SCHEMA')
+ const pairs=Object.entries(value)
+ if(pairs.length>1000)return reject('BACKUP_LIMIT')
+ return Object.fromEntries(pairs.map(([k,v])=>[k,backupMoney(v)]))
+}
+export function serializeBackup(project:Project):string{
+ if(project.entries.length>backupMaxEntries)reject('BACKUP_LIMIT')
+ const entries=project.entries.map(e=>e.reversalOf?{id:e.id,date:e.date,reference:e.reference,reversalOf:e.reversalOf,reason:e.reason}:{id:e.id,date:e.date,kind:e.kind,amount:e.amount,reference:e.reference,...(e.party!==undefined?{party:e.party}:{}),...(e.meetingDate!==undefined?{meetingDate:e.meetingDate}:{}),...(e.ledgerFolio!==undefined?{ledgerFolio:e.ledgerFolio}:{}),...(e.source?{source:e.source}:{})})
+ const payload=JSON.stringify({format:'accounting-training-backup',version:1,profile:project.profile,organisationId:project.organisationId,start:project.start,end:project.end,opening:project.opening,entries,...(project.closure?{closure:{date:project.closure.date,cash:project.closure.cash,bank:project.closure.bank,evidence:project.closure.evidence}}:{})},null,2)+'\n'
+ if(new TextEncoder().encode(payload).length>backupMaxBytes)reject('BACKUP_LIMIT')
+ return payload
+}
+// Import facts only, never precomputed balances, arbitrary lines or claimed verification.
+// Callers must obtain explicit human approval before replacing their current project.
+export function restoreBackup(text:string):Project{
+ if(typeof text!=='string'||text.length>backupMaxBytes||new TextEncoder().encode(text).length>backupMaxBytes)return reject('BACKUP_LIMIT')
+ let raw:unknown
+ try{raw=JSON.parse(text)}catch{return reject('BACKUP_JSON')}
+ const p=backupObject(raw,['format','version','profile','organisationId','start','end','opening','entries'],['closure'])
+ if(p.format!=='accounting-training-backup'||p.version!==1||(p.profile!=='SHG'&&p.profile!=='VO'))return reject('BACKUP_VERSION')
+ const o=backupObject(p.opening,['cash','bank','fund','loans','savings'])
+ const start=backupString(p.start),end=backupString(p.end)
+ const fy=financialYear(Number(start.slice(0,4)))
+ if(start!==fy.start||end!==fy.end)return reject('BACKUP_PERIOD')
+ let next=createProject(p.profile,backupString(p.organisationId),start,end,{cash:backupMoney(o.cash),bank:backupMoney(o.bank),fund:backupMoney(o.fund),loans:backupParties(o.loans),savings:backupParties(o.savings)})
+ if(!Array.isArray(p.entries)||p.entries.length>backupMaxEntries)return reject('BACKUP_LIMIT')
+ for(const rawEntry of p.entries){
+   const isReversal=!!rawEntry&&typeof rawEntry==='object'&&Object.hasOwn(rawEntry,'reversalOf')
+   if(isReversal){
+     const e=backupObject(rawEntry,['id','date','reference','reversalOf','reason'])
+     next=reverse(next,{id:backupString(e.id),date:backupString(e.date),reference:backupString(e.reference),originalId:backupString(e.reversalOf),reason:backupString(e.reason),verified:true})
+   }else{
+     const e=backupObject(rawEntry,['id','date','kind','amount','reference'],['party','meetingDate','ledgerFolio','source'])
+     const kind=backupString(e.kind) as Kind
+     if(!kinds.includes(kind))return reject('BACKUP_SCHEMA')
+     let source:SourceEvidence|undefined
+     if(Object.hasOwn(e,'source')){
+       const s=backupObject(e.source,['originalSha256','previewSha256','draftSha256'])
+       source={originalSha256:backupString(s.originalSha256),previewSha256:backupString(s.previewSha256),draftSha256:backupString(s.draftSha256)}
+     }
+     next=post(next,{id:backupString(e.id),date:backupString(e.date),kind,amount:backupMoney(e.amount),reference:backupString(e.reference),verified:true,...(Object.hasOwn(e,'party')?{party:backupString(e.party)}:{}),...(Object.hasOwn(e,'meetingDate')?{meetingDate:backupString(e.meetingDate)}:{}),...(Object.hasOwn(e,'ledgerFolio')?{ledgerFolio:backupString(e.ledgerFolio)}:{}),...(source?{source}:{})})
+   }
+ }
+ if(Object.hasOwn(p,'closure')){
+   const c=backupObject(p.closure,['date','cash','bank','evidence'])
+   next=closePeriod(next,{date:backupString(c.date),cash:backupMoney(c.cash),bank:backupMoney(c.bank),evidence:backupString(c.evidence),verified:true,recordsReviewed:true,partiesReviewed:true})
+ }
+ return next
+}

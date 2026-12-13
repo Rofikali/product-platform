@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,reverse,type Input} from '../src/core.ts'
+import {balances,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -187,4 +187,21 @@ test('configured OCR word geometry maps explicit header and rows, rejects ambigu
  assert.deepEqual(mapOcrTable(c,result.text,'SHG')[0],{date:'2025-04-05',kind:'savings',amount:'1000',party:'M01',reference:'R1'})
  for(const bad of [t.replace('Date','Unknown'),t.replace(word(450,50,40,'1000'),word(430,50,40,'1000')),t.replace(word(10,50,100,'2025-04-05'),word(10,95,100,'2025-04-05')),t.replace(word(620,50,40,'M01'),word(620,24,40,'M01'))])assert.throws(()=>extractConfiguredTable(c,bad,1000,100))
  const f=read('../config/cash-book.json');f.ocrMapping.tableColumns[0].end=0;assert.throws(()=>compileBookConfig(f))
+})
+
+test('versioned backup replays original source, reversal and closure without trusted derived lines',()=>{
+ const p=post(fresh(),{...sample,source:{originalSha256:'a'.repeat(64),previewSha256:'b'.repeat(64),draftSha256:'c'.repeat(64)},meetingDate:'2025-04-06',ledgerFolio:'L1'})
+ const q=reverse(p,{id:'T2',date:'2025-04-07',originalId:'T1',reference:'V2',reason:'Training correction',verified:true})
+ const closed=closePeriod(q,{date:q.end,cash:100000,bank:0,evidence:'Training evidence',verified:true,recordsReviewed:true,partiesReviewed:true})
+ const text=serializeBackup(closed),restored=restoreBackup(text)
+ assert.deepEqual(restored,closed);assert.deepEqual(reports(restored),reports(closed))
+ assert.ok(Object.isFrozen(restored.entries[0]?.source));assert.ok(Object.isFrozen(restored.closure))
+ assert.ok(!text.includes('"lines"'));assert.ok(!text.includes('"verified"'))
+ assert.throws(()=>post(restored,{...sample,id:'T3'}),/PERIOD_CLOSED/)
+})
+test('backup rejects unsupported schema, tampered amounts, dates, reversals, closure and limits',()=>{
+ const p=post(fresh(),sample),text=serializeBackup(p)
+ const modify=(fn:(x:any)=>void)=>{const x=JSON.parse(text);fn(x);return JSON.stringify(x)}
+ for(const bad of ['{', '[]',modify(x=>x.version=2),modify(x=>x.entries[0].lines=[]),modify(x=>x.entries[0].amount=-1),modify(x=>x.entries[0].amount='100'),modify(x=>x.entries[0].date='2027-01-01'),modify(x=>x.entries.push(x.entries[0])),modify(x=>x.entries.push({id:'T2',date:'2025-04-06',reference:'V2',reversalOf:'unknown',reason:'Correction'})),modify(x=>x.opening.cash=1),modify(x=>x.closure={date:p.end,cash:0,bank:0,evidence:'False count'}),modify(x=>x.entries=Array(1001).fill(x.entries[0])),modify(x=>x.opening.loans=JSON.parse('{"__proto__":1}')),'x'.repeat(2*1024*1024+1)])assert.throws(()=>restoreBackup(bad))
+ assert.deepEqual(restoreBackup(text),p)
 })
