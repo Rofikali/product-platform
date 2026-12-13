@@ -13,6 +13,7 @@ export const kinds:readonly Kind[]=Object.freeze(['savings','principal','interes
 const max=1_000_000_000_000
 // Keep the candidate journal within the version-1 backup entry ceiling.
 export const JOURNAL_ENTRY_LIMIT=1000
+export const OPENING_PARTY_MAP_LIMIT=1000
 function reject(reason:string):never{throw new Error(reason)}
 function checked(n:number):number{if(!Number.isSafeInteger(n)||Math.abs(n)>max)reject('MONEY_LIMIT');return n}
 function positive(n:number,zero=false):number{checked(n);if(n<0||(!zero&&n===0))reject('INVALID_AMOUNT');return n}
@@ -28,8 +29,10 @@ const sum=(v:Iterable<number>)=>{let n=0;for(const a of v)n=checked(n+a);return 
 export function createProject(profile:ProfileId,organisationId:string,start:string,end:string,opening:Opening):Project{
   if(!['SHG','VO'].includes(profile)||!id(organisationId)||!date(start)||!date(end)||start>end)reject('INVALID_PROJECT')
   if((Number(end.slice(0,4))-Number(start.slice(0,4)))*12+Number(end.slice(5,7))-Number(start.slice(5,7))>=120)reject('REPORT_PERIOD_LIMIT')
-  const loans=Object.fromEntries(Object.entries(opening.loans).map(([p,v])=>{if(!party(profile,p))return reject('INVALID_PARTY');return [p,positive(v,true)]}))
-  const savings=Object.fromEntries(Object.entries(opening.savings).map(([p,v])=>{if(!party(profile,p))return reject('INVALID_PARTY');return [p,positive(v,true)]}))
+  const loanPairs=Object.entries(opening.loans),savingsPairs=Object.entries(opening.savings)
+  if(loanPairs.length>OPENING_PARTY_MAP_LIMIT||savingsPairs.length>OPENING_PARTY_MAP_LIMIT)reject('OPENING_PARTY_LIMIT')
+  const loans=Object.fromEntries(loanPairs.map(([p,v])=>{if(!party(profile,p))return reject('INVALID_PARTY');return [p,positive(v,true)]}))
+  const savings=Object.fromEntries(savingsPairs.map(([p,v])=>{if(!party(profile,p))return reject('INVALID_PARTY');return [p,positive(v,true)]}))
   const cash=positive(opening.cash,true),bank=positive(opening.bank,true),fund=positive(opening.fund,true)
   if(sum([cash,bank,...Object.values(loans)])!==sum([fund,...Object.values(savings)]))reject('UNBALANCED_OPENING')
   return Object.freeze({profile,organisationId,start,end,opening:Object.freeze({cash,bank,fund,loans:Object.freeze(loans),savings:Object.freeze(savings)}),entries:Object.freeze([])})
@@ -226,11 +229,13 @@ function backupMoney(value:unknown):number{if(typeof value!=='number')return rej
 function backupParties(value:unknown):Record<string,number>{
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.getPrototypeOf(value)!==Object.prototype)return reject('BACKUP_SCHEMA')
  const pairs=Object.entries(value)
- if(pairs.length>1000)return reject('BACKUP_LIMIT')
+ if(pairs.length>OPENING_PARTY_MAP_LIMIT)return reject('BACKUP_LIMIT')
  return Object.fromEntries(pairs.map(([k,v])=>[k,backupMoney(v)]))
 }
 export function serializeBackup(project:Project):string{
- if(project.entries.length>backupMaxEntries)reject('BACKUP_LIMIT')
+ if(project.entries.length>backupMaxEntries||Object.keys(project.opening.loans).length>OPENING_PARTY_MAP_LIMIT||Object.keys(project.opening.savings).length>OPENING_PARTY_MAP_LIMIT)reject('BACKUP_LIMIT')
+ const fy=financialYear(Number(project.start.slice(0,4)))
+ if(project.start!==fy.start||project.end!==fy.end)reject('BACKUP_PERIOD')
  const entries=project.entries.map(e=>e.reversalOf?{id:e.id,date:e.date,reference:e.reference,reversalOf:e.reversalOf,reason:e.reason}:{id:e.id,date:e.date,kind:e.kind,amount:e.amount,reference:e.reference,...(e.party!==undefined?{party:e.party}:{}),...(e.meetingDate!==undefined?{meetingDate:e.meetingDate}:{}),...(e.ledgerFolio!==undefined?{ledgerFolio:e.ledgerFolio}:{}),...(e.source?{source:e.source}:{})})
  const payload=JSON.stringify({format:'accounting-training-backup',version:1,profile:project.profile,organisationId:project.organisationId,start:project.start,end:project.end,opening:project.opening,entries,...(project.closure?{closure:{date:project.closure.date,cash:project.closure.cash,bank:project.closure.bank,evidence:project.closure.evidence}}:{})},null,2)+'\n'
  if(new TextEncoder().encode(payload).length>backupMaxBytes)reject('BACKUP_LIMIT')
