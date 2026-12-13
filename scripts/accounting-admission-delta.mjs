@@ -34,11 +34,23 @@ function blocks(section,name){
  const out=new Map();
  let key='',body=[];
  const flush=()=>{if(key){assert.ok(!out.has(key),'duplicate '+name+' key');out.set(key,body.join('\n').trimEnd());}};
+ // pnpm emits long peer-qualified snapshot keys using YAML explicit-key
+ // notation: "  ? 'key'" followed by "  : dependencies:".
+ // Admit exactly this observed spelling, not arbitrary YAML constructs.
+ let awaitingValue=false;
  for(const line of lines){
-   if(/^  \S.*:$/.test(line)||/^  \S.*: \{\}$/.test(line)){
+   if(awaitingValue){
+     assert.ok(/^  : (?:dependencies:|optionalDependencies:|\{\})$/.test(line),'unexpected explicit snapshot value');
+     body.push(line);awaitingValue=false;continue;
+   }
+   if(name==='snapshots'&&/^  \? '[^'\r\n]+'$/.test(line)){
+     flush();key=line.slice(4);body=[line];awaitingValue=true;
+   }else if(/^  \S.*:$/.test(line)||/^  \S.*: \{\}$/.test(line)){
+     assert.ok(!line.startsWith('  ? ')&&!line.startsWith('  : '),'unexpected explicit key');
      flush();key=line.trim().replace(/: ?(?:\{\})?$/,'');body=[line];
    }else{assert.ok(!line||key&&line.startsWith('    '),'unexpected '+name+' layout');body.push(line);}
  }
+ assert.ok(!awaitingValue,'missing explicit snapshot value');
  flush();return out;
 }
 export function inspectAdmission(baseLock,candidateLock,basePolicy,candidatePolicy){
