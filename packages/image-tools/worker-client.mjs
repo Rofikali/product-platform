@@ -4,7 +4,7 @@ import {pack,unpack} from './worker-protocol.mjs';
 const LIMIT=16*1024*1024, OVERHEAD=2052;
 const MIMES=['image/png','image/jpeg','image/webp'];
 const ERRORS=['INVALID_OPTIONS','INVALID_HEADER','UNSUPPORTED_JPEG','DIMENSION_LIMIT','PIXEL_LIMIT','UNAVAILABLE','INPUT_REJECTED','DECODE_FAILED','DIMENSION_MISMATCH','ENCODE_FAILED','OUTPUT_TOO_LARGE','PROCESS_FAILED'];
-const KEYS=['maxPixels','maxSide','maxInputBytes','maxOutputBytes','crop','width','height','rotation','format','quality'];
+const KEYS=['maxPixels','maxSide','maxInputBytes','maxOutputBytes','crop','width','height','rotation','format','quality','deskew','contrast','threshold','grayscale'];
 function optionsSnapshot(options){
  if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!KEYS.includes(k)))throw new ImageToolError('INVALID_OPTIONS');
  const copy={};
@@ -14,6 +14,7 @@ function optionsSnapshot(options){
    if(!v||typeof v!=='object'||Object.keys(v).some(x=>!['x','y','width','height'].includes(x)))throw new ImageToolError('INVALID_OPTIONS');
    copy.crop={};for(const x of ['x','y','width','height']){if(!Number.isSafeInteger(v[x]))throw new ImageToolError('INVALID_OPTIONS');copy.crop[x]=v[x];}
   }else if(k==='format'){if(!MIMES.includes(v))throw new ImageToolError('INVALID_OPTIONS');copy[k]=v;}
+  else if(k==='grayscale'){if(typeof v!=='boolean')throw new ImageToolError('INVALID_OPTIONS');copy[k]=v;}
   else{if(typeof v!=='number'||!Number.isFinite(v))throw new ImageToolError('INVALID_OPTIONS');copy[k]=v;}
  }
  for(const k of ['maxInputBytes','maxOutputBytes']){
