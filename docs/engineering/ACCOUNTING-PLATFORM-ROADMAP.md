@@ -114,3 +114,6 @@ ACC-05 extension: member/SHG loan and savings subsidiary ledger, actual party-li
 
 ### ACC-04/09/11/12 bounded batch replay — 2026-12-13
 #143 verified merged, six exact-head/main workflows, 44/44 and sparse opening browser acceptance; synthetic replay medians 9.971491 -> 0.722966 ms source, 10.117769 -> 0.716252 ms isolated candidate. Successor uses conservative-budget private staging with per-entry balance validation and sequential fallback, contiguous ordinary restore chunks, unchanged schema and caps. Exact-head tests and timing pending; no representative-device or production claim.
+
+### ACC-02 canonical admission preflight — 2026-12-13
+#144 verified merged, six PR/main workflows, 46/46 source and 44/44 isolated tests, actual browser pass. Synthetic batch medians 49.503340 -> 4.461613 ms and 50.950230 -> 4.547418 ms. Recovered exact CI candidate lock artifact 16672950131; lock SHA256 880386a022c63de429d607642b43104243100e0caa35fb24b8e49361af581b65. Successor adds additive lock delta gate and negative regression; canonical root policy/lock, durable profile, unified product inventory and release controls unchanged. Exact-head acceptance pending; independent dependency rights and canonical cutover remain separate.
