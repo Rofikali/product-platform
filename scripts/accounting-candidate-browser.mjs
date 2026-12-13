@@ -123,6 +123,9 @@ try{
  await page.getByRole('button',{name:'Measure raw OCR quality'}).click();
  assert.match(await quality.textContent(),/8\.33% \(1 edits \/ 12 reference characters\)/);
  assert.match(await quality.textContent(),/Mismatch \(reference 1, recognized 1\)/);
+ await page.getByLabel('Independent reference transcription').fill('SAVINGS');
+ await page.getByRole('button',{name:'Measure raw OCR quality'}).click();
+ assert.match(await quality.textContent(),/Mismatch \(reference 0, recognized 1\)/);
  assert.equal(await draft.inputValue(),'Corrected draft');
  await page.getByText('No posted transactions.').waitFor();
  await page.getByText('Local OCR quality measurement',{exact:true}).click();

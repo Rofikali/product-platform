@@ -263,6 +263,9 @@ test('local OCR quality measures original text, whitespace and script-normalized
  assert.equal(measureOcrQuality('জমা ০০১','জমা 1').numericExact,false);
  assert.equal(measureOcrQuality('A  B\nC','A B C').characterEdits,0);
  assert.equal(measureOcrQuality('abc','').characterErrorRate,1);
+ assert.equal(measureOcrQuality('abc','abc 001').numericExact,false);
+ assert.equal(measureOcrQuality('abc 001','abc').numericExact,false);
+ assert.equal(measureOcrQuality('abc','abc').numericExact,true);
  assert.equal(measureOcrQuality('a','aaaa').characterErrorRate,3);
  for(const [a,b] of [['','a'],['x'.repeat(2001),'x'],['x','x'.repeat(4001)],['a '.repeat(401),'a']])assert.throws(()=>measureOcrQuality(a,b),/OCR_QUALITY_LIMIT/);
 });

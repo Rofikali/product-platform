@@ -1,0 +1,66 @@
+{
+  "id": "acc-08-12-unexpected-ocr-digits",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only OCR digit-run display correction and continuity remediation",
+  "baseline": "111aeb3b9554884de366576f03c2affbb8987af1",
+  "objective": "Make spurious digit recognition visible even when independent reference has no digits",
+  "changes": [
+    "Prioritize mismatch over zero-reference label",
+    "Regression assertions for added, missing and absent digit runs, including Chromium",
+    "Update root guidance and add separate record, preserving prior record"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep metrics separate from posting; preserve continuity gate",
+      "reason": "Avoid misleading financial review and maintain auditable changes"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#132 and #133 exact-head acceptance",
+      "evidence": "Each 6/6; merged fe638f09a65145c3b2ed91082dd0188eb5d77c8e and 111aeb3b9554884de366576f03c2affbb8987af1; #133 main 6/6"
+    },
+    {
+      "status": "passed",
+      "claim": "#134 initial accounting acceptance",
+      "evidence": "49079188658 job 150970075747: 30/30 and actual browser local quality regression"
+    },
+    {
+      "status": "failed",
+      "claim": "#134 initial continuity",
+      "evidence": "49079188806 job 150970076288: implementation PR must update AGENTS.md; new record and remaining root docs also required"
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected exact-head CI",
+      "evidence": "Await actual results; no merge before required checks pass"
+    }
+  ],
+  "risks": [
+    "OCR metrics are not accounting validation",
+    "Representative handwriting and physical-device acceptance remain unverified"
+  ],
+  "rollback": "Revert scoped PR; no persisted data changes",
+  "next": [
+    {
+      "task": "Verify corrected exact head and merge",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required CI passes and merged revision checked"
+    },
+    {
+      "task": "Inspect accounting arithmetic and reconciliation invariants",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Bounded regression-tested corrections where justified"
+    },
+    {
+      "task": "Representative validation",
+      "status": "pending",
+      "owner": "Owner and independent reviewers",
+      "acceptance": "Authorized private examples and independently checked reference"
+    }
+  ]
+}

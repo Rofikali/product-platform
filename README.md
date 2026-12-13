@@ -485,3 +485,5 @@ Accounting storage, offline OCR and synthetic Assamese phrase benchmark are merg
 Accounting successor extends the shared local image worker with reversible manual deskew, grayscale, contrast and fixed threshold, actual browser pixel/recognition tests and a synthetic degraded printed benchmark. Full affected CI required; no automatic deskew or handwriting claim.
 
 Accounting successor adds an optional local OCR quality measurement panel comparing raw recognition with independent transcription, bounded CER/WER and ordered digit-run exactness. No storage or upload of evaluation data; representative accuracy and release acceptance remain pending.
+
+Accounting quality measurement now explicitly flags unexpected digits even when the reference has none. This is a local review aid, not validation of financial amounts or representative OCR accuracy.

@@ -451,3 +451,5 @@ For Assamese image-table acceptance, render declared synthetic rows using the pi
 ACC-07/08/12 preprocessing verification: test bounded option capture, expanded canvas geometry and policy rejection, deterministic pixel enhancement, actual browser worker palette and dimensions, source/preview fingerprints, stale OCR review invalidation and before/after synthetic recognition. Keep source reset and avoid unsupported representative accuracy claims.
 
 Local OCR evaluation: preserve raw recognition separately, require independently checked reference text, NFC/whitespace normalization, codepoint and token Levenshtein, ordered digit-run equality with leading zeros. Verify measurement after manual draft edits, input bounds and reset; no private content in telemetry, fixtures or Git.
+
+OCR quality regression: verify no-digit reference versus recognized digits, omitted digits and both empty digit-run sequences. Test actual browser output with the independent reference changed and verify no posting. Run engineering continuity validation against the PR diff, including four root docs and a new handoff record.

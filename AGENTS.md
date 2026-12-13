@@ -475,3 +475,6 @@ Use existing shared bounded image worker; optional manual deskew and contrast/gr
 
 ### Local OCR quality evaluation
 Measure original whole-image recognition against independently transcribed reference, not edited or retried text. Bound input and edit-distance work; keep private evaluation ephemeral, never log, persist, export or auto-post it. Distinguish digit runs from financial correctness and individual sample measurements from representative accuracy.
+
+### OCR numeric mismatch and engineering gate
+Treat added and omitted digit runs as mismatches, including a reference with no digits. Never infer financial accuracy or authorize posting from OCR metrics. Every implementation PR must update all four root documents and add a unique handoff record; retain historical records and do not bypass continuity CI.
