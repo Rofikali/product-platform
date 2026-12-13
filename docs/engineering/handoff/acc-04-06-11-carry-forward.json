@@ -1,0 +1,47 @@
+{
+  "id": "acc-04-06-11-carry-forward",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Reviewed next-year opening backup from reconciled closure, no destructive replacement",
+  "baseline": "9786e74311303efae00cc98431de223c496953c5",
+  "objective": "Continue a closed training period into next financial year with balanced opening facts",
+  "changes": [
+    "Carry-forward function retaining cash/bank and party balances",
+    "Training own-fund adjustment and negative-fund rejection",
+    "Reviewed separate opening JSON download",
+    "Unit and browser regressions and documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "Use separate opening backup, retain original period",
+      "reason": "Avoid deleting the closed journal and avoid unsupported official allocation policy"
+    }
+  ],
+  "verification": [
+    {
+      "status": "not-run",
+      "claim": "Exact-head carry-forward verification",
+      "evidence": "Pending PR and prerequisite #128 checks"
+    }
+  ],
+  "risks": [
+    "Provisional fund allocation, negative own fund not supported",
+    "No multi-year archive or authenticated evidence",
+    "Official accounting acceptance remains pending"
+  ],
+  "rollback": "Revert scoped feature PR; existing backup schema unchanged",
+  "next": [
+    {
+      "task": "Verify carry-forward and parent PR",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Balanced opening and actual reviewed download with closed project unchanged"
+    },
+    {
+      "task": "Complete representative corpus and independent release reviews",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Documented quality and official policy evidence"
+    }
+  ]
+}
