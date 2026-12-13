@@ -465,3 +465,5 @@ Year-end package verification: independently replay both embedded backups, compa
 Atomic correction regression: verify successful exact inverse and replacement, unchanged original, invalid replacement after valid reversal leaving prior project intact, two-slot capacity, duplicate review, closed-period refusal and backup replay. Browser verifies failed then successful correction; preserve reversal-only flow.
 
 General ledger regression: check all seven accounts against trial balance, exact gross movements, contra and reversal linkage, credit-normal opening/closing, and round-trip recovery; browser checks selected account and actual CSV/XLSX. Do not confuse transaction party context with party subsidiary ledger or official acceptance.
+
+Verify subsidiary loan/savings totals against control accounts on both SHG and VO fixtures; check party isolation, interest exclusion, reversal, invalid party and backup replay, and actual selected-party CSV.
