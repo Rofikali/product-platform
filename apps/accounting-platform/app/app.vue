@@ -42,6 +42,14 @@ const locked=computed(()=>project.value.entries.length>0||closed.value)
 const reversalTarget=ref(''),reversalDate=ref(project.value.start),reversalReference=ref(''),reversalReason=ref(''),reversalVerified=ref(false),reversalError=ref('')
 const replaceAfterReversal=ref(false),replacementAmount=ref(''),replacementReference=ref(''),replacementDuplicateReviewed=ref(false)
 watch([replaceAfterReversal,replacementAmount,replacementReference,reversalTarget,reversalDate,reversalReference,reversalReason,project],()=>{reversalVerified.value=false;replacementDuplicateReviewed.value=false},{flush:'sync'})
+const replacementOriginal=computed(()=>project.value.entries.find(e=>e.id===reversalTarget.value))
+const replacementMatches=computed(()=>{
+ const original=replacementOriginal.value
+ if(!replaceAfterReversal.value||!original)return []
+ try{
+   return (possibleDuplicates(project.value,[{date:reversalDate.value,kind:original.kind,amount:parseRupees(replacementAmount.value),...(original.party!==undefined?{party:original.party}:{}),reference:replacementReference.value}])[0]?.matches??[]).filter(id=>id!==original.id)
+ }catch{return []}
+})
 const countCash=ref(''),countBank=ref(''),closingEvidence=ref(''),closingVerified=ref(false),recordsReviewed=ref(false),partiesReviewed=ref(false),closingError=ref('')
 const reversible=computed(()=>{const reversed=new Set(project.value.entries.flatMap(e=>e.reversalOf?[e.reversalOf]:[]));return project.value.entries.filter(e=>!e.reversalOf&&!reversed.has(e.id))})
 const reconciliation=computed(()=>{try{return reconcile(project.value,parseRupees(countCash.value,true),parseRupees(countBank.value,true))}catch{return null}})
@@ -539,7 +547,7 @@ function applyOpening(){
     date.value=p.start;openingVerified.value=false;verified.value=false;error.value=''
   }catch(e){openingVerified.value=false;setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
 }
-function reset(){clearImage();meetingDate.value='';ledgerFolio.value='';project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value='';reversalTarget.value='';reversalDate.value=project.value.start;reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value=''}
+function reset(){clearImage();meetingDate.value='';ledgerFolio.value='';project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value='';reversalTarget.value='';reversalDate.value=project.value.start;reversalReference.value='';reversalReason.value='';replaceAfterReversal.value=false;replacementAmount.value='';replacementReference.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value=''}
 function submitReversal(){
  reversalError.value=''
  try{
@@ -687,11 +695,12 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label class="check"><input v-model="replaceAfterReversal" type="checkbox"> Reverse and replace amount / voucher</label>
         <template v-if="replaceAfterReversal">
           <p>Both postings must succeed or neither is recorded. The replacement keeps the original transaction type and party, uses the reversal date and a separately reviewed amount and voucher. Original source evidence stays with the original; no OCR evidence or old meeting date / folio is copied. Two free journal slots are required.</p>
+          <p v-if="replacementOriginal">Original: {{replacementOriginal.id}} · {{replacementOriginal.reference}} · ₹{{money(replacementOriginal.amount)}}</p>
           <label>Replacement amount (₹) <input v-model="replacementAmount" inputmode="decimal" maxlength="15" required></label>
           <label>Replacement voucher <input v-model="replacementReference" maxlength="120" required></label>
-          <label class="check"><input v-model="replacementDuplicateReviewed" type="checkbox"> I checked other posted transactions and confirm any matching replacement is distinct</label>
+          <div v-if="replacementMatches.length"><p role="status">Possible duplicate replacement: {{replacementMatches.join(', ')}}</p><label class="check"><input v-model="replacementDuplicateReviewed" type="checkbox" required> I checked other posted transactions and confirm the replacement is distinct</label></div>
         </template>
-        <label class="check"><input v-model="reversalVerified" type="checkbox" required> I reviewed the correction</label><button type="submit" :disabled="replaceAfterReversal&&project.entries.length+2>JOURNAL_ENTRY_LIMIT">{{replaceAfterReversal?'Post reversal and replacement':'Post reversal'}}</button>
+        <label class="check"><input v-model="reversalVerified" type="checkbox" required> I reviewed the correction</label><button type="submit" :disabled="replaceAfterReversal&&(project.entries.length+2>JOURNAL_ENTRY_LIMIT||(replacementMatches.length>0&&!replacementDuplicateReviewed))">{{replaceAfterReversal?'Post reversal and replacement':'Post reversal'}}</button>
       </div></fieldset></form><p v-if="reversalError" role="alert">{{reversalError}}</p>
     </section>
     <section aria-label="Reconciliation and closing"><h2>Reconciliation and period closing</h2><p>Enter independently observed end-of-period balances. Closure is a local training control, not an audit or official approval.</p>
