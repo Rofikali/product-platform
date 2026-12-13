@@ -530,3 +530,6 @@ On accounting/register-image-intake, dependent on #116. Verify exact-head scoped
 
 ### ACC-11 validated project backup — 2026-12-13
 #122 merged 2bb17070ea081f6a24c84601fbcdffcf00542c3e; exact head 48bb460 accounting run 49072812026 passed 23/23, actual two-row image recognition and journal. Backup successor on accounting/validated-backup: bounded JSON v1 facts, strict replay, explicit replacement review and actual download/restore tests. Verify exact-head scoped CI. Next: privacy-reviewed local storage, offline assets and cache lifecycle, native XLSX, benchmark Assamese printed/handwriting and official register/model licensing/lock review. No deployment authorization.
+
+### ACC-10 native XLSX successor — 2026-12-13
+#123 merged 459a5e4fed3e53a589ac5e15cec5863b31dc0bc5; all six PR workflows and 25/25 tests passed including actual backup/restore. On accounting/native-xlsx-reports: native selected-report XLSX with pinned write-excel-file 4.1.8, shared CSV data projection, typed cells and browser ZIP/XML tests. Verify exact-head CI and library license/lock evidence. Next: privacy-reviewed shared storage namespace admission (do not silently bypass existing package policy), offline cache lifecycle, printed Assamese/handwriting benchmark and independent office/official register review. No deployment.
