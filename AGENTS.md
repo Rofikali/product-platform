@@ -496,3 +496,5 @@ Stage reversal plus reviewed replacement immutably; commit only after both exist
 
 ### ACC-04/06 general ledger
 Project each supported account from immutable journal facts; opening and period movements must remain separate. Use exact integer paise, explicit debit/credit balance columns and reconcile signed closing balances. Preserve contra and reversal lines; do not infer completeness or official format. Export only selected account with existing typed/formula-neutralized output.
+
+Use the shared ledger projection for general and subsidiary accounts. Subsidiary rows must match the actual line party, not contextual transaction party. Reconcile to individual balances; never allocate interest to loan principal.
