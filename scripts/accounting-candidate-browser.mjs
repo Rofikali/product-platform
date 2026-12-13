@@ -485,7 +485,7 @@ try{
  },expectedTable);
  await page.getByLabel('Select document image').setInputFiles({name:'synthetic-assamese-table.png',mimeType:'image/png',buffer:Buffer.from(assameseTable)});
  await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
- await page.getByLabel('OCR language').selectOption('both');
+ await page.getByLabel('OCR language').selectOption('asm-first');
  await page.getByRole('button',{name:'Recognize text locally'}).click();
  await draft.waitFor({timeout:70000});
  await page.getByRole('button',{name:'Extract configured table from image'}).click();
