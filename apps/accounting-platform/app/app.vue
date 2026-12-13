@@ -103,6 +103,12 @@ function applyImage(){
  if(!imageSource||ocrBusy.value||mappingBusy.value)return
  void prepareImage(imageSource,false,{crop:{x:cropX.value,y:cropY.value,width:cropWidth.value,height:cropHeight.value},rotation:rotation.value,deskew:deskew.value,contrast:contrast.value,threshold:threshold.value,grayscale:grayscale.value})
 }
+function resetImagePreparation(){
+ if(!imageSource||imageBusy.value||ocrBusy.value||mappingBusy.value)return
+ cropX.value=0;cropY.value=0;cropWidth.value=imageWidth.value;cropHeight.value=imageHeight.value
+ rotation.value=0;deskew.value=0;contrast.value=100;threshold.value=0;grayscale.value=false
+ applyImage()
+}
 // Recognition is a separate, unposted draft. No model cache or document upload.
 const ocrLanguage=ref<'eng'|'asm'|'both'|'asm-first'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
 const ocrGeometry=ref(''),geometryError=ref(''),geometryInfo=ref('')
@@ -556,7 +562,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <label class="check"><input v-model="grayscale" type="checkbox"> Convert to grayscale</label>
           <label>Black and white threshold (0 disables) <input v-model.number="threshold" type="number" min="0" max="255" step="1" required></label>
           <p>Adjust manually and compare with the source. Deskew expands the canvas with white margins; crop from the normalized source, not a previously enhanced preview. High contrast or threshold may erase faint writing. No automatic deskew or accuracy guarantee.</p>
-          <button type="submit">Apply image preparation</button>
+          <button type="submit">Apply image preparation</button><button type="button" @click="resetImagePreparation">Reset image preparation</button>
         </div></fieldset></form>
       </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage">Clear document image</button>
       <div v-if="previewUrl" class="ocr-panel">
