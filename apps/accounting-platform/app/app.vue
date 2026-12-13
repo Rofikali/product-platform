@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -40,6 +40,8 @@ watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],()=>{du
 const closed=computed(()=>!!project.value.closure)
 const locked=computed(()=>project.value.entries.length>0||closed.value)
 const reversalTarget=ref(''),reversalDate=ref(project.value.start),reversalReference=ref(''),reversalReason=ref(''),reversalVerified=ref(false),reversalError=ref('')
+const replaceAfterReversal=ref(false),replacementAmount=ref(''),replacementReference=ref(''),replacementDuplicateReviewed=ref(false)
+watch([replaceAfterReversal,replacementAmount,replacementReference,reversalTarget,reversalDate,reversalReference,reversalReason,project],()=>{reversalVerified.value=false;replacementDuplicateReviewed.value=false},{flush:'sync'})
 const countCash=ref(''),countBank=ref(''),closingEvidence=ref(''),closingVerified=ref(false),recordsReviewed=ref(false),partiesReviewed=ref(false),closingError=ref('')
 const reversible=computed(()=>{const reversed=new Set(project.value.entries.flatMap(e=>e.reversalOf?[e.reversalOf]:[]));return project.value.entries.filter(e=>!e.reversalOf&&!reversed.has(e.id))})
 const reconciliation=computed(()=>{try{return reconcile(project.value,parseRupees(countCash.value,true),parseRupees(countBank.value,true))}catch{return null}})
@@ -383,7 +385,7 @@ function applyBackup(){
  openingRows.value=parties.map(p=>({key:nextOpeningKey++,party:p,loan:String((restored.opening.loans[p]??0)/100),savings:String((restored.opening.savings[p]??0)/100)}))
  date.value=restored.entries.at(-1)?.date??restored.start;reversalDate.value=date.value
  kind.value='savings';party.value=restored.profile==='SHG'?'M01':'SHG01';amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false;openingVerified.value=false
- reversalTarget.value='';reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value='';error.value='';setupError.value=''
+ reversalTarget.value='';reversalReference.value='';reversalReason.value='';replaceAfterReversal.value=false;replacementAmount.value='';replacementReference.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value='';error.value='';setupError.value=''
  backupStatus.value='Backup restored locally. Review the reports; original source verification is not independently established.'
 }
 // Explicit single-slot storage. No database access on mount or posting.
@@ -538,7 +540,14 @@ function applyOpening(){
   }catch(e){openingVerified.value=false;setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
 }
 function reset(){clearImage();meetingDate.value='';ledgerFolio.value='';project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value='';reversalTarget.value='';reversalDate.value=project.value.start;reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value=''}
-function submitReversal(){reversalError.value='';try{project.value=reverse(project.value,{id:nextEntryId(),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value});date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value=''}catch(e){reversalVerified.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}}
+function submitReversal(){
+ reversalError.value=''
+ try{
+   const reversal={id:nextEntryId(),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value}
+   const next=replaceAfterReversal.value?correctPosting(project.value,reversal,{id:nextEntryId(1),amount:parseRupees(replacementAmount.value),reference:replacementReference.value,verified:reversalVerified.value,duplicateReviewed:replacementDuplicateReviewed.value}):reverse(project.value,reversal)
+   project.value=next;date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value='';replaceAfterReversal.value=false;replacementAmount.value='';replacementReference.value=''
+ }catch(e){reversalVerified.value=false;replacementDuplicateReviewed.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}
+}
 function submitClose(){closingError.value='';try{project.value=closePeriod(project.value,{date:project.value.end,cash:parseRupees(countCash.value,true),bank:parseRupees(countBank.value,true),evidence:closingEvidence.value,verified:closingVerified.value,recordsReviewed:recordsReviewed.value,partiesReviewed:partiesReviewed.value})}catch(e){closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;closingError.value=e instanceof Error?e.message:'INVALID_CLOSING'}}
 
 function submit(){error.value='';try{if(manualDuplicates.value.length&&!duplicateReviewed.value)throw Error('DUPLICATE_REVIEW_REQUIRED');project.value=post(project.value,{id:nextEntryId(),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
@@ -675,7 +684,14 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label>Reversal date <input v-model="reversalDate" type="date" :min="project.entries.at(-1)?.date??project.start" :max="project.end" required></label>
         <label>Correction voucher <input v-model="reversalReference" maxlength="120" required></label>
         <label>Correction reason <input v-model="reversalReason" maxlength="120" required></label>
-        <label class="check"><input v-model="reversalVerified" type="checkbox" required> I reviewed the correction</label><button type="submit">Post reversal</button>
+        <label class="check"><input v-model="replaceAfterReversal" type="checkbox"> Reverse and replace amount / voucher</label>
+        <template v-if="replaceAfterReversal">
+          <p>Both postings must succeed or neither is recorded. The replacement keeps the original transaction type and party, uses the reversal date and a separately reviewed amount and voucher. Original source evidence stays with the original; no OCR evidence or old meeting date / folio is copied. Two free journal slots are required.</p>
+          <label>Replacement amount (₹) <input v-model="replacementAmount" inputmode="decimal" maxlength="15" required></label>
+          <label>Replacement voucher <input v-model="replacementReference" maxlength="120" required></label>
+          <label class="check"><input v-model="replacementDuplicateReviewed" type="checkbox"> I checked other posted transactions and confirm any matching replacement is distinct</label>
+        </template>
+        <label class="check"><input v-model="reversalVerified" type="checkbox" required> I reviewed the correction</label><button type="submit" :disabled="replaceAfterReversal&&project.entries.length+2>JOURNAL_ENTRY_LIMIT">{{replaceAfterReversal?'Post reversal and replacement':'Post reversal'}}</button>
       </div></fieldset></form><p v-if="reversalError" role="alert">{{reversalError}}</p>
     </section>
     <section aria-label="Reconciliation and closing"><h2>Reconciliation and period closing</h2><p>Enter independently observed end-of-period balances. Closure is a local training control, not an audit or official approval.</p>
