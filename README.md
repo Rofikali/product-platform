@@ -473,3 +473,6 @@ Accounting successor adds reviewed multi-row TSV mapping and atomic posting, CSV
 ACC-11 offline successor introduces opt-in generated static asset/model cache, versioned integrity verification and offline OCR browser regression; pending exact-head CI and storage prerequisite. No production release.
 
 Accounting candidate adds a test-only synthetic printed Assamese OCR benchmark with measured character/word errors, numeric exactness and recognition timing. No representative or handwriting accuracy claim; see the accounting architecture and roadmap.
+
+### ACC-04/06/11 independent carry-forward — 2026-12-13
+Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da81f932b106d1; #129 run 49076468070 passed its actual carry-forward download and 28/28 source/domain tests but overall failed at unrelated mixed-script OCR. New independent candidate retains exact carry-forward code and tests, with no OCR changes. Reconciled full-year close required; carry cash, bank, party loans/savings and own fund plus net result under provisional training policy; reject negative fund. Separate reviewed opening JSON, prior closed journal unchanged. Official allocation approval and exact-head independent CI remain required. No deployment.
