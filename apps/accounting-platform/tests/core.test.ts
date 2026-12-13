@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {balances,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
-import {compileBookConfig,extractConfiguredTable,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
+import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -226,4 +226,11 @@ test('short Assamese table headers map exact financial facts with no inferred fi
  assert.equal(balances(result).cash,75000);assert.equal(reports(result).debit,reports(result).credit)
  assert.equal(p.entries.length,0)
  for(const bad of [text.replace('১০০০','১০০?'),text.replace('M01','M০I'),text.replace('২০২৫-০৪-০৫','২০২৫-০২-৩০'),text.replace('প্ৰকাৰ','বিৱৰণ')])assert.throws(()=>mapOcrTable(c,bad,'SHG'))
+})
+
+test('ISO date retry formats separators only, never guesses missing or invalid digits',()=>{
+ assert.equal(formatIsoDateCandidate('২০২৫০৪-০৬'),'2025-04-06')
+ assert.equal(formatIsoDateCandidate('20250406'),'2025-04-06')
+ assert.equal(formatIsoDateCandidate('2025-0406'),'2025-04-06')
+ for(const value of ['202¢-08-0Y','2025-02-30','2025-4-6','06-04-2025','2025/04/06','2025040','2025--04-06'])assert.throws(()=>formatIsoDateCandidate(value),/OCR_MAPPING_DATE/)
 })
