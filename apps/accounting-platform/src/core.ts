@@ -140,6 +140,35 @@ export function reconcileAsOf(project:Project,asOf:string,cash:number,bank:numbe
  const snapshot:Project=Object.freeze({profile:project.profile,organisationId:project.organisationId,start:project.start,end:project.end,opening:project.opening,entries:Object.freeze(entries)})
  return Object.freeze({asOf,entries:entries.length,cashObserved:positive(cash,true),bankObserved:positive(bank,true),...reconcile(snapshot,cash,bank)})
 }
+// Only active, fully posted deposits are eligible. Reversals are corrections,
+// not evidence of an actual bank withdrawal; no unposted item is invented.
+export const BANK_TIMING_ITEM_LIMIT=50
+export function depositTimingCandidates(project:Project,asOf:string){
+ if(!date(asOf)||asOf<project.start||asOf>project.end)reject('INVALID_RECONCILIATION_DATE')
+ const entries=project.entries.filter(e=>e.date<=asOf)
+ const reversed=new Set(entries.flatMap(e=>e.reversalOf?[e.reversalOf]:[]))
+ return Object.freeze(entries.filter(e=>e.kind==='deposit'&&!e.reversalOf&&!reversed.has(e.id)).map(e=>Object.freeze({entryId:e.id,date:e.date,reference:e.reference,amount:e.amount})))
+}
+export type DepositTimingInput=Readonly<{entryId:string;evidence:string}>
+export function bankTimingReconciliation(project:Project,asOf:string,statement:number,items:readonly DepositTimingInput[]){
+ positive(statement,true)
+ if(!Array.isArray(items)||items.length>BANK_TIMING_ITEM_LIMIT)reject('BANK_TIMING_LIMIT')
+ const candidates=new Map(depositTimingCandidates(project,asOf).map(e=>[e.entryId,e]))
+ const seen=new Set<string>()
+ const deposits=items.map(item=>{
+   if(!item||!validNote(item.evidence))return reject('INVALID_TIMING_EVIDENCE')
+   if(seen.has(item.entryId))return reject('DUPLICATE_TIMING_ITEM')
+   seen.add(item.entryId)
+   const e=candidates.get(item.entryId)
+   if(!e)return reject('INVALID_TIMING_ITEM')
+   return Object.freeze({...e,evidence:item.evidence})
+ })
+ const x=reconcileAsOf(project,asOf,0,statement)
+ const depositsInTransit=sum(deposits.map(e=>e.amount))
+ const adjustedStatement=checked(statement+depositsInTransit)
+ const difference=checked(adjustedStatement-x.bankExpected)
+ return Object.freeze({asOf,entries:x.entries,book:x.bankExpected,statement,rawDifference:x.bankDifference,depositsInTransit,adjustedStatement,difference,matched:difference===0,deposits:Object.freeze(deposits)})
+}
 export function closePeriod(project:Project,input:ClosingInput):Project{
   if(project.closure)reject('PERIOD_CLOSED')
   if(input.verified!==true||input.recordsReviewed!==true||input.partiesReviewed!==true)reject('CLOSING_REVIEW_REQUIRED')
