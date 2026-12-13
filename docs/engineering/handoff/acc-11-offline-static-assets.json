@@ -1,0 +1,47 @@
+{
+  "id": "acc-11-offline-static-assets",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Explicit integrity-checked static asset and OCR model cache; no financial cache",
+  "baseline": "88d88ff58d7db0a15b208852f9a3ce655f97f06a",
+  "objective": "Permit verified offline app reload and OCR without a backend",
+  "changes": [
+    "Admitted offline worker source and generated exact asset inventory",
+    "Bounded SHA-256 pre-cache and same-origin asset-only fetch",
+    "Explicit install/status/unregister/remove UI",
+    "Actual browser offline reload/OCR and cache scope regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Cache only generated static assets after consent; retain normal worker activation lifecycle",
+      "reason": "Avoid caching private data or silently activating across tabs"
+    }
+  ],
+  "verification": [
+    {
+      "status": "not-run",
+      "claim": "Exact-head offline acceptance",
+      "evidence": "Pending parent #125 and full CI; no production PWA claim"
+    }
+  ],
+  "risks": [
+    "Cache eviction and update waiting; dedicated origin required",
+    "No cross-browser or low-end-device acceptance",
+    "Same-origin scripts can access cache; no financial data stored by worker"
+  ],
+  "rollback": "Explicitly remove accounting offline cache, unregister, reload online, revert PR",
+  "next": [
+    {
+      "task": "Verify parent and actual offline acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Actual offline reload/OCR and removal pass with full CI"
+    },
+    {
+      "task": "Assamese accuracy and production gates",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Grounded benchmark, security/performance and official review"
+    }
+  ]
+}
