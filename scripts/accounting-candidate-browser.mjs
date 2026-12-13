@@ -244,6 +244,29 @@ try{
  await page.getByRole('status').filter({hasText:'Period closed on 2027-03-31'}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
  assert.equal(await page.getByRole('button',{name:'Post reversal'}).isDisabled(),true);
+ const backupDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download project backup'}).click();
+ const backupFile=await backupDownload;
+ const backupBytes=await readFile(await backupFile.path());
+ assert.equal(backupFile.suggestedFilename(),'training-VO-2026-04-01-backup.json');
+ const backupData=JSON.parse(backupBytes.toString('utf8'));
+ assert.equal(backupData.entries.length,2);assert.equal(backupData.closure.date,'2027-03-31');
+ await page.getByRole('button',{name:'Clear training project'}).click();
+ await page.getByLabel('Select project backup').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+ await page.getByRole('region',{name:'Project backup'}).getByRole('alert').filter({hasText:'BACKUP_SCHEMA'}).waitFor();
+ await page.getByText('No posted transactions.').waitFor();
+ await page.getByLabel('Select project backup').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:backupBytes});
+ await page.getByRole('heading',{name:'Validated backup preview'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Restore reviewed backup'}).isDisabled(),true);
+ await page.getByText('No posted transactions.').waitFor();
+ await page.getByText('I reviewed the backup and agree to replace this project').click();
+ await page.getByRole('button',{name:'Restore reviewed backup'}).click();
+ await page.getByRole('status').filter({hasText:'Backup restored locally'}).waitFor();
+ await page.getByRole('status').filter({hasText:'Period closed on 2027-03-31'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
+ assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),3);
+ console.log('ACCOUNTING_BACKUP_PASS — actual download, rejection, review, replay and closed-period restoration');
+
 
  await page.getByRole('button',{name:'Clear training project'}).click();
  await page.getByText('No posted transactions.').waitFor();
