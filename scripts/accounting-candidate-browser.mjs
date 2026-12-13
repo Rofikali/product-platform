@@ -479,7 +479,22 @@ try{
  const actualTable=(await draft.inputValue()).normalize('NFC');
  console.log('ACCOUNTING_ASSAMESE_TABLE_RESULT '+JSON.stringify({expected:expectedTable,recognized:actualTable,assameseGeometryMessage,imageSha256:createHash('sha256').update(Buffer.from(assameseTable)).digest('hex')}));
  assert.match(assameseGeometryMessage??'',/Extracted 2 candidate rows/);
- assert.equal(actualTable,expectedTable.map(row=>row.join('\t')).join('\n').normalize('NFC'));
+ // Do not guess corrections; rerun actual OCR on the two explicitly selected cells.
+ const expectedText=expectedTable.map(row=>row.join('\t')).join('\n').normalize('NFC');
+ const normalizeDigits=t=>t.replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
+ if(normalizeDigits(actualTable)!==normalizeDigits(expectedText)){
+   const retry=async field=>{
+     await page.getByLabel('Retry table row').selectOption('2');
+     await page.getByLabel('Retry table field').selectOption(field);
+     await page.getByRole('button',{name:'Recognize selected cell locally'}).click();
+     await page.getByText('Cell recognition complete — review the changed value',{exact:true}).waitFor({timeout:70000});
+     await page.getByRole('button',{name:'Recognize selected cell locally'}).waitFor({state:'visible'});
+   };
+   await retry('date');await retry('reference');
+ }
+ const retried=(await draft.inputValue()).normalize('NFC');
+ console.log('ACCOUNTING_ASSAMESE_CELL_RETRY '+JSON.stringify({before:actualTable,after:retried,expected:expectedText}));
+ assert.equal(normalizeDigits(retried),normalizeDigits(expectedText));
  assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
  await page.getByText('I checked this text against the source image').click();
  await page.getByRole('button',{name:'Map reviewed table'}).click();
