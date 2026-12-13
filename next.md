@@ -583,3 +583,6 @@ ACC-04/05/06 scope extended in the same PR: shared ledger projection, selected m
 
 ### ACC-06/10/12 interim reconciliation and export capacity — 2026-12-13
 #140 already merged when inspected; verified 9f01a6b2abdc400fecfb6ab5207f9a42da4bf64f is main, all six PR and main workflows passed; Accounting run 49102376146 job 151043218690 passed 39/39 and actual general/subsidiary browser regressions. Successor implements read-only inclusive-date cash/bank comparison, independent observed values, evidence, reviewed mismatch export and edit/project invalidation; aligns party report XLSX row cap and UTF-8 CSV byte limit. Exact-head CI required. Independent accounting, representative device and release acceptance remain pending.
+
+### ACC-06/10 bank deposit timing — 2026-12-13
+#141 merged 1c47ed1f092c78fb1264f7b000145198b5d821d8 after correction of the browser XLSX filename helper. Original run 49103032516 failed on expected SHG vs actual VO filename; corrected run 49103555015 job 151046914448 passed 41/41 and actual interim CSV/XLSX verification; six exact-head workflows succeeded. Successor adds independently evidenced, active posted deposits in transit through cutoff, bounded unique IDs, adjusted statement and remaining difference, reviewed export and transient invalidation. No timing-based closing bypass or automatic posting. Exact-head CI pending.
