@@ -22,7 +22,8 @@ const origin='http://127.0.0.1:'+server.address().port;
 let browser;
 try{
  browser=await chromium.launch({headless:true});
- const page=await browser.newPage({viewport:{width:390,height:844}});
+ const context=await browser.newContext({viewport:{width:390,height:844}});
+ const page=await context.newPage();
  const unexpected=[],errors=[],workerUrls=[];
  page.on('worker',worker=>workerUrls.push(worker.url()));
  page.on('pageerror',e=>errors.push(e.message));
