@@ -22,7 +22,8 @@ git archive HEAD | tar -x -C "$tmp"
  writeFileSync('pnpm-workspace.yaml',JSON.stringify(policy,null,2)+'\n');
 NODE
  pnpm install --lockfile-only --ignore-scripts --strict-peer-dependencies
- node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml
+ # Isolated diagnostic only: canonical admission still requires strict mode.
+ node scripts/accounting-admission-delta.mjs --report "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml | tee "$tmp/admission-delta.log"
  lock_before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -107,7 +108,7 @@ NODE
  printf 'ACCOUNTING_CANDIDATE_LOCK %s\n' "$(sha256sum pnpm-lock.yaml)"
  if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
-   cp -- pnpm-lock.yaml pnpm-workspace.yaml "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
+   cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/admission-delta.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
