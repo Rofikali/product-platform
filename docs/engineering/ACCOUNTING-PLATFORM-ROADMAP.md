@@ -105,3 +105,6 @@ ACC-05 extension: member/SHG loan and savings subsidiary ledger, actual party-li
 
 ### ACC-06/10/12 interim reconciliation and export capacity — 2026-12-13
 #140 verified merged with six successful exact-head and main workflows, 39/39 source/domain tests and actual general/subsidiary browser regressions. Successor adds transient inclusive-cutoff reconciliation worksheet and reviewed CSV/XLSX, no adjustment or closure mutation; 3,002-row spreadsheet party bound and actual UTF-8 CSV byte ceiling. Exact-head acceptance pending.
+
+### ACC-06/10 bank deposit timing — 2026-12-13
+#141 merged after fixing a browser test filename expectation; six exact-head checks and 41/41 source/domain tests passed. Successor accepts bounded active posted deposits with independent evidence through cutoff, calculates adjusted statement and residual, exports reviewed worksheet, rejects duplicate/reversed/future items and does not mutate journal or authorize closure. Normal outstanding payments, partial credits, opening timing items and statement-only book adjustments remain unsupported. Exact-head CI pending.
