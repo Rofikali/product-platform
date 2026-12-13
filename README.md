@@ -475,3 +475,5 @@ ACC-11 offline successor introduces opt-in generated static asset/model cache, v
 Accounting candidate adds a test-only synthetic printed Assamese OCR benchmark with measured character/word errors, numeric exactness and recognition timing. No representative or handwriting accuracy claim; see the accounting architecture and roadmap.
 
 Accounting storage, offline OCR and synthetic Assamese phrase benchmark are merged and verified. The Assamese-header table successor extends explicit short aliases and actual mixed-script table-to-journal regression; exact-head acceptance required. See accounting roadmap.
+
+Accounting successor adds reviewed financial-year carry-forward opening backup after reconciled closure, without overwriting the prior year. Training fund policy only; exact-head verification and official review required.
