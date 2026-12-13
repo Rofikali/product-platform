@@ -1,0 +1,53 @@
+{
+  "id": "acc-11-opt-in-storage",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Explicit one-slot shared IndexedDB storage with reviewed save, restore and delete",
+  "baseline": "2f81a3bd90548c29e122637b04b852ee440b950f",
+  "objective": "Allow recovery after reload without automatic persistence or silent concurrent overwrite",
+  "changes": [
+    "Admit accounting namespace with one-record/2 MiB policy",
+    "Backward-compatible compare-and-swap shared mutation controls",
+    "Consent, inspect, save, restore preview and delete UI",
+    "Actual Chromium two-tab conflict and reload recovery tests",
+    "Continuity docs and app instructions"
+  ],
+  "decisions": [
+    {
+      "decision": "Use shared storage with full affected infrastructure verification",
+      "reason": "Do not bypass product namespace or reduce shared coverage"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #124 main acceptance",
+      "evidence": "All six main checks passed at 2f81a3bd90548c29e122637b04b852ee440b950f"
+    },
+    {
+      "status": "not-run",
+      "claim": "New storage acceptance",
+      "evidence": "Pending exact-head full CI, shared package and actual browser checks"
+    }
+  ],
+  "risks": [
+    "Unencrypted same-origin device data, browser eviction and profile access",
+    "No autosave or offline availability",
+    "Corrupt records may require site-data controls; portable backup required"
+  ],
+  "rollback": "Export backup before reverting feature; remove saved snapshot explicitly or via site-data controls; revert PR",
+  "next": [
+    {
+      "task": "Verify full CI and actual storage acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Shared and accounting tests succeed, conflict and restore observed"
+    },
+    {
+      "task": "Offline asset cache lifecycle",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Bounded verified same-origin assets, explicit consent/clear, no financial data cache"
+    }
+  ]
+}
