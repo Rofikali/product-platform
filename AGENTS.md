@@ -451,3 +451,6 @@ Never trust imported journal lines, balances or verification flags. Strict versi
 
 ### Accounting XLSX exports
 Use the same posted report projection as CSV; typed numeric INR and literal text only, no user-generated formulas, macros or external links. Bound workbook sizes; pin and audit the isolated browser writer. Preserve CSP; no upload or production release claim. Verify actual download bytes and independent workbook rendering before release.
+
+### Accounting device storage
+Permit only explicit reviewed snapshot storage through the admitted accounting namespace, max one record/2 MiB, no auto-save/restore. Guard mutations against stale inspected JSON, validate restore through replay, and warn about unencrypted data, origin access, eviction and independent backups. Shared package changes retain full CI. No raw images or OCR text in persistent storage, and no production exposure.
