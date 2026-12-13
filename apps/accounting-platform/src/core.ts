@@ -14,6 +14,7 @@ const max=1_000_000_000_000
 // Keep the candidate journal within the version-1 backup entry ceiling.
 export const JOURNAL_ENTRY_LIMIT=1000
 export const OPENING_PARTY_MAP_LIMIT=1000
+export const OPENING_PARTY_ROW_LIMIT=2*OPENING_PARTY_MAP_LIMIT
 function reject(reason:string):never{throw new Error(reason)}
 function checked(n:number):number{if(!Number.isSafeInteger(n)||Math.abs(n)>max)reject('MONEY_LIMIT');return n}
 function positive(n:number,zero=false):number{checked(n);if(n<0||(!zero&&n===0))reject('INVALID_AMOUNT');return n}
@@ -37,26 +38,45 @@ export function createProject(profile:ProfileId,organisationId:string,start:stri
   if(sum([cash,bank,...Object.values(loans)])!==sum([fund,...Object.values(savings)]))reject('UNBALANCED_OPENING')
   return Object.freeze({profile,organisationId,start,end,opening:Object.freeze({cash,bank,fund,loans:Object.freeze(loans),savings:Object.freeze(savings)}),entries:Object.freeze([])})
 }
+// Blank means absent; explicit zero preserves a recorded map key.
+export function openingPartyMaps(profile:ProfileId,rows:readonly {party:string;loan:string;savings:string}[]){
+ if(rows.length>OPENING_PARTY_ROW_LIMIT)reject('OPENING_PARTY_LIMIT')
+ const seen=new Set<string>(),loans=new Map<string,number>(),savings=new Map<string,number>()
+ for(const row of rows){
+   if(!party(profile,row.party))reject('INVALID_PARTY')
+   if(seen.has(row.party))reject('DUPLICATE_OPENING_PARTY')
+   seen.add(row.party)
+   if(!row.loan.trim()&&!row.savings.trim())reject('EMPTY_OPENING_PARTY')
+   if(row.loan.trim())loans.set(row.party,parseRupees(row.loan,true))
+   if(row.savings.trim())savings.set(row.party,parseRupees(row.savings,true))
+ }
+ if(loans.size>OPENING_PARTY_MAP_LIMIT||savings.size>OPENING_PARTY_MAP_LIMIT)reject('OPENING_PARTY_LIMIT')
+ return {loans:Object.fromEntries(loans),savings:Object.fromEntries(savings)}
+}
 export function balances(project:Project){
   const o=project.opening,loans=new Map(Object.entries(o.loans)),savings=new Map(Object.entries(o.savings))
   let cash=o.cash,bank=o.bank,interest=0,expenses=0
   const rows=[] as {entry:Entry;receipt:number;payment:number;balance:number;bankReceipt:number;bankPayment:number;bankBalance:number}[]
+  // Opening values are checked once; only touched party accounts can change
+  // during an entry. Check after all lines, not between its debit/credit lines.
+  if(cash<0||bank<0||[...loans.values(),...savings.values()].some(n=>n<0))reject('INSUFFICIENT_BALANCE')
   for(const entry of project.entries){
     let receipt=0,payment=0,bankReceipt=0,bankPayment=0
     if(sum(entry.lines.map(l=>l.debit))!==sum(entry.lines.map(l=>l.credit)))reject('UNBALANCED_ENTRY')
+    const touchedLoans=new Set<string>(),touchedSavings=new Set<string>()
     for(const l of entry.lines){
       const movement=checked(l.debit-l.credit)
       switch(l.account){
         case 'cash': cash=checked(cash+movement);receipt=l.debit;payment=l.credit;break
         case 'bank': bank=checked(bank+movement);bankReceipt=l.debit;bankPayment=l.credit;break
-        case 'loan': loans.set(l.party!,checked((loans.get(l.party!)??0)+movement));break
-        case 'savings': savings.set(l.party!,checked((savings.get(l.party!)??0)-movement));break
+        case 'loan': loans.set(l.party!,checked((loans.get(l.party!)??0)+movement));touchedLoans.add(l.party!);break
+        case 'savings': savings.set(l.party!,checked((savings.get(l.party!)??0)-movement));touchedSavings.add(l.party!);break
         case 'interest': interest=checked(interest-movement);break
         case 'expense': expenses=checked(expenses+movement);break
         default: reject('UNSUPPORTED_ACCOUNT')
       }
     }
-    if(cash<0||bank<0||[...loans.values(),...savings.values()].some(n=>n<0))reject('INSUFFICIENT_BALANCE')
+    if(cash<0||bank<0||[...touchedLoans].some(p=>loans.get(p)!<0)||[...touchedSavings].some(p=>savings.get(p)!<0))reject('INSUFFICIENT_BALANCE')
     rows.push({entry,receipt,payment,balance:cash,bankReceipt,bankPayment,bankBalance:bank})
   }
   const loanTotal=sum(loans.values()),savingsTotal=sum(savings.values()),assets=sum([cash,bank,loanTotal]),surplus=checked(interest-expenses)
