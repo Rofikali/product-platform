@@ -225,6 +225,19 @@ try{
  assert.equal(ledgerXlsx.suggestedFilename(),'training-SHG-2025-04-01-ledger-savings.xlsx');
  execFileSync('unzip',['-tq',await ledgerXlsx.path()],{stdio:'pipe'});
  console.log('ACCOUNTING_GENERAL_LEDGER_PASS — cash and savings projections, CSV totals and XLSX integrity');
+ await page.getByLabel('Subsidiary party').selectOption('M01');
+ await page.getByLabel('Subsidiary account').selectOption('savings');
+ const subsidiary=page.getByRole('region',{name:'Subsidiary ledger',exact:true});
+ await subsidiary.getByRole('cell',{name:'1,300.00',exact:true}).first().waitFor();
+ await page.getByLabel('Report to export').selectOption('subsidiary');
+ const partyDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const partyFile=await partyDownload;
+ assert.equal(partyFile.suggestedFilename(),'training-SHG-2025-04-01-subsidiary-savings-M01.csv');
+ const partyCsv=await readFile(await partyFile.path(),'utf8');
+ assert.ok(partyCsv.includes('"Period movement and closing balance","","",0.00,1300.00,0.00,1300.00'));
+ assert.ok(!partyCsv.includes('"B2"'));
+ console.log('ACCOUNTING_SUBSIDIARY_LEDGER_PASS — selected member and account, exact CSV totals');
  const monthlyXlsx=await xlsxDownload('monthly');
  const numeric=await page.evaluate(xml=>{
    const doc=new DOMParser().parseFromString(xml,'application/xml');
