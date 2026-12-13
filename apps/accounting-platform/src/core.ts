@@ -133,6 +133,13 @@ export function reconcile(project:Project,cash:number,bank:number){
   const b=balances(project),cashDifference=checked(cash-b.cash),bankDifference=checked(bank-b.bank)
   return Object.freeze({cashExpected:b.cash,bankExpected:b.bank,cashDifference,bankDifference,matched:cashDifference===0&&bankDifference===0})
 }
+// Interim worksheet is observational only: no posting or closing authority.
+export function reconcileAsOf(project:Project,asOf:string,cash:number,bank:number){
+ if(!date(asOf)||asOf<project.start||asOf>project.end)reject('INVALID_RECONCILIATION_DATE')
+ const entries=project.entries.filter(e=>e.date<=asOf)
+ const snapshot=Object.freeze({...project,entries:Object.freeze(entries),closure:undefined})
+ return Object.freeze({asOf,entries:entries.length,cashObserved:positive(cash,true),bankObserved:positive(bank,true),...reconcile(snapshot,cash,bank)})
+}
 export function closePeriod(project:Project,input:ClosingInput):Project{
   if(project.closure)reject('PERIOD_CLOSED')
   if(input.verified!==true||input.recordsReviewed!==true||input.partiesReviewed!==true)reject('CLOSING_REVIEW_REQUIRED')
@@ -291,7 +298,7 @@ export function csvReport(rows:readonly (readonly CsvCell[])[]):string{
    return '"'+safe.replace(/"/g,'""')+'"'
  }
  const data=rows.map(row=>{if(row.length!==width)reject('CSV_COLUMN_MISMATCH');return row.map(render).join(',')}).join('\r\n')+'\r\n'
- if(data.length>8*1024*1024)reject('CSV_SIZE_LIMIT')
+ if(new TextEncoder().encode(data).length+3>8*1024*1024)reject('CSV_SIZE_LIMIT')
  return '\uFEFF'+data
 }
 
@@ -359,7 +366,7 @@ export function restoreBackup(text:string):Project{
 
 /** Bounded typed spreadsheet values; never generate formulas from user text. */
 export function spreadsheetCells(rows:readonly (readonly CsvCell[])[]){
- if(rows.length<1||rows.length>2000)reject('XLSX_ROW_LIMIT')
+ if(rows.length<1||rows.length>3_002)reject('XLSX_ROW_LIMIT')
  const width=rows[0]!.length
  if(width<1||width>64||rows.length*width>40000)reject('XLSX_COLUMN_LIMIT')
  let textBytes=0
