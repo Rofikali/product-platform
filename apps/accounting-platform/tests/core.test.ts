@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
+import {BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -437,4 +437,26 @@ test('party report export row limit covers both opening maps plus journal additi
  assert.equal(spreadsheetCells(rows).length,3002)
  assert.throws(()=>spreadsheetCells([...rows,['extra',0,0]]),/XLSX_ROW_LIMIT/)
  assert.throws(()=>csvReport(Array.from({length:1000},()=>['অ'.repeat(3000)])),/CSV_SIZE_LIMIT/)
+});
+
+test('bank timing worksheet derives active deposits at cutoff and rejects invalid or duplicate evidence',()=>{
+ let p=post(fresh(),{...sample,id:'D1',kind:'deposit',party:undefined,amount:20000,reference:'D1'})
+ p=post(p,{...sample,id:'D2',date:'2025-04-06',kind:'deposit',party:undefined,amount:10000,reference:'D2'})
+ p=reverse(p,{id:'R2',date:'2025-04-07',originalId:'D2',reference:'R2',reason:'Training reversal',verified:true})
+ const item={entryId:'D1',evidence:'Deposit slip and statement cutoff'}
+ assert.deepEqual(depositTimingCandidates(p,'2025-04-05').map(e=>e.entryId),['D1'])
+ assert.deepEqual(depositTimingCandidates(p,'2025-04-06').map(e=>e.entryId),['D1','D2'])
+ assert.deepEqual(depositTimingCandidates(p,'2025-04-07').map(e=>e.entryId),['D1'])
+ const x=bankTimingReconciliation(p,'2025-04-06',10000,[item])
+ assert.equal(x.book,30000);assert.equal(x.statement,10000);assert.equal(x.rawDifference,-20000);assert.equal(x.depositsInTransit,20000);assert.equal(x.adjustedStatement,30000);assert.equal(x.difference,0);assert.equal(x.matched,true)
+ assert.equal(bankTimingReconciliation(p,'2025-04-06',9999,[item]).difference,-1)
+ assert.equal(bankTimingReconciliation(p,'2025-04-06',10000,[]).matched,false)
+ assert.throws(()=>bankTimingReconciliation(p,'2025-04-06',10000,[item,item]),/DUPLICATE_TIMING_ITEM/)
+ assert.throws(()=>bankTimingReconciliation(p,'2025-04-05',0,[{entryId:'D2',evidence:'future'}]),/INVALID_TIMING_ITEM/)
+ assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',0,[{entryId:'D2',evidence:'reversed'}]),/INVALID_TIMING_ITEM/)
+ assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',0,[{entryId:'R2',evidence:'reversal'}]),/INVALID_TIMING_ITEM/)
+ assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',0,[{...item,evidence:' '}]),/INVALID_TIMING_EVIDENCE/)
+ assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',0,Array.from({length:BANK_TIMING_ITEM_LIMIT+1},()=>item)),/BANK_TIMING_LIMIT/)
+ assert.equal(p.entries.length,3);assert.equal(p.closure,undefined);assert.equal(balances(p).bank,20000)
+ assert.throws(()=>closePeriod(p,{date:p.end,cash:80000,bank:0,evidence:'Statement',verified:true,recordsReviewed:true,partiesReviewed:true}),/RECONCILIATION_MISMATCH/)
 });
