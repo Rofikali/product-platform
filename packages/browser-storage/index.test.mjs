@@ -8,3 +8,9 @@ test('reject invalid budgets before opening storage',async()=>{
   await rejects(openBrowserStorage('design-platform',options),'INVALID_POLICY');
 });
 test('explicitly unavailable outside browser IndexedDB',()=>rejects(openBrowserStorage('language-platform'),'UNAVAILABLE'));
+
+test('accounting namespace accepts only the one-record 2 MiB policy',async()=>{
+ await rejects(openBrowserStorage('accounting-platform'),'UNAVAILABLE');
+ for(const options of [{maxRecords:2},{maxRecordBytes:2*1024*1024+1},{maxTotalBytes:2*1024*1024+1}])
+  await rejects(openBrowserStorage('accounting-platform',options),'INVALID_POLICY');
+});

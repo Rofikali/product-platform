@@ -533,3 +533,6 @@ On accounting/register-image-intake, dependent on #116. Verify exact-head scoped
 
 ### ACC-10 native XLSX successor — 2026-12-13
 #123 merged 459a5e4fed3e53a589ac5e15cec5863b31dc0bc5; all six PR workflows and 25/25 tests passed including actual backup/restore. On accounting/native-xlsx-reports: native selected-report XLSX with pinned write-excel-file 4.1.8, shared CSV data projection, typed cells and browser ZIP/XML tests. Verify exact-head CI and library license/lock evidence. Next: privacy-reviewed shared storage namespace admission (do not silently bypass existing package policy), offline cache lifecycle, printed Assamese/handwriting benchmark and independent office/official register review. No deployment.
+
+### ACC-11 opt-in device storage — 2026-12-13
+#124 merged 2f81a3bd90548c29e122637b04b852ee440b950f and all six post-merge checks passed. On accounting/opt-in-storage: explicit shared storage namespace, one-record/2 MiB cap, optional guarded shared put/remove, reviewed manual snapshot UI, two-tab/reload/restore/delete browser tests. Verify full CI because shared policy changed, then continue asset-only offline cache design with explicit install/clear and no financial caching. Printed Assamese/handwriting, independent office/official/model review and canonical lock admission pending. No deployment.

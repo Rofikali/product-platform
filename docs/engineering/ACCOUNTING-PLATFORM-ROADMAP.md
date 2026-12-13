@@ -55,3 +55,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-10/11 checkpoint — 2026-12-13
 #123 merged; 25/25 tests and real backup/reviewed restore passed. Native XLSX successor adds shared CSV/XLSX projection, bounded typed cells, pinned browser writer and workbook ZIP/XML checks. Exact-head CI pending. Automatic persistence and offline service worker, official formats, printed Assamese/handwriting benchmarks, canonical root lock and release reviews remain open.
+
+### ACC-11 storage checkpoint — 2026-12-13
+#124 merged and all six main checks passed. Shared storage namespace admission and guarded explicit one-slot IndexedDB save/inspect/restore/delete implemented; exact-head acceptance pending. Shared change requires full CI; no autosave or offline service worker. Separate backup remains required. Official review, printed Assamese/handwriting benchmark, offline and canonical admission remain open.

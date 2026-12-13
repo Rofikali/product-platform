@@ -467,3 +467,5 @@ Accounting successor adds reviewed multi-row TSV mapping and atomic posting, CSV
 #122 configured printed image-to-journal extraction is merged and tested. ACC-11 successor introduces explicit local JSON backup and reviewed restoration through journal replay. No automated storage, authenticity or production readiness claim.
 
 #123 local JSON backup and validated restoration merged. Native XLSX successor reuses CSV report projection with bounded typed cells and a pinned browser writer; verification pending. See accounting runbook.
+
+#124 native XLSX exports merged and verified. ACC-11 successor admits optional reviewed single-slot IndexedDB storage through the shared package with guarded mutations; browser acceptance pending. No automatic persistence or offline guarantee.

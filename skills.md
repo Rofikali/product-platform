@@ -433,3 +433,5 @@ ACC-09 geometry verification: test header aliases, normalized edges, word-box bo
 ACC-11 verify bounded JSON schema, exact amount types, full replay and closing/reversal invariants, invalid file rejection, unchanged current state until review, private backup warning and actual browser download/restore. No imported derived balances or authenticity claims.
 
 ACC-10 XLSX verification: test typed numeric amounts and literal text, ZIP integrity, worksheet XML totals, absence of formulas/external links/macros, source data exclusion and actual browser download. Preserve bounded output, pinned dependencies and existing network checks. Independent office rendering and font acceptance remain separate.
+
+ACC-11 storage verification: confirm no database before opt-in, one record/2 MiB namespace, inspected snapshot and explicit mutation approval, actual two-tab conflict, reload consent reset, validated restore and explicit deletion. Shared package checks must run; do not claim offline readiness, encryption or origin isolation.
