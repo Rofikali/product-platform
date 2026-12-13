@@ -61,3 +61,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-11 offline assets checkpoint — 2026-12-13
 Successor adds explicit same-origin integrity-checked static asset/model installation, offline worker status and scoped removal, and browser offline reload/OCR test. Parent #125 storage acceptance and exact-head offline CI pending. No production PWA, arbitrary offline navigation, persistent financial cache, or cross-browser/low-end device claim.
+
+### ACC-08/11/12 benchmark checkpoint — 2026-12-13
+Accounting runs for #125 and #126 passed actual IndexedDB/recovery and offline OCR; each 26/26 tests. Integrated workflows remain required before merge. New successor adds actual four-sample printed Assamese benchmark using test-only pinned local font, CER/WER, exact digits and elapsed recognition timing. Exact-head CI pending; record observed metrics, not assumed results. Handwriting, representative accuracy thresholds, low-end physical device, canonical workspace and official review remain pending.
