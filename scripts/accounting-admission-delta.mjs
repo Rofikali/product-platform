@@ -41,7 +41,7 @@ function blocks(section,name){
  }
  flush();return out;
 }
-export function compareAdmission(baseLock,candidateLock,basePolicy,candidatePolicy){
+export function inspectAdmission(baseLock,candidateLock,basePolicy,candidatePolicy){
  const old=JSON.parse(basePolicy.toString('utf8')),next=JSON.parse(candidatePolicy.toString('utf8'));
  assert.deepEqual(old.packages,['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform']);
  assert.deepEqual(next,{...old,packages:[...old.packages,account]},'workspace policy must add only Accounting');
@@ -50,21 +50,32 @@ export function compareAdmission(baseLock,candidateLock,basePolicy,candidatePoli
  assert.deepEqual([...newApp.keys()],[...oldApp.keys()],'application lock section drift');
  assert.deepEqual([...oldApp.keys()],['lockfileVersion','settings','catalogs','overrides','importers','packages','snapshots']);
  for(const k of ['lockfileVersion','settings','catalogs','overrides'])assert.equal(newApp.get(k),oldApp.get(k),k+' drift');
- const counts={};
+ const counts={},drift={};
  for(const k of ['importers','packages','snapshots']){
    const before=blocks(oldApp.get(k),k),after=blocks(newApp.get(k),k);
-   const removed=[...before.keys()].filter(x=>!after.has(x));
-   const changed=[...before.keys()].filter(x=>after.has(x)&&before.get(x)!==after.get(x));
+   const removed=[...before.keys()].filter(x=>!after.has(x)).sort();
+   const changed=[...before.keys()].filter(x=>after.has(x)&&before.get(x)!==after.get(x)).sort();
    const added=[...after.keys()].filter(x=>!before.has(x)).sort();
-   assert.deepEqual(removed,[],k+' removed existing records');
-   assert.deepEqual(changed,[],k+' changed existing records');
    if(k==='importers')assert.deepEqual(added,[account],'unexpected importer addition');
    counts[k]={existing:before.size,added:added.length,addedKeys:added};
+   drift[k]={removed,changed};
  }
- return {schema:1,status:'additive-candidate-not-canonical-admission',baseLockSha256:sha(baseLock),candidateLockSha256:sha(candidateLock),basePolicySha256:sha(basePolicy),candidatePolicySha256:sha(candidatePolicy),counts,publicationAuthorized:false};
+ const additive=Object.values(drift).every(d=>!d.removed.length&&!d.changed.length);
+ return {schema:1,status:additive?'additive-candidate-not-canonical-admission':'blocked-existing-dependency-drift',additive,baseLockSha256:sha(baseLock),candidateLockSha256:sha(candidateLock),basePolicySha256:sha(basePolicy),candidatePolicySha256:sha(candidatePolicy),counts,drift,publicationAuthorized:false};
+}
+export function compareAdmission(...inputs){
+ const result=inspectAdmission(...inputs);
+ assert.ok(result.additive,'canonical admission blocked: existing dependency drift');
+ return result;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const paths=process.argv.slice(2);assert.equal(paths.length,4);
- const result=compareAdmission(...paths.map(p=>readFileSync(p)));
+ const args=process.argv.slice(2),report=args[0]==='--report';
+ const paths=report?args.slice(1):args;
+ assert.equal(paths.length,4);
+ const inputs=paths.map(p=>readFileSync(p));
+ const result=inspectAdmission(...inputs);
  console.log('ACCOUNTING_ADMISSION_DELTA '+JSON.stringify(result));
+ // Report mode is isolated candidate evidence only. The strict default is
+ // mandatory for additive canonical admission and exits nonzero on drift.
+ if(!report)assert.ok(result.additive,'canonical admission blocked: existing dependency drift');
 }
