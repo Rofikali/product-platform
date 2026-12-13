@@ -262,8 +262,8 @@ async function exportXlsx(){
  exportError.value='';xlsxBusy.value=true
  try{
    const data=reportExportData(),cells=spreadsheetCells(data.rows)
-   const {default:writeExcelFile}=await import('write-excel-file/browser')
-   const blob=await writeExcelFile(cells,{sheet:data.type,worker:false,stickyRowsCount:2}).toBlob()
+   const {default:writeExcelFile}=await import('write-excel-file/universal-single-thread')
+   const blob=await writeExcelFile(cells,{sheet:data.type,stickyRowsCount:2}).toBlob()
    if(blob.size<4||blob.size>8*1024*1024)throw Error('XLSX_SIZE_LIMIT')
    downloadReport(blob,data.filename+'.xlsx')
  }catch(e){exportError.value=e instanceof Error?e.message:'XLSX_EXPORT_FAILED'}
