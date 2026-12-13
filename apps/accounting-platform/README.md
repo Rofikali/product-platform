@@ -24,3 +24,6 @@ Use literal tab-separated headers/rows with configured aliases, up to 50 records
 
 ## Configured printed image table extraction
 Crop a regular printed table to the configured column layout, recognize text locally, then select Extract configured table from image. Word boxes are grouped into single-line rows and assigned to normalized column edges in cash-book.json (0–1000). Matching explicit header required; boundary crossings, overlapping rows/words and unknown layout fail closed. Review candidate TSV cells and map/confirm separately before posting. Confidence is a word score, not guaranteed accuracy. No general ruled-table, merged-cell or handwriting inference.
+
+## Versioned project backup (ACC-11)
+Download unencrypted local JSON with opening balances, original transaction facts, reversal references, source fingerprints and optional closing evidence. No raw image/text, derived journal lines or persisted verification flags. Restore validates the schema, financial year, monetary values and limits (2 MiB, 1,000 entries), replays posting/reversal/closing invariants, previews results and requires explicit replacement approval. Invalid imports leave the active project unchanged. A backup is not authenticated evidence; keep it private. No automatic browser storage or offline service worker yet.
