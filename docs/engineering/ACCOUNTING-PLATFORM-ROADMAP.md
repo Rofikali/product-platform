@@ -88,3 +88,6 @@ Align live journal mutation with the existing 1,000-entry backup ceiling, includ
 
 ### ACC-04/06/11 opening recovery compatibility — 2026-12-13
 #135 merged with 6/6 exact-head workflows and 31/31 accounting source/domain tests (49079606094). Successor enforces 1,000 keys per opening loan/savings map before creation and carry-forward, defensive backup boundary checks, and explicit full-financial-year export policy. Test supported boundary, over-capacity closed year unchanged, and partial-period reports. Exact-head CI pending; no official or production capacity claim.
+
+### ACC-09/12 duplicate review and projection — 2026-12-13
+#136 merged with six successful PR workflows and 33/33 source/domain tests. Successor flags matching active financial facts and intra-batch candidates, requires separate mutable-draft UI acknowledgment, retains historical backup and source-hash rejection. Reuse single journal traversal for combined financial views and mutation checks; no cache or measured production speed claim. Exact-head CI pending.
