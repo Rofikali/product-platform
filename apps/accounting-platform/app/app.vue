@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, depositTimingCandidates, JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, depositTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -461,7 +461,7 @@ function applyBackup(){
  project.value=restored;profile.value=restored.profile
  year.value=restored.start.slice(0,4);openingCash.value=String(restored.opening.cash/100);openingBank.value=String(restored.opening.bank/100);openingFund.value=String(restored.opening.fund/100)
  const parties=[...new Set([...Object.keys(restored.opening.loans),...Object.keys(restored.opening.savings)])].sort()
- openingRows.value=parties.map(p=>({key:nextOpeningKey++,party:p,loan:String((restored.opening.loans[p]??0)/100),savings:String((restored.opening.savings[p]??0)/100)}))
+ openingRows.value=parties.map(p=>({key:nextOpeningKey++,party:p,loan:Object.hasOwn(restored.opening.loans,p)?String(restored.opening.loans[p]!/100):'',savings:Object.hasOwn(restored.opening.savings,p)?String(restored.opening.savings[p]!/100):''}))
  date.value=restored.entries.at(-1)?.date??restored.start;reversalDate.value=date.value
  kind.value='savings';party.value=restored.profile==='SHG'?'M01':'SHG01';amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false;openingVerified.value=false
  reversalTarget.value='';reversalReference.value='';reversalReason.value='';replaceAfterReversal.value=false;replacementAmount.value='';replacementReference.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value='';error.value='';setupError.value=''
@@ -602,19 +602,15 @@ function changeProfile(){
   if(locked.value||summary.value.assets!==0){profile.value=project.value.profile;setupError.value='Clear the training project before switching organisation type.';return}
   clearImage();project.value=initial(Number(project.value.start.slice(0,4)));party.value=profile.value==='SHG'?'M01':'SHG01';date.value=project.value.start;clearDraft();error.value=''
 }
-function addOpeningParty(){if(openingRows.value.length>=100){setupError.value='Maximum 100 opening parties in this training candidate.';return}openingRows.value.push({key:nextOpeningKey++,party:'',loan:'0',savings:'0'})}
+function addOpeningParty(){if(openingRows.value.length>=OPENING_PARTY_ROW_LIMIT){setupError.value='OPENING_PARTY_LIMIT';return}openingRows.value.push({key:nextOpeningKey++,party:'',loan:'',savings:''})}
 function applyOpening(){
   setupError.value=''
   try{
     if(locked.value)throw Error('OPENING_LOCKED')
     if(!openingVerified.value)throw Error('OPENING_REVIEW_REQUIRED')
     if(!/^\d{4}$/.test(year.value))throw Error('INVALID_FINANCIAL_YEAR')
-    const p=financialYear(Number(year.value)),loans=new Map<string,number>(),savings=new Map<string,number>()
-    for(const row of openingRows.value){
-      if(loans.has(row.party))throw Error('DUPLICATE_OPENING_PARTY')
-      loans.set(row.party,parseRupees(row.loan,true));savings.set(row.party,parseRupees(row.savings,true))
-    }
-    project.value=createProject(profile.value,'TRAINING',p.start,p.end,{cash:parseRupees(openingCash.value,true),bank:parseRupees(openingBank.value,true),fund:parseRupees(openingFund.value,true),loans:Object.fromEntries(loans),savings:Object.fromEntries(savings)})
+    const p=financialYear(Number(year.value)),maps=openingPartyMaps(profile.value,openingRows.value)
+    project.value=createProject(profile.value,project.value.organisationId,p.start,p.end,{cash:parseRupees(openingCash.value,true),bank:parseRupees(openingBank.value,true),fund:parseRupees(openingFund.value,true),...maps})
     date.value=p.start;openingVerified.value=false;verified.value=false;error.value=''
   }catch(e){openingVerified.value=false;setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
 }
@@ -653,7 +649,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
       <button type="button" @click="reset">Clear training project</button>
     </section>
-    <section aria-label="Opening balances"><h2>Financial year and opening balances</h2><p>Training opening assets must equal opening savings and own fund. Apply before posting; locked after the first transaction.</p>
+    <section aria-label="Opening balances"><h2>Financial year and opening balances</h2><p>Training opening assets must equal opening savings and own fund. Apply before posting; locked after the first transaction. Leave an absent loan or savings account blank; enter 0 only for an explicitly recorded zero. Maximum 1,000 keys per account and 2,000 distinct opening parties.</p>
       <form @submit.prevent="applyOpening">
         <fieldset :disabled="locked"><legend>Opening balances (₹)</legend>
           <div class="opening-grid">
@@ -664,8 +660,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           </div>
           <div v-for="(row,i) in openingRows" :key="row.key" class="opening-grid opening-party">
             <label>Opening party {{i+1}} ID <input v-model="row.party" required maxlength="64"></label>
-            <label>Opening party {{i+1}} loan (₹) <input v-model="row.loan" inputmode="decimal" maxlength="15" required></label>
-            <label>Opening party {{i+1}} savings (₹) <input v-model="row.savings" inputmode="decimal" maxlength="15" required></label>
+            <label>Opening party {{i+1}} loan (₹) <input v-model="row.loan" inputmode="decimal" maxlength="15"></label>
+            <label>Opening party {{i+1}} savings (₹) <input v-model="row.savings" inputmode="decimal" maxlength="15"></label>
             <button type="button" @click="openingRows=openingRows.filter(x=>x.key!==row.key)">Remove opening party {{i+1}}</button>
           </div>
           <div class="opening-actions"><button type="button" @click="addOpeningParty">Add opening party</button><label class="check"><input v-model="openingVerified" type="checkbox" required> I verified the opening balances</label><button type="submit">Apply opening balances</button></div>
