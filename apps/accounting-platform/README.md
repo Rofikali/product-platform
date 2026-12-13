@@ -27,3 +27,6 @@ Crop a regular printed table to the configured column layout, recognize text loc
 
 ## Versioned project backup (ACC-11)
 Download unencrypted local JSON with opening balances, original transaction facts, reversal references, source fingerprints and optional closing evidence. No raw image/text, derived journal lines or persisted verification flags. Restore validates the schema, financial year, monetary values and limits (2 MiB, 1,000 entries), replays posting/reversal/closing invariants, previews results and requires explicit replacement approval. Invalid imports leave the active project unchanged. A backup is not authenticated evidence; keep it private. No automatic browser storage or offline service worker yet.
+
+## Native XLSX reports (ACC-10)
+Export the selected report as a native `.xlsx` workbook using pinned write-excel-file 4.1.8. The same report data is used for CSV and XLSX; rupee values are numeric cells with two decimal places, and labels/references are text cells, never formulas. Bounds: 2,000 rows, 40,000 cells, 2 MiB text and 8 MiB output. Browser-local generation with worker disabled for this bounded candidate. No external upload, macros or external workbook links. Output is a provisional training report; independent Excel/Calc and Assamese font acceptance remain pending.
