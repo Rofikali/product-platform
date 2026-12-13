@@ -340,3 +340,27 @@ export function carryForward(project:Project):Project{
  const savings=Object.fromEntries(b.partyBalances.filter(p=>p.savings!==0).map(p=>[p.party,p.savings]))
  return createProject(project.profile,project.organisationId,next.start,next.end,{cash:b.cash,bank:b.bank,fund,loans,savings})
 }
+
+// Separate portable package; embedded v1 backups remain independently usable.
+// Structural validation is not authentication of the original financial facts.
+export const YEAR_END_PACKAGE_BYTES=8*1024*1024
+export function serializeYearEndPackage(closed:Project):string{
+ const opening=carryForward(closed)
+ const payload=JSON.stringify({format:'accounting-training-year-end',version:1,closedBackup:serializeBackup(closed),openingBackup:serializeBackup(opening)})+'\n'
+ if(new TextEncoder().encode(payload).length>YEAR_END_PACKAGE_BYTES)reject('YEAR_END_PACKAGE_LIMIT')
+ return payload
+}
+export function restoreYearEndPackage(text:string):Readonly<{closed:Project;opening:Project}>{
+ if(typeof text!=='string'||text.length>YEAR_END_PACKAGE_BYTES||new TextEncoder().encode(text).length>YEAR_END_PACKAGE_BYTES)return reject('YEAR_END_PACKAGE_LIMIT')
+ let raw:unknown
+ try{raw=JSON.parse(text)}catch{return reject('BACKUP_JSON')}
+ const p=backupObject(raw,['format','version','closedBackup','openingBackup'])
+ if(p.format!=='accounting-training-year-end'||p.version!==1)return reject('YEAR_END_PACKAGE_VERSION')
+ const closed=restoreBackup(backupString(p.closedBackup)),opening=restoreBackup(backupString(p.openingBackup))
+ const expected=carryForward(closed)
+ const sameMap=(a:Readonly<Record<string,number>>,b:Readonly<Record<string,number>>)=>Object.keys(a).length===Object.keys(b).length&&Object.entries(a).every(([k,v])=>Object.hasOwn(b,k)&&b[k]===v)
+ if(opening.profile!==expected.profile||opening.organisationId!==expected.organisationId||opening.start!==expected.start||opening.end!==expected.end||opening.entries.length!==0||opening.closure||
+ opening.opening.cash!==expected.opening.cash||opening.opening.bank!==expected.opening.bank||opening.opening.fund!==expected.opening.fund||
+ !sameMap(opening.opening.loans,expected.opening.loans)||!sameMap(opening.opening.savings,expected.opening.savings))return reject('YEAR_END_OPENING_MISMATCH')
+ return Object.freeze({closed,opening})
+}

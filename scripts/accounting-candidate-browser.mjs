@@ -375,6 +375,7 @@ try{
  const carry=page.getByRole('region',{name:'Financial year carry-forward'});
  await carry.getByText('2027-04-01 to 2028-03-31 · No new-year postings').waitFor();
  assert.equal(await carry.getByRole('button',{name:'Download next-year opening backup'}).isDisabled(),true);
+ assert.equal(await carry.getByRole('button',{name:'Download year-end recovery package'}).isDisabled(),true);
  await carry.getByText('I reviewed the next-year opening balances').click();
  const openingDownload=page.waitForEvent('download');
  await carry.getByRole('button',{name:'Download next-year opening backup'}).click();
@@ -387,6 +388,30 @@ try{
  await page.getByRole('status').filter({hasText:'Period closed on 2027-03-31'}).waitFor();
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),3);
  console.log('ACCOUNTING_CARRY_FORWARD_PASS — reviewed opening backup, closed period unchanged');
+ const packageDownload=page.waitForEvent('download');
+ await carry.getByRole('button',{name:'Download year-end recovery package'}).click();
+ const packageFile=await packageDownload;
+ assert.equal(packageFile.suggestedFilename(),'training-VO-2026-04-01-year-end.json');
+ const packageBytes=await readFile(await packageFile.path());
+ const archive=JSON.parse(packageBytes.toString('utf8'));
+ assert.deepEqual(JSON.parse(archive.closedBackup),backupData);
+ assert.deepEqual(JSON.parse(archive.openingBackup),openingData);
+ const badOpening=JSON.parse(archive.openingBackup);badOpening.opening.cash++;badOpening.opening.fund++;
+ await page.getByLabel('Select year-end recovery package').setInputFiles({name:'wrong.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...archive,openingBackup:JSON.stringify(badOpening)}))});
+ await page.getByRole('region',{name:'Project backup'}).getByRole('alert').filter({hasText:'YEAR_END_OPENING_MISMATCH'}).waitFor();
+ await page.getByRole('status').filter({hasText:'Period closed on 2027-03-31'}).waitFor();
+ await page.getByLabel('Select year-end recovery package').setInputFiles({name:'year-end.json',mimeType:'application/json',buffer:packageBytes});
+ await page.getByRole('heading',{name:'Validated year-end package'}).waitFor();
+ await page.getByRole('button',{name:'Preview next-year opening'}).click();
+ assert.equal(await page.getByRole('button',{name:'Restore reviewed backup'}).isDisabled(),true);
+ await page.getByText('I reviewed the backup and agree to replace this project').click();
+ await page.getByRole('button',{name:'Preview closed year'}).click();
+ assert.equal(await page.getByRole('button',{name:'Restore reviewed backup'}).isDisabled(),true);
+ await page.getByText('I reviewed the backup and agree to replace this project').click();
+ await page.getByRole('button',{name:'Restore reviewed backup'}).click();
+ await page.getByRole('status').filter({hasText:'Backup restored locally'}).waitFor();
+ await page.getByRole('status').filter({hasText:'Period closed on 2027-03-31'}).waitFor();
+ console.log('ACCOUNTING_YEAR_END_PACKAGE_PASS — paired download, mismatch rejection, explicit selection and reviewed restore');
 
 
 

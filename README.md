@@ -493,3 +493,5 @@ Accounting candidate enforces the existing 1,000-entry backup count ceiling at j
 Accounting recovery now guards opening-party maps and carry-forward against the existing backup map ceiling; unsupported partial-year backup exports are refused explicitly. Previous closed journals remain intact.
 
 Accounting adds explicit possible-duplicate review for manual and OCR batch drafts and shares a single journal traversal across the main projections. No automatic deletion, backup format change or production speed claim.
+
+Accounting adds reviewed closed-year and next-year recovery packages with exact local transition validation and explicit restore selection. Existing standalone v1 backups remain unchanged. Capacity view shows correction headroom; no archive-based capacity bypass or production claim.

@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { JOURNAL_ENTRY_LIMIT, balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -326,8 +326,9 @@ async function exportXlsx(){
  finally{xlsxBusy.value=false}
 }
 const backupDraft=shallowRef<ReturnType<typeof restoreBackup>|null>(null),backupReviewed=ref(false),backupError=ref(''),backupBusy=ref(false),backupStatus=ref('')
+const yearEndPackage=shallowRef<ReturnType<typeof restoreYearEndPackage>|null>(null)
 let backupGeneration=0
-function clearBackupDraft(){backupGeneration++;backupDraft.value=null;backupReviewed.value=false;backupError.value='';backupStatus.value=''}
+function clearBackupDraft(){backupGeneration++;yearEndPackage.value=null;backupDraft.value=null;backupReviewed.value=false;backupError.value='';backupStatus.value=''}
 watch(project,clearBackupDraft,{flush:'sync'})
 function downloadBackup(){
  backupError.value=''
@@ -352,6 +353,25 @@ async function selectBackup(event:Event){
    if(ticket===backupGeneration)backupDraft.value=restored
  }catch(e){if(ticket===backupGeneration)backupError.value=e instanceof Error?e.message:'BACKUP_FAILED'}
  finally{backupBusy.value=false}
+}
+async function selectYearEndPackage(event:Event){
+ const input=event.target as HTMLInputElement,file=input.files?.[0];input.value=''
+ if(!file||backupBusy.value)return
+ clearBackupDraft()
+ const ticket=backupGeneration
+ backupBusy.value=true
+ try{
+   if(file.size>YEAR_END_PACKAGE_BYTES)throw Error('YEAR_END_PACKAGE_LIMIT')
+   const decoded=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+   if(ticket!==backupGeneration)return
+   const restored=restoreYearEndPackage(decoded)
+   if(ticket===backupGeneration)yearEndPackage.value=restored
+ }catch(e){if(ticket===backupGeneration)backupError.value=e instanceof Error?e.message:'BACKUP_FAILED'}
+ finally{backupBusy.value=false}
+}
+function chooseYearEndProject(which:'closed'|'opening'){
+ if(!yearEndPackage.value||backupBusy.value)return
+ backupReviewed.value=false;backupError.value='';backupDraft.value=yearEndPackage.value[which]
 }
 function applyBackup(){
  if(!backupDraft.value||!backupReviewed.value||backupBusy.value)return
@@ -485,6 +505,13 @@ function exportNextYear(){
    const next=nextYearDraft.value
    downloadReport(new Blob([serializeBackup(next)],{type:'application/json'}),'training-'+next.profile+'-'+next.start+'-opening.json')
  }catch(e){nextYearError.value=e instanceof Error?e.message:'CARRY_FORWARD_FAILED'}
+}
+function exportYearEndPackage(){
+ nextYearError.value=''
+ if(!nextYearDraft.value||!nextYearReviewed.value)return
+ try{
+   downloadReport(new Blob([serializeYearEndPackage(project.value)],{type:'application/json'}),'training-'+project.value.profile+'-'+project.value.start+'-year-end.json')
+ }catch(e){nextYearError.value=e instanceof Error?e.message:'YEAR_END_PACKAGE_FAILED'}
 }
 function printReports(){window.print()}
 onBeforeUnmount(clearImage)
@@ -669,7 +696,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <div v-if="nextYearDraft"><p>{{nextYearDraft.start}} to {{nextYearDraft.end}} · No new-year postings</p><dl><dt>Opening cash</dt><dd>₹{{money(nextYearDraft.opening.cash)}}</dd><dt>Opening bank</dt><dd>₹{{money(nextYearDraft.opening.bank)}}</dd><dt>Opening own fund</dt><dd>₹{{money(nextYearDraft.opening.fund)}}</dd></dl>
       <table aria-label="Next-year party opening balances"><thead><tr><th scope="col">Party</th><th scope="col">Loan (₹)</th><th scope="col">Savings (₹)</th></tr></thead><tbody><tr v-for="p in balances(nextYearDraft).partyBalances" :key="p.party"><th scope="row">{{p.party}}</th><td>{{money(p.loan)}}</td><td>{{money(p.savings)}}</td></tr></tbody></table>
       <p>Keep a separate backup of the closed year. Downloading the opening file does not replace the current project. To start the new year, restore this file using the reviewed backup workflow.</p>
-      <label class="check"><input v-model="nextYearReviewed" type="checkbox"> I reviewed the next-year opening balances</label><button type="button" :disabled="!nextYearReviewed" @click="exportNextYear">Download next-year opening backup</button></div>
+      <label class="check"><input v-model="nextYearReviewed" type="checkbox"> I reviewed the next-year opening balances</label><button type="button" :disabled="!nextYearReviewed" @click="exportNextYear">Download next-year opening backup</button>
+      <button type="button" :disabled="!nextYearReviewed" @click="exportYearEndPackage">Download year-end recovery package</button><p>The unencrypted package includes both the closed journal and its matching opening backup. Keep it private and retain separate backups. It does not replace the current project.</p></div>
       <p v-if="nextYearError" role="alert">{{nextYearError}}</p>
     </section>
     <section class="print-report" aria-label="Annual reports"><h2>Monthly cash and bank summary</h2><p>Posted records only; {{closed?'locally reviewed at closure; independent audit not established.':'completeness is not established.'}} “No records” does not mean verified zero activity. Internal bank deposits are excluded from external totals.</p>
@@ -687,8 +715,11 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload discards unsaved changes. Save a portable backup or explicitly save a local snapshot.</p>
       <button type="button" @click="downloadBackup">Download project backup</button>
       <label>Select project backup <input type="file" accept=".json,application/json" :disabled="backupBusy" @change="selectBackup"></label>
+      <label>Select year-end recovery package <input type="file" accept=".json,application/json" :disabled="backupBusy" @change="selectYearEndPackage"></label>
+      <div v-if="yearEndPackage"><h3>Validated year-end package</h3><p>Closed {{yearEndPackage.closed.start}} to {{yearEndPackage.closed.end}} · Opening {{yearEndPackage.opening.start}} to {{yearEndPackage.opening.end}}. Choose one project to preview; nothing is restored automatically.</p>
+      <button type="button" @click="chooseYearEndProject('closed')">Preview closed year</button><button type="button" @click="chooseYearEndProject('opening')">Preview next-year opening</button><button type="button" @click="clearBackupDraft">Discard year-end package</button></div>
       <p v-if="backupBusy" role="status">Validating backup…</p><p v-if="backupError" role="alert">{{backupError}}</p>
-      <p>Journal capacity: {{project.entries.length}} / {{JOURNAL_ENTRY_LIMIT}} postings (including reversals). At the limit, new postings and reversals are refused; keep correction headroom and export regular backups.</p>
+      <p>Journal capacity: {{project.entries.length}} / {{JOURNAL_ENTRY_LIMIT}} postings (including reversals). {{JOURNAL_ENTRY_LIMIT-project.entries.length}} slots remaining. A reversal needs one slot; reversing and replacing a posting needs two. At the limit, new postings and reversals are refused; keep correction headroom and export regular backups.</p>
       <div v-if="backupDraft"><h3>Validated backup preview</h3><p>{{backupDraft.profile}} · {{backupDraft.organisationId}} · {{backupDraft.start}} to {{backupDraft.end}} · {{backupDraft.entries.length}} postings · {{backupDraft.closure?'Closed':'Open'}}</p><p>Cash ₹{{money(balances(backupDraft).cash)}} · Bank ₹{{money(balances(backupDraft).bank)}}</p>
       <p>This will replace your entire current project, including unsaved data. Validation does not authenticate the original source records.</p>
       <label class="check"><input v-model="backupReviewed" type="checkbox"> I reviewed the backup and agree to replace this project</label><button type="button" :disabled="!backupReviewed||backupBusy" @click="applyBackup">Restore reviewed backup</button> <button type="button" @click="clearBackupDraft">Discard backup preview</button></div>
