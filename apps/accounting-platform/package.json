@@ -13,7 +13,8 @@
     "tesseract.js-core": "7.0.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/asm": "1.0.0",
-    "write-excel-file": "4.1.8"
+    "write-excel-file": "4.1.8",
+    "@product-platform/browser-storage": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:",
