@@ -206,6 +206,25 @@ try{
    const strings=members.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',path,'xl/sharedStrings.xml'],{encoding:'utf8'}):'';
    return {sheet,strings};
  };
+ await page.getByLabel('Ledger account').selectOption('cash');
+ const ledger=page.getByRole('region',{name:'General ledger',exact:true});
+ await ledger.getByRole('cell',{name:'1,280.00',exact:true}).first().waitFor();
+ await page.getByLabel('Report to export').selectOption('ledger');
+ const ledgerDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const ledgerFile=await ledgerDownload;
+ assert.equal(ledgerFile.suggestedFilename(),'training-SHG-2025-04-01-ledger-cash.csv');
+ const ledgerCsv=await readFile(await ledgerFile.path(),'utf8');
+ assert.ok(ledgerCsv.includes('"Period movement and closing balance","","",1300.00,20.00,1280.00,0.00'));
+ assert.ok(ledgerCsv.includes('"\'=1+2"'));
+ await page.getByLabel('Ledger account').selectOption('savings');
+ await ledger.getByRole('cell',{name:'1,300.00',exact:true}).first().waitFor();
+ const ledgerXlsxDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report XLSX'}).click();
+ const ledgerXlsx=await ledgerXlsxDownload;
+ assert.equal(ledgerXlsx.suggestedFilename(),'training-SHG-2025-04-01-ledger-savings.xlsx');
+ execFileSync('unzip',['-tq',await ledgerXlsx.path()],{stdio:'pipe'});
+ console.log('ACCOUNTING_GENERAL_LEDGER_PASS — cash and savings projections, CSV totals and XLSX integrity');
  const monthlyXlsx=await xlsxDownload('monthly');
  const numeric=await page.evaluate(xml=>{
    const doc=new DOMParser().parseFromString(xml,'application/xml');
