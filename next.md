@@ -527,3 +527,6 @@ On accounting/register-image-intake, dependent on #116. Verify exact-head scoped
 
 ### ACC-09 configured table geometry successor
 #121 merged 06cd447bc487e0df09baae36fea694a386ad0595; exact-head accounting 48981702939 passed 22/22, actual atomic batch/CSV/PDF smoke. On accounting/ocr-table-geometry: real Tesseract TSV word boxes, explicit configured column boundaries, header/row ambiguity rejection and reviewed batch. Verify actual image-to-journal browser and scoped CI. Next: separate printed Assamese and handwritten accuracy benchmarks, validated backup/restore, native XLSX/independent print, canonical lock and official review. No deployment.
+
+### ACC-11 validated project backup — 2026-12-13
+#122 merged 2bb17070ea081f6a24c84601fbcdffcf00542c3e; exact head 48bb460 accounting run 49072812026 passed 23/23, actual two-row image recognition and journal. Backup successor on accounting/validated-backup: bounded JSON v1 facts, strict replay, explicit replacement review and actual download/restore tests. Verify exact-head scoped CI. Next: privacy-reviewed local storage, offline assets and cache lifecycle, native XLSX, benchmark Assamese printed/handwriting and official register/model licensing/lock review. No deployment authorization.
