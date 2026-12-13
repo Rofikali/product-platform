@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,type Input} from '../src/core.ts'
+import {balances,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -204,4 +204,13 @@ test('backup rejects unsupported schema, tampered amounts, dates, reversals, clo
  const modify=(fn:(x:any)=>void)=>{const x=JSON.parse(text);fn(x);return JSON.stringify(x)}
  for(const bad of ['{', '[]',modify(x=>x.version=2),modify(x=>x.entries[0].lines=[]),modify(x=>x.entries[0].amount=-1),modify(x=>x.entries[0].amount='100'),modify(x=>x.entries[0].date='2027-01-01'),modify(x=>x.entries.push(x.entries[0])),modify(x=>x.entries.push({id:'T2',date:'2025-04-06',reference:'V2',reversalOf:'unknown',reason:'Correction'})),modify(x=>x.opening.cash=1),modify(x=>x.closure={date:p.end,cash:0,bank:0,evidence:'False count'}),modify(x=>x.entries=Array(1001).fill(x.entries[0])),modify(x=>x.opening.loans=JSON.parse('{"__proto__":1}')),'x'.repeat(2*1024*1024+1)])assert.throws(()=>restoreBackup(bad))
  assert.deepEqual(restoreBackup(text),p)
+})
+
+test('XLSX cell conversion preserves numeric rupees and literal text without formulas',()=>{
+ const cells=spreadsheetCells([['Label','INR'],['সঞ্চয়',12345],['=SUM(1,2)',-1],['001',0]])
+ assert.deepEqual(cells[1]?.[1],{value:123.45,type:Number,format:'0.00'})
+ assert.deepEqual(cells[2]?.[0],{value:'=SUM(1,2)',type:String,format:'@'})
+ assert.deepEqual(cells[2]?.[1],{value:-0.01,type:Number,format:'0.00'})
+ assert.deepEqual(cells[3]?.[0],{value:'001',type:String,format:'@'})
+ for(const rows of [[],[['a'],['b','c']],[[0.1]],[['a\u0000b']],[['x'.repeat(4097)]],Array.from({length:2001},()=>['a'])])assert.throws(()=>spreadsheetCells(rows))
 })
