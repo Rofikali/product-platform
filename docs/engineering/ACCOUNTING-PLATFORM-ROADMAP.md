@@ -67,3 +67,6 @@ Accounting runs for #125 and #126 passed actual IndexedDB/recovery and offline O
 
 ### ACC-09 Assamese-header table checkpoint — 2026-12-13
 #125–127 merged, all six latest main checks passed. Printed Assamese phrase benchmark 0/33 character edits, 0/8 word edits, 4/4 numeric exact (synthetic only). New successor extends short Assamese header aliases and actual mixed-script table OCR to reviewed journal regression; exact-head acceptance pending. Handwriting/representative corpus, official register validation, canonical workspace/lock, privacy, accessibility, physical device, independent output and production approval remain open.
+
+### ACC-04/06/11 carry-forward checkpoint — 2026-12-13
+New successor derives next-year opening balances from reconciled closure, retains net result in own fund under training policy, rejects negative resulting fund, and downloads reviewed opening backup without replacing current period. Exact-head CI pending. Actual fund allocation and official register review remain required; no production approval.
