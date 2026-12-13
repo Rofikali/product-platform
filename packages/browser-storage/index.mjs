@@ -1,4 +1,4 @@
-const PRODUCTS = new Set(['imgengine-free','language-platform','design-platform']);
+const PRODUCTS = new Set(['imgengine-free','language-platform','design-platform','accounting-platform']);
 const STORE = 'records', DB_VERSION = 1, HARD_BYTES = 8 * 1024 * 1024, HARD_RECORDS = 128;
 const encoder = new TextEncoder();
 export class StoragePolicyError extends Error {
@@ -11,6 +11,10 @@ function bounded(value,min,max) {
 }
 function policy(namespace, options) {
   if(!PRODUCTS.has(namespace))throw error('INVALID_NAMESPACE');
+  if(namespace==='accounting-platform'){
+    const limit=2*1024*1024;
+    return {maxRecords:bounded(options.maxRecords??1,1,1),maxRecordBytes:bounded(options.maxRecordBytes??limit,1,limit),maxTotalBytes:bounded(options.maxTotalBytes??limit,1,limit)};
+  }
   return {
     maxRecords:bounded(options.maxRecords??32,1,HARD_RECORDS),
     maxRecordBytes:bounded(options.maxRecordBytes??256*1024,1,HARD_BYTES),
@@ -86,12 +90,12 @@ export async function openBrowserStorage(namespace,options={}) {
       catch(e){fail(e);}
     });
   }
-  function put(id,version,json) {
+  function put(id,version,json,expectedJson) {
     let next;
-    try{next=record(id,version,json,p);}
+    try{next=record(id,version,json,p);if(expectedJson!==undefined&&expectedJson!==null)record(id,version,expectedJson,p);}
     catch(e){return Promise.reject(e);}
     return transact('readwrite',(store,done,safe,fail)=>{
-      let count=0,bytes=0,scanned=0;
+      let count=0,bytes=0,scanned=0,current=null;
       const req=store.openCursor();
       req.onsuccess=safe(()=>{
         const cursor=req.result;
@@ -99,10 +103,11 @@ export async function openBrowserStorage(namespace,options={}) {
           if(++scanned>HARD_RECORDS)throw error('CORRUPT_RECORD');
           const existing=checkedStored(cursor.value,{maxRecordBytes:HARD_BYTES});
           if(existing.id!==cursor.primaryKey)throw error('CORRUPT_RECORD');
-          if(existing.id!==id){count++;bytes+=existing.bytes;}
+          if(existing.id!==id){count++;bytes+=existing.bytes;}else{current=existing;}
           if(bytes>HARD_BYTES)throw error('TOTAL_TOO_LARGE');
           cursor.continue();return;
         }
+        if(expectedJson!==undefined&&(current===null?expectedJson!==null:current.schemaVersion!==version||current.json!==expectedJson))throw error('CONFLICT');
         if(count+1>p.maxRecords)throw error('RECORD_COUNT');
         if(bytes+next.bytes>p.maxTotalBytes)throw error('TOTAL_TOO_LARGE');
         store.put(next).onsuccess=safe(()=>done(undefined));
@@ -122,9 +127,20 @@ export async function openBrowserStorage(namespace,options={}) {
       });
     });
   }
-  async function remove(id) {
+  async function remove(id,expectedJson) {
     key(id);
-    return transact('readwrite',(store,done,safe)=>{store.delete(id).onsuccess=safe(()=>done(undefined));});
+    if(expectedJson!==undefined&&typeof expectedJson!=='string')throw error('INVALID_JSON');
+    return transact('readwrite',(store,done,safe)=>{
+      const erase=()=>{store.delete(id).onsuccess=safe(()=>done(undefined));};
+      if(expectedJson===undefined){erase();return;}
+      const req=store.get(id);
+      req.onsuccess=safe(()=>{
+        if(req.result===undefined)throw error('CONFLICT');
+        const current=checkedStored(req.result,p);
+        if(current.id!==id||current.json!==expectedJson)throw error('CONFLICT');
+        erase();
+      });
+    });
   }
   function clear() {
     return transact('readwrite',(store,done,safe)=>{store.clear().onsuccess=safe(()=>done(undefined));});
