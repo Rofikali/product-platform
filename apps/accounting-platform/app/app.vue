@@ -319,7 +319,7 @@ let storageGeneration=0,storageHandle:BrowserStorage|null=null
 function forgetStorageView(){
  storageGeneration++;storageHandle?.close();storageHandle=null;storageReady.value=false;savedProject.value=null;expectedStorageJson=null;storageReviewed.value=false;storageError.value='';storageStatus.value=''
 }
-watch(storageConsent,()=>{forgetStorageView()},{flush:'sync'})
+watch(storageConsent,()=>{forgetStorageView();clearBackupDraft()},{flush:'sync'})
 watch(project,()=>{storageReviewed.value=false;storageStatus.value=''},{flush:'sync'})
 onBeforeUnmount(forgetStorageView)
 async function withStorage(action:'inspect'|'save'|'delete'){
@@ -409,7 +409,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 </script>
 <template>
   <main>
-    <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Reload discards records.</p></header>
+    <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Unsaved records are discarded on reload. Optional device storage is manual.</p></header>
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
