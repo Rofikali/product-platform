@@ -453,3 +453,5 @@ ACC-07/08/12 preprocessing verification: test bounded option capture, expanded c
 Local OCR evaluation: preserve raw recognition separately, require independently checked reference text, NFC/whitespace normalization, codepoint and token Levenshtein, ordered digit-run equality with leading zeros. Verify measurement after manual draft edits, input bounds and reset; no private content in telemetry, fixtures or Git.
 
 OCR quality regression: verify no-digit reference versus recognized digits, omitted digits and both empty digit-run sequences. Test actual browser output with the independent reference changed and verify no posting. Run engineering continuity validation against the PR diff, including four root docs and a new handoff record.
+
+Journal capacity regression: exercise the actual posting boundary, reject one-over-limit single/reversal and atomic batch, replay a full synthetic journal through backup/restore and compare balances. Keep byte/party limits separate; do not infer physical-device performance from CI.
