@@ -10,7 +10,8 @@
     "Require identical tool document, settings/catalogs/overrides and all existing importer/package/snapshot blocks",
     "Sole Accounting importer and additive resolution blocks; reject unknown policy/layout or drift",
     "Run before frozen install; retain audit, source scan and actual browser acceptance",
-    "Negative regression tests and exact candidate artifact evidence"
+    "Negative regression tests and exact candidate artifact evidence",
+    "Isolated report identifies changed/removed existing records and retains blocked status with candidate lock; strict default remains rejection"
   ],
   "decisions": [
     {
@@ -20,6 +21,10 @@
     {
       "decision": "Exact textual pinned-format comparison, not general YAML parser",
       "reason": "Fail closed on resolution or formatting drift without adding a dependency or weakening existing frozen install and audit"
+    },
+    {
+      "decision": "Separate isolated diagnostic CI from canonical admission gate after observed drift",
+      "reason": "Actual Nuxt peer resolution changes block canonical adoption, but isolated test evidence can still be collected without modifying root or release inventory"
     }
   ],
   "verification": [
@@ -37,16 +42,28 @@
       "status": "pending",
       "claim": "New additive delta gate and full CI",
       "evidence": "Exact-head required; existing dependency drift, if observed, is an admission blocker"
+    },
+    {
+      "status": "failed",
+      "claim": "Initial strict additive candidate gate",
+      "evidence": "49105915477 job 151054374557; importers changed existing records: apps/design-platform/web and apps/imgengine-free. Recovered earlier candidate: Design Nuxt 4.7.1 hash 01b6ca6c80068876e6a308bd3e720f4e -> d49d62cf9dad873a7ec21c1bad698654; IMGENGINE Nuxt 4.6.4 adds db0@0.3.4 and idb-keyval@6.3.0."
     }
   ],
   "risks": [
     "Strict textual comparison intentionally rejects unknown formatting or nonadditive lock changes; not a semantic YAML/security audit",
     "Candidate archive expires; provenance hashes recorded but not canonical lock adoption",
     "Existing three-product canonical profile and release inventory unchanged",
-    "Independent rights, accounting and production gates remain pending"
+    "Independent rights, accounting and production gates remain pending",
+    "Passing isolated candidate CI with blocked report is NOT passing canonical admission; no root lock cutover on this basis"
   ],
   "rollback": "Revert preflight PR; canonical policy and lock unchanged",
   "next": [
+    {
+      "task": "Collect full exact-head drift report; canonical admission remains blocked",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Isolated source/audit/frozen/browser evidence and complete changed/removed dependency record report; strict default rejects drift; no root adoption"
+    },
     {
       "task": "Verify exact-head candidate delta and all full CI",
       "status": "eligible",
