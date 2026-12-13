@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {JOURNAL_ENTRY_LIMIT,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
+import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -286,4 +286,30 @@ test('journal entry ceiling preserves backup count compatibility and atomic batc
  const corrected=reverse(p,{id:'REV',date:sample.date,originalId:'CAP1',reference:'REV',reason:'Training correction',verified:true});
  assert.equal(corrected.entries.length,JOURNAL_ENTRY_LIMIT);
  assert.equal(restoreBackup(serializeBackup(corrected)).entries.length,JOURNAL_ENTRY_LIMIT);
+});
+
+
+test('opening maps and carry-forward stay within backup party capacity',()=>{
+ const parties=Object.fromEntries(Array.from({length:OPENING_PARTY_MAP_LIMIT},(_,i)=>['M'+(i+1),1]));
+ const opening={cash:OPENING_PARTY_MAP_LIMIT,bank:0,fund:0,loans:{},savings:parties};
+ const p=createProject('SHG','TRAINING','2025-04-01','2026-03-31',opening);
+ assert.deepEqual(restoreBackup(serializeBackup(p)).opening,p.opening);
+ const over={...parties,M1001:1};
+ assert.throws(()=>createProject('SHG','TRAINING',p.start,p.end,{...opening,cash:1001,savings:over}),/OPENING_PARTY_LIMIT/);
+ assert.throws(()=>createProject('SHG','TRAINING',p.start,p.end,{cash:0,bank:0,fund:1001,loans:over,savings:{}}),/OPENING_PARTY_LIMIT/);
+ const close=(q:typeof p)=>closePeriod(q,{date:q.end,cash:balances(q).cash,bank:0,evidence:'Training count',verified:true,recordsReviewed:true,partiesReviewed:true});
+ const next=carryForward(close(p));
+ assert.deepEqual(restoreBackup(serializeBackup(next)).opening,p.opening);
+ const expanded=close(post(p,{...sample,kind:'savings',party:'M1001',amount:1}));
+ assert.throws(()=>carryForward(expanded),/OPENING_PARTY_LIMIT/);
+ assert.equal(expanded.closure?.verified,true);assert.equal(balances(expanded).savings,1001);
+ assert.equal(restoreBackup(serializeBackup(expanded)).entries.length,1);
+ const raw=JSON.parse(serializeBackup(p));raw.opening.savings=over;raw.opening.cash=1001;
+ assert.throws(()=>restoreBackup(JSON.stringify(raw)),/BACKUP_LIMIT/);
+});
+
+test('backup export rejects non-financial-year project that restore cannot accept',()=>{
+ const p=createProject('SHG','TRAINING','2025-04-01','2025-06-30',{cash:100,bank:0,fund:100,loans:{},savings:{}});
+ assert.equal(reports(p).months.length,3);
+ assert.throws(()=>serializeBackup(p),/BACKUP_PERIOD/);
 });
