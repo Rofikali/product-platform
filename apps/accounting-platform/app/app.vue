@@ -5,7 +5,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, mapOcrDraft, mapOcrTable, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { balances, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { balances, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -244,6 +244,47 @@ function exportCsv(){
    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
  }catch(e){exportError.value=e instanceof Error?e.message:'EXPORT_FAILED'}
 }
+const backupDraft=shallowRef<ReturnType<typeof restoreBackup>|null>(null),backupReviewed=ref(false),backupError=ref(''),backupBusy=ref(false),backupStatus=ref('')
+let backupGeneration=0
+function clearBackupDraft(){backupGeneration++;backupDraft.value=null;backupReviewed.value=false;backupError.value='';backupStatus.value=''}
+watch(project,clearBackupDraft,{flush:'sync'})
+function downloadBackup(){
+ backupError.value=''
+ try{
+   const data=serializeBackup(project.value)
+   const url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+   const link=document.createElement('a');link.href=url;link.download='training-'+project.value.profile+'-'+project.value.start+'-backup.json'
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }catch(e){backupError.value=e instanceof Error?e.message:'BACKUP_FAILED'}
+}
+async function selectBackup(event:Event){
+ const input=event.target as HTMLInputElement,file=input.files?.[0];input.value=''
+ if(!file||backupBusy.value)return
+ clearBackupDraft()
+ const ticket=backupGeneration
+ backupBusy.value=true
+ try{
+   if(file.size>2*1024*1024)throw Error('BACKUP_LIMIT')
+   const decoded=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+   if(ticket!==backupGeneration)return
+   const restored=restoreBackup(decoded)
+   if(ticket===backupGeneration)backupDraft.value=restored
+ }catch(e){if(ticket===backupGeneration)backupError.value=e instanceof Error?e.message:'BACKUP_FAILED'}
+ finally{backupBusy.value=false}
+}
+function applyBackup(){
+ if(!backupDraft.value||!backupReviewed.value||backupBusy.value)return
+ const restored=backupDraft.value
+ clearImage()
+ project.value=restored;profile.value=restored.profile
+ year.value=restored.start.slice(0,4);openingCash.value=String(restored.opening.cash/100);openingBank.value=String(restored.opening.bank/100);openingFund.value=String(restored.opening.fund/100)
+ const parties=[...new Set([...Object.keys(restored.opening.loans),...Object.keys(restored.opening.savings)])].sort()
+ openingRows.value=parties.map(p=>({key:nextOpeningKey++,party:p,loan:String((restored.opening.loans[p]??0)/100),savings:String((restored.opening.savings[p]??0)/100)}))
+ date.value=restored.entries.at(-1)?.date??restored.start;reversalDate.value=date.value
+ kind.value='savings';party.value=restored.profile==='SHG'?'M01':'SHG01';amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false;openingVerified.value=false
+ reversalTarget.value='';reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value='';error.value='';setupError.value=''
+ backupStatus.value='Backup restored locally. Review the reports; original source verification is not independently established.'
+}
 function printReports(){window.print()}
 onBeforeUnmount(clearImage)
 
@@ -413,6 +454,15 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
       <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
       <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
+    </section>
+    <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload still discards this project unless you save a backup.</p>
+      <button type="button" @click="downloadBackup">Download project backup</button>
+      <label>Select project backup <input type="file" accept=".json,application/json" :disabled="backupBusy" @change="selectBackup"></label>
+      <p v-if="backupBusy" role="status">Validating backup…</p><p v-if="backupError" role="alert">{{backupError}}</p>
+      <div v-if="backupDraft"><h3>Validated backup preview</h3><p>{{backupDraft.profile}} · {{backupDraft.organisationId}} · {{backupDraft.start}} to {{backupDraft.end}} · {{backupDraft.entries.length}} postings · {{backupDraft.closure?'Closed':'Open'}}</p><p>Cash ₹{{money(balances(backupDraft).cash)}} · Bank ₹{{money(balances(backupDraft).bank)}}</p>
+      <p>This will replace your entire current project, including unsaved data. Validation does not authenticate the original source records.</p>
+      <label class="check"><input v-model="backupReviewed" type="checkbox"> I reviewed the backup and agree to replace this project</label><button type="button" :disabled="!backupReviewed||backupBusy" @click="applyBackup">Restore reviewed backup</button> <button type="button" @click="clearBackupDraft">Discard backup preview</button></div>
+      <p v-if="backupStatus" role="status">{{backupStatus}}</p>
     </section>
     <footer>Provisional training format. Real financial records and official register validation are outside this candidate.</footer>
   </main>
