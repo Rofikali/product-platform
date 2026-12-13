@@ -435,3 +435,5 @@ ACC-11 verify bounded JSON schema, exact amount types, full replay and closing/r
 ACC-10 XLSX verification: test typed numeric amounts and literal text, ZIP integrity, worksheet XML totals, absence of formulas/external links/macros, source data exclusion and actual browser download. Preserve bounded output, pinned dependencies and existing network checks. Independent office rendering and font acceptance remain separate.
 
 ACC-11 storage verification: confirm no database before opt-in, one record/2 MiB namespace, inspected snapshot and explicit mutation approval, actual two-tab conflict, reload consent reset, validated restore and explicit deletion. Shared package checks must run; do not claim offline readiness, encryption or origin isolation.
+
+ACC-11 offline verification: inspect exact static output manifest, limits, digests and worker fetch scope; test consent, actual offline reload/OCR, zero automatic posting, scoped cache removal and unrelated cache preservation. Never cache real financial records in the worker; independent backup required.
