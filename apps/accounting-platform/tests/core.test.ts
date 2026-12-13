@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
+import {JOURNAL_ENTRY_LIMIT,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -268,4 +268,22 @@ test('local OCR quality measures original text, whitespace and script-normalized
  assert.equal(measureOcrQuality('abc','abc').numericExact,true);
  assert.equal(measureOcrQuality('a','aaaa').characterErrorRate,3);
  for(const [a,b] of [['','a'],['x'.repeat(2001),'x'],['x','x'.repeat(4001)],['a '.repeat(401),'a']])assert.throws(()=>measureOcrQuality(a,b),/OCR_QUALITY_LIMIT/);
+});
+
+
+test('journal entry ceiling preserves backup count compatibility and atomic batch rejection',()=>{
+ let p=fresh();
+ for(let i=1;i<JOURNAL_ENTRY_LIMIT;i++)p=post(p,{...sample,id:'CAP'+i,kind:'savings',amount:1,reference:'CAP'+i});
+ assert.equal(p.entries.length,JOURNAL_ENTRY_LIMIT-1);
+ const last={...sample,id:'LAST',kind:'savings' as const,amount:1,reference:'LAST'};
+ assert.throws(()=>postBatch(p,[last,{...last,id:'EXTRA'}],true),/JOURNAL_ENTRY_LIMIT/);
+ assert.equal(p.entries.length,JOURNAL_ENTRY_LIMIT-1);
+ const full=post(p,last);
+ assert.throws(()=>post(full,{...last,id:'EXTRA'}),/JOURNAL_ENTRY_LIMIT/);
+ assert.throws(()=>reverse(full,{id:'REV',date:sample.date,originalId:'CAP1',reference:'REV',reason:'Training correction',verified:true}),/JOURNAL_ENTRY_LIMIT/);
+ assert.equal(restoreBackup(serializeBackup(full)).entries.length,JOURNAL_ENTRY_LIMIT);
+ assert.deepEqual(balances(restoreBackup(serializeBackup(full))),balances(full));
+ const corrected=reverse(p,{id:'REV',date:sample.date,originalId:'CAP1',reference:'REV',reason:'Training correction',verified:true});
+ assert.equal(corrected.entries.length,JOURNAL_ENTRY_LIMIT);
+ assert.equal(restoreBackup(serializeBackup(corrected)).entries.length,JOURNAL_ENTRY_LIMIT);
 });
