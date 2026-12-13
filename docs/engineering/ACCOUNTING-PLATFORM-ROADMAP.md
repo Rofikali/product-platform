@@ -108,3 +108,6 @@ ACC-05 extension: member/SHG loan and savings subsidiary ledger, actual party-li
 
 ### ACC-06/10 bank deposit timing — 2026-12-13
 #141 merged after fixing a browser test filename expectation; six exact-head checks and 41/41 source/domain tests passed. Successor accepts bounded active posted deposits with independent evidence through cutoff, calculates adjusted statement and residual, exports reviewed worksheet, rejects duplicate/reversed/future items and does not mutate journal or authorize closure. Normal outstanding payments, partial credits, opening timing items and statement-only book adjustments remain unsupported. Exact-head CI pending.
+
+### ACC-04/11/12 bounded replay and sparse opening compatibility — 2026-12-13
+#142 verified merged, six PR and main workflows passed; 42/42 source/domain and actual bank timing browser regression. Successor addresses per-entry party scan cost, sparse opening-key round trip, organisation identity and manual opening-row bounds; maximum supported 1,000 entries/3,000 distinct parties, export conversion, backup replay and controlled synthetic comparison. Exact-head acceptance pending; no raised journal limit or production authorization.
