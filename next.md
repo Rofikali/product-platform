@@ -569,3 +569,6 @@ Prevent live journal count from exceeding the existing 1,000-entry backup limit;
 
 ### ACC-09/12 duplicate review and projection — 2026-12-13
 #136 merged ea8659e97dfedbd291fbbd3fdcde19d09dcee7eb, six exact-head workflows passed, run 49080093567 job 150972907261 passed 33/33 and mixed-script table regression. Successor adds explicit advisory duplicate review and single-traversal combined views, unit/browser regression. Require exact-head CI, no production deployment. Next: correction headroom/archival, representative authorized handwriting, independent official and device acceptance.
+
+### ACC-06/11 year-end recovery package — 2026-12-13
+#137 merged 52b2220c1c49f59b17f37b648febbc965da70fc6; six exact-head workflows succeeded, Accounting run 49080584702 job 150974455471 passed 35/35 and actual duplicate review. Journal boundary regression 1.60s vs #135 2.42s (separate CI runs, not controlled benchmark). Successor adds bounded portable closed/opening package, exact carry-forward validation, explicit reviewed restore selection and visible correction slots. Require exact-head CI; no capacity bypass or publication.
