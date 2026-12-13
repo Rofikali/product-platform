@@ -1,0 +1,57 @@
+{
+  "id": "acc-06-11-year-end-recovery-package",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only paired financial-year recovery",
+  "baseline": "52b2220c1c49f59b17f37b648febbc965da70fc6",
+  "objective": "Preserve the reconciled closed year alongside its exact next-year opening and require explicit restore selection",
+  "changes": [
+    "Bounded separate package with existing v1 backups",
+    "Replay each backup and verify exact carry-forward identity, period, amounts, party maps and empty new-year journal",
+    "Reviewed export, explicit closed/opening selection and replacement consent",
+    "Visible free journal slots and correction headroom",
+    "Unit/browser acceptance and guidance"
+  ],
+  "decisions": [
+    {
+      "decision": "Separate package, unchanged standalone backup format",
+      "reason": "Preserve recovery compatibility and avoid changing the current journal or storage model"
+    },
+    {
+      "decision": "Structural validation, not authentication",
+      "reason": "No signing or encryption policy admitted; private local handling and independent backups remain required"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#137 exact-head acceptance",
+      "evidence": "Six workflows; 49080584702 job 150974455471 passed 35/35; duplicate UI regression and merged 52b2220c1c49f59b17f37b648febbc965da70fc6"
+    },
+    {
+      "status": "pending",
+      "claim": "New package acceptance",
+      "evidence": "Required exact-head unit/browser CI not yet observed"
+    }
+  ],
+  "risks": [
+    "Unencrypted package and unauthenticated facts",
+    "No multi-year database or capacity bypass",
+    "No production or independent accounting acceptance"
+  ],
+  "rollback": "Revert scoped PR; embedded standalone v1 backups remain recoverable",
+  "next": [
+    {
+      "task": "Verify package unit and browser acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required exact-head workflows pass; mismatch rejected and explicit restore succeeds"
+    },
+    {
+      "task": "Review larger journals and official year-end policy",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Reviewed archive/capacity policy and independent official acceptance"
+    }
+  ]
+}
