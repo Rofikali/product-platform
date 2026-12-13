@@ -559,6 +559,36 @@ try{
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:/V102 · OCR source/}).waitFor();
  assert.ok(await page.getByRole('cell',{name:'750.00',exact:true}).count()>=1);
  console.log('ACCOUNTING_ASSAMESE_TABLE_PASS — actual two-row mixed-script printed image to reviewed journal');
+ // Separate degraded printed fixture: faint text and known +6 degree skew.
+ // Report both outcomes; no claim of representative photograph/handwriting accuracy.
+ await page.reload();await page.getByText('No posted transactions.').waitFor();
+ const degraded=await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=1000;c.height=340;
+   const ctx=c.getContext('2d');ctx.fillStyle='#d8d2c8';ctx.fillRect(0,0,c.width,c.height);
+   ctx.translate(500,170);ctx.rotate(6*Math.PI/180);ctx.font='66px Arial, sans-serif';ctx.fillStyle='#7b756e';ctx.textAlign='center';ctx.fillText('SAVINGS 1000',0,20);
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ });
+ await page.getByLabel('Select document image').setInputFiles({name:'synthetic-degraded-printed.png',mimeType:'image/png',buffer:Buffer.from(degraded)});
+ await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+ await page.getByLabel('OCR language').selectOption('eng');
+ const readPrinted=async()=>{
+   await page.getByRole('button',{name:'Recognize text locally'}).click();
+   await draft.waitFor({timeout:70000});
+   return (await draft.inputValue()).replace(/\s+/g,' ').trim();
+ };
+ const beforeEnhancement=await readPrinted();
+ await page.getByLabel('Manual deskew (degrees clockwise)').fill('-6');
+ await page.getByLabel('Contrast (%)').fill('150');
+ await page.getByText('Convert to grayscale').click();
+ await page.getByLabel('Black and white threshold (0 disables)').fill('155');
+ await page.getByRole('button',{name:'Apply image preparation'}).click();
+ await page.getByText('Source: 1000 × 340 pixels · Preview: 1031 × 443 pixels').waitFor();
+ const afterEnhancement=await readPrinted();
+ console.log('ACCOUNTING_DEGRADED_PRINT_BENCHMARK '+JSON.stringify({expected:'SAVINGS 1000',before:beforeEnhancement,after:afterEnhancement,exactBefore:beforeEnhancement==='SAVINGS 1000',exactAfter:afterEnhancement==='SAVINGS 1000',imageSha256:createHash('sha256').update(Buffer.from(degraded)).digest('hex'),scope:'one synthetic low-contrast tilted printed sample'}));
+ await page.getByText('No posted transactions.').waitFor();
+ await page.getByRole('button',{name:'Clear document image'}).click();
+
 
 
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'unexpected browser storage');
