@@ -1,0 +1,50 @@
+{
+  "id": "acc-04-06-11-carry-forward",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Independent reviewed next-year opening backup from closed full year",
+  "baseline": "1bfb1476d6b0ebf0c07312b2a0da81f932b106d1",
+  "objective": "Deliver carry-forward without blocking on unrelated OCR research",
+  "changes": [
+    "Isolate exact carry-forward core and UI from #129",
+    "Retain unit and actual browser download tests",
+    "Record provisional retained-result policy"
+  ],
+  "decisions": [
+    {
+      "decision": "Separate independent PR from failed OCR stack",
+      "reason": "Keep accounting acceptance independent without weakening OCR accuracy gate"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior carry-forward feature tests",
+      "evidence": "49076468070 logged ACCOUNTING_CARRY_FORWARD_PASS and 28/28 source/domain tests; overall OCR test failed"
+    },
+    {
+      "status": "not-run",
+      "claim": "Independent exact-head acceptance",
+      "evidence": "Pending new PR CI"
+    }
+  ],
+  "risks": [
+    "Official fund allocation unverified",
+    "Negative resulting fund rejected; no multi-year archive"
+  ],
+  "rollback": "Revert independent PR; existing backup schema unchanged",
+  "next": [
+    {
+      "task": "Verify and integrate independent carry-forward",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All applicable exact-head workflows pass, preserve closed journal"
+    },
+    {
+      "task": "Official allocation review",
+      "status": "pending",
+      "owner": "Owner and independent reviewer",
+      "acceptance": "Validated accounting policy and release approval"
+    }
+  ]
+}

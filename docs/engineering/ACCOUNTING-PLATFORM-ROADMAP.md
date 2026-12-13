@@ -64,3 +64,6 @@ Successor adds explicit same-origin integrity-checked static asset/model install
 
 ### ACC-08/11/12 benchmark checkpoint — 2026-12-13
 Accounting runs for #125 and #126 passed actual IndexedDB/recovery and offline OCR; each 26/26 tests. Integrated workflows remain required before merge. New successor adds actual four-sample printed Assamese benchmark using test-only pinned local font, CER/WER, exact digits and elapsed recognition timing. Exact-head CI pending; record observed metrics, not assumed results. Handwriting, representative accuracy thresholds, low-end physical device, canonical workspace and official review remain pending.
+
+### ACC-04/06/11 independent carry-forward — 2026-12-13
+Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da81f932b106d1; #129 run 49076468070 passed its actual carry-forward download and 28/28 source/domain tests but overall failed at unrelated mixed-script OCR. New independent candidate retains exact carry-forward code and tests, with no OCR changes. Reconciled full-year close required; carry cash, bank, party loans/savings and own fund plus net result under provisional training policy; reject negative fund. Separate reviewed opening JSON, prior closed journal unchanged. Official allocation approval and exact-head independent CI remain required. No deployment.
