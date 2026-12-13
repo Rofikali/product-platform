@@ -1,0 +1,52 @@
+{
+  "id": "acc-09-configured-table-geometry",
+  "date": "2026-12-12",
+  "status": "in-progress",
+  "scope": "Configured regular printed image table recognition from OCR word coordinates",
+  "baseline": "06cd447bc487e0df09baae36fea694a386ad0595",
+  "objective": "Bridge actual image recognition to multi-row reviewed journal without manually structuring recognized text",
+  "changes": [
+    "Validated normalized field column edges",
+    "Bounded OCR TSV word geometry, matching header and ambiguity rejection",
+    "Candidate table extraction and review invalidation",
+    "Unit and real printed table Chromium regression, continuity docs"
+  ],
+  "decisions": [
+    {
+      "decision": "Constrain geometry to configured single-line printed table",
+      "reason": "No evidence yet for arbitrary layout or handwriting inference"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #121 exact-head acceptance",
+      "evidence": "48981702939: 22/22 tests, actual batch/CSV/PDF checks; merged 06cd447bc487e0df09baae36fea694a386ad0595"
+    },
+    {
+      "status": "not-run",
+      "claim": "New exact-head image table acceptance",
+      "evidence": "Pending actual OCR browser regression and all applicable workflows"
+    }
+  ],
+  "risks": [
+    "No arbitrary table or handwriting benchmark",
+    "Configured widths require matching crop and header",
+    "Independent model licensing, official registers and canonical workspace pending"
+  ],
+  "rollback": "Revert scoped feature PR; root lock and other products unchanged",
+  "next": [
+    {
+      "task": "Verify actual image table and reviewed journal",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Real OCR extracts two rows without manual edits and verified posting reconciles"
+    },
+    {
+      "task": "Validated backup/restore and accuracy benchmark",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Replay validation and separate printed Assamese/handwriting evidence"
+    }
+  ]
+}

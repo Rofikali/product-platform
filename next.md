@@ -524,3 +524,6 @@ On accounting/register-image-intake, dependent on #116. Verify exact-head scoped
 
 ### ACC-09/10 batch mapping and exports
 #120 merged f6c48762128a4f3f0261e1cb3cf171502d07bbba; all six main checks passed. On accounting/batch-mapping-exports: bounded explicit TSV mapping, reviewed atomic batch, seven CSV exports and browser print/PDF pathway. Verify exact-head CI and actual download and print tests; document observed outcomes. Next: actual table geometry/row extraction, printed Assamese and handwriting benchmarks, native XLSX and independent PDF/print review, ACC-11 validated local backup/restore and storage. Canonical workspace admission, rights and official local review pending; no deployment.
+
+### ACC-09 configured table geometry successor
+#121 merged 06cd447bc487e0df09baae36fea694a386ad0595; exact-head accounting 48981702939 passed 22/22, actual atomic batch/CSV/PDF smoke. On accounting/ocr-table-geometry: real Tesseract TSV word boxes, explicit configured column boundaries, header/row ambiguity rejection and reviewed batch. Verify actual image-to-journal browser and scoped CI. Next: separate printed Assamese and handwritten accuracy benchmarks, validated backup/restore, native XLSX/independent print, canonical lock and official review. No deployment.

@@ -46,3 +46,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-09/10 batch and export checkpoint
 #120 merged and all six main checks passed. New successor adds bounded TSV batch mapping, atomic reviewed posting, seven CSV report exports and browser print/PDF pathway. Exact-head CI pending. Automatic image table/row layout and Assamese handwriting benchmark remain open. Native XLSX, direct PDF/visual print verification, durable backup/restore and official register review remain pending.
+
+### ACC-09/10 geometry checkpoint
+#121 merged; 22/22 source/domain tests and actual batch/CSV/print PDF checks passed, native XLSX/visual print remain pending. Successor adds bounded configured OCR word geometry for regular printed tables and real two-row image-to-journal browser regression; exact-head verification pending. General handwritten/Assamese table accuracy, official formats, backup/restore and canonical workspace admission remain open.

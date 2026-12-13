@@ -4,7 +4,7 @@ import type { ImageOptions } from '@product-platform/image-tools'
 import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
-import { compileBookConfig, mapOcrDraft, mapOcrTable, type ProfileId, type FieldId, type RegisterId } from '../src/config'
+import { compileBookConfig, extractConfiguredTable, mapOcrDraft, mapOcrTable, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { balances, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, reverse, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
@@ -96,6 +96,7 @@ function applyImage(){
 }
 // Recognition is a separate, unposted draft. No model cache or document upload.
 const ocrLanguage=ref<'eng'|'asm'|'both'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
+const ocrGeometry=ref(''),geometryError=ref(''),geometryInfo=ref('')
 let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
 let ocrCancel:(()=>void)|null=null
 const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),mappingBusy=ref(false)
@@ -111,7 +112,7 @@ function clearRecognition(){
  invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
- ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value=''
+ ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value=''
 }
 async function recognizeImage(){
  if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
@@ -141,9 +142,10 @@ async function recognizeImage(){
    },e=>{initializing=false;throw e})
    const ready=await Promise.race([pending,deadline])
    ocrStatus.value='Recognizing text locally'
-   const result=await Promise.race([ready.recognize(blob),deadline])
+   const result=await Promise.race([ready.recognize(blob,{},{text:true,tsv:true}),deadline])
    if(ticket!==ocrGeneration||expired)return
    if(typeof result.data.text!=='string'||result.data.text.length>100000)throw Error('OCR_RESULT_LIMIT')
+   ocrGeometry.value=typeof result.data.tsv==='string'&&result.data.tsv.length<=1000000?result.data.tsv:''
    ocrText.value=result.data.text;ocrSource.value=digest
    ocrStatus.value='Recognition complete — verify against the image'
  }catch(e){
@@ -175,6 +177,15 @@ async function mapReviewedDraft(){
    verified.value=false
  }catch(e){if(ticket===mappingGeneration)mappingError.value=e instanceof Error?e.message:'OCR_MAPPING_FAILED'}
  finally{mappingBusy.value=false}
+}
+function extractImageTable(){
+ geometryError.value='';geometryInfo.value=''
+ if(!ocrGeometry.value||ocrBusy.value||imageBusy.value||ocrSource.value!==previewDigest.value)return
+ try{
+   const extracted=extractConfiguredTable(config,ocrGeometry.value,previewWidth.value,previewHeight.value)
+   ocrReviewed.value=false;invalidateMapping();ocrText.value=extracted.text
+   geometryInfo.value='Extracted '+extracted.rows+' candidate rows. Minimum OCR word confidence: '+extracted.minimumConfidence.toFixed(1)+' (not an accuracy guarantee). Review every cell.'
+ }catch(e){geometryError.value=e instanceof Error?e.message:'OCR_GEOMETRY_FAILED'}
 }
 async function mapReviewedTable(){
  if(mappingBusy.value||ocrBusy.value||imageBusy.value||!ocrReviewed.value||!sourceDigest.value||ocrSource.value!==previewDigest.value||closed.value)return
@@ -331,6 +342,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
         <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
+          <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
+          <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
+          <p v-if="geometryInfo" role="status">{{geometryInfo}}</p><p v-if="geometryError" role="alert">{{geometryError}}</p>
           <label>Recognized text draft <textarea v-model="ocrText" rows="8" maxlength="100000"></textarea></label>
           <label class="check"><input v-model="ocrReviewed" type="checkbox"> I checked this text against the source image</label>
           <p v-if="ocrReviewed">Text reviewed only. Enter and verify financial transactions separately.</p>

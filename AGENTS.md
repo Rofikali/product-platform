@@ -442,3 +442,6 @@ Use declarative alias mapping for explicit labelled single-transaction drafts; r
 
 ### Accounting batch and export controls
 Keep explicit table mapping bounded and configuration-driven; reject unknown or missing fields, dry-run full batch and require explicit separate review before atomic posting. Never claim inferred layout or semantic duplicate detection. Exports derive from posted journal, preserve exact integer-paise arithmetic, neutralize spreadsheet formula prefixes, omit source images/text and label training/incomplete reports. PDF print output needs independent rendering acceptance.
+
+### Configured OCR geometry
+Treat word coordinates as untrusted. Require reviewed normalized column edges and matching header; reject ambiguous row/column/word layout. Never equate minimum recognition confidence with accuracy. Candidate rows are editable and unposted until explicitly reviewed and atomically posted. Do not claim arbitrary table or handwriting support.

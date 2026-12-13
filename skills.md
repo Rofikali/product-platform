@@ -427,3 +427,5 @@ ACC-08 verification: pinned npm install, audit, asset budget and SHA-256 manifes
 ACC-09 verify explicit bilingual field aliases, normalized numerals, invalid/duplicate label and missing field rejection, separate review and posting, source digest preservation, duplicate draft rejection and no journal side effect before posting. Test actual OCR independently of edited structured draft; never claim automatic table extraction from the latter.
 
 ACC-09/10 verify bounded explicit TSV headers/rows, optional blank handling, all-or-nothing batch, source evidence, review invalidation, exact CSV decimals/quoting/formula protection, browser download totals and print hiding private drafts. Do not equate browser PDF magic-byte test with visual acceptance or TSV transcription with automatic table recognition.
+
+ACC-09 geometry verification: test header aliases, normalized edges, word-box bounds, ambiguous row/column rejection, actual synthetic printed image recognition and expected posted totals without manual transcription. Keep review required and distinguish limited template extraction from general table OCR.
