@@ -47,6 +47,11 @@
       "status": "failed",
       "claim": "Initial strict additive candidate gate",
       "evidence": "49105915477 job 151054374557; importers changed existing records: apps/design-platform/web and apps/imgengine-free. Recovered earlier candidate: Design Nuxt 4.7.1 hash 01b6ca6c80068876e6a308bd3e720f4e -> d49d62cf9dad873a7ec21c1bad698654; IMGENGINE Nuxt 4.6.4 adds db0@0.3.4 and idb-keyval@6.3.0."
+    },
+    {
+      "status": "failed",
+      "claim": "Second diagnostic run",
+      "evidence": "49106346950 job 151055737628; unexpected snapshots layout. Existing root lock has long explicit quoted YAML snapshot key followed by : dependencies:. Corrected narrow parser and added negative tests; exact-head CI pending."
     }
   ],
   "risks": [
