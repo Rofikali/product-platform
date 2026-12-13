@@ -507,3 +507,6 @@ Accept only active posted deposits through cutoff, unique IDs and evidence, full
 
 ### ACC-04/11/12 bounded replay and opening capacity
 Validate nonnegative opening balances once and only affected party balances after each complete entry; retain all accounting equation, checked arithmetic and independent replay checks. Blank opening cell means absent key; explicit zero preserves a recorded key. Bound each map at 1,000 and union at 2,000. Preserve organisation identity on reapplication. Benchmark against frozen prior scan with identical synthetic facts, report samples without a timing gate or representative-device claim.
+
+### ACC-04/09/11/12 bounded batch replay
+Keep stagePost private; single post and reversal retain full projection checks. Batch staging may use one final replay only after conservative nonnegative absolute-money budget <= max/4 and valid base projections; every entry still checks cash/bank/party balances, all facts and duplicate-source checks. Any refusal falls back to sequential post; no partial state escapes. Restore ordinary contiguous entries in chunks <=50, flush before reversal and closure; strict schemas unchanged. Do not broaden without proving prefix invariants.
