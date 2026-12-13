@@ -111,3 +111,6 @@ ACC-05 extension: member/SHG loan and savings subsidiary ledger, actual party-li
 
 ### ACC-04/11/12 bounded replay and sparse opening compatibility — 2026-12-13
 #142 verified merged, six PR and main workflows passed; 42/42 source/domain and actual bank timing browser regression. Successor addresses per-entry party scan cost, sparse opening-key round trip, organisation identity and manual opening-row bounds; maximum supported 1,000 entries/3,000 distinct parties, export conversion, backup replay and controlled synthetic comparison. Exact-head acceptance pending; no raised journal limit or production authorization.
+
+### ACC-04/09/11/12 bounded batch replay — 2026-12-13
+#143 verified merged, six exact-head/main workflows, 44/44 and sparse opening browser acceptance; synthetic replay medians 9.971491 -> 0.722966 ms source, 10.117769 -> 0.716252 ms isolated candidate. Successor uses conservative-budget private staging with per-entry balance validation and sequential fallback, contiguous ordinary restore chunks, unchanged schema and caps. Exact-head tests and timing pending; no representative-device or production claim.
