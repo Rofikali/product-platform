@@ -753,6 +753,21 @@ try{
  await timing.getByRole('status').filter({hasText:'Adjusted balance mismatch'}).waitFor();
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),2);
  console.log('ACCOUNTING_BANK_TIMING_PASS — evidence-backed posted deposit, reviewed export, stale result invalidation and unchanged journal');
+ const sparseBackup={format:'accounting-training-backup',version:1,profile:'VO',organisationId:'SYNTHETIC-VO',start:'2026-04-01',end:'2027-03-31',opening:{cash:100000,bank:0,loans:{SHG1:100,SHG3:0},savings:{SHG2:100},fund:100000},entries:[]};
+ await page.getByLabel('Select project backup').setInputFiles({name:'sparse.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sparseBackup))});
+ await page.getByRole('heading',{name:'Validated backup preview'}).waitFor();
+ await page.getByText('I reviewed the backup and agree to replace this project').click();
+ await page.getByRole('button',{name:'Restore reviewed backup'}).click();
+ await page.getByRole('status').filter({hasText:'Backup restored locally'}).waitFor();
+ await page.getByText('I verified the opening balances').click();
+ await page.getByRole('button',{name:'Apply opening balances'}).click();
+ const sparseDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download project backup'}).click();
+ const sparseFile=await sparseDownload;
+ const sparseRestored=JSON.parse(await readFile(await sparseFile.path(),'utf8'));
+ assert.deepEqual(sparseRestored.opening,sparseBackup.opening);
+ assert.equal(sparseRestored.organisationId,sparseBackup.organisationId);
+ console.log('ACCOUNTING_SPARSE_OPENING_PASS — absent keys, explicit zero and organisation identity preserved');
  // Separate degraded printed fixture: faint text and known +6 degree skew.
  // Report both outcomes; no claim of representative photograph/handwriting accuracy.
  await page.reload();await page.getByText('No posted transactions.').waitFor();

@@ -504,3 +504,6 @@ Interim comparison is observational, inclusive cutoff, independent observed bala
 
 ### ACC-06/10 deposit timing reconciliation
 Accept only active posted deposits through cutoff, unique IDs and evidence, full posted amounts, bounded selection. Never interpret reversal as actual bank payment. Separate adjusted statement comparison from closure and posting; no automatic journal adjustment. Disclose unsupported timing categories.
+
+### ACC-04/11/12 bounded replay and opening capacity
+Validate nonnegative opening balances once and only affected party balances after each complete entry; retain all accounting equation, checked arithmetic and independent replay checks. Blank opening cell means absent key; explicit zero preserves a recorded key. Bound each map at 1,000 and union at 2,000. Preserve organisation identity on reapplication. Benchmark against frozen prior scan with identical synthetic facts, report samples without a timing gate or representative-device claim.
