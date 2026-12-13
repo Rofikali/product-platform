@@ -490,3 +490,6 @@ Treat matching financial facts as advisory, never silently deduplicate or rewrit
 
 ### ACC-06/11 year-end recovery package
 Require closed-period reconciliation and explicit opening review; package both existing backups without altering originals. Validate both through the existing replay and compare exact carry-forward facts; never auto-restore or delete data. Keep separate backups, disclose unencrypted/non-authenticated format and independent capacity limits.
+
+### ACC-04/09 atomic corrections
+Stage reversal plus reviewed replacement immutably; commit only after both existing posting validations succeed. Preserve original type/party for amount/voucher correction, do not copy OCR evidence, require two free slots and extra acknowledgment for matching active transactions. Never bypass intermediate balance checks or closed-period controls.

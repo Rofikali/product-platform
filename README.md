@@ -495,3 +495,5 @@ Accounting recovery now guards opening-party maps and carry-forward against the 
 Accounting adds explicit possible-duplicate review for manual and OCR batch drafts and shares a single journal traversal across the main projections. No automatic deletion, backup format change or production speed claim.
 
 Accounting adds reviewed closed-year and next-year recovery packages with exact local transition validation and explicit restore selection. Existing standalone v1 backups remain unchanged. Capacity view shows correction headroom; no archive-based capacity bypass or production claim.
+
+Accounting adds atomic reviewed reversal-plus-replacement for amount/voucher corrections, retaining original records, normal posting validations and existing standalone backup replay. No automatic historical editing.

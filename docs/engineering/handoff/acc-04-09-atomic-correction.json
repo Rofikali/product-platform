@@ -1,0 +1,55 @@
+{
+  "id": "acc-04-09-atomic-correction",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only amount/voucher correction",
+  "baseline": "277ea4bed936ff1d1d35d1e1846cbd79457fb3d2",
+  "objective": "Prevent partial reversal when replacement fails",
+  "changes": [
+    "Stage immutable reversal and replacement with existing checks",
+    "Same original kind/party; reviewed correction date and fresh voucher/amount",
+    "Two-slot preflight, duplicate acknowledgment for other active matches, no copied source evidence",
+    "Actual browser and domain regressions; existing backup schema retained"
+  ],
+  "decisions": [
+    {
+      "decision": "Restrict to amount/voucher correction",
+      "reason": "Avoid inventing transaction classification or historical amendment policy"
+    },
+    {
+      "decision": "Keep intermediate journal checks",
+      "reason": "Both entries must remain individually valid for replay and audit history"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#138 exact-head acceptance",
+      "evidence": "Six workflows passed; 49080882451 job 150975395189 36/36 and actual package browser regression; merged 277ea4bed936ff1d1d35d1e1846cbd79457fb3d2"
+    },
+    {
+      "status": "pending",
+      "claim": "Atomic correction acceptance",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Existing intermediate-balance restrictions still apply",
+    "No automatic capacity bypass, no independent accounting or production acceptance"
+  ],
+  "rollback": "Revert scoped PR; existing journal and backup format remain compatible",
+  "next": [
+    {
+      "task": "Verify exact-head correction tests",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required CI passes; failed replacement leaves prior journal, successful correction appends two entries"
+    },
+    {
+      "task": "Continue capacity and accounting policy review",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Reviewed operational design and independent official acceptance"
+    }
+  ]
+}

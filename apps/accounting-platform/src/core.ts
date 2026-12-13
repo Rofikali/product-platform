@@ -112,6 +112,21 @@ export function reverse(project:Project,input:ReversalInput):Project{
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
   projectViews(next);return next
 }
+// Amount/reference correction only: preserve original kind and party. Both
+// entries must pass the normal chronological journal checks independently.
+// No source fingerprint is copied to a manually reviewed replacement.
+export type ReplacementInput=Readonly<{id:string;amount:number;reference:string;verified:boolean;duplicateReviewed:boolean}>
+export function correctPosting(project:Project,reversal:ReversalInput,replacement:ReplacementInput):Project{
+ if(project.closure)reject('PERIOD_CLOSED')
+ if(project.entries.length+2>JOURNAL_ENTRY_LIMIT)reject('JOURNAL_ENTRY_LIMIT')
+ if(reversal.verified!==true||replacement.verified!==true)reject('REVIEW_REQUIRED')
+ const intermediate=reverse(project,reversal)
+ const original=project.entries.find(e=>e.id===reversal.originalId)!
+ const input:Input={id:replacement.id,date:reversal.date,kind:original.kind,amount:replacement.amount,reference:replacement.reference,...(original.party!==undefined?{party:original.party}:{}),verified:true}
+ const corrected=post(intermediate,input)
+ if(possibleDuplicates(intermediate,[input]).length&&replacement.duplicateReviewed!==true)reject('DUPLICATE_REVIEW_REQUIRED')
+ return corrected
+}
 export type ClosingInput=Readonly<{date:string;cash:number;bank:number;evidence:string;verified:boolean;recordsReviewed:boolean;partiesReviewed:boolean}>
 export function reconcile(project:Project,cash:number,bank:number){
   positive(cash,true);positive(bank,true)
