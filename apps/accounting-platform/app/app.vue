@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { JOURNAL_ENTRY_LIMIT, balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { JOURNAL_ENTRY_LIMIT, balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -26,16 +26,22 @@ watch([year,openingCash,openingBank,openingFund,openingRows],()=>{openingVerifie
 watch([kind,amount,date,party,reference],()=>{verified.value=false},{flush:'sync'})
 const meetingDate=ref(''),ledgerFolio=ref('')
 watch([meetingDate,ledgerFolio],()=>{verified.value=false},{flush:'sync'})
-const register=computed(()=>registerBook(project.value))
+const views=computed(()=>projectViews(project.value))
+const register=computed(()=>views.value.register)
 const sides=['receipt','payment'] as const
 const needsParty=computed(()=>['savings','principal','interest','loan'].includes(kind.value))
-const summary=computed(()=>balances(project.value))
-const annual=computed(()=>reports(project.value))
+const summary=computed(()=>views.value.summary)
+const annual=computed(()=>views.value.annual)
+const duplicateReviewed=ref(false)
+const manualDuplicates=computed(()=>{
+ try{return possibleDuplicates(project.value,[{date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value}])}catch{return []}
+})
+watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],()=>{duplicateReviewed.value=false},{flush:'sync'})
 const closed=computed(()=>!!project.value.closure)
 const locked=computed(()=>project.value.entries.length>0||closed.value)
 const reversalTarget=ref(''),reversalDate=ref(project.value.start),reversalReference=ref(''),reversalReason=ref(''),reversalVerified=ref(false),reversalError=ref('')
 const countCash=ref(''),countBank=ref(''),closingEvidence=ref(''),closingVerified=ref(false),recordsReviewed=ref(false),partiesReviewed=ref(false),closingError=ref('')
-const reversible=computed(()=>project.value.entries.filter(e=>!e.reversalOf&&!project.value.entries.some(x=>x.reversalOf===e.id)))
+const reversible=computed(()=>{const reversed=new Set(project.value.entries.flatMap(e=>e.reversalOf?[e.reversalOf]:[]));return project.value.entries.filter(e=>!e.reversalOf&&!reversed.has(e.id))})
 const reconciliation=computed(()=>{try{return reconcile(project.value,parseRupees(countCash.value,true),parseRupees(countBank.value,true))}catch{return null}})
 watch([reversalTarget,reversalDate,reversalReference,reversalReason],()=>{reversalVerified.value=false},{flush:'sync'})
 watch([countCash,countBank,closingEvidence],()=>{closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false},{flush:'sync'})
@@ -128,6 +134,8 @@ let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['
 let ocrCancel:(()=>void)|null=null
 const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),mappingBusy=ref(false)
 const batch=shallowRef<readonly Input[]>([]),batchVerified=ref(false),batchError=ref('')
+const batchDuplicateReviewed=ref(false),batchDuplicates=computed(()=>possibleDuplicates(project.value,batch.value))
+watch([batch,project],()=>{batchDuplicateReviewed.value=false},{flush:'sync'})
 const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'>('receipt'),exportError=ref('')
 let mappingGeneration=0
 function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;batch.value=[];batchVerified.value=false;batchError.value=''}
@@ -262,13 +270,14 @@ async function mapReviewedTable(){
 }
 function submitBatch(){
  try{
+   if(batchDuplicates.value.length&&!batchDuplicateReviewed.value)throw Error('DUPLICATE_REVIEW_REQUIRED')
    const next=postBatch(project.value,batch.value,batchVerified.value)
    project.value=next
    error.value='';verified.value=false
  }catch(e){batchVerified.value=false;batchError.value=e instanceof Error?e.message:'BATCH_FAILED'}
 }
 function reportExportData(){
-   const p=project.value,r=reports(p),book=registerBook(p),type=exportType.value
+   const p=project.value,r=views.value.annual,book=views.value.register,type=exportType.value
    let rows:CsvCell[][]
    if(type==='receipt'||type==='payment'){
      const fields=config.register.columns
@@ -505,7 +514,7 @@ function reset(){clearImage();meetingDate.value='';ledgerFolio.value='';project.
 function submitReversal(){reversalError.value='';try{project.value=reverse(project.value,{id:nextEntryId(),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value});date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value=''}catch(e){reversalVerified.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}}
 function submitClose(){closingError.value='';try{project.value=closePeriod(project.value,{date:project.value.end,cash:parseRupees(countCash.value,true),bank:parseRupees(countBank.value,true),evidence:closingEvidence.value,verified:closingVerified.value,recordsReviewed:recordsReviewed.value,partiesReviewed:partiesReviewed.value})}catch(e){closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;closingError.value=e instanceof Error?e.message:'INVALID_CLOSING'}}
 
-function submit(){error.value='';try{project.value=post(project.value,{id:nextEntryId(),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
+function submit(){error.value='';try{if(manualDuplicates.value.length&&!duplicateReviewed.value)throw Error('DUPLICATE_REVIEW_REQUIRED');project.value=post(project.value,{id:nextEntryId(),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
 const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
 const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',expense:'Expense'}
 function registerCell(row:RegisterRow,id:RegisterId):string {
@@ -607,7 +616,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <table><caption>Unposted batch — {{batch.length}} records</caption><thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Reference</th><th>Amount (₹)</th><th>Meeting date</th><th>Ledger folio</th></tr></thead>
             <tbody><tr v-for="item in batch" :key="item.id"><td>{{item.date}}</td><td>{{names[item.kind]}}</td><td>{{item.party??'—'}}</td><td>{{item.reference}}</td><td>{{money(item.amount)}}</td><td>{{item.meetingDate??'—'}}</td><td>{{item.ledgerFolio??'—'}}</td></tr></tbody></table>
             <label class="check"><input v-model="batchVerified" type="checkbox"> I verified every mapped transaction against the source</label>
-            <button type="button" :disabled="!batchVerified||closed||mappingBusy||imageBusy||ocrBusy" @click="submitBatch">Post reviewed batch</button>
+            <div v-if="batchDuplicates.length"><p role="status">Possible duplicate batch transactions. Compare source records before posting.</p><p v-for="item in batchDuplicates" :key="item.row">Row {{item.row}} matches {{item.matches.join(', ')}}</p><label class="check"><input v-model="batchDuplicateReviewed" type="checkbox"> I checked possible batch duplicates and confirm these are distinct transactions</label></div>
+            <button type="button" :disabled="!batchVerified||(batchDuplicates.length>0&&!batchDuplicateReviewed)||closed||mappingBusy||imageBusy||ocrBusy" @click="submitBatch">Post reviewed batch</button>
           </div><p v-if="batchError" role="alert">{{batchError}}</p>
         </div>
       </div>
@@ -621,7 +631,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label>{{config.register.columns.find(c=>c.id==='ledgerFolio')![language]}} <input v-model="ledgerFolio" maxlength="120"></label>
       <label>Amount (₹) <input v-model="amount" inputmode="decimal" required maxlength="15"></label>
       <label class="check"><input v-model="verified" type="checkbox" required> I verified the source and amount</label>
-      <button type="submit">Post transaction</button></div></fieldset>
+      <div v-if="manualDuplicates.length"><p role="status">Possible duplicate transaction: {{manualDuplicates[0]?.matches.join(', ')}}. Compare the original source.</p><label class="check"><input v-model="duplicateReviewed" type="checkbox" required> I checked the possible duplicate and confirm this is a distinct transaction</label></div>
+      <button type="submit" :disabled="manualDuplicates.length>0&&!duplicateReviewed">Post transaction</button></div></fieldset>
     </form><p v-if="error" role="alert">{{error}}</p></section>
     <section class="print-report"><h2>Cash and bank book</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Cash and bank book table"><table><thead><tr><th v-for="c in columns" :key="c.id" scope="col">{{c[language]}}</th></tr></thead><tbody><tr v-for="row in summary.rows" :key="row.entry.id"><td v-for="c in columns" :key="c.id">{{cell(row,c.id)}}</td></tr></tbody></table></div><p v-if="!summary.rows.length">No posted transactions.</p></section>
     <section class="print-report" aria-label="Two-sided register"><h2>Two-sided cash and bank register</h2><p>Provisional training layout; official VO format and local labels are not validated. A dash means a missing source reference, not an inferred value. Opening and closing lines balance the register; they are not transactions.</p>
