@@ -509,3 +509,5 @@ Accounting adds a limited evidence-backed deposit-in-transit bank worksheet with
 Accounting improves journal balance replay by checking affected party accounts, preserves sparse opening maps and organisation identity on reapplication, and aligns opening-row capacity with existing backup bounds. A synthetic maximum-capacity equivalence and timing regression is included.
 
 Accounting adds bounded batch staging and chunked backup restore, with conservative money-budget guard, sequential fallback, unchanged per-entry balance checks, and same-workload diagnostic timing. No journal limit or backup version change.
+
+Accounting canonical admission preparation adds a strict additive lock-delta gate to isolated candidate CI. Existing root policy, lock, product inventory and release authority stay unchanged. Candidate lock evidence is not admission or production approval.
