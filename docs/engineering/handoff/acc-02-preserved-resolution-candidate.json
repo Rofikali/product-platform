@@ -1,0 +1,73 @@
+{
+  "id": "acc-02-preserved-resolution-candidate",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting isolated preserved-resolution lock experiment, stacked on #145",
+  "baseline": "4755e7948f018ec5582d219c1865c664e8341eec",
+  "objective": "Test whether existing resolution contexts can remain intact while adding Accounting to an isolated candidate",
+  "changes": [
+    "Preserve every existing importer/package/snapshot and add missing generated records only",
+    "Reject removed packages/importers, same-key package/snapshot conflicts and unexpected importer drift",
+    "Require strict additive delta before frozen install, audit and actual Accounting browser tests",
+    "Retain generated and preserved lock evidence",
+    "Regression tests for determinism, preserved peer contexts and conflicting records"
+  ],
+  "decisions": [
+    {
+      "decision": "Experimental lock union instead of root adoption",
+      "reason": "Actual delta replaces peer contexts despite no existing package changes; frozen install must independently prove candidate graph viability"
+    },
+    {
+      "decision": "Keep separate parent diagnostic PR",
+      "reason": "Parent Accounting CI passed, existing WebKit timeout still being retried; do not weaken merge gates"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#145 isolated acceptance",
+      "evidence": "49106682915 job 151056815961: 50/50 source/diagnostic, 44/44 isolated, actual browser pass"
+    },
+    {
+      "status": "passed",
+      "claim": "Actual generated lock delta",
+      "evidence": "Importers 11 existing/1 added/2 changed; packages 641 existing/15 added/0 removed/0 changed; snapshots 660 existing/30 added/15 removed/0 same-key changed; candidate SHA256 880386a022c63de429d607642b43104243100e0caa35fb24b8e49361af581b65"
+    },
+    {
+      "status": "failed",
+      "claim": "Parent integrated WebKit",
+      "evidence": "49106682914 job 151059580046: IMGENGINE privacy navigation timeout, shard 22/89; failed-jobs rerun requested"
+    },
+    {
+      "status": "pending",
+      "claim": "Preserved lock acceptance",
+      "evidence": "Strict comparison, frozen install, audit and actual Accounting browser CI required; existing products must subsequently be tested on exact preserved lock"
+    }
+  ],
+  "risks": [
+    "Lock union may be rejected by pnpm or fail runtime acceptance; no claim of compatibility before evidence",
+    "Existing product acceptance in ordinary CI uses canonical root lock, not experimental lock",
+    "No canonical root/profile changes or release inclusion"
+  ],
+  "rollback": "Revert experimental successor; canonical root lock unchanged",
+  "next": [
+    {
+      "task": "Verify parent rerun and merge only if all six pass",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head workflow success and verified merge"
+    },
+    {
+      "task": "Verify isolated preserved lock",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Strict additive comparison, frozen immutable install, audit and browser pass"
+    },
+    {
+      "task": "Run full existing-product acceptance on exact preserved lock and review canonical cutover",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Reviewed profile/pin/inventory transition and full evidence without release authorization"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareAdmission,inspectAdmission} from './accounting-admission-delta.mjs';
+import {compareAdmission,inspectAdmission,preserveAdmission} from './accounting-admission-delta.mjs';
 const policy={packages:['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform'],ignoreScripts:true,strictPeerDependencies:true};
 const encode=x=>Buffer.from(JSON.stringify(x)+'\n');
 const tool="---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  pnpm@12.26.0: {}\nsnapshots:\n  pnpm@12.26.0: {}\n";
@@ -52,4 +52,22 @@ test('pinned pnpm explicit snapshot key syntax is compared without losing long p
  assert.deepEqual(inspectAdmission(old,changed,encode(policy),encode(candidate)).drift.snapshots.changed,[key]);
  assert.throws(()=>compareAdmission(old,changed,encode(policy),encode(candidate)),/canonical admission blocked/);
  for(const bad of [block.replace('  : dependencies:','  : unknown:'),block.split('\n')[0]+'\n',block+block,block+"  "+key+": {}\n"])assert.throws(()=>inspectAdmission(old,Buffer.from(next.toString()+bad),encode(policy),encode(candidate)));
+});
+
+test('preserved candidate retains original peer contexts and only adds Accounting resolution records',()=>{
+ const old=Buffer.from(base.toString().replace('  vue@3.5.47: {}\n','  vue@3.5.47: {}\n  old-peer@1.0.0: {}\n'));
+ const generated=Buffer.from(next.toString().replace('version: 3.5.47','version: 3.5.48')+'  new-peer@1.0.0: {}\n');
+ const drift=inspectAdmission(old,generated,encode(policy),encode(candidate));
+ assert.equal(drift.additive,false);
+ assert.deepEqual(drift.drift.snapshots.removed,['old-peer@1.0.0']);
+ const preserved=preserveAdmission(old,generated,encode(policy),encode(candidate));
+ const report=compareAdmission(old,preserved,encode(policy),encode(candidate));
+ assert.equal(report.additive,true);
+ assert.ok(preserved.toString().includes('version: 3.5.47'));
+ assert.ok(!preserved.toString().includes('version: 3.5.48'));
+ assert.ok(preserved.toString().includes('  old-peer@1.0.0: {}'));
+ assert.ok(preserved.toString().includes('  new-peer@1.0.0: {}'));
+ assert.deepEqual(preserveAdmission(old,generated,encode(policy),encode(candidate)),preserved);
+ assert.throws(()=>preserveAdmission(old,Buffer.from(generated.toString().replace('sha512-example','sha512-other')),encode(policy),encode(candidate)),/conflicting existing packages/);
+ assert.throws(()=>preserveAdmission(old,Buffer.from(generated.toString().replace('  vue@3.5.47: {}','  vue@3.5.47:\n    dependencies:\n      foo: 1.0.0')),encode(policy),encode(candidate)),/conflicting existing snapshots/);
 });
