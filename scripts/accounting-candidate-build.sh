@@ -22,6 +22,7 @@ git archive HEAD | tar -x -C "$tmp"
  writeFileSync('pnpm-workspace.yaml',JSON.stringify(policy,null,2)+'\n');
 NODE
  pnpm install --lockfile-only --ignore-scripts --strict-peer-dependencies
+ node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml
  lock_before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
