@@ -84,7 +84,7 @@ export function balances(project:Project){
   const partyBalances=[...new Set([...loans.keys(),...savings.keys()])].sort().map(p=>({party:p,loan:loans.get(p)??0,savings:savings.get(p)??0}))
   return {cash,bank,loans:loanTotal,savings:savingsTotal,interest,expenses,assets,surplus,fund:o.fund,rows,partyBalances}
 }
-export function post(project:Project,input:Input):Project{
+function stagePost(project:Project,input:Input):Project{
   if(project.closure)reject('PERIOD_CLOSED')
   if(project.entries.length>=JOURNAL_ENTRY_LIMIT)reject('JOURNAL_ENTRY_LIMIT')
   const {id:entryId,date:when,kind,amount:a,party:p,reference,verified}=input
@@ -112,7 +112,11 @@ export function post(project:Project,input:Input):Project{
     kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:[line('expense',a,0),line('cash',0,a)]
   const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),...(source?{source}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  projectViews(next);return next
+  return next
+}
+export function post(project:Project,input:Input):Project{
+ const next=stagePost(project,input)
+ projectViews(next);return next
 }
 
 export type ReversalInput=Readonly<{id:string;date:string;originalId:string;reference:string;reason:string;verified:boolean}>
@@ -325,9 +329,33 @@ export function postBatch(project:Project,inputs:readonly Input[],verified:boole
  if(verified!==true)reject('BATCH_REVIEW_REQUIRED')
  if(!Array.isArray(inputs)||inputs.length<1||inputs.length>50)reject('BATCH_LIMIT')
  if(project.entries.length+inputs.length>JOURNAL_ENTRY_LIMIT)reject('JOURNAL_ENTRY_LIMIT')
- let next=project
- for(const input of inputs)next=post(next,input)
- return next
+ // Sequential fallback preserves every historical validation and rejection.
+ const sequential=()=>{let next=project;for(const input of inputs)next=post(next,input);return next}
+ if(inputs.length===1)return sequential()
+ // Only stage a batch when a conservative absolute-money budget proves that
+ // every intermediate aggregate is far below the checked arithmetic ceiling.
+ // All opening amounts and journal line sides must be nonnegative safe integers.
+ // Four times their total bounds every supported prefix report subtotal,
+ // trial balance, equation, register total and external-flow expression.
+ try{
+   let budget=0
+   const add=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)reject('UNSAFE_BATCH_BUDGET');budget+=n;if(budget>max/4)reject('UNSAFE_BATCH_BUDGET')}
+   const o=project.opening
+   for(const n of [o.cash,o.bank,o.fund,...Object.values(o.loans),...Object.values(o.savings)])add(n)
+   for(const e of project.entries)for(const l of e.lines){add(l.debit);add(l.credit)}
+   for(const input of inputs){add(input.amount);add(input.amount)}
+   projectViews(project)
+   let next=project
+   for(const input of inputs)next=stagePost(next,input)
+   // Replay still checks cash/bank and touched party balances at EVERY entry.
+   // Dates, references, source uniqueness and capacity were checked in staging.
+   projectViews(next)
+   return next
+ }catch{
+   // Any invalid prefix, unusual input or conservative-budget refusal uses
+   // the original path; no partial project has escaped.
+   return sequential()
+ }
 }
 export type CsvCell=string|number
 // Numbers are typed integer paise and rendered as exact decimal INR, not locale text.
@@ -396,9 +424,12 @@ export function restoreBackup(text:string):Project{
  if(start!==fy.start||end!==fy.end)return reject('BACKUP_PERIOD')
  let next=createProject(p.profile,backupString(p.organisationId),start,end,{cash:backupMoney(o.cash),bank:backupMoney(o.bank),fund:backupMoney(o.fund),loans:backupParties(o.loans),savings:backupParties(o.savings)})
  if(!Array.isArray(p.entries)||p.entries.length>backupMaxEntries)return reject('BACKUP_LIMIT')
+ let pending:Input[]=[]
+ const flush=()=>{if(pending.length){next=postBatch(next,pending,true);pending=[]}}
  for(const rawEntry of p.entries){
    const isReversal=!!rawEntry&&typeof rawEntry==='object'&&Object.hasOwn(rawEntry,'reversalOf')
    if(isReversal){
+     flush()
      const e=backupObject(rawEntry,['id','date','reference','reversalOf','reason'])
      next=reverse(next,{id:backupString(e.id),date:backupString(e.date),reference:backupString(e.reference),originalId:backupString(e.reversalOf),reason:backupString(e.reason),verified:true})
    }else{
@@ -410,9 +441,11 @@ export function restoreBackup(text:string):Project{
        const s=backupObject(e.source,['originalSha256','previewSha256','draftSha256'])
        source={originalSha256:backupString(s.originalSha256),previewSha256:backupString(s.previewSha256),draftSha256:backupString(s.draftSha256)}
      }
-     next=post(next,{id:backupString(e.id),date:backupString(e.date),kind,amount:backupMoney(e.amount),reference:backupString(e.reference),verified:true,...(Object.hasOwn(e,'party')?{party:backupString(e.party)}:{}),...(Object.hasOwn(e,'meetingDate')?{meetingDate:backupString(e.meetingDate)}:{}),...(Object.hasOwn(e,'ledgerFolio')?{ledgerFolio:backupString(e.ledgerFolio)}:{}),...(source?{source}:{})})
+     pending.push({id:backupString(e.id),date:backupString(e.date),kind,amount:backupMoney(e.amount),reference:backupString(e.reference),verified:true,...(Object.hasOwn(e,'party')?{party:backupString(e.party)}:{}),...(Object.hasOwn(e,'meetingDate')?{meetingDate:backupString(e.meetingDate)}:{}),...(Object.hasOwn(e,'ledgerFolio')?{ledgerFolio:backupString(e.ledgerFolio)}:{}),...(source?{source}:{})})
+     if(pending.length===50)flush()
    }
  }
+ flush()
  if(Object.hasOwn(p,'closure')){
    const c=backupObject(p.closure,['date','cash','bank','evidence'])
    next=closePeriod(next,{date:backupString(c.date),cash:backupMoney(c.cash),bank:backupMoney(c.bank),evidence:backupString(c.evidence),verified:true,recordsReviewed:true,partiesReviewed:true})
