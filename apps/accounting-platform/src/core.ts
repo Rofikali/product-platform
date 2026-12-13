@@ -11,6 +11,8 @@ export type Closure=Readonly<{date:string;cash:number;bank:number;evidence:strin
 export type Project=Readonly<{profile:ProfileId;organisationId:string;start:string;end:string;opening:Opening;entries:readonly Entry[];closure?:Closure}>
 export const kinds:readonly Kind[]=Object.freeze(['savings','principal','interest','loan','deposit','expense'])
 const max=1_000_000_000_000
+// Keep the candidate journal within the version-1 backup entry ceiling.
+export const JOURNAL_ENTRY_LIMIT=1000
 function reject(reason:string):never{throw new Error(reason)}
 function checked(n:number):number{if(!Number.isSafeInteger(n)||Math.abs(n)>max)reject('MONEY_LIMIT');return n}
 function positive(n:number,zero=false):number{checked(n);if(n<0||(!zero&&n===0))reject('INVALID_AMOUNT');return n}
@@ -61,6 +63,7 @@ export function balances(project:Project){
 }
 export function post(project:Project,input:Input):Project{
   if(project.closure)reject('PERIOD_CLOSED')
+  if(project.entries.length>=JOURNAL_ENTRY_LIMIT)reject('JOURNAL_ENTRY_LIMIT')
   const {id:entryId,date:when,kind,amount:a,party:p,reference,verified}=input
   if(verified!==true)reject('REVIEW_REQUIRED')
   if(!id(entryId)||project.entries.some(e=>e.id===entryId))reject('DUPLICATE_OR_INVALID_ID')
@@ -94,6 +97,7 @@ function validNote(value:string):boolean{return typeof value==='string'&&!!value
 // Append an exact inverse; never delete or mutate the original posting.
 export function reverse(project:Project,input:ReversalInput):Project{
   if(project.closure)reject('PERIOD_CLOSED')
+  if(project.entries.length>=JOURNAL_ENTRY_LIMIT)reject('JOURNAL_ENTRY_LIMIT')
   if(input.verified!==true)reject('REVIEW_REQUIRED')
   if(!id(input.id)||project.entries.some(e=>e.id===input.id))reject('DUPLICATE_OR_INVALID_ID')
   if(!date(input.date)||input.date<project.start||input.date>project.end||input.date<(project.entries.at(-1)?.date??project.start))reject('INVALID_DATE')
@@ -183,6 +187,7 @@ export function registerBook(project:Project){
 export function postBatch(project:Project,inputs:readonly Input[],verified:boolean):Project{
  if(verified!==true)reject('BATCH_REVIEW_REQUIRED')
  if(!Array.isArray(inputs)||inputs.length<1||inputs.length>50)reject('BATCH_LIMIT')
+ if(project.entries.length+inputs.length>JOURNAL_ENTRY_LIMIT)reject('JOURNAL_ENTRY_LIMIT')
  let next=project
  for(const input of inputs)next=post(next,input)
  return next
@@ -209,7 +214,7 @@ export function csvReport(rows:readonly (readonly CsvCell[])[]):string{
  return '\uFEFF'+data
 }
 
-const backupMaxBytes=2*1024*1024,backupMaxEntries=1000
+const backupMaxBytes=2*1024*1024,backupMaxEntries=JOURNAL_ENTRY_LIMIT
 function backupObject(value:unknown,required:readonly string[],optional:readonly string[]=[]):Record<string,unknown>{
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.getPrototypeOf(value)!==Object.prototype)return reject('BACKUP_SCHEMA')
  const r=value as Record<string,unknown>,keys=Object.keys(r)

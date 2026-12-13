@@ -82,3 +82,6 @@ Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da8
 
 ### ACC-08/12 digit mismatch regression — 2026-12-13
 #132 and #133 merged at fe638f09a65145c3b2ed91082dd0188eb5d77c8e and 111aeb3b9554884de366576f03c2affbb8987af1 respectively; each six exact-head PR workflows succeeded. #133 Accounting run 49078339484, job 150967425323 confirmed local raw-vs-edited measurement, numeric mismatch and mixed-script table regression. Degraded printed sample matched before and after; no improvement inferred. Successor fixes the display of spurious digit runs when reference contains no digits; unit and actual browser regression pending. Accounting-only; no shared source change. Independent release, canonical admission and representative handwriting gates remain open.
+
+### ACC-04/11 journal capacity checkpoint — 2026-12-13
+Align live journal mutation with the existing 1,000-entry backup ceiling, including reversals and atomic batch preflight. Add visible capacity and synthetic full-boundary restore regression. Exact-head verification pending. Correction headroom and separate byte/party bounds remain limitations; no archival or production capacity claim.

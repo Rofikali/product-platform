@@ -560,3 +560,6 @@ On accounting/local-ocr-quality, stacked on #132: bounded local raw-vs-independe
 
 ### ACC-08/12 unexpected digits — 2026-12-13
 #134 initial head ee159129206ec2928b53830e5e5915bb9754e7b8: Accounting run 49079188658 passed 30/30 and browser regression; five workflows passed, continuity run 49079188806 failed because root guidance/new handoff were missing. Correct documentation without weakening checks; require exact-head CI before merge. Next inspect money/reconciliation invariants and representative authorized OCR samples. No deployment.
+
+### ACC-04/11 journal capacity — 2026-12-13
+Prevent live journal count from exceeding the existing 1,000-entry backup limit; expose capacity, test full boundary and replay. Stacked on corrected #134 pending parent verification. Exact-head CI required. Correction headroom, backup bytes/party counts, archival strategy, official review and physical-device limits remain open. No deployment.
