@@ -473,3 +473,5 @@ Accounting successor adds reviewed multi-row TSV mapping and atomic posting, CSV
 ACC-11 offline successor introduces opt-in generated static asset/model cache, versioned integrity verification and offline OCR browser regression; pending exact-head CI and storage prerequisite. No production release.
 
 Accounting candidate adds a test-only synthetic printed Assamese OCR benchmark with measured character/word errors, numeric exactness and recognition timing. No representative or handwriting accuracy claim; see the accounting architecture and roadmap.
+
+Accounting storage, offline OCR and synthetic Assamese phrase benchmark are merged and verified. The Assamese-header table successor extends explicit short aliases and actual mixed-script table-to-journal regression; exact-head acceptance required. See accounting roadmap.
