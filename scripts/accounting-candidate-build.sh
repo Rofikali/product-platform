@@ -67,6 +67,39 @@ NODE
  pnpm --filter @product-platform/accounting-platform run build:static
  test -s apps/accounting-platform/.output/public/index.html
  test -z "$(find apps/accounting-platform/.output/public -type f -name '*.map' -print -quit)"
+ # Offline worker is generated from the exact static output, never runtime user data.
+ node --input-type=module - <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync,readdirSync,lstatSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ const root='apps/accounting-platform/.output/public';
+ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const assets=[];
+ function walk(dir,relative=''){
+   for(const name of readdirSync(dir).sort()){
+     assert.match(name,/^[A-Za-z0-9_.-]+$/);
+     assert.ok(name!=='.'&&name!=='..');
+     const path=relative+'/'+name,full=join(dir,name),st=lstatSync(full);
+     assert.ok(!st.isSymbolicLink(),'unsafe static output');
+     if(st.isDirectory())walk(full,path);
+     else{
+       assert.ok(st.isFile()&&st.size<=25*1024*1024,'offline asset budget');
+       assert.ok(path!=='/accounting-offline-worker.js'&&!path.endsWith('.map'),'unexpected offline source');
+       assets.push({path,bytes:st.size,sha256:hash(readFileSync(full))});
+     }
+   }
+ }
+ walk(root);
+ const total=assets.reduce((n,a)=>n+a.bytes,0);
+ assert.ok(assets.length<=2000&&total<=80*1024*1024,'offline aggregate budget');
+ assert.ok(assets.some(a=>a.path==='/index.html'));
+ const worker=readFileSync('apps/accounting-platform/src/offline-worker.mjs','utf8');
+ const version=hash(JSON.stringify(assets)+'\n'+worker);
+ writeFileSync(join(root,'accounting-offline-worker.js'),'const OFFLINE_VERSION='+JSON.stringify(version)+';\nconst OFFLINE_ASSETS='+JSON.stringify(assets)+';\n'+worker);
+ console.log('ACCOUNTING_OFFLINE_ASSETS '+JSON.stringify({files:assets.length,totalBytes:total,version}));
+NODE
+
  pnpm exec playwright install chromium
  node scripts/accounting-candidate-browser.mjs
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"

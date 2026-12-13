@@ -363,6 +363,59 @@ function previewSavedProject(){
  if(!storageConsent.value||!storageReady.value||!savedProject.value||storageBusy.value||backupBusy.value)return
  clearBackupDraft();backupDraft.value=savedProject.value
 }
+const offlineConsent=ref(false),offlineBusy=ref(false),offlineError=ref(''),offlineStatus=ref('')
+const offlineWorkerPath='/accounting-offline-worker.js',offlineCachePrefix='accounting-static-v1-'
+function offlineSupported(){return window.isSecureContext&&'serviceWorker' in navigator&&'caches' in window}
+async function workerRegistration(){
+ if(!offlineSupported())throw Error('OFFLINE_UNAVAILABLE')
+ const reg=await navigator.serviceWorker.getRegistration('/')
+ const expected=new URL(offlineWorkerPath,location.origin).href
+ if(reg&&[reg.active,reg.waiting,reg.installing].some(w=>w&&w.scriptURL!==expected))throw Error('OFFLINE_FOREIGN_WORKER')
+ if(reg&&reg.scope!==location.origin+'/')throw Error('OFFLINE_SCOPE')
+ return reg
+}
+async function offlineReport(reg:ServiceWorkerRegistration){
+ const worker=reg.active
+ if(!worker||worker.state!=='activated')throw Error('OFFLINE_NOT_ACTIVE')
+ const report=await new Promise<{complete:boolean;files:number;bytes:number}>((resolve,reject)=>{
+   const channel=new MessageChannel()
+   const timer=setTimeout(()=>{channel.port1.close();reject(Error('OFFLINE_STATUS_TIMEOUT'))},10000)
+   channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data)}
+   worker.postMessage('ACCOUNTING_OFFLINE_STATUS',[channel.port2])
+ })
+ if(report.complete!==true||!Number.isSafeInteger(report.files)||report.files<1||!Number.isSafeInteger(report.bytes)||report.bytes<1)throw Error('OFFLINE_CACHE_INCOMPLETE')
+ offlineStatus.value='Offline static assets prepared: '+report.files+' files. No financial records cached.'
+}
+async function manageOffline(action:'install'|'inspect'|'clear'){
+ if(!offlineConsent.value||offlineBusy.value)return
+ offlineBusy.value=true;offlineStatus.value='';offlineError.value=''
+ try{
+   const existing=await workerRegistration()
+   if(action==='clear'){
+     if(existing)await existing.unregister()
+     for(const name of await caches.keys())if(name.startsWith(offlineCachePrefix))await caches.delete(name)
+     offlineStatus.value='Accounting offline cache removed. Reload online to release any old worker control.'
+   }else if(action==='inspect'){
+     if(!existing){offlineStatus.value='No accounting offline worker registered.';return}
+     await offlineReport(existing)
+   }else{
+     const reg=existing??await navigator.serviceWorker.register(offlineWorkerPath,{scope:'/',updateViaCache:'none'})
+     if(!reg.active){
+       const worker=reg.installing??reg.waiting
+       if(!worker)throw Error('OFFLINE_INSTALL_FAILED')
+       await new Promise<void>((resolve,reject)=>{
+         const finish=()=>{clearTimeout(timer);worker.removeEventListener('statechange',check)}
+         const check=()=>{if(worker.state==='activated'){finish();resolve()}else if(worker.state==='redundant'){finish();reject(Error('OFFLINE_INSTALL_FAILED'))}}
+         const timer=setTimeout(()=>{finish();reject(Error('OFFLINE_INSTALL_TIMEOUT'))},120000)
+         worker.addEventListener('statechange',check);check()
+       })
+     }
+     await offlineReport(reg)
+     if(reg.waiting||reg.installing)offlineStatus.value+=' An update may be waiting; close other tabs before relying on it.'
+   }
+ }catch(e){offlineError.value=e instanceof Error?e.message:'OFFLINE_FAILED'}
+ finally{offlineBusy.value=false}
+}
 function printReports(){window.print()}
 onBeforeUnmount(clearImage)
 
@@ -557,6 +610,13 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <button type="button" :disabled="!savedProject||!storageReviewed||storageBusy" @click="withStorage('delete')">Delete saved project</button>
         <button type="button" :disabled="!savedProject||storageBusy||backupBusy" @click="previewSavedProject">Preview saved project for restore</button>
       </div>
+    </section>
+    <section aria-label="Offline static assets"><h2>Optional offline application assets</h2><p>On a dedicated accounting origin only. Installation downloads the application, local OCR models and other static files. No images, OCR drafts or accounting records are cached by this worker. Browser eviction and software updates may interrupt offline access; maintain independent backups. First install online. Offline mode is not automatic financial storage.</p>
+      <label class="check"><input v-model="offlineConsent" type="checkbox" :disabled="offlineBusy"> Allow accounting offline asset management on this browser</label>
+      <button type="button" :disabled="!offlineConsent||offlineBusy" @click="manageOffline('install')">Prepare offline assets</button>
+      <button type="button" :disabled="!offlineConsent||offlineBusy" @click="manageOffline('inspect')">Inspect offline assets</button>
+      <button type="button" :disabled="!offlineConsent||offlineBusy" @click="manageOffline('clear')">Remove offline assets</button>
+      <p v-if="offlineBusy" role="status">Offline asset operation in progress…</p><p v-if="offlineStatus" role="status">{{offlineStatus}}</p><p v-if="offlineError" role="alert">{{offlineError}}</p>
     </section>
     <footer>Provisional training format. Real financial records and official register validation are outside this candidate.</footer>
   </main>

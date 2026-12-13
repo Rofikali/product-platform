@@ -58,3 +58,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-11 storage checkpoint — 2026-12-13
 #124 merged and all six main checks passed. Shared storage namespace admission and guarded explicit one-slot IndexedDB save/inspect/restore/delete implemented; exact-head acceptance pending. Shared change requires full CI; no autosave or offline service worker. Separate backup remains required. Official review, printed Assamese/handwriting benchmark, offline and canonical admission remain open.
+
+### ACC-11 offline assets checkpoint — 2026-12-13
+Successor adds explicit same-origin integrity-checked static asset/model installation, offline worker status and scoped removal, and browser offline reload/OCR test. Parent #125 storage acceptance and exact-head offline CI pending. No production PWA, arbitrary offline navigation, persistent financial cache, or cross-browser/low-end device claim.
