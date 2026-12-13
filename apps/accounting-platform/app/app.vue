@@ -106,6 +106,7 @@ const ocrLanguage=ref<'eng'|'asm'|'both'|'asm-first'>('both'),ocrBusy=ref(false)
 const ocrGeometry=ref(''),geometryError=ref(''),geometryInfo=ref('')
 const retryRow=ref(1),retryField=ref<'date'|'reference'>('date')
 const tableLayout=shallowRef<ReturnType<typeof extractConfiguredTable>|null>(null)
+let layoutDraft=''
 type CellRetry={row:number;column:number;field:'date'|'reference';draft:string;rectangle:import('../src/config').CellRegion}
 let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
 let ocrCancel:(()=>void)|null=null
@@ -122,7 +123,7 @@ function clearRecognition(){
  invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
- ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null
+ ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft=''
 }
 async function recognizeImage(retry?:CellRetry){
  if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
@@ -162,7 +163,7 @@ async function recognizeImage(retry?:CellRetry){
      if(!value||value.length>120||/[\u0000-\u001f\u007f]/.test(value))throw Error('OCR_RETRY_INVALID')
      const rows=retry.draft.split('\n').map(row=>row.split('\t'))
      rows[retry.row]![retry.column]=value
-     ocrText.value=rows.map(row=>row.join('\t')).join('\n')
+     ocrText.value=rows.map(row=>row.join('\t')).join('\n');layoutDraft=ocrText.value
      ocrStatus.value='Cell recognition complete — review the changed value'
      return
    }
@@ -204,7 +205,7 @@ function extractImageTable(){
  if(!ocrGeometry.value||ocrBusy.value||imageBusy.value||ocrSource.value!==previewDigest.value)return
  try{
    const extracted=extractConfiguredTable(config,ocrGeometry.value,previewWidth.value,previewHeight.value)
-   ocrReviewed.value=false;invalidateMapping();ocrText.value=extracted.text;tableLayout.value=extracted;retryRow.value=1
+   ocrReviewed.value=false;invalidateMapping();ocrText.value=extracted.text;tableLayout.value=extracted;layoutDraft=extracted.text;retryRow.value=1
    geometryInfo.value='Extracted '+extracted.rows+' candidate rows. Minimum OCR word confidence: '+extracted.minimumConfidence.toFixed(1)+' (not an accuracy guarantee). Review every cell.'
  }catch(e){geometryError.value=e instanceof Error?e.message:'OCR_GEOMETRY_FAILED'}
 }
@@ -213,7 +214,7 @@ async function retryTableCell(){
  geometryError.value=''
  try{
    const layout=tableLayout.value,rows=ocrText.value.split('\n').map(row=>row.split('\t')),header=layout.text.split('\n')[0]
-   if(rows.length!==layout.rows+1||rows[0]?.join('\t')!==header||rows.some(r=>r.length!==config.ocrMapping.tableColumns.length))throw Error('OCR_RETRY_LAYOUT')
+   if(ocrText.value!==layoutDraft||rows.length!==layout.rows+1||rows[0]?.join('\t')!==header||rows.some(r=>r.length!==config.ocrMapping.tableColumns.length))throw Error('OCR_RETRY_LAYOUT')
    const column=config.ocrMapping.tableColumns.findIndex(c=>c.id===retryField.value)
    const rectangle=layout.regions[retryRow.value-1]?.[column]
    if(!Number.isInteger(retryRow.value)||!rectangle)throw Error('OCR_RETRY_LAYOUT')
