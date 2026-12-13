@@ -140,7 +140,8 @@ export function mapOcrTable(config:BookConfig,text:string,profile:ProfileId):rea
 type OcrWord=Readonly<{left:number;top:number;width:number;height:number;confidence:number;text:string}>
 // Constrained single-line printed tables: configured normalized column edges,
 // word bounding boxes from Tesseract TSV, and an explicit matching header.
-export function extractConfiguredTable(config:BookConfig,tsv:string,width:number,height:number):Readonly<{text:string;rows:number;minimumConfidence:number}>{
+export type CellRegion=Readonly<{left:number;top:number;width:number;height:number}>
+export function extractConfiguredTable(config:BookConfig,tsv:string,width:number,height:number):Readonly<{text:string;rows:number;minimumConfidence:number;regions:readonly (readonly CellRegion[])[]}>{
  const reject=(code:string):never=>{throw Error(code)}
  if(typeof tsv!=='string'||tsv.length>1000000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)return reject('OCR_GEOMETRY_LIMIT')
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
@@ -192,5 +193,17 @@ export function extractConfiguredTable(config:BookConfig,tsv:string,width:number
  if(!cols.every((c,i)=>config.ocrMapping.fields[c.id].some(a=>aliasKey(a)===aliasKey(rows[0]![i]!))))return reject('OCR_GEOMETRY_HEADER')
  const text=rows.map(r=>r.join('\t')).join('\n')
  if(text.length>40000)return reject('OCR_GEOMETRY_LIMIT')
- return Object.freeze({text,rows:rows.length-1,minimumConfidence:Math.min(...words.map(w=>w.confidence))})
+ // Each region is the configured column within a non-overlapping row band.
+ // Include padding for ascenders and glyphs missed by the initial OCR.
+ const regions=groups.slice(1).map((group,i)=>{
+   const previous=groups[i]!,following=groups[i+2]
+   const top=Math.max(0,Math.floor((Math.max(...previous.words.map(w=>w.top+w.height))+Math.min(...group.words.map(w=>w.top)))/2))
+   const bottom=following?Math.ceil((Math.max(...group.words.map(w=>w.top+w.height))+Math.min(...following.words.map(w=>w.top)))/2):height
+   return Object.freeze(cols.map((col,j)=>{
+     const left=Math.ceil((j===0?0:cols[j-1]!.end)*width/1000),right=Math.floor(col.end*width/1000)
+     if(right<=left||bottom<=top)return reject('OCR_GEOMETRY_REGION')
+     return Object.freeze({left,top,width:right-left,height:bottom-top})
+   }))
+ })
+ return Object.freeze({text,rows:rows.length-1,minimumConfidence:Math.min(...words.map(w=>w.confidence)),regions:Object.freeze(regions)})
 }
