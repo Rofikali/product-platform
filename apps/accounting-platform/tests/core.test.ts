@@ -182,6 +182,7 @@ test('configured OCR word geometry maps explicit header and rows, rejects ambigu
  const row=[word(10,50,100,'2025-04-05'),word(230,50,80,'Savings'),word(450,50,40,'1000'),word(620,50,40,'M01'),word(810,50,30,'R1')]
  const t=[h,...header,...row].join('\n'),result=extractConfiguredTable(c,t,1000,100)
  assert.equal(result.rows,1);assert.equal(result.minimumConfidence,92)
+ assert.deepEqual(result.regions[0]?.[0],{left:0,top:40,width:220,height:60});assert.ok(Object.isFrozen(result.regions[0]?.[0]))
  assert.deepEqual(extractConfiguredTable(c,[['1','1','0','0','0','0','0','0','1000','100','-1',''].join('\t'),...header,...row].join('\n')+'\n',1000,100),result)
  assert.throws(()=>extractConfiguredTable(c,t.replace(h,'unexpected header'),1000,100),/OCR_GEOMETRY_FORMAT/)
  assert.deepEqual(mapOcrTable(c,result.text,'SHG')[0],{date:'2025-04-05',kind:'savings',amount:'1000',party:'M01',reference:'R1'})
