@@ -1,0 +1,62 @@
+{
+  "id": "acc-09-assamese-table-acceptance",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Integrated mixed-script printed table and selected-cell retry",
+  "baseline": "74fd4317bd6849a427900e5d79d12c9666f64ecb",
+  "objective": "Advance from individual Assamese phrases to actual multi-column financial table recognition",
+  "changes": [
+    "Explicit short Assamese field aliases",
+    "Unit test for dates, digits, amounts and party/reference mapping",
+    "Actual image-to-reviewed journal Chromium regression",
+    "Record merged storage/offline/benchmark evidence and outstanding release gates",
+    "Bounded selected date/reference cell recognition and explicit ISO separator formatting"
+  ],
+  "decisions": [
+    {
+      "decision": "Require exact synthetic cells before posting; retain failure evidence",
+      "reason": "Do not substitute ground truth for failed OCR or infer general accuracy"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #125–127 integrated acceptance",
+      "evidence": "All six main workflows passed at 1bfb1476d6b0ebf0c07312b2a0da81f932b106d1; exact-head 49075584817 reported 0/33 CER numerator, 0/8 WER numerator, 4/4 exact digit runs"
+    },
+    {
+      "status": "not-run",
+      "claim": "New Assamese-header table acceptance",
+      "evidence": "Pending exact-head CI and actual image extraction"
+    },
+    {
+      "status": "failed",
+      "claim": "Whole-table and initial selected-cell exactness",
+      "evidence": "49076654224 repeated date/reference errors; 49077147400 recovered V102 and all eight date digits but missed one hyphen; exact comparison rejected posting"
+    },
+    {
+      "status": "passed",
+      "claim": "Independent carry-forward post-merge",
+      "evidence": "All six main checks at 74fd4317bd6849a427900e5d79d12c9666f64ecb"
+    }
+  ],
+  "risks": [
+    "Synthetic clean table only; not handwriting or representative official layout",
+    "Canonical root admission and independent domain/model/security/device/output approval pending"
+  ],
+  "rollback": "Revert scoped alias and test PR; no dependency, shared package or release change",
+  "next": [
+    {
+      "task": "Verify integrated exact-head cell retry and reconciled posted journal",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Original fixture retained; actual normalized date and reference exact, no unreviewed posting; carry-forward regression retained"
+    },
+    {
+      "task": "Representative handwriting and production acceptance",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Authorized corpus, official accounting and independent release reviews"
+    }
+  ]
+}

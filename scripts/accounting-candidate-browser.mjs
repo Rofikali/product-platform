@@ -312,6 +312,7 @@ try{
  console.log('ACCOUNTING_CARRY_FORWARD_PASS — reviewed opening backup, closed period unchanged');
 
 
+
  const storage=page.getByRole('region',{name:'Browser local storage'});
  const consent='Allow access to accounting storage on this browser';
  const reviewStorage='I reviewed the current and saved project and approve the selected save or delete action';
@@ -462,6 +463,72 @@ try{
  assert.equal(measurements.length,4);
  assert.ok(measurements.some(m=>/[\u0980-\u09FF]/u.test(m.recognized)),'no Assamese-script recognition observed in any sample');
  console.log('ACCOUNTING_ASSAMESE_BENCHMARK_PASS — measured synthetic printed recognition; no handwriting or release acceptance claim');
+ // Actual Assamese-header table: mixed-script identifiers remain explicit,
+ // never guessed; all values must match ground truth before the test posts.
+ await page.reload();
+ await page.getByText('No posted transactions.').waitFor();
+ await page.evaluate(async bytes=>{
+   const face=new FontFace('AccountingBenchmark',new Uint8Array(bytes).buffer);
+   await face.load();document.fonts.add(face);
+ },Array.from(font));
+ const expectedTable=[
+   ['তাৰিখ','প্ৰকাৰ','টকা','সদস্য','ৰচিদ'],
+   ['২০২৫-০৪-০৫','সঞ্চয়','১০০০','M01','R101'],
+   ['২০২৫-০৪-০৬','খৰচ','২৫০','','V102']
+ ];
+ const assameseTable=await page.evaluate(async rows=>{
+   const c=document.createElement('canvas');c.width=2000;c.height=360;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   ctx.fillStyle='#000';ctx.font='48px AccountingBenchmark, Arial, sans-serif';
+   const xs=[30,470,910,1250,1630];
+   rows.forEach((row,i)=>row.forEach((cell,j)=>ctx.fillText(cell,xs[j],85+i*110)));
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ },expectedTable);
+ await page.getByLabel('Select document image').setInputFiles({name:'synthetic-assamese-table.png',mimeType:'image/png',buffer:Buffer.from(assameseTable)});
+ await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+ await page.getByLabel('OCR language').selectOption('asm-first');
+ await page.getByRole('button',{name:'Recognize text locally'}).click();
+ await draft.waitFor({timeout:70000});
+ await page.getByRole('button',{name:'Extract configured table from image'}).click();
+ const asRegion=page.getByRole('region',{name:'Image preparation'});
+ const asResult=asRegion.getByRole('status').filter({hasText:/Extracted \d+ candidate rows/}).or(asRegion.getByRole('alert'));
+ await asResult.waitFor();
+ const assameseGeometryMessage=await asResult.textContent();
+ const actualTable=(await draft.inputValue()).normalize('NFC');
+ console.log('ACCOUNTING_ASSAMESE_TABLE_RESULT '+JSON.stringify({expected:expectedTable,recognized:actualTable,assameseGeometryMessage,imageSha256:createHash('sha256').update(Buffer.from(assameseTable)).digest('hex')}));
+ assert.match(assameseGeometryMessage??'',/Extracted 2 candidate rows/);
+ // Do not guess corrections; rerun actual OCR on the two explicitly selected cells.
+ const expectedText=expectedTable.map(row=>row.join('\t')).join('\n').normalize('NFC');
+ const normalizeDigits=t=>t.replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
+ if(normalizeDigits(actualTable)!==normalizeDigits(expectedText)){
+   const retry=async field=>{
+     await page.getByLabel('Retry table row').selectOption('2');
+     await page.getByLabel('Retry table field').selectOption(field);
+     await page.getByRole('button',{name:'Recognize selected cell locally'}).click();
+     await page.getByText('Cell recognition complete — review the changed value',{exact:true}).waitFor({timeout:70000});
+     const raw=await page.getByText(/^Last raw cell OCR:/).textContent();
+     console.log('ACCOUNTING_CELL_RAW '+JSON.stringify({field,raw}));
+     await page.getByRole('button',{name:'Recognize selected cell locally'}).waitFor({state:'visible'});
+   };
+   await retry('date');await retry('reference');
+ }
+ const retried=(await draft.inputValue()).normalize('NFC');
+ console.log('ACCOUNTING_ASSAMESE_CELL_RETRY '+JSON.stringify({before:actualTable,after:retried,expected:expectedText}));
+ assert.equal(normalizeDigits(retried),normalizeDigits(expectedText));
+ assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
+ await page.getByText('I checked this text against the source image').click();
+ await page.getByRole('button',{name:'Map reviewed table'}).click();
+ const asBatch=page.getByRole('region',{name:'Batch transaction preview'});
+ await asBatch.waitFor();
+ assert.equal(await asBatch.getByRole('row').count(),3);
+ await page.getByText('No posted transactions.').waitFor();
+ await page.getByText('I verified every mapped transaction against the source').click();
+ await page.getByRole('button',{name:'Post reviewed batch'}).click();
+ await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:/V102 · OCR source/}).waitFor();
+ assert.ok(await page.getByRole('cell',{name:'750.00',exact:true}).count()>=1);
+ console.log('ACCOUNTING_ASSAMESE_TABLE_PASS — actual two-row mixed-script printed image to reviewed journal');
+
 
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'unexpected browser storage');
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
