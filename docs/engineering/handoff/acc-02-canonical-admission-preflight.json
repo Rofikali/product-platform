@@ -1,0 +1,63 @@
+{
+  "id": "acc-02-canonical-admission-preflight",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting isolated candidate dependency admission preflight; no canonical cutover",
+  "baseline": "d5fa7c9f80a76c5038af439f0810fe751ecad982",
+  "objective": "Prove additive dependency resolution before proposing root admission",
+  "changes": [
+    "Strict two-document pnpm 12 lock block comparison",
+    "Require identical tool document, settings/catalogs/overrides and all existing importer/package/snapshot blocks",
+    "Sole Accounting importer and additive resolution blocks; reject unknown policy/layout or drift",
+    "Run before frozen install; retain audit, source scan and actual browser acceptance",
+    "Negative regression tests and exact candidate artifact evidence"
+  ],
+  "decisions": [
+    {
+      "decision": "Separate additive preflight from canonical cutover",
+      "reason": "Durable root profile, pinned lock, notice and unified three-product build/release controls require coordinated review"
+    },
+    {
+      "decision": "Exact textual pinned-format comparison, not general YAML parser",
+      "reason": "Fail closed on resolution or formatting drift without adding a dependency or weakening existing frozen install and audit"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#144 acceptance",
+      "evidence": "Six PR and six main workflows; 49105147846 job 151051943117 46/46 source, 44/44 isolated, actual browser; synthetic 950+50 batch medians 49.503340/4.461613 ms and 50.950230/4.547418 ms; merged d5fa7c9f80a76c5038af439f0810fe751ecad982"
+    },
+    {
+      "status": "passed",
+      "claim": "Recovered exact candidate artifact integrity",
+      "evidence": "Artifact 16672950131, ZIP 76370 bytes SHA256 c7bec8024f5e9e67226fc2a0fbe14ca03f12b8fa6f99933e685abe148404f1ec; lock 282931 bytes SHA256 880386a022c63de429d607642b43104243100e0caa35fb24b8e49361af581b65; policy SHA256 e2acf4c1137e37ce96a9bf920726cd0a218c57e3646c7273423d7f220de60698. Two lock documents; application importer count 12."
+    },
+    {
+      "status": "pending",
+      "claim": "New additive delta gate and full CI",
+      "evidence": "Exact-head required; existing dependency drift, if observed, is an admission blocker"
+    }
+  ],
+  "risks": [
+    "Strict textual comparison intentionally rejects unknown formatting or nonadditive lock changes; not a semantic YAML/security audit",
+    "Candidate archive expires; provenance hashes recorded but not canonical lock adoption",
+    "Existing three-product canonical profile and release inventory unchanged",
+    "Independent rights, accounting and production gates remain pending"
+  ],
+  "rollback": "Revert preflight PR; canonical policy and lock unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head candidate delta and all full CI",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Existing resolutions unchanged or report exact drift; all required tests and browser pass"
+    },
+    {
+      "task": "Prepare coordinated canonical admission",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Reviewed lock/profile/pin and unified build/inventory/notice transition with existing products preserved; no release inclusion"
+    }
+  ]
+}
