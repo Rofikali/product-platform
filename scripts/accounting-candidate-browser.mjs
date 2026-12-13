@@ -150,8 +150,20 @@ try{
  await page.getByRole('button',{name:'Map reviewed text to transaction'}).click();
  await page.getByRole('status').filter({hasText:'Source-linked transaction draft'}).waitFor();
  await page.getByText('I verified the source and amount').click();
+ assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
+ await page.getByText('I checked the possible duplicate and confirm this is a distinct transaction').click();
  await page.getByRole('button',{name:'Post transaction'}).click();
  await page.getByRole('alert').filter({hasText:'DUPLICATE_SOURCE_DRAFT'}).waitFor();
+ // A separately mapped table row with matching facts must also require duplicate review.
+ await draft.fill('Date\tType\tAmount\tMember ID\tReceipt\n2025-04-05\tSavings\t1000\tM01\tOCR1');
+ await page.getByText('I checked this text against the source image').click();
+ await page.getByRole('button',{name:'Map reviewed table'}).click();
+ await page.getByText('Possible duplicate batch transactions. Compare source records before posting.').waitFor();
+ await page.getByText('I verified every mapped transaction against the source').click();
+ assert.equal(await page.getByRole('button',{name:'Post reviewed batch'}).isDisabled(),true);
+ await page.getByText('I checked possible batch duplicates and confirm these are distinct transactions').click();
+ assert.equal(await page.getByRole('button',{name:'Post reviewed batch'}).isDisabled(),false);
+ assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),2);
  const table='Date\tType\tAmount\tMember ID\tReceipt\n2025-04-06\tSavings\t300\tM01\t=1+2\n2025-04-07\tExpense\t20\t\tB2';
  await draft.fill(table.replace('20\t\tB2','999999\t\tB2'));
  await page.getByText('I checked this text against the source image').click();
