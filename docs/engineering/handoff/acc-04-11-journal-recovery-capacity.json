@@ -1,0 +1,47 @@
+{
+  "id": "acc-04-11-journal-recovery-capacity",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only journal entry count limit aligned with version-1 backup",
+  "baseline": "bc58e24c4f26a9d69a8be98937c4efc37a9ed75b",
+  "objective": "Prevent new journal postings that cannot be backed up because of entry count",
+  "changes": [
+    "Shared constant for entry limit and backup count",
+    "Reject single posting, reversal or atomic batch beyond limit",
+    "Expose capacity and correction headroom in UI",
+    "Synthetic 1,000-entry boundary and actual backup replay regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Match existing version-1 limit rather than invent archive policy",
+      "reason": "Preserve backup format and bound replay; explicit owner review needed for larger journals or archival"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head domain and browser acceptance",
+      "evidence": "Run required CI; no results claimed yet"
+    }
+  ],
+  "risks": [
+    "At limit even reversal is refused; maintain correction headroom",
+    "Byte/party limits and low-end device performance remain independent",
+    "No automatic archival or larger production journal support"
+  ],
+  "rollback": "Revert scoped PR; version-1 backup schema unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head CI and parent ancestry",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required tests pass and PR base verified"
+    },
+    {
+      "task": "Design reviewed archival and backup-byte capacity policy",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Explicit supported capacity, no loss of prior journal or audit evidence"
+    }
+  ]
+}
