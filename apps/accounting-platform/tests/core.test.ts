@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
+import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -459,4 +459,74 @@ test('bank timing worksheet derives active deposits at cutoff and rejects invali
  assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',0,Array.from({length:BANK_TIMING_ITEM_LIMIT+1},()=>item)),/BANK_TIMING_LIMIT/)
  assert.equal(p.entries.length,3);assert.equal(p.closure,undefined);assert.equal(balances(p).bank,20000)
  assert.throws(()=>closePeriod(p,{date:p.end,cash:80000,bank:0,evidence:'Statement',verified:true,recordsReviewed:true,partiesReviewed:true}),/RECONCILIATION_MISMATCH/)
+});
+
+// Reference implementation frozen from parent commit 413e1ef; used only for
+// side-by-side synthetic equivalence and diagnostic timing, never production.
+function benchmarkChecked(n:number){if(!Number.isSafeInteger(n)||Math.abs(n)>1_000_000_000_000)throw Error('MONEY_LIMIT');return n}
+function benchmarkSum(v:Iterable<number>){let n=0;for(const a of v)n=benchmarkChecked(n+a);return n}
+function reject(reason:string):never{throw Error(reason)}
+function fullScanBalances(project:Project){
+  const o=project.opening,loans=new Map(Object.entries(o.loans)),savings=new Map(Object.entries(o.savings))
+  let cash=o.cash,bank=o.bank,interest=0,expenses=0
+  const rows=[] as {entry:Entry;receipt:number;payment:number;balance:number;bankReceipt:number;bankPayment:number;bankBalance:number}[]
+  for(const entry of project.entries){
+    let receipt=0,payment=0,bankReceipt=0,bankPayment=0
+    if(benchmarkSum(entry.lines.map(l=>l.debit))!==benchmarkSum(entry.lines.map(l=>l.credit)))reject('UNBALANCED_ENTRY')
+    for(const l of entry.lines){
+      const movement=benchmarkChecked(l.debit-l.credit)
+      switch(l.account){
+        case 'cash': cash=benchmarkChecked(cash+movement);receipt=l.debit;payment=l.credit;break
+        case 'bank': bank=benchmarkChecked(bank+movement);bankReceipt=l.debit;bankPayment=l.credit;break
+        case 'loan': loans.set(l.party!,benchmarkChecked((loans.get(l.party!)??0)+movement));break
+        case 'savings': savings.set(l.party!,benchmarkChecked((savings.get(l.party!)??0)-movement));break
+        case 'interest': interest=benchmarkChecked(interest-movement);break
+        case 'expense': expenses=benchmarkChecked(expenses+movement);break
+        default: reject('UNSUPPORTED_ACCOUNT')
+      }
+    }
+    if(cash<0||bank<0||[...loans.values(),...savings.values()].some(n=>n<0))reject('INSUFFICIENT_BALANCE')
+    rows.push({entry,receipt,payment,balance:cash,bankReceipt,bankPayment,bankBalance:bank})
+  }
+  const loanTotal=benchmarkSum(loans.values()),savingsTotal=benchmarkSum(savings.values()),assets=benchmarkSum([cash,bank,loanTotal]),surplus=benchmarkChecked(interest-expenses)
+  if(assets!==benchmarkSum([o.fund,savingsTotal,surplus]))reject('ACCOUNTING_EQUATION')
+  const partyBalances=[...new Set([...loans.keys(),...savings.keys()])].sort().map(p=>({party:p,loan:loans.get(p)??0,savings:savings.get(p)??0}))
+  return {cash,bank,loans:loanTotal,savings:savingsTotal,interest,expenses,assets,surplus,fund:o.fund,rows,partyBalances}
+}
+
+test('sparse opening rows preserve explicit zero and disjoint maximum maps',()=>{
+ const rows=[...Array.from({length:1000},(_,i)=>({party:'M'+(i+1),loan:'0.01',savings:''})),...Array.from({length:1000},(_,i)=>({party:'M'+(i+1001),loan:'',savings:'0.01'}))]
+ const maps=openingPartyMaps('SHG',rows)
+ assert.equal(rows.length,OPENING_PARTY_ROW_LIMIT);assert.equal(Object.keys(maps.loans).length,1000);assert.equal(Object.keys(maps.savings).length,1000)
+ assert.deepEqual(openingPartyMaps('SHG',[{party:'M1',loan:'0',savings:''}]),{loans:{M1:0},savings:{}})
+ assert.throws(()=>openingPartyMaps('SHG',[{party:'M1',loan:'',savings:''}]),/EMPTY_OPENING_PARTY/)
+ assert.throws(()=>openingPartyMaps('SHG',[rows[0]!,rows[0]!]),/DUPLICATE_OPENING_PARTY/)
+ assert.throws(()=>openingPartyMaps('SHG',[...rows.slice(0,1000),{party:'M3001',loan:'0',savings:''}]),/OPENING_PARTY_LIMIT/)
+ assert.throws(()=>openingPartyMaps('SHG',[{party:'SHG1',loan:'0',savings:''}]),/INVALID_PARTY/)
+ const p=createProject('SHG','TRAINING',sample.date,'2026-03-31',{cash:100000,bank:0,fund:100000,...maps})
+ assert.equal(balances(p).partyBalances.length,2000)
+});
+test('bounded replay matches legacy scan at maximum supported party and journal capacity',()=>{
+ const loans=Object.fromEntries(Array.from({length:1000},(_,i)=>['M'+(i+1),1]))
+ const savings=Object.fromEntries(Array.from({length:1000},(_,i)=>['M'+(i+1001),1]))
+ let p=createProject('SHG','TRAINING','2025-04-01','2026-03-31',{cash:100000,bank:0,fund:100000,loans,savings})
+ for(let i=0;i<JOURNAL_ENTRY_LIMIT;i++)p=post(p,{...sample,id:'MAX'+i,kind:'savings',party:'M'+(2001+i),amount:1,reference:'MAX'+i})
+ const actual=balances(p);assert.deepEqual(actual,fullScanBalances(p))
+ assert.equal(actual.partyBalances.length,3000);assert.equal(actual.cash,101000);assert.equal(actual.savings,2000)
+ const rows=[['TRAINING','',''],['Party','Loan INR','Savings INR'],...actual.partyBalances.map(x=>[x.party,x.loan,x.savings])]
+ assert.equal(spreadsheetCells(rows).length,3002);assert.ok(csvReport(rows).includes('"M3000",0.00,0.01'))
+ assert.deepEqual(balances(restoreBackup(serializeBackup(p))),actual)
+ // Warm both paths, then alternate identical workloads. No flaky timing gate.
+ for(let i=0;i<3;i++){fullScanBalances(p);balances(p)}
+ const legacyMs:number[]=[],optimizedMs:number[]=[]
+ for(let i=0;i<7;i++){
+   const run=(fn:(p:Project)=>unknown,out:number[])=>{const start=performance.now();fn(p);out.push(performance.now()-start)}
+   if(i%2===0){run(fullScanBalances,legacyMs);run(balances,optimizedMs)}else{run(balances,optimizedMs);run(fullScanBalances,legacyMs)}
+ }
+ const median=(a:number[])=>[...a].sort((x,y)=>x-y)[3]
+ console.log('ACCOUNTING_REPLAY_BENCHMARK '+JSON.stringify({entries:p.entries.length,parties:actual.partyBalances.length,samples:7,legacyMs,optimizedMs,legacyMedianMs:median(legacyMs),optimizedMedianMs:median(optimizedMs),scope:'same synthetic project, same process, no speed threshold'}))
+ const q=post(fresh(),{...sample,kind:'savings',amount:1})
+ const invalid={...q,opening:{...q.opening,savings:{M01:-1}}}
+ assert.throws(()=>balances(invalid),/INSUFFICIENT_BALANCE/)
+ assert.throws(()=>post(fresh(),{...sample,kind:'principal',amount:1}),/INSUFFICIENT_BALANCE/)
 });
