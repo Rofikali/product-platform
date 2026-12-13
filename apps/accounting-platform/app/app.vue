@@ -11,6 +11,12 @@ const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
 const initial=(year=2025)=>{const p=financialYear(year);return createProject(profile.value,'TRAINING',p.start,p.end,{cash:0,bank:0,loans:{},savings:{},fund:0})}
 const project=shallowRef(initial())
+function nextEntryId(offset=0){
+ const used=new Set(project.value.entries.map(e=>e.id))
+ let n=project.value.entries.length+1
+ while(used.has('T'+n)||offset>0){if(!used.has('T'+n))offset--;n++}
+ return 'T'+n
+}
 const year=ref('2025'),openingCash=ref('0'),openingBank=ref('0'),openingFund=ref('0'),openingVerified=ref(false),setupError=ref('')
 const openingRows=ref<{key:number;party:string;loan:string;savings:string}[]>([])
 let nextOpeningKey=1
@@ -199,7 +205,7 @@ async function mapReviewedTable(){
      const a=parseRupees(row.amount)
      const hash=await sha256(new Blob([JSON.stringify({...row,amount:a})],{type:'application/json'}))
      if(ticket!==mappingGeneration)return
-     inputs.push(Object.freeze({id:'T'+(base.entries.length+inputs.length+1),date:row.date,kind:row.kind,amount:a,reference:row.reference,...(row.party?{party:row.party}:{}),...(row.meetingDate?{meetingDate:row.meetingDate}:{}),...(row.ledgerFolio?{ledgerFolio:row.ledgerFolio}:{}),verified:true,source:Object.freeze({originalSha256:original,previewSha256:preview,draftSha256:hash})}))
+     inputs.push(Object.freeze({id:nextEntryId(inputs.length),date:row.date,kind:row.kind,amount:a,reference:row.reference,...(row.party?{party:row.party}:{}),...(row.meetingDate?{meetingDate:row.meetingDate}:{}),...(row.ledgerFolio?{ledgerFolio:row.ledgerFolio}:{}),verified:true,source:Object.freeze({originalSha256:original,previewSha256:preview,draftSha256:hash})}))
    }
    // Dry run only. A second explicit review is required to commit the whole batch.
    postBatch(base,inputs,true)
@@ -310,10 +316,10 @@ function applyOpening(){
   }catch(e){openingVerified.value=false;setupError.value=e instanceof Error?e.message:'INVALID_OPENING'}
 }
 function reset(){clearImage();meetingDate.value='';ledgerFolio.value='';project.value=initial(Number(project.value.start.slice(0,4)));date.value=project.value.start;clearDraft();verified.value=false;error.value='';amount.value='';reference.value='';reversalTarget.value='';reversalDate.value=project.value.start;reversalReference.value='';reversalReason.value='';reversalError.value='';countCash.value='';countBank.value='';closingEvidence.value='';closingError.value=''}
-function submitReversal(){reversalError.value='';try{project.value=reverse(project.value,{id:'T'+(project.value.entries.length+1),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value});date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value=''}catch(e){reversalVerified.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}}
+function submitReversal(){reversalError.value='';try{project.value=reverse(project.value,{id:nextEntryId(),date:reversalDate.value,originalId:reversalTarget.value,reference:reversalReference.value,reason:reversalReason.value,verified:reversalVerified.value});date.value=reversalDate.value;reversalTarget.value='';reversalReference.value='';reversalReason.value=''}catch(e){reversalVerified.value=false;reversalError.value=e instanceof Error?e.message:'INVALID_REVERSAL'}}
 function submitClose(){closingError.value='';try{project.value=closePeriod(project.value,{date:project.value.end,cash:parseRupees(countCash.value,true),bank:parseRupees(countBank.value,true),evidence:closingEvidence.value,verified:closingVerified.value,recordsReviewed:recordsReviewed.value,partiesReviewed:partiesReviewed.value})}catch(e){closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;closingError.value=e instanceof Error?e.message:'INVALID_CLOSING'}}
 
-function submit(){error.value='';try{project.value=post(project.value,{id:'T'+(project.value.entries.length+1),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
+function submit(){error.value='';try{project.value=post(project.value,{id:nextEntryId(),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
 const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
 const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',expense:'Expense'}
 function registerCell(row:RegisterRow,id:RegisterId):string {
