@@ -78,6 +78,15 @@ export function compileBookConfig(input:unknown):BookConfig{
 
 function aliasKey(text:string){return text.normalize('NFC').trim().toLowerCase()}
 function digits(text:string){return text.replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)))}
+// Only the declared YYYY-MM-DD order; insert separators without changing digits.
+export function formatIsoDateCandidate(raw:string):string{
+ const value=digits(raw.normalize('NFC').trim())
+ const match=/^(\d{4})-?(\d{2})-?(\d{2})$/.exec(value)
+ if(!match)throw Error('OCR_MAPPING_DATE')
+ const canonical=match.slice(1).join('-')
+ if(!Number.isFinite(Date.parse(canonical+'T00:00:00Z'))||new Date(canonical+'T00:00:00Z').toISOString().slice(0,10)!==canonical)throw Error('OCR_MAPPING_DATE')
+ return canonical
+}
 export type MappedDraft=Readonly<{date:string;kind:MappingKind;amount:string;reference:string;party?:string;meetingDate?:string;ledgerFolio?:string}>
 // Only explicit, labelled, single-transaction text. Never infer missing fields.
 export function mapOcrDraft(config:BookConfig,text:string,profile:ProfileId):MappedDraft{
