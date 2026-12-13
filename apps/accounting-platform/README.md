@@ -42,3 +42,6 @@ The candidate browser harness renders four synthetic printed Assamese cash-book 
 
 ## Assamese-header printed table regression
 The configured layout additionally accepts explicit short Assamese aliases প্ৰকাৰ, সদস্য and ৰচিদ. The candidate browser harness renders a two-row mixed-script table with Assamese dates and numerals and Latin member/voucher identifiers, requires exact extracted TSV before review, and checks posted cash ₹750. This is a provisional synthetic format, not an official or handwritten register. Exact-head acceptance is recorded on the PR.
+
+## Financial year carry-forward
+Close and reconcile the full financial year before previewing the next opening. Training policy: cash, bank, party loans and savings carry forward; net surplus or deficit adjusts own fund. Negative resulting own fund is unsupported and rejected. New year has no postings or closure. Download its reviewed opening JSON separately; the existing closed project remains unchanged. Preserve a separate closed-year backup and use reviewed restore to start the new year. Official fund allocation policy is not validated.
