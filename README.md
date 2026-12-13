@@ -499,3 +499,5 @@ Accounting adds reviewed closed-year and next-year recovery packages with exact 
 Accounting adds atomic reviewed reversal-plus-replacement for amount/voucher corrections, retaining original records, normal posting validations and existing standalone backup replay. No automatic historical editing.
 
 Accounting adds account-level general-ledger projection, signed balance reconciliation, selected-account CSV/XLSX and printable reports. Existing posting and backup contracts unchanged.
+
+Member/SHG subsidiary loan and savings ledgers now accompany the general ledger, with selected-party exports and control-account reconciliation regression.
