@@ -138,7 +138,7 @@ const batchDuplicateReviewed=ref(false),batchDuplicates=computed(()=>possibleDup
 watch([batch,project],()=>{batchDuplicateReviewed.value=false},{flush:'sync'})
 const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'>('receipt'),exportError=ref('')
 let mappingGeneration=0
-function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;batch.value=[];batchVerified.value=false;batchError.value=''}
+function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;duplicateReviewed.value=false;batch.value=[];batchVerified.value=false;batchDuplicateReviewed.value=false;batchError.value=''}
 watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText,ocrReviewed],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText],()=>{ocrReviewed.value=false},{flush:'sync'})
