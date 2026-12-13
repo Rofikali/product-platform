@@ -1,0 +1,52 @@
+{
+  "id": "acc-04-06-11-opening-recovery-compatibility",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only opening map and backup period compatibility",
+  "baseline": "0405b1a338c4f49ea0a1c047cc4d35e8f0050588",
+  "objective": "Prevent unrecoverable opening party maps and unsupported backup downloads",
+  "changes": [
+    "Enforce existing 1,000-key limit independently for opening loans and savings",
+    "Reuse limit in backup export and import",
+    "Reject unsupported partial-period backup export without changing domain reports",
+    "Verify capacity-boundary and carry-forward failure without altering closed year"
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve version-1 format and fail closed",
+      "reason": "Do not silently truncate financial history or invent archival policy"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#135 prior acceptance",
+      "evidence": "All six PR workflows passed; 49079606094 job 150971385250 passed 31/31, full journal replay; merged 0405b1a338c4f49ea0a1c047cc4d35e8f0050588"
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head CI",
+      "evidence": "Required tests not yet observed"
+    }
+  ],
+  "risks": [
+    "Over-capacity carry-forward needs separately reviewed migration or archive policy",
+    "Partial-period backup unsupported by existing version 1 reader",
+    "Physical devices and independent official accounting review outstanding"
+  ],
+  "rollback": "Revert scoped PR; no format or persisted migration",
+  "next": [
+    {
+      "task": "Verify exact-head tests and merge",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required CI passes, prior year unchanged, exact boundary restore succeeds"
+    },
+    {
+      "task": "Design durable capacity and archival policy",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "No dropped balances or history; reviewed migration and recovery evidence"
+    }
+  ]
+}
