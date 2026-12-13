@@ -42,3 +42,14 @@ test('isolated report identifies exact drift while strict admission remains bloc
  assert.throws(()=>compareAdmission(base,changed,encode(policy),encode(candidate)),/canonical admission blocked/);
  assert.throws(()=>inspectAdmission(base,changed,encode(policy),encode({...candidate,ignoreScripts:false})));
 });
+
+test('pinned pnpm explicit snapshot key syntax is compared without losing long peer records',()=>{
+ const key="'@nuxt/vite-server@4.6.4("+ 'peer@1.0.0('.repeat(110)+'base'+')'.repeat(110)+")'";
+ const block="  ? "+key+"\n  : dependencies:\n      vue: 3.5.47\n";
+ const old=Buffer.from(base.toString()+block),candidateLock=Buffer.from(next.toString()+block);
+ assert.equal(compareAdmission(old,candidateLock,encode(policy),encode(candidate)).additive,true);
+ const changed=Buffer.from(next.toString()+block.replace('vue: 3.5.47','vue: 3.5.48'));
+ assert.deepEqual(inspectAdmission(old,changed,encode(policy),encode(candidate)).drift.snapshots.changed,[key]);
+ assert.throws(()=>compareAdmission(old,changed,encode(policy),encode(candidate)),/canonical admission blocked/);
+ for(const bad of [block.replace('  : dependencies:','  : unknown:'),block.split('\n')[0]+'\n',block+block,block+"  "+key+": {}\n"])assert.throws(()=>inspectAdmission(old,Buffer.from(next.toString()+bad),encode(policy),encode(candidate)));
+});
