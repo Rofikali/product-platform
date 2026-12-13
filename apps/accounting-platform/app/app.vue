@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { JOURNAL_ENTRY_LIMIT, balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -677,6 +677,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <button type="button" @click="downloadBackup">Download project backup</button>
       <label>Select project backup <input type="file" accept=".json,application/json" :disabled="backupBusy" @change="selectBackup"></label>
       <p v-if="backupBusy" role="status">Validating backup…</p><p v-if="backupError" role="alert">{{backupError}}</p>
+      <p>Journal capacity: {{project.entries.length}} / {{JOURNAL_ENTRY_LIMIT}} postings (including reversals). At the limit, new postings and reversals are refused; keep correction headroom and export regular backups.</p>
       <div v-if="backupDraft"><h3>Validated backup preview</h3><p>{{backupDraft.profile}} · {{backupDraft.organisationId}} · {{backupDraft.start}} to {{backupDraft.end}} · {{backupDraft.entries.length}} postings · {{backupDraft.closure?'Closed':'Open'}}</p><p>Cash ₹{{money(balances(backupDraft).cash)}} · Bank ₹{{money(balances(backupDraft).bank)}}</p>
       <p>This will replace your entire current project, including unsaved data. Validation does not authenticate the original source records.</p>
       <label class="check"><input v-model="backupReviewed" type="checkbox"> I reviewed the backup and agree to replace this project</label><button type="button" :disabled="!backupReviewed||backupBusy" @click="applyBackup">Restore reviewed backup</button> <button type="button" @click="clearBackupDraft">Discard backup preview</button></div>
