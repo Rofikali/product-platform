@@ -50,7 +50,7 @@ jobs:
         env:
           ACCOUNTING_CANDIDATE_EVIDENCE_DIR: ${{ runner.temp }}/accounting-candidate-lock
         run: bash scripts/accounting-candidate-build.sh
-      - name: Retain candidate lock only (not production admission)
+      - name: Retain isolated lock and admission delta (not canonical or production admission)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: accounting-candidate-lock
