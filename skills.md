@@ -471,3 +471,5 @@ Verify subsidiary loan/savings totals against control accounts on both SHG and V
 Verify interim opening/cutoff/reversal, exact difference direction, invalid dates/amounts, non-mutation, explicit export review and invalidation. Preserve independent closing checks. Test 3,002-row party export boundary and multibyte UTF-8 CSV rejection.
 
 Verify deposit timing candidates at cutoff, reversed/future/duplicate/unknown refusal, exact statement adjustment, mismatch, bounded items, evidence, stale review and no closure override. Browser verifies actual reviewed local backup, selected posted deposit, CSV and removal invalidation.
+
+Bounded replay verification: compare complete balance projections to frozen parent full-scan implementation at 1,000 postings and 3,000 parties; check backup replay, CSV/XLSX row conversion, insufficient balances, sparse maps and reviewed browser round trip. Alternate warmed timing samples on identical input; never assert speed or memory improvement without evidence.
