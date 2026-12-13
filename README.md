@@ -463,3 +463,5 @@ Local OCR #119 is integrated and verified for printed English with both local la
 Accounting successor adds reviewed multi-row TSV mapping and atomic posting, CSV exports for seven financial reports and browser printing / Save as PDF. Automatic image table extraction, XLSX and official register verification remain pending.
 
 #121 batch and CSV/print reports merged and verified. Accounting successor adds configured regular printed image-table extraction from local OCR word coordinates; actual image-to-journal regression pending. General handwriting/layout detection and XLSX remain open.
+
+#122 configured printed image-to-journal extraction is merged and tested. ACC-11 successor introduces explicit local JSON backup and reviewed restoration through journal replay. No automated storage, authenticity or production readiness claim.
