@@ -460,3 +460,6 @@ Only register an explicitly requested accounting worker on a dedicated origin. C
 
 ### Assamese recognition evidence
 Measure synthetic printed recognition separately from representative handwriting and actual official forms. Use pinned local test font and model, retain exact sample/image digests, report CER/WER and numeric exactness without suppressing errors. Never include private records or claim production accuracy from a small synthetic dataset. Human review of financial fields remains mandatory.
+
+### Assamese table acceptance
+Retain exact configured field aliases and explicit source review; synthetic Assamese-header table acceptance must compare actual OCR cells before posting, not substitute ground-truth text. Keep failed geometry or field validation fail closed. Do not infer real-world, handwriting or official register acceptance from a synthetic table.
