@@ -487,3 +487,6 @@ Enforce the existing version-1 opening map limits at project creation, carry-for
 
 ### ACC-09/12 duplicate review and projection
 Treat matching financial facts as advisory, never silently deduplicate or rewrite history. Require distinct review of matching candidates in manual and batch UI, invalidate on change, retain strict source-draft rejection and historical backup compatibility. Use one fresh journal projection for combined views, retaining report/register invariants.
+
+### ACC-06/11 year-end recovery package
+Require closed-period reconciliation and explicit opening review; package both existing backups without altering originals. Validate both through the existing replay and compare exact carry-forward facts; never auto-restore or delete data. Keep separate backups, disclose unencrypted/non-authenticated format and independent capacity limits.
