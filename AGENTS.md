@@ -454,3 +454,6 @@ Use the same posted report projection as CSV; typed numeric INR and literal text
 
 ### Accounting device storage
 Permit only explicit reviewed snapshot storage through the admitted accounting namespace, max one record/2 MiB, no auto-save/restore. Guard mutations against stale inspected JSON, validate restore through replay, and warn about unencrypted data, origin access, eviction and independent backups. Shared package changes retain full CI. No raw images or OCR text in persistent storage, and no production exposure.
+
+### Accounting offline static assets
+Only register an explicitly requested accounting worker on a dedicated origin. Cache exact generated asset inventory with integrity and size checks; no runtime cache population, source documents, OCR text or financial records. Preserve normal service worker update lifecycle and remove only accounting caches. Test actual offline reload/OCR and removal; don't infer production readiness from synthetic tests.
