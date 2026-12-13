@@ -5,7 +5,7 @@ import type { ImageOptions } from '@product-platform/image-tools'
 import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
-import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, type ProfileId, type FieldId, type RegisterId } from '../src/config'
+import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
@@ -116,6 +116,13 @@ const retryRow=ref(1),retryField=ref<'date'|'reference'>('date')
 const tableLayout=shallowRef<ReturnType<typeof extractConfiguredTable>|null>(null)
 let layoutDraft=''
 const retryRaw=ref('')
+const rawOcr=ref<string|null>(null),qualityReference=ref(''),qualityResult=shallowRef<ReturnType<typeof measureOcrQuality>|null>(null),qualityError=ref('')
+watch(qualityReference,()=>{qualityResult.value=null;qualityError.value=''},{flush:'sync'})
+function evaluateRawOcr(){
+ qualityResult.value=null;qualityError.value=''
+ if(rawOcr.value===null||ocrBusy.value||imageBusy.value)return
+ try{qualityResult.value=measureOcrQuality(qualityReference.value,rawOcr.value)}catch(e){qualityError.value=e instanceof Error?e.message:'OCR_QUALITY_FAILED'}
+}
 type CellRetry={row:number;column:number;field:'date'|'reference';draft:string;rectangle:import('../src/config').CellRegion}
 let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
 let ocrCancel:(()=>void)|null=null
@@ -132,7 +139,7 @@ function clearRecognition(){
  invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
- ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft='';retryRaw.value=''
+ ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft='';retryRaw.value='';rawOcr.value=null;qualityReference.value='';qualityResult.value=null;qualityError.value=''
 }
 async function recognizeImage(retry?:CellRetry){
  if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
@@ -180,7 +187,7 @@ async function recognizeImage(retry?:CellRetry){
      return
    }
    ocrGeometry.value=typeof result.data.tsv==='string'&&result.data.tsv.length<=1000000?result.data.tsv:''
-   ocrText.value=result.data.text;ocrSource.value=digest
+   rawOcr.value=result.data.text;ocrText.value=result.data.text;ocrSource.value=digest
    ocrStatus.value='Recognition complete — verify against the image'
  }catch(e){
    if(ticket===ocrGeneration){ocrError.value=e instanceof Error&&['OCR_TIMEOUT','OCR_RESULT_LIMIT','OCR_RETRY_STALE','OCR_RETRY_INVALID'].includes(e.message)?e.message:'OCR_PROCESS_FAILED';ocrStatus.value=''}
@@ -580,6 +587,14 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <label>Retry table row <select v-model.number="retryRow" :disabled="ocrBusy"><option v-for="n in tableLayout.rows" :key="n" :value="n">{{n}}</option></select></label>
           <label>Retry table field <select v-model="retryField" :disabled="ocrBusy"><option value="date">Assamese date</option><option value="reference">Latin reference</option></select></label>
           <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy" @click="retryTableCell">Recognize selected cell locally</button><p v-if="retryRaw">Last raw cell OCR: {{retryRaw}}</p></div><p v-if="geometryError" role="alert">{{geometryError}}</p>
+          <details v-if="rawOcr!==null"><summary>Local OCR quality measurement</summary><p>Optional: independently transcribe the same source image, then compare with the original whole-image OCR output, not edited text or cell retries. No content is saved, exported or uploaded by this measurement. Character error rate compares Unicode codepoints; word error rate uses whitespace-separated tokens. Numeral matching compares ordered digit runs after Assamese digit normalization, not the correctness of an accounting amount. Small or self-checked samples do not establish general accuracy.</p>
+          <label>Independent reference transcription <textarea v-model="qualityReference" rows="4" maxlength="4000" :disabled="ocrBusy||imageBusy"></textarea></label>
+          <button type="button" :disabled="!qualityReference.trim()||ocrBusy||imageBusy" @click="evaluateRawOcr">Measure raw OCR quality</button>
+          <p v-if="qualityError" role="alert">{{qualityError}}</p><dl v-if="qualityResult" aria-label="OCR quality measurements">
+            <dt>Character error rate</dt><dd>{{(qualityResult.characterErrorRate*100).toFixed(2)}}% ({{qualityResult.characterEdits}} edits / {{qualityResult.referenceCharacters}} reference characters)</dd>
+            <dt>Word error rate</dt><dd>{{(qualityResult.wordErrorRate*100).toFixed(2)}}% ({{qualityResult.wordEdits}} edits / {{qualityResult.referenceWords}} reference words)</dd>
+            <dt>Ordered digit runs</dt><dd>{{qualityResult.referenceDigitRuns===0?'No reference digit runs':qualityResult.numericExact?'Exact match':'Mismatch'}} (reference {{qualityResult.referenceDigitRuns}}, recognized {{qualityResult.recognizedDigitRuns}})</dd>
+          </dl></details>
           <label>Recognized text draft <textarea v-model="ocrText" rows="8" maxlength="100000"></textarea></label>
           <label class="check"><input v-model="ocrReviewed" type="checkbox"> I checked this text against the source image</label>
           <p v-if="ocrReviewed">Text reviewed only. Enter and verify financial transactions separately.</p>
