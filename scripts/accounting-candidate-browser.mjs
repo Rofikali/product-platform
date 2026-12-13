@@ -713,6 +713,46 @@ try{
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:/V102 · OCR source/}).waitFor();
  assert.ok(await page.getByRole('cell',{name:'750.00',exact:true}).count()>=1);
  console.log('ACCOUNTING_ASSAMESE_TABLE_PASS — actual two-row mixed-script printed image to reviewed journal');
+ // Separate synthetic VO backup with actual bank deposit facts; import through reviewed restore.
+ const timingBackup={format:'accounting-training-backup',version:1,profile:'VO',organisationId:'TRAINING',start:'2026-04-01',end:'2027-03-31',opening:{cash:100000,bank:0,loans:{},savings:{},fund:100000},entries:[{id:'D1',date:'2026-04-01',kind:'deposit',amount:20000,reference:'DEP1'}]};
+ await page.getByLabel('Select project backup').setInputFiles({name:'timing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(timingBackup))});
+ await page.getByRole('heading',{name:'Validated backup preview'}).waitFor();
+ await page.getByText('I reviewed the backup and agree to replace this project').click();
+ await page.getByRole('button',{name:'Restore reviewed backup'}).click();
+ await page.getByRole('status').filter({hasText:'Backup restored locally'}).waitFor();
+ const timing=page.getByRole('region',{name:'Bank timing reconciliation'});
+ await timing.getByLabel('Bank timing statement balance (₹)').fill('0');
+ await timing.getByLabel('Bank statement evidence reference').fill('Statement cutoff');
+ await timing.getByLabel('Uncredited deposit').selectOption('D1');
+ await timing.getByLabel('Deposit timing evidence').fill('Deposit slip pending credit');
+ await timing.getByRole('button',{name:'Add uncredited deposit'}).click();
+ await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();
+ await timing.getByRole('status').filter({hasText:'Adjusted balance matched'}).waitFor();
+ await page.getByLabel('Report to export').selectOption('bank-timing');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ await page.getByRole('region',{name:'Report exports'}).getByRole('alert').filter({hasText:'BANK_TIMING_REVIEW_REQUIRED'}).waitFor();
+ await timing.getByText('I reviewed the statement and each uncredited deposit for worksheet export').click();
+ const timingDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const timingFile=await timingDownload;
+ assert.equal(timingFile.suggestedFilename(),'training-VO-2026-04-01-bank-timing.csv');
+ const timingCsv=await readFile(await timingFile.path(),'utf8');
+ assert.ok(timingCsv.includes('"Deposit in transit","D1","2026-04-01","DEP1","Deposit slip pending credit",200.00'));
+ assert.ok(timingCsv.includes('"Remaining difference — matched","","","","",0.00'));
+ const timingXlsx=await xlsxDownload('bank-timing','VO','2026-04-01');
+ assert.ok((timingXlsx.sheet+timingXlsx.strings).includes('Deposit slip pending credit'));
+ const timingAmount=await page.evaluate(xml=>{
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   const cell=Array.from(doc.getElementsByTagNameNS('*','c')).find(c=>c.getAttribute('r')==='H6');
+   return {type:cell?.getAttribute('t')??'n',value:Number(cell?.getElementsByTagNameNS('*','v')[0]?.textContent)};
+ },timingXlsx.sheet);
+ assert.deepEqual(timingAmount,{type:'n',value:200});
+ await timing.getByRole('button',{name:'Remove timing item D1'}).click();
+ assert.equal(await timing.getByRole('status').count(),0);
+ await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();
+ await timing.getByRole('status').filter({hasText:'Adjusted balance mismatch'}).waitFor();
+ assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),2);
+ console.log('ACCOUNTING_BANK_TIMING_PASS — evidence-backed posted deposit, reviewed export, stale result invalidation and unchanged journal');
  // Separate degraded printed fixture: faint text and known +6 degree skew.
  // Report both outcomes; no claim of representative photograph/handwriting accuracy.
  await page.reload();await page.getByText('No posted transactions.').waitFor();

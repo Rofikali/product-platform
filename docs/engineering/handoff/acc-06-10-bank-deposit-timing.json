@@ -1,0 +1,57 @@
+{
+  "id": "acc-06-10-bank-deposit-timing",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only limited bank deposit timing reconciliation",
+  "baseline": "1c47ed1f092c78fb1264f7b000145198b5d821d8",
+  "objective": "Reconcile supported deposits in transit without inventing transactions or bypassing closure",
+  "changes": [
+    "Derive active posted deposit candidates at inclusive cutoff",
+    "Bound to 50 unique posted IDs and independently reviewed evidence; use full posted amount",
+    "Statement balance plus deposits in transit; raw and residual differences",
+    "Transient UI and reviewed CSV/XLSX; invalidate on edits and project changes",
+    "Domain and actual browser regressions"
+  ],
+  "decisions": [
+    {
+      "decision": "Support only full posted unreversed deposits",
+      "reason": "Existing journal has no ordinary bank payment type; reversals are corrections, not independent bank payment evidence"
+    },
+    {
+      "decision": "Separate worksheet from closure and posting",
+      "reason": "Timing explanation does not establish completeness or authorize an accounting adjustment"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#141 exact-head acceptance",
+      "evidence": "Prior run 49103032516 failed filename assertion only; corrected run 49103555015 job 151046914448 41/41 and actual browser pass, six workflows succeeded; merged 1c47ed1f092c78fb1264f7b000145198b5d821d8"
+    },
+    {
+      "status": "pending",
+      "claim": "New bank timing acceptance",
+      "evidence": "Required exact-head unit/browser checks not yet observed"
+    }
+  ],
+  "risks": [
+    "No bank statement ingestion, normal outstanding payments, partial credits, opening timing items or statement-only adjustments",
+    "Evidence is user-provided and not authenticated",
+    "Independent official accounting and production authorization remain pending"
+  ],
+  "rollback": "Revert scoped PR; no journal or backup schema change",
+  "next": [
+    {
+      "task": "Verify exact-head bank timing",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required workflows pass; invalid candidates refused, reviewed export and unchanged journal verified"
+    },
+    {
+      "task": "Review broader bank account policy and performance",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Approved transaction classification and independent accounting evidence; measured representative performance"
+    }
+  ]
+}

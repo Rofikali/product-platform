@@ -503,3 +503,5 @@ Accounting adds account-level general-ledger projection, signed balance reconcil
 Member/SHG subsidiary loan and savings ledgers now accompany the general ledger, with selected-party exports and control-account reconciliation regression.
 
 Accounting adds reviewed interim cash/bank reconciliation at an inclusive cutoff, including mismatch export and independent closure controls; party report XLSX row capacity and UTF-8 CSV byte enforcement aligned with journal limits.
+
+Accounting adds a limited evidence-backed deposit-in-transit bank worksheet with cutoff, reviewed exports and no journal or closing mutation.

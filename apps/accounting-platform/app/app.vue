@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, depositTimingCandidates, JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -69,6 +69,35 @@ function calculateInterim(){
    interimResult.value=reconcileAsOf(project.value,interimDate.value,parseRupees(interimCash.value,true),parseRupees(interimBank.value,true))
  }catch(e){interimError.value=e instanceof Error?e.message:'RECONCILIATION_FAILED'}
 }
+const timingDate=ref(project.value.start),timingStatement=ref(''),timingReference=ref(''),timingSelected=ref(''),timingEvidence=ref(''),timingReviewed=ref(false),timingError=ref('')
+const timingItems=shallowRef<readonly {entryId:string;evidence:string}[]>([])
+const timingResult=shallowRef<ReturnType<typeof bankTimingReconciliation>|null>(null)
+const timingCandidates=computed(()=>{try{return depositTimingCandidates(project.value,timingDate.value)}catch{return []}})
+function invalidateTiming(){timingResult.value=null;timingReviewed.value=false;timingError.value=''}
+watch([timingStatement,timingReference,timingItems],invalidateTiming,{flush:'sync'})
+function clearTimingItems(){timingItems.value=[];timingSelected.value='';timingEvidence.value='';invalidateTiming()}
+watch(timingDate,clearTimingItems,{flush:'sync'})
+watch(project,()=>{timingDate.value=project.value.entries.at(-1)?.date??project.value.start;timingStatement.value='';timingReference.value='';clearTimingItems()},{flush:'sync'})
+function addTimingItem(){
+ invalidateTiming()
+ try{
+   if(timingItems.value.length>=BANK_TIMING_ITEM_LIMIT)throw Error('BANK_TIMING_LIMIT')
+   if(!timingCandidates.value.some(e=>e.entryId===timingSelected.value))throw Error('INVALID_TIMING_ITEM')
+   if(timingItems.value.some(e=>e.entryId===timingSelected.value))throw Error('DUPLICATE_TIMING_ITEM')
+   if(!timingEvidence.value.trim()||timingEvidence.value.length>120||/[\u0000-\u001f\u007f]/.test(timingEvidence.value))throw Error('INVALID_TIMING_EVIDENCE')
+   timingItems.value=[...timingItems.value,{entryId:timingSelected.value,evidence:timingEvidence.value}]
+   timingSelected.value='';timingEvidence.value=''
+ }catch(e){timingError.value=e instanceof Error?e.message:'INVALID_TIMING_ITEM'}
+}
+function calculateTiming(){
+ invalidateTiming()
+ try{
+   if(!timingReference.value.trim()||timingReference.value.length>120||/[\u0000-\u001f\u007f]/.test(timingReference.value))throw Error('INVALID_RECONCILIATION_EVIDENCE')
+   if(timingSelected.value||timingEvidence.value)throw Error('UNADDED_TIMING_ITEM')
+   timingResult.value=bankTimingReconciliation(project.value,timingDate.value,parseRupees(timingStatement.value,true),timingItems.value)
+ }catch(e){timingError.value=e instanceof Error?e.message:'RECONCILIATION_FAILED'}
+}
+watch([timingSelected,timingEvidence],invalidateTiming,{flush:'sync'})
 const reconciliation=computed(()=>{try{return reconcile(project.value,parseRupees(countCash.value,true),parseRupees(countBank.value,true))}catch{return null}})
 watch([reversalTarget,reversalDate,reversalReference,reversalReason],()=>{reversalVerified.value=false},{flush:'sync'})
 watch([countCash,countBank,closingEvidence],()=>{closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false},{flush:'sync'})
@@ -163,7 +192,7 @@ const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),
 const batch=shallowRef<readonly Input[]>([]),batchVerified=ref(false),batchError=ref('')
 const batchDuplicateReviewed=ref(false),batchDuplicates=computed(()=>possibleDuplicates(project.value,batch.value))
 watch([batch,project],()=>{batchDuplicateReviewed.value=false},{flush:'sync'})
-const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'ledger'|'subsidiary'|'reconciliation'>('receipt'),exportError=ref('')
+const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'ledger'|'subsidiary'|'reconciliation'|'bank-timing'>('receipt'),exportError=ref('')
 let mappingGeneration=0
 function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;duplicateReviewed.value=false;batch.value=[];batchVerified.value=false;batchDuplicateReviewed.value=false;batchError.value=''}
 watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
@@ -314,6 +343,17 @@ function reportExportData(){
    }else if(type==='monthly'){
      rows=[['Month','Cash opening','Cash receipts','Cash payments','Cash closing','Bank opening','Bank receipts','Bank payments','Bank closing','Records'],
        ...r.months.map(m=>[m.month,m.openingCash,m.cashReceipts,m.cashPayments,m.closingCash,m.openingBank,m.bankReceipts,m.bankPayments,m.closingBank,String(m.entries)])]
+   }else if(type==='bank-timing'){
+     const x=timingResult.value
+     if(!x||!timingReviewed.value)throw Error('BANK_TIMING_REVIEW_REQUIRED')
+     rows=[['As-of date','Statement evidence','Item','Entry ID','Posting date','Voucher','Item evidence','INR'],
+       [x.asOf,timingReference.value,'Statement balance','','','','',x.statement],
+       [x.asOf,timingReference.value,'Book balance','','','','',x.book],
+       [x.asOf,timingReference.value,'Raw difference','','','','',x.rawDifference],
+       ...x.deposits.map(e=>[x.asOf,timingReference.value,'Deposit in transit',e.entryId,e.date,e.reference,e.evidence,e.amount]),
+       [x.asOf,timingReference.value,'Total deposits in transit','','','','',x.depositsInTransit],
+       [x.asOf,timingReference.value,'Adjusted statement balance','','','','',x.adjustedStatement],
+       [x.asOf,timingReference.value,x.matched?'Remaining difference — matched':'Remaining difference — mismatch','','','','',x.difference]]
    }else if(type==='reconciliation'){
      const x=interimResult.value
      if(!x||!interimReviewed.value)throw Error('RECONCILIATION_REVIEW_REQUIRED')
@@ -748,6 +788,24 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <tr><th scope="row">Bank</th><td>{{money(interimResult.bankExpected)}}</td><td>{{money(interimResult.bankObserved)}}</td><td>{{money(interimResult.bankDifference)}}</td></tr></tbody></table></div>
       <label class="check"><input v-model="interimReviewed" type="checkbox"> I reviewed the observed balances and differences for worksheet export</label></div>
     </section>
+    <section aria-label="Bank timing reconciliation"><h2>Bank deposits in transit</h2><p>Compare a statement balance with the book through an inclusive cutoff. Add only posted, unreversed deposits independently confirmed as not credited by that cutoff. This limited worksheet does not support outstanding payments, bank charges, opening timing items or automatic adjustments. It does not authorize closing.</p>
+      <fieldset><legend>Statement and deposit evidence</legend><div class="opening-grid">
+      <label>Bank timing date <input v-model="timingDate" type="date" :min="project.start" :max="project.end"></label>
+      <label>Bank timing statement balance (₹) <input v-model="timingStatement" inputmode="decimal" maxlength="15"></label>
+      <label>Bank statement evidence reference <input v-model="timingReference" maxlength="120"></label>
+      <label>Uncredited deposit <select v-model="timingSelected"><option value="">Select posted deposit</option><option v-for="e in timingCandidates.filter(x=>!timingItems.some(i=>i.entryId===x.entryId))" :key="e.entryId" :value="e.entryId">{{e.entryId}} · {{e.date}} · {{e.reference}} · ₹{{money(e.amount)}}</option></select></label>
+      <label>Deposit timing evidence <input v-model="timingEvidence" maxlength="120"></label></div>
+      <button type="button" @click="addTimingItem">Add uncredited deposit</button>
+      <ul v-if="timingItems.length"><li v-for="e in timingItems" :key="e.entryId">{{e.entryId}} · {{e.evidence}} <button type="button" :aria-label="'Remove timing item '+e.entryId" @click="timingItems=timingItems.filter(x=>x.entryId!==e.entryId)">Remove</button></li></ul>
+      <p>{{timingItems.length}} / {{BANK_TIMING_ITEM_LIMIT}} timing items</p><button type="button" @click="calculateTiming">Calculate bank timing reconciliation</button></fieldset>
+      <p v-if="timingError" role="alert">{{timingError}}</p>
+      <div v-if="timingResult"><p role="status">{{timingResult.asOf}} · {{timingResult.matched?'Adjusted balance matched':'Adjusted balance mismatch'}}</p>
+      <table aria-label="Bank timing worksheet"><tbody>
+      <tr><th scope="row">Book balance</th><td>{{money(timingResult.book)}}</td></tr><tr><th scope="row">Statement balance</th><td>{{money(timingResult.statement)}}</td></tr>
+      <tr><th scope="row">Raw difference</th><td>{{money(timingResult.rawDifference)}}</td></tr><tr><th scope="row">Deposits in transit</th><td>{{money(timingResult.depositsInTransit)}}</td></tr>
+      <tr><th scope="row">Adjusted statement balance</th><td>{{money(timingResult.adjustedStatement)}}</td></tr><tr><th scope="row">Remaining difference</th><td>{{money(timingResult.difference)}}</td></tr></tbody></table>
+      <label class="check"><input v-model="timingReviewed" type="checkbox"> I reviewed the statement and each uncredited deposit for worksheet export</label></div>
+    </section>
     <section aria-label="Reconciliation and closing"><h2>Reconciliation and period closing</h2><p>Enter independently observed end-of-period balances. Closure is a local training control, not an audit or official approval.</p>
       <p v-if="project.closure" role="status">Period closed on {{project.closure.date}} — {{project.closure.entries}} postings. Evidence: {{project.closure.evidence}}</p>
       <form v-else @submit.prevent="submitClose"><fieldset><legend>Independent balances and review</legend><div class="opening-grid">
@@ -792,7 +850,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <h2>Financial position</h2><dl><dt>Total assets</dt><dd>₹{{money(annual.position.assets)}}</dd><dt>Member / SHG savings</dt><dd>₹{{money(annual.position.savings)}}</dd><dt>Opening own fund</dt><dd>₹{{money(annual.position.fund)}}</dd><dt>Current surplus / deficit</dt><dd>₹{{money(annual.position.surplus)}}</dd><dt>Total liabilities and funds</dt><dd>₹{{money(annual.position.liabilitiesAndFunds)}}</dd></dl>
     </section>
     <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV or native Excel XLSX, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
-      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="reconciliation">Reviewed interim reconciliation</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
+      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="reconciliation">Reviewed interim reconciliation</option><option value="bank-timing">Reviewed bank timing worksheet</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
       <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" :disabled="xlsxBusy" @click="exportXlsx">Download report XLSX</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
     <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload discards unsaved changes. Save a portable backup or explicitly save a local snapshot.</p>

@@ -501,3 +501,6 @@ Use the shared ledger projection for general and subsidiary accounts. Subsidiary
 
 ### ACC-06/10/12 interim reconciliation and export capacity
 Interim comparison is observational, inclusive cutoff, independent observed balances, evidence reference and separate export review. Never treat matching balances as completeness or closing approval. Keep worksheet transient and invalidate on edits/project changes. Align XLSX party report row bounds with both opening maps plus journal additions and retain byte/cell limits.
+
+### ACC-06/10 deposit timing reconciliation
+Accept only active posted deposits through cutoff, unique IDs and evidence, full posted amounts, bounded selection. Never interpret reversal as actual bank payment. Separate adjusted statement comparison from closure and posting; no automatic journal adjustment. Disclose unsupported timing categories.
