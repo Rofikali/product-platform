@@ -566,3 +566,6 @@ Prevent live journal count from exceeding the existing 1,000-entry backup limit;
 
 ### ACC-04/06/11 opening recovery compatibility — 2026-12-13
 #135 merged 0405b1a338c4f49ea0a1c047cc4d35e8f0050588; all six PR checks succeeded, accounting run 49079606094 job 150971385250 passed 31/31 including full journal capacity/replay. #134 main 6/6. Successor aligns opening-party limits and carry-forward with existing backup map ceiling, rejects unsupported partial-period backup exports. Require exact-head CI; independent archival/official/device acceptance still pending. No deployment.
+
+### ACC-09/12 duplicate review and projection — 2026-12-13
+#136 merged ea8659e97dfedbd291fbbd3fdcde19d09dcee7eb, six exact-head workflows passed, run 49080093567 job 150972907261 passed 33/33 and mixed-script table regression. Successor adds explicit advisory duplicate review and single-traversal combined views, unit/browser regression. Require exact-head CI, no production deployment. Next: correction headroom/archival, representative authorized handwriting, independent official and device acceptance.
