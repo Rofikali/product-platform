@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
@@ -99,7 +100,7 @@ try{
  await page.getByText('I verified the source and amount').click();
  await page.getByRole('button',{name:'Post transaction'}).click();
  await page.getByRole('alert').filter({hasText:'DUPLICATE_SOURCE_DRAFT'}).waitFor();
- const table='Date\tType\tAmount\tMember ID\tReceipt\n2025-04-06\tSavings\t300\tM01\tB1\n2025-04-07\tExpense\t20\t\tB2';
+ const table='Date\tType\tAmount\tMember ID\tReceipt\n2025-04-06\tSavings\t300\tM01\t=1+2\n2025-04-07\tExpense\t20\t\tB2';
  await draft.fill(table.replace('20\t\tB2','999999\t\tB2'));
  await page.getByText('I checked this text against the source image').click();
  await page.getByRole('button',{name:'Map reviewed table'}).click();
@@ -126,6 +127,32 @@ try{
  const exported=await readFile(await download.path(),'utf8');
  assert.ok(exported.includes('"2025-04",0.00,1300.00,20.00,1280.00,0.00,0.00,0.00,0.00,"3"'));
  assert.ok(exported.startsWith('\uFEFF"TRAINING'));
+ const xlsxDownload=async(type)=>{
+   await page.getByLabel('Report to export').selectOption(type);
+   const pending=page.waitForEvent('download');
+   await page.getByRole('button',{name:'Download report XLSX'}).click();
+   const file=await pending, path=await file.path();
+   assert.equal(file.suggestedFilename(),'training-SHG-2025-04-01-'+type+'.xlsx');
+   execFileSync('unzip',['-tq',path],{stdio:'pipe'});
+   const members=execFileSync('unzip',['-Z1',path],{encoding:'utf8'}).split('\n');
+   assert.ok(members.includes('xl/workbook.xml')&&members.includes('[Content_Types].xml'));
+   assert.ok(!members.some(x=>/externalLinks|vbaProject|embeddings/.test(x)));
+   const sheet=execFileSync('unzip',['-p',path,'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
+   assert.ok(!/<(?:\w+:)?f(?:\s|>)/.test(sheet),'formula cells not allowed');
+   const strings=members.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',path,'xl/sharedStrings.xml'],{encoding:'utf8'}):'';
+   return {sheet,strings};
+ };
+ const monthlyXlsx=await xlsxDownload('monthly');
+ const numeric=await page.evaluate(xml=>{
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   if(doc.querySelector('parsererror'))throw Error('Invalid worksheet XML');
+   return Object.fromEntries(Array.from(doc.getElementsByTagNameNS('*','c')).filter(c=>['C3','D3','E3'].includes(c.getAttribute('r'))).map(c=>[c.getAttribute('r'),{type:c.getAttribute('t')??'n',value:Number(c.getElementsByTagNameNS('*','v')[0]?.textContent)}]));
+ },monthlyXlsx.sheet);
+ assert.deepEqual(numeric,{C3:{type:'n',value:1300},D3:{type:'n',value:20},E3:{type:'n',value:1280}});
+ const receiptXlsx=await xlsxDownload('receipt');
+ assert.ok((receiptXlsx.sheet+receiptXlsx.strings).includes('=1+2'),'formula-like voucher must remain text');
+ console.log('ACCOUNTING_XLSX_PASS — ZIP integrity, typed numeric report totals, literal formula-like reference');
+
  await page.emulateMedia({media:'print'});
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).isVisible(),true);
  assert.equal(await page.getByRole('button',{name:'Map reviewed table'}).isVisible(),false);
