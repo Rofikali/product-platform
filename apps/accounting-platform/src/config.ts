@@ -143,12 +143,16 @@ type OcrWord=Readonly<{left:number;top:number;width:number;height:number;confide
 export function extractConfiguredTable(config:BookConfig,tsv:string,width:number,height:number):Readonly<{text:string;rows:number;minimumConfidence:number}>{
  const reject=(code:string):never=>{throw Error(code)}
  if(typeof tsv!=='string'||tsv.length>1000000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)return reject('OCR_GEOMETRY_LIMIT')
- const lines=tsv.trimEnd().split(/\r?\n/)
- if(lines.shift()!=='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext'||lines.length>5000)return reject('OCR_GEOMETRY_FORMAT')
+ const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
+ const header='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext'
+ // Tesseract API TSV has no CLI renderer header. Accept both exact forms.
+ if(lines[0]===header)lines.shift()
+ if(!lines.length||lines.length>5000)return reject('OCR_GEOMETRY_FORMAT')
  const words:OcrWord[]=[]
  for(const line of lines){
    const parts=line.split('\t')
    if(parts.length!==12||!['1','2','3','4','5'].includes(parts[0]??'')||parts[1]!=='1')return reject('OCR_GEOMETRY_FORMAT')
+   if(parts.slice(1,10).some(x=>!/^\d+$/.test(x)))return reject('OCR_GEOMETRY_FORMAT')
    if(parts[0]!=='5')continue
    const [left,top,w,h,confidence]=parts.slice(6,11).map(Number)
    const text=parts[11]??''
