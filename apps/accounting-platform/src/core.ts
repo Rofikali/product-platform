@@ -289,3 +289,19 @@ export function spreadsheetCells(rows:readonly (readonly CsvCell[])[]){
    })
  })
 }
+
+// Training policy only: retain cumulative surplus in own fund; do not invent
+// financing for a negative fund. The original closed period is never changed.
+export function carryForward(project:Project):Project{
+ if(!project.closure||project.closure.verified!==true||project.closure.date!==project.end||project.closure.entries!==project.entries.length)reject('CARRY_FORWARD_REQUIRES_CLOSE')
+ const previous=financialYear(Number(project.start.slice(0,4)))
+ if(project.start!==previous.start||project.end!==previous.end)reject('CARRY_FORWARD_PERIOD')
+ const b=balances(project)
+ if(b.cash!==project.closure.cash||b.bank!==project.closure.bank)reject('RECONCILIATION_MISMATCH')
+ const fund=checked(b.fund+b.surplus)
+ if(fund<0)reject('CARRY_FORWARD_NEGATIVE_FUND')
+ const next=financialYear(Number(project.start.slice(0,4))+1)
+ const loans=Object.fromEntries(b.partyBalances.filter(p=>p.loan!==0).map(p=>[p.party,p.loan]))
+ const savings=Object.fromEntries(b.partyBalances.filter(p=>p.savings!==0).map(p=>[p.party,p.savings]))
+ return createProject(project.profile,project.organisationId,next.start,next.end,{cash:b.cash,bank:b.bank,fund,loans,savings})
+}
