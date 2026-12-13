@@ -497,3 +497,5 @@ Accounting adds explicit possible-duplicate review for manual and OCR batch draf
 Accounting adds reviewed closed-year and next-year recovery packages with exact local transition validation and explicit restore selection. Existing standalone v1 backups remain unchanged. Capacity view shows correction headroom; no archive-based capacity bypass or production claim.
 
 Accounting adds atomic reviewed reversal-plus-replacement for amount/voucher corrections, retaining original records, normal posting validations and existing standalone backup replay. No automatic historical editing.
+
+Accounting adds account-level general-ledger projection, signed balance reconciliation, selected-account CSV/XLSX and printable reports. Existing posting and backup contracts unchanged.
