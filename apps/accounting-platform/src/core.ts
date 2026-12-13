@@ -207,6 +207,28 @@ export function generalLedger(project:Project,account:Account){
  return Object.freeze({account,opening,debits,credits,closing:balance,rows:Object.freeze(rows)})
 }
 
+// Subsidiary ledger: only lines belonging to the selected party are included.
+// Interest is income, not loan principal or savings liability.
+export function partyLedger(project:Project,partyId:string,account:'loan'|'savings'){
+ if(!party(project.profile,partyId))reject('INVALID_PARTY')
+ if(account!=='loan'&&account!=='savings')reject('INVALID_LEDGER_ACCOUNT')
+ const b=balances(project),p=b.partyBalances.find(x=>x.party===partyId)
+ if(!p)reject('UNKNOWN_LEDGER_PARTY')
+ const opening=account==='loan'?(project.opening.loans[partyId]??0):-(project.opening.savings[partyId]??0)
+ const expected=account==='loan'?p.loan:-p.savings
+ let balance=opening,debits=0,credits=0
+ const rows:LedgerRow[]=[]
+ for(const entry of project.entries){
+   const lines=entry.lines.filter(l=>l.account===account&&l.party===partyId)
+   if(!lines.length)continue
+   const debit=sum(lines.map(l=>l.debit)),credit=sum(lines.map(l=>l.credit))
+   debits=checked(debits+debit);credits=checked(credits+credit);balance=checked(balance+debit-credit)
+   rows.push(Object.freeze({entryId:entry.id,date:entry.date,reference:entry.reference,party:partyId,reversalOf:entry.reversalOf??'',debit,credit,balance}))
+ }
+ if(balance!==expected||checked(opening+debits-credits)!==expected)reject('LEDGER_RECONCILIATION')
+ return Object.freeze({account,party:partyId,opening,debits,credits,closing:balance,rows:Object.freeze(rows)})
+}
+
 export type RegisterRow=Readonly<{id:string;type:'opening'|'entry'|'closing';meetingDate:string;actualDate:string;particulars:string;ledgerFolio:string;reference:string;cash:number;bank:number;total:number;entry?:Entry}>
 // Gross cash and bank movements, including both sides of internal transfers.
 // Opening and balancing lines are not transactions or external flows.
