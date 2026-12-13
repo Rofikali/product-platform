@@ -539,3 +539,6 @@ On accounting/register-image-intake, dependent on #116. Verify exact-head scoped
 
 ### ACC-11 offline assets successor — 2026-12-13
 On accounting/offline-static-assets, stacked on #125: generated bounded SHA-256 static manifest, admitted worker source, explicit install/inspect/remove and actual offline reload/OCR test. Verify storage parent and all applicable CI, retarget to main and verify integration. Next printed Assamese/handwriting benchmark, low-end performance/security/accessibility, canonical workspace admission, independent review. No deployment.
+
+### ACC-08/12 Assamese printed benchmark — 2026-12-13
+#125 and #126 accounting runs 49074471391 and 49074563691 passed actual storage/restore and offline OCR, 26/26 each; full integrated acceptance pending at checkpoint. On accounting/assamese-ocr-benchmark: pinned test-only Noto Sans Bengali and actual four-sample asm recognition with CER/WER, normalized digit exactness and timing. Verify exact-head CI and report measured results; never infer handwriting readiness. After prerequisite merges retarget, verify integration. Next representative handwriting corpus, release risk register/owner acceptance, canonical workspace admission and physical device checks. No deployment.
