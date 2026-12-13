@@ -460,3 +460,6 @@ Only register an explicitly requested accounting worker on a dedicated origin. C
 
 ### Assamese recognition evidence
 Measure synthetic printed recognition separately from representative handwriting and actual official forms. Use pinned local test font and model, retain exact sample/image digests, report CER/WER and numeric exactness without suppressing errors. Never include private records or claim production accuracy from a small synthetic dataset. Human review of financial fields remains mandatory.
+
+### ACC-04/06/11 independent carry-forward — 2026-12-13
+Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da81f932b106d1; #129 run 49076468070 passed its actual carry-forward download and 28/28 source/domain tests but overall failed at unrelated mixed-script OCR. New independent candidate retains exact carry-forward code and tests, with no OCR changes. Reconciled full-year close required; carry cash, bank, party loans/savings and own fund plus net result under provisional training policy; reject negative fund. Separate reviewed opening JSON, prior closed journal unchanged. Official allocation approval and exact-head independent CI remain required. No deployment.
