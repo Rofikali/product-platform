@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
-import {compileBookConfig,extractConfiguredTable,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
+import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -182,6 +182,7 @@ test('configured OCR word geometry maps explicit header and rows, rejects ambigu
  const row=[word(10,50,100,'2025-04-05'),word(230,50,80,'Savings'),word(450,50,40,'1000'),word(620,50,40,'M01'),word(810,50,30,'R1')]
  const t=[h,...header,...row].join('\n'),result=extractConfiguredTable(c,t,1000,100)
  assert.equal(result.rows,1);assert.equal(result.minimumConfidence,92)
+ assert.deepEqual(result.regions[0]?.[0],{left:0,top:40,width:220,height:60});assert.ok(Object.isFrozen(result.regions[0]?.[0]))
  assert.deepEqual(extractConfiguredTable(c,[['1','1','0','0','0','0','0','0','1000','100','-1',''].join('\t'),...header,...row].join('\n')+'\n',1000,100),result)
  assert.throws(()=>extractConfiguredTable(c,t.replace(h,'unexpected header'),1000,100),/OCR_GEOMETRY_FORMAT/)
  assert.deepEqual(mapOcrTable(c,result.text,'SHG')[0],{date:'2025-04-05',kind:'savings',amount:'1000',party:'M01',reference:'R1'})
@@ -213,6 +214,25 @@ test('XLSX cell conversion preserves numeric rupees and literal text without for
  assert.deepEqual(cells[2]?.[1],{value:-0.01,type:Number,format:'0.00'})
  assert.deepEqual(cells[3]?.[0],{value:'001',type:String,format:'@'})
  for(const rows of [[],[['a'],['b','c']],[[0.1]],[['a\u0000b']],[['x'.repeat(4097)]],Array.from({length:2001},()=>['a'])])assert.throws(()=>spreadsheetCells(rows))
+})
+
+test('short Assamese table headers map exact financial facts with no inferred fields',()=>{
+ const c=compileBookConfig(read('../config/cash-book.json'))
+ const text='তাৰিখ\tপ্ৰকাৰ\tটকা\tসদস্য\tৰচিদ\n২০২৫-০৪-০৫\tসঞ্চয়\t১০০০\tM01\tR101\n২০২৫-০৪-০৬\tখৰচ\t২৫০\t\tV102'
+ const mapped=mapOcrTable(c,text,'SHG')
+ assert.deepEqual(mapped,[{date:'2025-04-05',kind:'savings',amount:'1000',party:'M01',reference:'R101'},{date:'2025-04-06',kind:'expense',amount:'250',reference:'V102'}])
+ const p=createProject('SHG','TRAINING','2025-04-01','2026-03-31',{cash:0,bank:0,loans:{},savings:{},fund:0})
+ const result=postBatch(p,mapped.map((row,i)=>({...row,id:'T'+(i+1),amount:parseRupees(row.amount),verified:true})),true)
+ assert.equal(balances(result).cash,75000);assert.equal(reports(result).debit,reports(result).credit)
+ assert.equal(p.entries.length,0)
+ for(const bad of [text.replace('১০০০','১০০?'),text.replace('M01','M০I'),text.replace('২০২৫-০৪-০৫','২০২৫-০২-৩০'),text.replace('প্ৰকাৰ','বিৱৰণ')])assert.throws(()=>mapOcrTable(c,bad,'SHG'))
+})
+
+test('ISO date retry formats separators only, never guesses missing or invalid digits',()=>{
+ assert.equal(formatIsoDateCandidate('২০২৫০৪-০৬'),'2025-04-06')
+ assert.equal(formatIsoDateCandidate('20250406'),'2025-04-06')
+ assert.equal(formatIsoDateCandidate('2025-0406'),'2025-04-06')
+ for(const value of ['202¢-08-0Y','2025-02-30','2025-4-6','06-04-2025','2025/04/06','2025040','2025--04-06'])assert.throws(()=>formatIsoDateCandidate(value),/OCR_MAPPING_DATE/)
 })
 
 test('carry forward closed reconciled year without copying income, expenditure or entries',()=>{
