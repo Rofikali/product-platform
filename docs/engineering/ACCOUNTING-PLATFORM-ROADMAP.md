@@ -76,3 +76,6 @@ Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da8
 
 ### ACC-07/08/12 preprocessing checkpoint — 2026-12-13
 #131 merged and all six main checks passed. Successor adds shared bounded manual deskew, contrast/grayscale/fixed threshold, reversible normalized-source controls and actual browser regression/one degraded synthetic printed benchmark. Exact-head full applicable CI pending; no automatic deskew, denoising, representative image or handwriting accuracy claim. Official accounting, canonical lock and independent release gates remain open.
+
+### ACC-08/12 local quality measurement checkpoint — 2026-12-13
+#132 accounting browser and shared unit checks passed; degraded synthetic print recognized exactly before and after, no improvement inferred. Successor adds optional local raw-vs-independent-transcription CER/WER/digit-run evaluation, bounded and ephemeral, no posting or storage. Exact-head and parent verification pending. Representative handwriting/photographs require actual authorized examples and independently checked transcriptions; canonical admission and independent acceptance remain open.
