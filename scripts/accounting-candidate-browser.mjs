@@ -191,12 +191,12 @@ try{
  const exported=await readFile(await download.path(),'utf8');
  assert.ok(exported.includes('"2025-04",0.00,1300.00,20.00,1280.00,0.00,0.00,0.00,0.00,"3"'));
  assert.ok(exported.startsWith('\uFEFF"TRAINING'));
- const xlsxDownload=async(type)=>{
+ const xlsxDownload=async(type,profile='SHG',start='2025-04-01')=>{
    await page.getByLabel('Report to export').selectOption(type);
    const pending=page.waitForEvent('download');
    await page.getByRole('button',{name:'Download report XLSX'}).click();
    const file=await pending, path=await file.path();
-   assert.equal(file.suggestedFilename(),'training-SHG-2025-04-01-'+type+'.xlsx');
+   assert.equal(file.suggestedFilename(),'training-'+profile+'-'+start+'-'+type+'.xlsx');
    execFileSync('unzip',['-tq',path],{stdio:'pipe'});
    const members=execFileSync('unzip',['-Z1',path],{encoding:'utf8'}).split('\n');
    assert.ok(members.includes('xl/workbook.xml')&&members.includes('[Content_Types].xml'));
@@ -400,7 +400,7 @@ try{
  assert.equal(interimFile.suggestedFilename(),'training-VO-2026-04-01-reconciliation.csv');
  const interimCsv=await readFile(await interimFile.path(),'utf8');
  assert.ok(interimCsv.includes('"Cash",1500.00,1499.00,-1.00,"Mismatch","1"'));
- const interimXlsx=await xlsxDownload('reconciliation');
+ const interimXlsx=await xlsxDownload('reconciliation','VO','2026-04-01');
  assert.ok((interimXlsx.sheet+interimXlsx.strings).includes('Training interim count'));
  const difference=await page.evaluate(xml=>{
    const doc=new DOMParser().parseFromString(xml,'application/xml');
