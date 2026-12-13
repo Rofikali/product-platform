@@ -64,3 +64,6 @@ Successor adds explicit same-origin integrity-checked static asset/model install
 
 ### ACC-08/11/12 benchmark checkpoint — 2026-12-13
 Accounting runs for #125 and #126 passed actual IndexedDB/recovery and offline OCR; each 26/26 tests. Integrated workflows remain required before merge. New successor adds actual four-sample printed Assamese benchmark using test-only pinned local font, CER/WER, exact digits and elapsed recognition timing. Exact-head CI pending; record observed metrics, not assumed results. Handwriting, representative accuracy thresholds, low-end physical device, canonical workspace and official review remain pending.
+
+### ACC-09 Assamese-header table checkpoint — 2026-12-13
+#125–127 merged, all six latest main checks passed. Printed Assamese phrase benchmark 0/33 character edits, 0/8 word edits, 4/4 numeric exact (synthetic only). New successor extends short Assamese header aliases and actual mixed-script table OCR to reviewed journal regression; exact-head acceptance pending. Handwriting/representative corpus, official register validation, canonical workspace/lock, privacy, accessibility, physical device, independent output and production approval remain open.
