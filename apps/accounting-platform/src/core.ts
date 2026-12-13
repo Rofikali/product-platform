@@ -137,7 +137,7 @@ export function reconcile(project:Project,cash:number,bank:number){
 export function reconcileAsOf(project:Project,asOf:string,cash:number,bank:number){
  if(!date(asOf)||asOf<project.start||asOf>project.end)reject('INVALID_RECONCILIATION_DATE')
  const entries=project.entries.filter(e=>e.date<=asOf)
- const snapshot=Object.freeze({...project,entries:Object.freeze(entries),closure:undefined})
+ const snapshot:Project=Object.freeze({profile:project.profile,organisationId:project.organisationId,start:project.start,end:project.end,opening:project.opening,entries:Object.freeze(entries)})
  return Object.freeze({asOf,entries:entries.length,cashObserved:positive(cash,true),bankObserved:positive(bank,true),...reconcile(snapshot,cash,bank)})
 }
 export function closePeriod(project:Project,input:ClosingInput):Project{
@@ -297,9 +297,16 @@ export function csvReport(rows:readonly (readonly CsvCell[])[]):string{
    const safe=(/^[\s\uFEFF]*[=+\-@＝＋－＠]/u.test(v)||/^[\t\r\n]/.test(v))?"'"+v:v
    return '"'+safe.replace(/"/g,'""')+'"'
  }
- const data=rows.map(row=>{if(row.length!==width)reject('CSV_COLUMN_MISMATCH');return row.map(render).join(',')}).join('\r\n')+'\r\n'
- if(new TextEncoder().encode(data).length+3>8*1024*1024)reject('CSV_SIZE_LIMIT')
- return '\uFEFF'+data
+ const encoder=new TextEncoder(),parts=['\uFEFF']
+ let bytes=3
+ for(const row of rows){
+   if(row.length!==width)reject('CSV_COLUMN_MISMATCH')
+   const line=row.map(render).join(',')+'\r\n'
+   bytes+=encoder.encode(line).length
+   if(bytes>8*1024*1024)reject('CSV_SIZE_LIMIT')
+   parts.push(line)
+ }
+ return parts.join('')
 }
 
 const backupMaxBytes=2*1024*1024,backupMaxEntries=JOURNAL_ENTRY_LIMIT
