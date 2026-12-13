@@ -147,7 +147,8 @@
       "kind": [
         "Type",
         "Transaction type",
-        "লেনদেনৰ প্ৰকাৰ"
+        "লেনদেনৰ প্ৰকাৰ",
+        "প্ৰকাৰ"
       ],
       "amount": [
         "Amount",
@@ -159,14 +160,16 @@
         "SHG ID",
         "Party",
         "সদস্য নম্বৰ",
-        "গোট নম্বৰ"
+        "গোট নম্বৰ",
+        "সদস্য"
       ],
       "reference": [
         "Receipt",
         "Voucher",
         "Reference",
         "ৰচিদ নম্বৰ",
-        "ভাউচাৰ নম্বৰ"
+        "ভাউচাৰ নম্বৰ",
+        "ৰচিদ"
       ],
       "meetingDate": [
         "Meeting date",
