@@ -214,3 +214,15 @@ test('XLSX cell conversion preserves numeric rupees and literal text without for
  assert.deepEqual(cells[3]?.[0],{value:'001',type:String,format:'@'})
  for(const rows of [[],[['a'],['b','c']],[[0.1]],[['a\u0000b']],[['x'.repeat(4097)]],Array.from({length:2001},()=>['a'])])assert.throws(()=>spreadsheetCells(rows))
 })
+
+test('short Assamese table headers map exact financial facts with no inferred fields',()=>{
+ const c=compileBookConfig(read('../config/cash-book.json'))
+ const text='তাৰিখ\tপ্ৰকাৰ\tটকা\tসদস্য\tৰচিদ\n২০২৫-০৪-০৫\tসঞ্চয়\t১০০০\tM01\tR101\n২০২৫-০৪-০৬\tখৰচ\t২৫০\t\tV102'
+ const mapped=mapOcrTable(c,text,'SHG')
+ assert.deepEqual(mapped,[{date:'2025-04-05',kind:'savings',amount:'1000',party:'M01',reference:'R101'},{date:'2025-04-06',kind:'expense',amount:'250',reference:'V102'}])
+ const p=createProject('SHG','TRAINING','2025-04-01','2026-03-31',{cash:0,bank:0,loans:{},savings:{},fund:0})
+ const result=postBatch(p,mapped.map((row,i)=>({...row,id:'T'+(i+1),amount:parseRupees(row.amount),verified:true})),true)
+ assert.equal(balances(result).cash,75000);assert.equal(reports(result).debit,reports(result).credit)
+ assert.equal(p.entries.length,0)
+ for(const bad of [text.replace('১০০০','১০০?'),text.replace('M01','M০I'),text.replace('২০২৫-০৪-০৫','২০২৫-০২-৩০'),text.replace('প্ৰকাৰ','বিৱৰণ')])assert.throws(()=>mapOcrTable(c,bad,'SHG'))
+})
