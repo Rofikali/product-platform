@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
+import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,reverse,serializeBackup,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -312,4 +312,27 @@ test('backup export rejects non-financial-year project that restore cannot accep
  const p=createProject('SHG','TRAINING','2025-04-01','2025-06-30',{cash:100,bank:0,fund:100,loans:{},savings:{}});
  assert.equal(reports(p).months.length,3);
  assert.throws(()=>serializeBackup(p),/BACKUP_PERIOD/);
+});
+
+test('duplicate review is advisory, recognizes normalized reference, reversed originals and batch rows',()=>{
+ const p=post(fresh(),{...sample,reference:'Cafe\u0301'});
+ const same={...sample,id:'T2',reference:' Café '};
+ assert.deepEqual(possibleDuplicates(p,[same]),[{row:1,matches:['T1']}]);
+ assert.deepEqual(possibleDuplicates(p,[{...same,amount:10001},{...same,reference:'CAFÉ'},{...same,party:'M02'}]),[]);
+ assert.deepEqual(possibleDuplicates(fresh(),[same,{...same,id:'T3'}]),[{row:2,matches:['Batch row 1']}]);
+ const q=reverse(p,{id:'T3',date:sample.date,originalId:'T1',reference:'V3',reason:'Training correction',verified:true});
+ assert.deepEqual(possibleDuplicates(q,[same]),[]);
+ const repeated=post(p,same);
+ assert.equal(restoreBackup(serializeBackup(repeated)).entries.length,2);
+});
+
+test('shared journal projection agrees with independent report and register APIs',()=>{
+ for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json']){
+   const f=read('../../../fixtures/accounting/'+filename);
+   let p=createProject(f.kind,'TRAINING',f.period.start,f.period.end,f.opening);
+   for(const t of f.transactions)p=post(p,{...t,reference:t.id,verified:true});
+   const v=projectViews(p);
+   assert.deepEqual(v.summary,balances(p));assert.deepEqual(v.annual,reports(p));assert.deepEqual(v.register,registerBook(p));
+   assert.notEqual(projectViews(p).summary,v.summary);
+ }
 });

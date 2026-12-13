@@ -484,3 +484,6 @@ Keep posting/reversal and batch counts aligned with the version-1 backup entry l
 
 ### Accounting recovery compatibility
 Enforce the existing version-1 opening map limits at project creation, carry-forward and backup boundaries. Never truncate parties or modify a closed year to fit capacity. Reject unsupported backup periods before download; retain partial-period domain report behavior.
+
+### ACC-09/12 duplicate review and projection
+Treat matching financial facts as advisory, never silently deduplicate or rewrite history. Require distinct review of matching candidates in manual and batch UI, invalidate on change, retain strict source-draft rejection and historical backup compatibility. Use one fresh journal projection for combined views, retaining report/register invariants.

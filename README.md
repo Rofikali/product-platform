@@ -491,3 +491,5 @@ Accounting quality measurement now explicitly flags unexpected digits even when 
 Accounting candidate enforces the existing 1,000-entry backup count ceiling at journal mutation boundaries, including reversals and batches. The UI exposes remaining capacity. No automatic archive or production-scale guarantee.
 
 Accounting recovery now guards opening-party maps and carry-forward against the existing backup map ceiling; unsupported partial-year backup exports are refused explicitly. Previous closed journals remain intact.
+
+Accounting adds explicit possible-duplicate review for manual and OCR batch drafts and shares a single journal traversal across the main projections. No automatic deletion, backup format change or production speed claim.
