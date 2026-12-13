@@ -545,3 +545,6 @@ On accounting/offline-static-assets, stacked on #125: generated bounded SHA-256 
 
 ### ACC-09 Assamese-header table successor — 2026-12-13
 #125–127 merged, all six latest main checks passed at 1bfb1476d6b0ebf0c07312b2a0da81f932b106d1. #127 accounting 49075584817 measured four exact synthetic phrases and numeric runs. On accounting/assamese-table-acceptance: short Assamese aliases and actual mixed-script table OCR to reviewed ₹750 closing cash regression. Verify exact-head CI and record real extraction results. Next: representative handwriting corpus with authorized anonymized samples, canonical workspace admission and independently verified rights, privacy/security, physical device/accessibility, office/print and official registers. Do not deploy.
+
+### ACC-04/06/11 carry-forward successor — 2026-12-13
+On accounting/year-carry-forward, stacked on #128: immutable reconciled next-year opening, reviewed download, negative fund rejection, unit and browser regressions. Verify parent then exact-head CI and retarget. No new shared infrastructure, production or official allocation approval. Remaining: representative handwriting, canonical lock/workspace and independent rights, privacy, device, accessibility, outputs and official review.
