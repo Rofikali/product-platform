@@ -461,3 +461,5 @@ Recovery compatibility regression: test 1,000 opening keys and 1,001 rejection o
 Verify duplicate matching for normalized references, distinct amounts/parties, reversed originals and earlier batch rows; browser checks extra review and invalidation. Compare shared views with independent APIs for SHG/VO golden fixtures, retain all regression checks and measure timing before claiming speed gains.
 
 Year-end package verification: independently replay both embedded backups, compare closing/opening facts, reject valid-but-unrelated opening balances/organisation/period/postings, invalid schema and oversized input. Browser test actual package download, tampered opening refusal, selection changes invalidating approval and reviewed restoration without auto-posting.
+
+Atomic correction regression: verify successful exact inverse and replacement, unchanged original, invalid replacement after valid reversal leaving prior project intact, two-slot capacity, duplicate review, closed-period refusal and backup replay. Browser verifies failed then successful correction; preserve reversal-only flow.
