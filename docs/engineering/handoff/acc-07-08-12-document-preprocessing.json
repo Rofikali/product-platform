@@ -1,0 +1,52 @@
+{
+  "id": "acc-07-08-12-document-preprocessing",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Optional bounded manual document enhancement in shared worker",
+  "baseline": "7ade8342baf161a2545782c0c6e0180d5cc6936d",
+  "objective": "Improve preparation of tilted and low-contrast cash book images without guessing financial fields",
+  "changes": [
+    "Shared manual deskew, contrast, grayscale and threshold options",
+    "Expanded geometry and resource checks, row-bounded pixel processing",
+    "Accounting controls and normalized-source reset",
+    "Shared unit and actual Chromium palette, OCR invalidation and degraded printed benchmark"
+  ],
+  "decisions": [
+    {
+      "decision": "Use explicit manual settings and shared worker",
+      "reason": "Preserve existing pipeline and avoid unverified auto-correction"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #131 main acceptance",
+      "evidence": "All six main checks passed at 7ade8342baf161a2545782c0c6e0180d5cc6936d"
+    },
+    {
+      "status": "not-run",
+      "claim": "Preprocessing successor",
+      "evidence": "Pending exact-head full CI; actual before/after benchmark is report-only"
+    }
+  ],
+  "risks": [
+    "Threshold may remove faint characters",
+    "No auto-deskew, adaptive threshold or denoising",
+    "Low-end performance and representative handwriting/photograph accuracy unverified"
+  ],
+  "rollback": "Revert scoped shared/Accounting PR; previous default behavior preserved",
+  "next": [
+    {
+      "task": "Verify all affected CI and record measured benchmark",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Shared and actual browser tests pass; original OCR regressions retained"
+    },
+    {
+      "task": "Representative corpus and release readiness",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Authorized data, independent accounting/security/device reviews and explicit release authorization"
+    }
+  ]
+}

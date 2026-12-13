@@ -63,8 +63,15 @@ export function planTransform(source,options={}){
  if(!['image/png','image/jpeg','image/webp'].includes(format))fail('INVALID_OPTIONS');
  const quality=options.quality??0.9;
  if(typeof quality!=='number'||!Number.isFinite(quality)||quality<0||quality>1)fail('INVALID_OPTIONS');
- return Object.freeze({crop:Object.freeze({x,y,width:cw,height:ch}),width,height,rotation,format,quality,
-  outputWidth:rotation%180?height:width,outputHeight:rotation%180?width:height});
+ const deskew=options.deskew??0,contrast=integer(options.contrast??100,50,200),threshold=integer(options.threshold??0,0,255);
+ const grayscale=options.grayscale??false;
+ if(typeof grayscale!=='boolean'||typeof deskew!=='number'||!Number.isFinite(deskew)||Math.abs(deskew)>15||!Number.isInteger(deskew*2))fail('INVALID_OPTIONS');
+ const rw=rotation%180?height:width,rh=rotation%180?width:height;
+ const rad=Math.abs(deskew)*Math.PI/180;
+ const outputWidth=deskew===0?rw:Math.ceil(rw*Math.cos(rad)+rh*Math.sin(rad));
+ const outputHeight=deskew===0?rh:Math.ceil(rh*Math.cos(rad)+rw*Math.sin(rad));
+ dimensions(outputWidth,outputHeight,p.maxPixels,p.maxSide);
+ return Object.freeze({crop:Object.freeze({x,y,width:cw,height:ch}),width,height,rotation,format,quality,deskew,contrast,threshold,grayscale,outputWidth,outputHeight});
 }
 export async function transformImage(blob,options={}){
  // Capture resource limits and geometry before any asynchronous file reads.
@@ -74,7 +81,7 @@ export async function transformImage(blob,options={}){
  const snapshot={...p,
   crop:crop&&typeof crop==='object'?{x:crop.x,y:crop.y,width:crop.width,height:crop.height}:crop,
   width:options.width,height:options.height,rotation:options.rotation,
-  format:options.format,quality:options.quality};
+  format:options.format,quality:options.quality,deskew:options.deskew,contrast:options.contrast,threshold:options.threshold,grayscale:options.grayscale};
  if(typeof globalThis.createImageBitmap!=='function'||typeof globalThis.OffscreenCanvas!=='function')fail('UNAVAILABLE');
  let kind,mime;
  try{[{kind,mime}]=await screenFiles([blob],{allowed:['png','jpeg'],maxFiles:1,maxFileBytes:p.maxInputBytes,maxTotalBytes:p.maxInputBytes});}
@@ -95,13 +102,23 @@ export async function transformImage(blob,options={}){
   canvas=new OffscreenCanvas(plan.outputWidth,plan.outputHeight);
   const ctx=canvas.getContext('2d');
   if(!ctx)fail('UNAVAILABLE');
-  if(plan.format==='image/jpeg'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);}
+  const enhanced=plan.grayscale||plan.contrast!==100||plan.threshold!==0;
+  if(plan.format==='image/jpeg'||enhanced||plan.deskew!==0){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);}
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  if(plan.rotation===90){ctx.translate(canvas.width,0);ctx.rotate(Math.PI/2);}
+  if(plan.deskew!==0){ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate((plan.rotation+plan.deskew)*Math.PI/180);ctx.translate(-plan.width/2,-plan.height/2);}
+  else if(plan.rotation===90){ctx.translate(canvas.width,0);ctx.rotate(Math.PI/2);}
   else if(plan.rotation===180){ctx.translate(canvas.width,canvas.height);ctx.rotate(Math.PI);}
   else if(plan.rotation===270){ctx.translate(0,canvas.height);ctx.rotate(-Math.PI/2);}
   const c=plan.crop;
   ctx.drawImage(bitmap,c.x,c.y,c.width,c.height,0,0,plan.width,plan.height);
+  if(enhanced){
+   // Bound the additional pixel buffer to one row; canvas itself is already bounded.
+   for(let y=0;y<canvas.height;y++){
+    const row=ctx.getImageData(0,y,canvas.width,1);
+    enhancePixels(row.data,plan);
+    ctx.putImageData(row,0,y);
+   }
+  }
   let output;
   try{output=await canvas.convertToBlob({type:plan.format,quality:plan.quality});}
   catch{fail('ENCODE_FAILED');}
@@ -110,4 +127,21 @@ export async function transformImage(blob,options={}){
   return Object.freeze({blob:output,width:plan.outputWidth,height:plan.outputHeight,mime:output.type});
  }catch(e){if(e instanceof ImageToolError)throw e;fail('PROCESS_FAILED');}
  finally{bitmap?.close();if(canvas){canvas.width=1;canvas.height=1;}}
+}
+
+// Pure bounded RGBA processing for the worker. Integer luminance approximation,
+// contrast centered at 128, optional fixed threshold (0 means disabled).
+export function enhancePixels(data,options={}){
+ if(!(data instanceof Uint8ClampedArray)||data.length%4!==0||data.length>HARD_SIDE*4)fail('INVALID_OPTIONS');
+ const contrast=integer(options.contrast??100,50,200),threshold=integer(options.threshold??0,0,255),grayscale=options.grayscale??false;
+ if(typeof grayscale!=='boolean')fail('INVALID_OPTIONS');
+ const adjust=v=>Math.max(0,Math.min(255,Math.round((v-128)*contrast/100+128)));
+ for(let i=0;i<data.length;i+=4){
+  if(grayscale||threshold){
+   const l=adjust((77*data[i]+150*data[i+1]+29*data[i+2]+128)>>8);
+   const v=threshold?(l>=threshold?255:0):l;
+   data[i]=v;data[i+1]=v;data[i+2]=v;
+  }else if(contrast!==100){for(let j=0;j<3;j++)data[i+j]=adjust(data[i+j]);}
+ }
+ return data;
 }

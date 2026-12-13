@@ -48,6 +48,7 @@ const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,
 // Ephemeral, bounded image preparation. No OCR, persistence or network.
 const imageBusy=ref(false),imageError=ref(''),previewUrl=ref(''),imageWidth=ref(0),imageHeight=ref(0)
 const rotation=ref<0|90|180|270>(0),cropX=ref(0),cropY=ref(0),cropWidth=ref(0),cropHeight=ref(0)
+const deskew=ref(0),contrast=ref(100),threshold=ref(0),grayscale=ref(false)
 const previewWidth=ref(0),previewHeight=ref(0)
 const sourceDigest=ref(''),previewDigest=ref('')
 let imageSource:Blob|null=null, preparedBlob:Blob|null=null, generation=0
@@ -58,7 +59,7 @@ function clearImage(){
  generation++;activeAbort?.abort();activeWorker?.close();activeAbort=null;activeWorker=null;imageBusy.value=false;imageSource=null;sourceDigest.value='';previewDigest.value=''
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
  previewUrl.value='';imageError.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
- cropX.value=0;cropY.value=0;cropWidth.value=0;cropHeight.value=0;rotation.value=0
+ cropX.value=0;cropY.value=0;cropWidth.value=0;cropHeight.value=0;rotation.value=0;deskew.value=0;contrast.value=100;threshold.value=0;grayscale.value=false
 }
 function showImage(result:Awaited<ReturnType<ImageWorker['transform']>>){
  const next=URL.createObjectURL(result.blob)
@@ -73,6 +74,7 @@ async function sha256(blob:Blob){
 async function prepareImage(blob:Blob,first:boolean,options:ImageOptions={}){
  if(imageBusy.value)return
  if(first)clearImage()
+ else clearRecognition()
  const ticket=++generation;imageBusy.value=true;imageError.value=''
  let worker:ImageWorker|null=null
  try{
@@ -98,8 +100,14 @@ function selectImage(event:Event){
  if(file&&!imageBusy.value)void prepareImage(file,true)
 }
 function applyImage(){
- if(!imageSource)return
- void prepareImage(imageSource,false,{crop:{x:cropX.value,y:cropY.value,width:cropWidth.value,height:cropHeight.value},rotation:rotation.value})
+ if(!imageSource||ocrBusy.value||mappingBusy.value)return
+ void prepareImage(imageSource,false,{crop:{x:cropX.value,y:cropY.value,width:cropWidth.value,height:cropHeight.value},rotation:rotation.value,deskew:deskew.value,contrast:contrast.value,threshold:threshold.value,grayscale:grayscale.value})
+}
+function resetImagePreparation(){
+ if(!imageSource||imageBusy.value||ocrBusy.value||mappingBusy.value)return
+ cropX.value=0;cropY.value=0;cropWidth.value=imageWidth.value;cropHeight.value=imageHeight.value
+ rotation.value=0;deskew.value=0;contrast.value=100;threshold.value=0;grayscale.value=false
+ applyImage()
 }
 // Recognition is a separate, unposted draft. No model cache or document upload.
 const ocrLanguage=ref<'eng'|'asm'|'both'|'asm-first'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
@@ -543,13 +551,18 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <div v-if="previewUrl" class="image-workspace">
         <img :src="previewUrl" alt="Prepared document preview" class="document-preview">
         <p>Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p><dl class="image-digests"><dt>Original SHA-256</dt><dd data-testid="source-digest">{{sourceDigest}}</dd><dt>Preview SHA-256</dt><dd data-testid="preview-digest">{{previewDigest}}</dd></dl>
-        <form @submit.prevent="applyImage"><fieldset :disabled="imageBusy"><legend>Crop and rotate</legend><div class="opening-grid">
+        <form @submit.prevent="applyImage"><fieldset :disabled="imageBusy||ocrBusy||mappingBusy"><legend>Crop, rotate and improve legibility</legend><div class="opening-grid">
           <label>Crop X <input v-model.number="cropX" type="number" min="0" step="1" required></label>
           <label>Crop Y <input v-model.number="cropY" type="number" min="0" step="1" required></label>
           <label>Crop width <input v-model.number="cropWidth" type="number" min="1" step="1" required></label>
           <label>Crop height <input v-model.number="cropHeight" type="number" min="1" step="1" required></label>
           <label>Rotation <select v-model.number="rotation"><option :value="0">0°</option><option :value="90">90°</option><option :value="180">180°</option><option :value="270">270°</option></select></label>
-          <button type="submit">Apply image preparation</button>
+          <label>Manual deskew (degrees clockwise) <input v-model.number="deskew" type="number" min="-15" max="15" step="0.5" required></label>
+          <label>Contrast (%) <input v-model.number="contrast" type="number" min="50" max="200" step="1" required></label>
+          <label class="check"><input v-model="grayscale" type="checkbox"> Convert to grayscale</label>
+          <label>Black and white threshold (0 disables) <input v-model.number="threshold" type="number" min="0" max="255" step="1" required></label>
+          <p>Adjust manually and compare with the source. Deskew expands the canvas with white margins; crop from the normalized source, not a previously enhanced preview. High contrast or threshold may erase faint writing. No automatic deskew or accuracy guarantee.</p>
+          <button type="submit">Apply image preparation</button><button type="button" @click="resetImagePreparation">Reset image preparation</button>
         </div></fieldset></form>
       </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage">Clear document image</button>
       <div v-if="previewUrl" class="ocr-panel">
