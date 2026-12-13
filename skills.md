@@ -469,3 +469,5 @@ General ledger regression: check all seven accounts against trial balance, exact
 Verify subsidiary loan/savings totals against control accounts on both SHG and VO fixtures; check party isolation, interest exclusion, reversal, invalid party and backup replay, and actual selected-party CSV.
 
 Verify interim opening/cutoff/reversal, exact difference direction, invalid dates/amounts, non-mutation, explicit export review and invalidation. Preserve independent closing checks. Test 3,002-row party export boundary and multibyte UTF-8 CSV rejection.
+
+Verify deposit timing candidates at cutoff, reversed/future/duplicate/unknown refusal, exact statement adjustment, mismatch, bounded items, evidence, stale review and no closure override. Browser verifies actual reviewed local backup, selected posted deposit, CSV and removal invalidation.
