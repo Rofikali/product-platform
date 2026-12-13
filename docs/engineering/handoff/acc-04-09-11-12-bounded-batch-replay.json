@@ -1,0 +1,57 @@
+{
+  "id": "acc-04-09-11-12-bounded-batch-replay",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only bounded batch staging and restore chunks",
+  "baseline": "de8fe3ef126ae13b3b6112fe79d9502a3d61eaff",
+  "objective": "Reduce repeated projections for safe ordinary batches while preserving reviewed facts, entry-level balance checks and fallback",
+  "changes": [
+    "Private stagePost shares all original fact validation; public post still validates full projections",
+    "Conservative nonnegative absolute-money budget <= max/4 and base projections required",
+    "Final replay checks every entry balance; sequential fallback on any refusal",
+    "Restore contiguous ordinary inputs in chunks of 50; flush before reversal/closure; strict schema unchanged",
+    "Synthetic sequential-vs-batch equivalence, invalid prefix, duplicate/chronology/review/high-value cases, mixed backup replay and timing"
+  ],
+  "decisions": [
+    {
+      "decision": "Conservative fast path plus sequential fallback",
+      "reason": "Avoid skipping intermediate aggregate arithmetic limits; retain legacy path for unusual or large inputs"
+    },
+    {
+      "decision": "No timing gate",
+      "reason": "CI runner measurements are diagnostic only"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#143 acceptance",
+      "evidence": "Six PR and main checks; 49104571233 job 151050120551 44/44; sparse opening browser pass; replay source median 9.971491 vs 0.722966 ms, isolated 10.117769 vs 0.716252 ms; merged de8fe3ef126ae13b3b6112fe79d9502a3d61eaff"
+    },
+    {
+      "status": "pending",
+      "claim": "New batch and restore acceptance",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "High-value workloads intentionally retain sequential cost",
+    "Restore validation error ordering can differ for malformed later facts, but invalid backups remain rejected",
+    "No memory or representative-device measurements; no independent accounting certification"
+  ],
+  "rollback": "Revert scoped PR; existing backup schema and posting contract unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head batch/restore and diagnostic timing",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required workflows pass; sequential equivalence, invalid-prefix refusal and backup replay verified"
+    },
+    {
+      "task": "Continue representative memory/device profiling and canonical integration",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Measured evidence and reviewed workspace admission"
+    }
+  ]
+}
