@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+
+const limit=1024*1024, account='apps/accounting-platform';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+// This is deliberately a strict textual comparison of pinned pnpm 12 output,
+// not a general YAML parser. Unexpected layout fails closed. Frozen install,
+// audit and actual browser acceptance remain separate mandatory checks.
+function documents(input){
+ assert.ok(Buffer.isBuffer(input)&&input.length>0&&input.length<=limit,'lock byte budget');
+ const text=input.toString('utf8');
+ assert.deepEqual(Buffer.from(text),input,'invalid UTF-8');
+ assert.ok(!text.includes('\r')&&text.startsWith('---\n')&&text.endsWith('\n'),'unexpected lock encoding');
+ const docs=text.slice(4).split('\n---\n');
+ assert.equal(docs.length,2,'expected two pnpm lock documents');
+ return docs.map(doc=>{
+   const sections=new Map();
+   let key='',lines=[];
+   const flush=()=>{if(key){assert.ok(!sections.has(key),'duplicate section');sections.set(key,lines.join('\n').trimEnd());}};
+   for(const line of doc.split('\n')){
+     if(/^[a-zA-Z][a-zA-Z0-9]*:/.test(line)){flush();key=line.slice(0,line.indexOf(':'));lines=[line];}
+     else {assert.ok(key&&(!line||line.startsWith(' ')),'unexpected lock line');lines.push(line);}
+   }
+   flush();assert.equal(sections.get('lockfileVersion'),"lockfileVersion: '9.0'");
+   return sections;
+ });
+}
+function blocks(section,name){
+ assert.equal(typeof section,'string');
+ const lines=section.split('\n');
+ assert.equal(lines.shift(),name+':');
+ const out=new Map();
+ let key='',body=[];
+ const flush=()=>{if(key){assert.ok(!out.has(key),'duplicate '+name+' key');out.set(key,body.join('\n').trimEnd());}};
+ for(const line of lines){
+   if(/^  \S.*:$/.test(line)||/^  \S.*: \{\}$/.test(line)){
+     flush();key=line.trim().replace(/: ?(?:\{\})?$/,'');body=[line];
+   }else{assert.ok(!line||key&&line.startsWith('    '),'unexpected '+name+' layout');body.push(line);}
+ }
+ flush();return out;
+}
+export function compareAdmission(baseLock,candidateLock,basePolicy,candidatePolicy){
+ const old=JSON.parse(basePolicy.toString('utf8')),next=JSON.parse(candidatePolicy.toString('utf8'));
+ assert.deepEqual(old.packages,['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform']);
+ assert.deepEqual(next,{...old,packages:[...old.packages,account]},'workspace policy must add only Accounting');
+ const [oldTool,oldApp]=documents(baseLock),[newTool,newApp]=documents(candidateLock);
+ assert.deepEqual(newTool,oldTool,'pnpm tool lock changed');
+ assert.deepEqual([...newApp.keys()],[...oldApp.keys()],'application lock section drift');
+ assert.deepEqual([...oldApp.keys()],['lockfileVersion','settings','catalogs','overrides','importers','packages','snapshots']);
+ for(const k of ['lockfileVersion','settings','catalogs','overrides'])assert.equal(newApp.get(k),oldApp.get(k),k+' drift');
+ const counts={};
+ for(const k of ['importers','packages','snapshots']){
+   const before=blocks(oldApp.get(k),k),after=blocks(newApp.get(k),k);
+   const removed=[...before.keys()].filter(x=>!after.has(x));
+   const changed=[...before.keys()].filter(x=>after.has(x)&&before.get(x)!==after.get(x));
+   const added=[...after.keys()].filter(x=>!before.has(x)).sort();
+   assert.deepEqual(removed,[],k+' removed existing records');
+   assert.deepEqual(changed,[],k+' changed existing records');
+   if(k==='importers')assert.deepEqual(added,[account],'unexpected importer addition');
+   counts[k]={existing:before.size,added:added.length,addedKeys:added};
+ }
+ return {schema:1,status:'additive-candidate-not-canonical-admission',baseLockSha256:sha(baseLock),candidateLockSha256:sha(candidateLock),basePolicySha256:sha(basePolicy),candidatePolicySha256:sha(candidatePolicy),counts,publicationAuthorized:false};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const paths=process.argv.slice(2);assert.equal(paths.length,4);
+ const result=compareAdmission(...paths.map(p=>readFileSync(p)));
+ console.log('ACCOUNTING_ADMISSION_DELTA '+JSON.stringify(result));
+}
