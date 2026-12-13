@@ -429,3 +429,5 @@ ACC-09 verify explicit bilingual field aliases, normalized numerals, invalid/dup
 ACC-09/10 verify bounded explicit TSV headers/rows, optional blank handling, all-or-nothing batch, source evidence, review invalidation, exact CSV decimals/quoting/formula protection, browser download totals and print hiding private drafts. Do not equate browser PDF magic-byte test with visual acceptance or TSV transcription with automatic table recognition.
 
 ACC-09 geometry verification: test header aliases, normalized edges, word-box bounds, ambiguous row/column rejection, actual synthetic printed image recognition and expected posted totals without manual transcription. Keep review required and distinguish limited template extraction from general table OCR.
+
+ACC-11 verify bounded JSON schema, exact amount types, full replay and closing/reversal invariants, invalid file rejection, unchanged current state until review, private backup warning and actual browser download/restore. No imported derived balances or authenticity claims.
