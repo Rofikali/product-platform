@@ -1,10 +1,10 @@
 name: Accounting candidate CI
 on:
   pull_request:
-    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/accounting-admission-delta*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
   push:
     branches: [main]
-    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/accounting-admission-delta*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund "pnpm@$pm"
           echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Verify accounting source and domain tests
-        run: node --test scripts/accounting-candidate-source.test.mjs apps/accounting-platform/tests/core.test.ts
+        run: node --test scripts/accounting-candidate-source.test.mjs scripts/accounting-admission-delta.test.mjs apps/accounting-platform/tests/core.test.ts
       - name: Verify official versioned scanner release checksum
         shell: bash
         run: |
