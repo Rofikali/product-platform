@@ -1,0 +1,51 @@
+{
+  "id": "acc-09-assamese-table-acceptance",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Short Assamese header aliases and actual synthetic mixed-script table-to-journal acceptance",
+  "baseline": "1bfb1476d6b0ebf0c07312b2a0da81f932b106d1",
+  "objective": "Advance from individual Assamese phrases to actual multi-column financial table recognition",
+  "changes": [
+    "Explicit short Assamese field aliases",
+    "Unit test for dates, digits, amounts and party/reference mapping",
+    "Actual image-to-reviewed journal Chromium regression",
+    "Record merged storage/offline/benchmark evidence and outstanding release gates"
+  ],
+  "decisions": [
+    {
+      "decision": "Require exact synthetic cells before posting; retain failure evidence",
+      "reason": "Do not substitute ground truth for failed OCR or infer general accuracy"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #125–127 integrated acceptance",
+      "evidence": "All six main workflows passed at 1bfb1476d6b0ebf0c07312b2a0da81f932b106d1; exact-head 49075584817 reported 0/33 CER numerator, 0/8 WER numerator, 4/4 exact digit runs"
+    },
+    {
+      "status": "not-run",
+      "claim": "New Assamese-header table acceptance",
+      "evidence": "Pending exact-head CI and actual image extraction"
+    }
+  ],
+  "risks": [
+    "Synthetic clean table only; not handwriting or representative official layout",
+    "Canonical root admission and independent domain/model/security/device/output approval pending"
+  ],
+  "rollback": "Revert scoped alias and test PR; no dependency, shared package or release change",
+  "next": [
+    {
+      "task": "Verify actual Assamese-header image table and journal reconciliation",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head CI and actual extracted values match before reviewed posting"
+    },
+    {
+      "task": "Representative handwriting and production acceptance",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Authorized anonymized ground truth, independent review and explicit publication authorization"
+    }
+  ]
+}
