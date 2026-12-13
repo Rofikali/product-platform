@@ -5,7 +5,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, mapOcrDraft, mapOcrTable, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { balances, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { balances, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -220,9 +220,7 @@ function submitBatch(){
    error.value='';verified.value=false
  }catch(e){batchVerified.value=false;batchError.value=e instanceof Error?e.message:'BATCH_FAILED'}
 }
-function exportCsv(){
- exportError.value=''
- try{
+function reportExportData(){
    const p=project.value,r=reports(p),book=registerBook(p),type=exportType.value
    let rows:CsvCell[][]
    if(type==='receipt'||type==='payment'){
@@ -244,11 +242,32 @@ function exportCsv(){
    }
    // Label every file as provisional and potentially incomplete; do not include raw source text.
    const note=['TRAINING — posted records only; completeness not established; '+p.profile+' '+p.start+' to '+p.end,...Array.from({length:rows[0]!.length-1},()=>'')]
-   const data=csvReport([note,...rows])
-   const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}))
-   const link=document.createElement('a');link.href=url;link.download='training-'+p.profile+'-'+p.start+'-'+type+'.csv'
-   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+   return {rows:[note,...rows],filename:'training-'+p.profile+'-'+p.start+'-'+type,type}
+}
+function downloadReport(blob:Blob,filename:string){
+ const url=URL.createObjectURL(blob)
+ const link=document.createElement('a');link.href=url;link.download=filename
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+function exportCsv(){
+ exportError.value=''
+ try{
+   const data=reportExportData()
+   downloadReport(new Blob([csvReport(data.rows)],{type:'text/csv;charset=utf-8'}),data.filename+'.csv')
  }catch(e){exportError.value=e instanceof Error?e.message:'EXPORT_FAILED'}
+}
+const xlsxBusy=ref(false)
+async function exportXlsx(){
+ if(xlsxBusy.value)return
+ exportError.value='';xlsxBusy.value=true
+ try{
+   const data=reportExportData(),cells=spreadsheetCells(data.rows)
+   const {default:writeExcelFile}=await import('write-excel-file/browser')
+   const blob=await writeExcelFile(cells,{sheet:data.type,worker:false,stickyRowsCount:2}).toBlob()
+   if(blob.size<4||blob.size>8*1024*1024)throw Error('XLSX_SIZE_LIMIT')
+   downloadReport(blob,data.filename+'.xlsx')
+ }catch(e){exportError.value=e instanceof Error?e.message:'XLSX_EXPORT_FAILED'}
+ finally{xlsxBusy.value=false}
 }
 const backupDraft=shallowRef<ReturnType<typeof restoreBackup>|null>(null),backupReviewed=ref(false),backupError=ref(''),backupBusy=ref(false),backupStatus=ref('')
 let backupGeneration=0
@@ -457,9 +476,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <h2>Income and expenditure</h2><dl><dt>Interest income</dt><dd>₹{{money(annual.incomeExpenditure.income)}}</dd><dt>Expenditure</dt><dd>₹{{money(annual.incomeExpenditure.expense)}}</dd><dt>Surplus / deficit</dt><dd>₹{{money(annual.incomeExpenditure.surplus)}}</dd></dl>
       <h2>Financial position</h2><dl><dt>Total assets</dt><dd>₹{{money(annual.position.assets)}}</dd><dt>Member / SHG savings</dt><dd>₹{{money(annual.position.savings)}}</dd><dt>Opening own fund</dt><dd>₹{{money(annual.position.fund)}}</dd><dt>Current surplus / deficit</dt><dd>₹{{money(annual.position.surplus)}}</dd><dt>Total liabilities and funds</dt><dd>₹{{money(annual.position.liabilitiesAndFunds)}}</dd></dl>
     </section>
-    <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
+    <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV or native Excel XLSX, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
       <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
-      <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
+      <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" :disabled="xlsxBusy" @click="exportXlsx">Download report XLSX</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
     <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload still discards this project unless you save a backup.</p>
       <button type="button" @click="downloadBackup">Download project backup</button>
