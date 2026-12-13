@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,createProject,csvReport,financialYear,parseRupees,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
+import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,parseRupees,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -279,6 +279,7 @@ test('journal entry ceiling preserves backup count compatibility and atomic batc
  assert.throws(()=>postBatch(p,[last,{...last,id:'EXTRA'}],true),/JOURNAL_ENTRY_LIMIT/);
  assert.equal(p.entries.length,JOURNAL_ENTRY_LIMIT-1);
  const full=post(p,last);
+ assert.throws(()=>correctPosting(p,{id:'REV',date:sample.date,originalId:'CAP1',reference:'REV',reason:'Training correction',verified:true},{id:'NEW',amount:2,reference:'NEW',verified:true,duplicateReviewed:false}),/JOURNAL_ENTRY_LIMIT/);
  assert.throws(()=>post(full,{...last,id:'EXTRA'}),/JOURNAL_ENTRY_LIMIT/);
  assert.throws(()=>reverse(full,{id:'REV',date:sample.date,originalId:'CAP1',reference:'REV',reason:'Training correction',verified:true}),/JOURNAL_ENTRY_LIMIT/);
  assert.equal(restoreBackup(serializeBackup(full)).entries.length,JOURNAL_ENTRY_LIMIT);
@@ -357,4 +358,23 @@ test('year-end package validates both independently recoverable backups and thei
  assert.throws(()=>restoreYearEndPackage(mutate(x=>{x.version=2})),/YEAR_END_PACKAGE_VERSION/);
  assert.throws(()=>restoreYearEndPackage(mutate(x=>{x.extra=true})),/BACKUP_SCHEMA/);
  assert.throws(()=>restoreYearEndPackage('x'.repeat(YEAR_END_PACKAGE_BYTES+1)),/YEAR_END_PACKAGE_LIMIT/);
+});
+
+test('atomic correction preserves original and rejects a failed replacement without committing reversal',()=>{
+ const p=post(fresh(),sample),original=p.entries[0];
+ const reversal={id:'T2',date:'2025-04-06',originalId:'T1',reference:'V2',reason:'Training amount correction',verified:true};
+ const replacement={id:'T3',amount:12000,reference:'R3',verified:true,duplicateReviewed:false};
+ const q=correctPosting(p,reversal,replacement);
+ assert.equal(p.entries.length,1);assert.equal(q.entries.length,3);assert.equal(q.entries[0],original);
+ assert.equal(q.entries[1]?.reversalOf,'T1');assert.equal(q.entries[2]?.kind,'loan');assert.equal(q.entries[2]?.party,'M01');assert.equal(q.entries[2]?.date,reversal.date);
+ assert.equal(balances(q).cash,88000);assert.equal(balances(q).loans,12000);
+ assert.deepEqual(restoreBackup(serializeBackup(q)),q);
+ for(const bad of [{...replacement,amount:100001},{...replacement,amount:0},{...replacement,reference:''},{...replacement,id:'T2'},{...replacement,verified:false}])assert.throws(()=>correctPosting(p,reversal,bad));
+ assert.equal(p.entries.length,1);assert.equal(balances(p).cash,90000);
+ const duplicate=post(p,{...sample,id:'OTHER',date:reversal.date,amount:12000,reference:'R3'});
+ assert.throws(()=>correctPosting(duplicate,reversal,replacement),/DUPLICATE_REVIEW_REQUIRED/);
+ assert.equal(duplicate.entries.length,2);
+ assert.equal(correctPosting(duplicate,reversal,{...replacement,duplicateReviewed:true}).entries.length,4);
+ const closed=closePeriod(p,{date:p.end,cash:90000,bank:0,evidence:'Training count',verified:true,recordsReviewed:true,partiesReviewed:true});
+ assert.throws(()=>correctPosting(closed,reversal,replacement),/PERIOD_CLOSED/);
 });
