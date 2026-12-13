@@ -465,3 +465,5 @@ Accounting successor adds reviewed multi-row TSV mapping and atomic posting, CSV
 #121 batch and CSV/print reports merged and verified. Accounting successor adds configured regular printed image-table extraction from local OCR word coordinates; actual image-to-journal regression pending. General handwriting/layout detection and XLSX remain open.
 
 #122 configured printed image-to-journal extraction is merged and tested. ACC-11 successor introduces explicit local JSON backup and reviewed restoration through journal replay. No automated storage, authenticity or production readiness claim.
+
+#123 local JSON backup and validated restoration merged. Native XLSX successor reuses CSV report projection with bounded typed cells and a pinned browser writer; verification pending. See accounting runbook.

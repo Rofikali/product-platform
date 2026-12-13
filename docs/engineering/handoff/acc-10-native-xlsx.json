@@ -1,0 +1,52 @@
+{
+  "id": "acc-10-native-xlsx",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Native local selected-report XLSX, no storage or deployment",
+  "baseline": "459a5e4fed3e53a589ac5e15cec5863b31dc0bc5",
+  "objective": "Provide typed Excel reports from the verified accounting projection",
+  "changes": [
+    "Pinned browser write-excel-file 4.1.8 dependency",
+    "Shared CSV and XLSX report data",
+    "Bounded typed cells, no formulas",
+    "Actual browser download and ZIP/XML verification"
+  ],
+  "decisions": [
+    {
+      "decision": "Use existing audited candidate build and pinned library rather than custom OOXML writer",
+      "reason": "Reduce implementation complexity; preserve separate root lock and release acceptance"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #123 exact-head",
+      "evidence": "49073076910: 25/25 and actual reviewed backup restore; merged 459a5e4fed3e53a589ac5e15cec5863b31dc0bc5"
+    },
+    {
+      "status": "not-run",
+      "claim": "Native XLSX acceptance",
+      "evidence": "Pending scoped CI and workbook structure regression"
+    }
+  ],
+  "risks": [
+    "Canonical lock and independent dependency/notice review pending",
+    "Office renderer and Assamese font acceptance pending",
+    "Bounded main-thread generation requires device benchmark"
+  ],
+  "rollback": "Revert scoped PR; existing products and root lock unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head native XLSX tests",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Actual local XLSX download, numeric totals, literal text and no external traffic"
+    },
+    {
+      "task": "Storage and offline lifecycle",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Reviewed shared namespace, privacy consent and reliable recovery"
+    }
+  ]
+}

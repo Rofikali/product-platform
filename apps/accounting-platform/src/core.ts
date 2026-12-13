@@ -268,3 +268,24 @@ export function restoreBackup(text:string):Project{
  }
  return next
 }
+
+/** Bounded typed spreadsheet values; never generate formulas from user text. */
+export function spreadsheetCells(rows:readonly (readonly CsvCell[])[]){
+ if(rows.length<1||rows.length>2000)reject('XLSX_ROW_LIMIT')
+ const width=rows[0]!.length
+ if(width<1||width>64||rows.length*width>40000)reject('XLSX_COLUMN_LIMIT')
+ let textBytes=0
+ return rows.map(row=>{
+   if(row.length!==width)reject('XLSX_COLUMN_MISMATCH')
+   return row.map(value=>{
+     if(typeof value==='number'){
+       checked(value)
+       return {value:value/100,type:Number,format:'0.00'}
+     }
+     if(typeof value!=='string'||value.length>4096||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]/u.test(value))reject('XLSX_CELL_LIMIT')
+     textBytes+=new TextEncoder().encode(value).length
+     if(textBytes>2*1024*1024)reject('XLSX_SIZE_LIMIT')
+     return {value,type:String,format:'@'}
+   })
+ })
+}

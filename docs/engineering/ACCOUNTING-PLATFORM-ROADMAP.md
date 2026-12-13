@@ -52,3 +52,6 @@ Two-sided configured register and local PNG/JPEG intake/crop/rotation are implem
 
 ### ACC-09/11 checkpoint — 2026-12-13
 #122 merged 2bb17070ea081f6a24c84601fbcdffcf00542c3e; 23/23 tests and actual printed image-to-journal browser test passed after headerless TSV correction. ACC-11 initial explicit versioned JSON backup/restore implemented; exact-head verification pending. Automatic persistence/offline service worker, native XLSX, independent print/model/official register review and Assamese handwriting accuracy remain pending.
+
+### ACC-10/11 checkpoint — 2026-12-13
+#123 merged; 25/25 tests and real backup/reviewed restore passed. Native XLSX successor adds shared CSV/XLSX projection, bounded typed cells, pinned browser writer and workbook ZIP/XML checks. Exact-head CI pending. Automatic persistence and offline service worker, official formats, printed Assamese/handwriting benchmarks, canonical root lock and release reviews remain open.

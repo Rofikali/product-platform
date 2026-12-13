@@ -431,3 +431,5 @@ ACC-09/10 verify bounded explicit TSV headers/rows, optional blank handling, all
 ACC-09 geometry verification: test header aliases, normalized edges, word-box bounds, ambiguous row/column rejection, actual synthetic printed image recognition and expected posted totals without manual transcription. Keep review required and distinguish limited template extraction from general table OCR.
 
 ACC-11 verify bounded JSON schema, exact amount types, full replay and closing/reversal invariants, invalid file rejection, unchanged current state until review, private backup warning and actual browser download/restore. No imported derived balances or authenticity claims.
+
+ACC-10 XLSX verification: test typed numeric amounts and literal text, ZIP integrity, worksheet XML totals, absence of formulas/external links/macros, source data exclusion and actual browser download. Preserve bounded output, pinned dependencies and existing network checks. Independent office rendering and font acceptance remain separate.
