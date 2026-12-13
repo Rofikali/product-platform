@@ -104,6 +104,9 @@ function applyImage(){
 // Recognition is a separate, unposted draft. No model cache or document upload.
 const ocrLanguage=ref<'eng'|'asm'|'both'|'asm-first'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
 const ocrGeometry=ref(''),geometryError=ref(''),geometryInfo=ref('')
+const retryRow=ref(1),retryField=ref<'date'|'reference'>('date')
+const tableLayout=shallowRef<ReturnType<typeof extractConfiguredTable>|null>(null)
+type CellRetry={row:number;column:number;field:'date'|'reference';draft:string;rectangle:import('../src/config').CellRegion}
 let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
 let ocrCancel:(()=>void)|null=null
 const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),mappingBusy=ref(false)
@@ -119,18 +122,18 @@ function clearRecognition(){
  invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
- ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value=''
+ ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null
 }
-async function recognizeImage(){
+async function recognizeImage(retry?:CellRetry){
  if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
- clearRecognition()
+ if(retry){ocrReviewed.value=false;invalidateMapping();ocrError.value=''}else clearRecognition()
  const ticket=++ocrGeneration,blob=preparedBlob,digest=previewDigest.value
- const lang=ocrLanguage.value
+ const lang=retry?(retry.field==='date'?'asm':'eng'):ocrLanguage.value
  ocrBusy.value=true;ocrStatus.value='Loading local OCR assets'
  let worker:typeof ocrWorker=null, timer:ReturnType<typeof setTimeout>|undefined
  let initializing=false,expired=false
  try{
-   const {createWorker}=await import('tesseract.js')
+   const {createWorker,PSM}=await import('tesseract.js')
    if(ticket!==ocrGeneration)return
    const base=new URL('/ocr/',window.location.origin).href
    const deadline=new Promise<never>((_,reject)=>{
@@ -149,14 +152,25 @@ async function recognizeImage(){
    },e=>{initializing=false;throw e})
    const ready=await Promise.race([pending,deadline])
    ocrStatus.value='Recognizing text locally'
-   const result=await Promise.race([ready.recognize(blob,{},{text:true,tsv:true}),deadline])
+   if(retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,...(retry.field==='date'?{tessedit_char_whitelist:'0123456789০১২৩৪৫৬৭৮৯-'}:{})}),deadline])
+   const result=await Promise.race([ready.recognize(blob,retry?{rectangle:retry.rectangle}:{},{text:true,tsv:!retry}),deadline])
    if(ticket!==ocrGeneration||expired)return
    if(typeof result.data.text!=='string'||result.data.text.length>100000)throw Error('OCR_RESULT_LIMIT')
+   if(retry){
+     if(ocrText.value!==retry.draft||ocrSource.value!==digest)throw Error('OCR_RETRY_STALE')
+     const value=result.data.text.normalize('NFC').trim()
+     if(!value||value.length>120||/[\u0000-\u001f\u007f]/.test(value))throw Error('OCR_RETRY_INVALID')
+     const rows=retry.draft.split('\n').map(row=>row.split('\t'))
+     rows[retry.row]![retry.column]=value
+     ocrText.value=rows.map(row=>row.join('\t')).join('\n')
+     ocrStatus.value='Cell recognition complete — review the changed value'
+     return
+   }
    ocrGeometry.value=typeof result.data.tsv==='string'&&result.data.tsv.length<=1000000?result.data.tsv:''
    ocrText.value=result.data.text;ocrSource.value=digest
    ocrStatus.value='Recognition complete — verify against the image'
  }catch(e){
-   if(ticket===ocrGeneration){ocrError.value=e instanceof Error&&['OCR_TIMEOUT','OCR_RESULT_LIMIT'].includes(e.message)?e.message:'OCR_PROCESS_FAILED';ocrStatus.value=''}
+   if(ticket===ocrGeneration){ocrError.value=e instanceof Error&&['OCR_TIMEOUT','OCR_RESULT_LIMIT','OCR_RETRY_STALE','OCR_RETRY_INVALID'].includes(e.message)?e.message:'OCR_PROCESS_FAILED';ocrStatus.value=''}
  }finally{
    if(timer!==undefined)clearTimeout(timer)
    // createWorker has no public handle until initialization resolves. Late
@@ -190,9 +204,21 @@ function extractImageTable(){
  if(!ocrGeometry.value||ocrBusy.value||imageBusy.value||ocrSource.value!==previewDigest.value)return
  try{
    const extracted=extractConfiguredTable(config,ocrGeometry.value,previewWidth.value,previewHeight.value)
-   ocrReviewed.value=false;invalidateMapping();ocrText.value=extracted.text
+   ocrReviewed.value=false;invalidateMapping();ocrText.value=extracted.text;tableLayout.value=extracted;retryRow.value=1
    geometryInfo.value='Extracted '+extracted.rows+' candidate rows. Minimum OCR word confidence: '+extracted.minimumConfidence.toFixed(1)+' (not an accuracy guarantee). Review every cell.'
  }catch(e){geometryError.value=e instanceof Error?e.message:'OCR_GEOMETRY_FAILED'}
+}
+async function retryTableCell(){
+ if(ocrBusy.value||imageBusy.value||mappingBusy.value||!tableLayout.value||ocrSource.value!==previewDigest.value)return
+ geometryError.value=''
+ try{
+   const layout=tableLayout.value,rows=ocrText.value.split('\n').map(row=>row.split('\t')),header=layout.text.split('\n')[0]
+   if(rows.length!==layout.rows+1||rows[0]?.join('\t')!==header||rows.some(r=>r.length!==config.ocrMapping.tableColumns.length))throw Error('OCR_RETRY_LAYOUT')
+   const column=config.ocrMapping.tableColumns.findIndex(c=>c.id===retryField.value)
+   const rectangle=layout.regions[retryRow.value-1]?.[column]
+   if(!Number.isInteger(retryRow.value)||!rectangle)throw Error('OCR_RETRY_LAYOUT')
+   await recognizeImage({row:retryRow.value,column,field:retryField.value,draft:ocrText.value,rectangle})
+ }catch(e){geometryError.value=e instanceof Error?e.message:'OCR_RETRY_FAILED'}
 }
 async function mapReviewedTable(){
  if(mappingBusy.value||ocrBusy.value||imageBusy.value||!ocrReviewed.value||!sourceDigest.value||ocrSource.value!==previewDigest.value||closed.value)return
@@ -510,13 +536,17 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <h3>Recognize document text</h3>
         <p>Experimental printed-text recognition. Check every extracted character and amount. This draft cannot post transactions.</p>
         <label>OCR language <select v-model="ocrLanguage" :disabled="ocrBusy"><option value="eng">English</option><option value="asm">Assamese</option><option value="both">English and Assamese (English first)</option><option value="asm-first">Assamese and English (Assamese first)</option></select></label>
-        <button type="button" :disabled="ocrBusy||imageBusy" @click="recognizeImage">Recognize text locally</button>
+        <button type="button" :disabled="ocrBusy||imageBusy" @click="recognizeImage()">Recognize text locally</button>
         <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
         <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
           <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
           <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
-          <p v-if="geometryInfo" role="status">{{geometryInfo}}</p><p v-if="geometryError" role="alert">{{geometryError}}</p>
+          <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
+          <div v-if="tableLayout"><p>Optional cell retry: Assamese date or Latin reference. This replaces only the selected candidate cell; verify it against the original image. No automatic posting.</p>
+          <label>Retry table row <select v-model.number="retryRow" :disabled="ocrBusy"><option v-for="n in tableLayout.rows" :key="n" :value="n">{{n}}</option></select></label>
+          <label>Retry table field <select v-model="retryField" :disabled="ocrBusy"><option value="date">Assamese date</option><option value="reference">Latin reference</option></select></label>
+          <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy" @click="retryTableCell">Recognize selected cell locally</button></div><p v-if="geometryError" role="alert">{{geometryError}}</p>
           <label>Recognized text draft <textarea v-model="ocrText" rows="8" maxlength="100000"></textarea></label>
           <label class="check"><input v-model="ocrReviewed" type="checkbox"> I checked this text against the source image</label>
           <p v-if="ocrReviewed">Text reviewed only. Enter and verify financial transactions separately.</p>
