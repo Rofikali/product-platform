@@ -18,7 +18,8 @@
   },
   "devDependencies": {
     "typescript": "catalog:",
-    "vue-tsc": "catalog:"
+    "vue-tsc": "catalog:",
+    "@fontsource/noto-sans-bengali": "5.2.11"
   },
   "scripts": {
     "build:static": "nuxt generate",

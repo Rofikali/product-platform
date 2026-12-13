@@ -457,3 +457,6 @@ Permit only explicit reviewed snapshot storage through the admitted accounting n
 
 ### Accounting offline static assets
 Only register an explicitly requested accounting worker on a dedicated origin. Cache exact generated asset inventory with integrity and size checks; no runtime cache population, source documents, OCR text or financial records. Preserve normal service worker update lifecycle and remove only accounting caches. Test actual offline reload/OCR and removal; don't infer production readiness from synthetic tests.
+
+### Assamese recognition evidence
+Measure synthetic printed recognition separately from representative handwriting and actual official forms. Use pinned local test font and model, retain exact sample/image digests, report CER/WER and numeric exactness without suppressing errors. Never include private records or claim production accuracy from a small synthetic dataset. Human review of financial fields remains mandatory.

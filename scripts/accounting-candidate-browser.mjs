@@ -388,6 +388,63 @@ try{
  await page.reload();
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  console.log('ACCOUNTING_OFFLINE_PASS — actual offline reload and OCR, explicit removal, unrelated cache preserved');
+ // Test-only licensed font, loaded from the frozen candidate install. Not
+ // shipped in the app or downloaded by the browser from a third party.
+ const fontDir=resolve('apps/accounting-platform/node_modules/@fontsource/noto-sans-bengali');
+ const fontMeta=JSON.parse(await readFile(resolve(fontDir,'package.json'),'utf8'));
+ assert.equal(fontMeta.version,'5.2.11');
+ assert.equal(fontMeta.license,'OFL-1.1');
+ const font=await readFile(resolve(fontDir,'files/noto-sans-bengali-bengali-400-normal.woff2'));
+ const fontHash=createHash('sha256').update(font).digest('hex');
+ await page.evaluate(async bytes=>{
+   const face=new FontFace('AccountingBenchmark',new Uint8Array(bytes).buffer);
+   await face.load();document.fonts.add(face);
+   if(face.status!=='loaded')throw Error('BENCHMARK_FONT_LOAD');
+ },Array.from(font));
+ const normalize=text=>text.normalize('NFC').replace(/\s+/gu,' ').trim();
+ function edits(a,b){
+   let previous=Array.from({length:b.length+1},(_,i)=>i);
+   for(let i=0;i<a.length;i++){
+     const current=[i+1];
+     for(let j=0;j<b.length;j++)current.push(Math.min(current[j]+1,previous[j+1]+1,previous[j]+(a[i]===b[j]?0:1)));
+     previous=current;
+   }
+   return previous[b.length];
+ }
+ const tokens=t=>normalize(t).split(' ').filter(Boolean);
+ const digits=t=>(normalize(t).replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c))).match(/[0-9]+/g)??[]);
+ assert.equal(edits(Array.from('abc'),Array.from('axc')),1);
+ assert.deepEqual(digits('জমা ১০০০'),['1000']);
+ const measurements=[];
+ for(const expected of ['জমা ১০০০','খৰচ ২৫০','নগদ ৭৫০','সঞ্চয় ১২৩৪']){
+   const bytes=await page.evaluate(async text=>{
+     const c=document.createElement('canvas');c.width=1000;c.height=250;
+     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+     ctx.fillStyle='#000';ctx.font='80px AccountingBenchmark';ctx.fillText(text,50,150);
+     const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+     return Array.from(new Uint8Array(await blob.arrayBuffer()));
+   },expected);
+   await page.getByLabel('Select document image').setInputFiles({name:'synthetic-assamese.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+   await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+   await page.getByLabel('OCR language').selectOption('asm');
+   const started=performance.now();
+   await page.getByRole('button',{name:'Recognize text locally'}).click();
+   await draft.waitFor({timeout:70000});
+   const actual=normalize(await draft.inputValue()),reference=normalize(expected);
+   const chars=Array.from(reference),words=tokens(reference);
+   const characterEdits=edits(chars,Array.from(actual)),wordEdits=edits(words,tokens(actual));
+   const numericExact=JSON.stringify(digits(reference))===JSON.stringify(digits(actual));
+   measurements.push({expected:reference,recognized:actual,characterEdits,referenceCharacters:chars.length,wordEdits,referenceWords:words.length,numericExact,elapsedMs:Math.round(performance.now()-started),imageSha256:createHash('sha256').update(Buffer.from(bytes)).digest('hex')});
+   await page.getByText('No posted transactions.').waitFor();
+   await page.getByRole('button',{name:'Clear document image'}).click();
+ }
+ const sumMetric=key=>measurements.reduce((sum,m)=>sum+m[key],0);
+ const summary={scope:'synthetic printed Assamese only; no accuracy acceptance threshold',fontVersion:fontMeta.version,fontSha256:fontHash,samples:measurements,characterErrorRate:sumMetric('characterEdits')/sumMetric('referenceCharacters'),wordErrorRate:sumMetric('wordEdits')/sumMetric('referenceWords'),numericExactCount:measurements.filter(m=>m.numericExact).length};
+ console.log('ACCOUNTING_ASSAMESE_BENCHMARK '+JSON.stringify(summary));
+ assert.equal(measurements.length,4);
+ assert.ok(measurements.some(m=>/[\u0980-\u09FF]/u.test(m.recognized)),'no Assamese-script recognition observed in any sample');
+ console.log('ACCOUNTING_ASSAMESE_BENCHMARK_PASS — measured synthetic printed recognition; no handwriting or release acceptance claim');
+
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'unexpected browser storage');
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
  console.log('ACCOUNTING_CANDIDATE_BROWSER_PASS');
