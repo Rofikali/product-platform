@@ -21,12 +21,17 @@
     {
       "status": "passed",
       "claim": "Prior preprocessing accounting browser",
-      "evidence": "49078038756: 29/29 tests, enhancement palette and degraded synthetic print exact before/after; full integrated checks pending at observation"
+      "evidence": "49078038756: 29/29 tests, enhancement palette and degraded print exact before/after; all six exact-head PR workflows passed; #132 merged fe638f09a65145c3b2ed91082dd0188eb5d77c8e"
+    },
+    {
+      "status": "passed",
+      "claim": "Local quality exact-head PR acceptance",
+      "evidence": "49078339484 job 150967425323 ACCOUNTING_LOCAL_QUALITY_PASS; six exact-head PR workflows passed; #133 merged 111aeb3b9554884de366576f03c2affbb8987af1"
     },
     {
       "status": "not-run",
-      "claim": "Local quality exact-head acceptance",
-      "evidence": "Pending parent and scoped CI"
+      "claim": "Unexpected digit display regression",
+      "evidence": "Successor exact-head CI pending; no reference digits and recognized digits must display mismatch"
     }
   ],
   "risks": [
@@ -36,10 +41,10 @@
   "rollback": "Revert scoped local panel and tests; no persisted state",
   "next": [
     {
-      "task": "Verify parent and local evaluation",
+      "task": "Verify unexpected digit display regression",
       "status": "eligible",
       "owner": "Engineering",
-      "acceptance": "Exact-head browser measurements pass independent of edited draft"
+      "acceptance": "Unit and browser tests flag unexpected digit runs; no posting"
     },
     {
       "task": "Representative private sample validation",
