@@ -536,3 +536,6 @@ On accounting/register-image-intake, dependent on #116. Verify exact-head scoped
 
 ### ACC-11 opt-in device storage — 2026-12-13
 #124 merged 2f81a3bd90548c29e122637b04b852ee440b950f and all six post-merge checks passed. On accounting/opt-in-storage: explicit shared storage namespace, one-record/2 MiB cap, optional guarded shared put/remove, reviewed manual snapshot UI, two-tab/reload/restore/delete browser tests. Verify full CI because shared policy changed, then continue asset-only offline cache design with explicit install/clear and no financial caching. Printed Assamese/handwriting, independent office/official/model review and canonical lock admission pending. No deployment.
+
+### ACC-11 offline assets successor — 2026-12-13
+On accounting/offline-static-assets, stacked on #125: generated bounded SHA-256 static manifest, admitted worker source, explicit install/inspect/remove and actual offline reload/OCR test. Verify storage parent and all applicable CI, retarget to main and verify integration. Next printed Assamese/handwriting benchmark, low-end performance/security/accessibility, canonical workspace admission, independent review. No deployment.
