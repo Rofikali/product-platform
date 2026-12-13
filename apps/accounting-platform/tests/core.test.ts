@@ -530,3 +530,48 @@ test('bounded replay matches legacy scan at maximum supported party and journal 
  assert.throws(()=>balances(invalid),/INSUFFICIENT_BALANCE/)
  assert.throws(()=>post(fresh(),{...sample,kind:'principal',amount:1}),/INSUFFICIENT_BALANCE/)
 });
+
+test('bounded batch matches sequential posting and preserves invalid-prefix rejection',()=>{
+ const base=post(fresh(),sample)
+ const entries:Input[]=[
+   {...sample,id:'S2',kind:'savings',amount:500,reference:'S2'},
+   {...sample,id:'P2',kind:'principal',amount:2000,reference:'P2'},
+   {...sample,id:'D2',kind:'deposit',party:undefined,amount:500,reference:'D2'},
+   {...sample,id:'E2',kind:'expense',party:undefined,amount:250,reference:'E2'}
+ ]
+ const sequential=(p:Project,items:readonly Input[])=>items.reduce((q,e)=>post(q,e),p)
+ assert.deepEqual(postBatch(base,entries,true),sequential(base,entries))
+ assert.deepEqual(restoreBackup(serializeBackup(postBatch(base,entries,true))),sequential(base,entries))
+ const bad=[{...sample,id:'BAD',kind:'principal' as const,amount:10001},{...sample,id:'FIX',kind:'loan' as const,amount:10001}]
+ assert.throws(()=>postBatch(base,bad,true),/INSUFFICIENT_BALANCE/)
+ assert.equal(base.entries.length,1)
+ const source={originalSha256:'a'.repeat(64),previewSha256:'b'.repeat(64),draftSha256:'c'.repeat(64)}
+ assert.throws(()=>postBatch(base,[{...entries[0]!,source},{...entries[1]!,source}],true),/DUPLICATE_SOURCE_DRAFT/)
+ assert.throws(()=>postBatch(base,[entries[0]!,{...entries[1]!,id:entries[0]!.id}],true),/DUPLICATE_OR_INVALID_ID/)
+ assert.throws(()=>postBatch(base,[{...entries[0]!,date:'2025-04-06'},entries[1]!],true),/INVALID_DATE/)
+ assert.throws(()=>postBatch(base,[entries[0]!,{...entries[1]!,verified:false}],true),/REVIEW_REQUIRED/)
+ const large=createProject('SHG','TRAINING','2025-04-01','2026-03-31',{cash:900_000_000_000,bank:0,loans:{},savings:{},fund:900_000_000_000})
+ const largeInputs=[{...sample,id:'D',kind:'deposit' as const,party:undefined,amount:1000},{...sample,id:'E',kind:'expense' as const,party:undefined,amount:1000}]
+ assert.deepEqual(postBatch(large,largeInputs,true),sequential(large,largeInputs))
+ assert.throws(()=>postBatch(large,[{...sample,id:'X',kind:'savings',amount:200_000_000_000},largeInputs[1]!],true),/MONEY_LIMIT/)
+ const corrected=reverse(postBatch(base,entries,true),{id:'RD',date:sample.date,originalId:'D2',reference:'RD',reason:'Synthetic reversal',verified:true})
+ const mixed=postBatch(corrected,[{...sample,id:'A',kind:'savings',amount:1},{...sample,id:'B',kind:'savings',amount:2}],true)
+ assert.deepEqual(restoreBackup(serializeBackup(mixed)),mixed)
+ const b=balances(mixed),closed=closePeriod(mixed,{date:mixed.end,cash:b.cash,bank:b.bank,evidence:'Synthetic closure',verified:true,recordsReviewed:true,partiesReviewed:true})
+ assert.deepEqual(restoreBackup(serializeBackup(closed)),closed)
+});
+test('batch replay diagnostic compares identical 50-entry additions to a 950-entry base',()=>{
+ const inputs:Input[]=Array.from({length:1000},(_,i)=>({...sample,id:'B'+i,kind:'savings',party:'M'+(i+1),amount:1,reference:'B'+i}))
+ let base=fresh()
+ for(let i=0;i<950;i+=50)base=postBatch(base,inputs.slice(i,i+50),true)
+ const tail=inputs.slice(950)
+ const sequential=()=>tail.reduce((p,e)=>post(p,e),base),batched=()=>postBatch(base,tail,true)
+ const expected=sequential();assert.deepEqual(batched(),expected)
+ assert.deepEqual(restoreBackup(serializeBackup(expected)),expected)
+ for(let i=0;i<3;i++){sequential();batched()}
+ const sequentialMs:number[]=[],batchedMs:number[]=[]
+ const run=(fn:()=>Project,out:number[])=>{const start=performance.now();fn();out.push(performance.now()-start)}
+ for(let i=0;i<7;i++){if(i%2===0){run(sequential,sequentialMs);run(batched,batchedMs)}else{run(batched,batchedMs);run(sequential,sequentialMs)}}
+ const median=(a:number[])=>[...a].sort((x,y)=>x-y)[3]
+ console.log('ACCOUNTING_BATCH_BENCHMARK '+JSON.stringify({baseEntries:950,batchEntries:50,samples:7,sequentialMs,batchedMs,sequentialMedianMs:median(sequentialMs),batchedMedianMs:median(batchedMs),scope:'same synthetic project, same process, no timing threshold'}))
+});
