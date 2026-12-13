@@ -1,0 +1,52 @@
+{
+  "id": "acc-08-12-assamese-printed-benchmark",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Four synthetic printed Assamese samples with actual local OCR and reproducible metrics",
+  "baseline": "ffee7cfdd8117f1788b36f54469264b8e037c710",
+  "objective": "Measure Assamese recognition instead of inferring quality from model loading",
+  "changes": [
+    "Pin test-only font 5.2.11; check version/license and hash",
+    "Render synthetic image samples in Chromium",
+    "Measure CER, WER, exact digit runs and elapsed time; no posting",
+    "Document separate representative handwriting acceptance"
+  ],
+  "decisions": [
+    {
+      "decision": "Test-only font and report-only accuracy metrics",
+      "reason": "Avoid runtime font exposure and unsupported acceptance thresholds"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior accounting tests",
+      "evidence": "49074471391 storage and 49074563691 offline; each 26/26; integrated acceptance pending at observation"
+    },
+    {
+      "status": "not-run",
+      "claim": "Printed Assamese benchmark",
+      "evidence": "Pending exact-head browser CI"
+    }
+  ],
+  "risks": [
+    "Four synthetic phrases not representative",
+    "Handwriting and official register accuracy untested",
+    "Independent rights, physical device and canonical workspace review pending"
+  ],
+  "rollback": "Revert scoped benchmark dependency and tests; no production or shared package changes",
+  "next": [
+    {
+      "task": "Verify measured benchmark",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Actual asm recognition measurements logged for all four samples, no posting"
+    },
+    {
+      "task": "Representative handwriting and release acceptance",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Authorized corpus, reviewed ground truth and separately approved quality targets"
+    }
+  ]
+}
