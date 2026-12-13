@@ -92,7 +92,7 @@ export function post(project:Project,input:Input):Project{
     kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:[line('expense',a,0),line('cash',0,a)]
   const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),...(source?{source}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  reports(next);registerBook(next);return next
+  projectViews(next);return next
 }
 
 export type ReversalInput=Readonly<{id:string;date:string;originalId:string;reference:string;reason:string;verified:boolean}>
@@ -110,7 +110,7 @@ export function reverse(project:Project,input:ReversalInput):Project{
   const lines=original.lines.map(l=>Object.freeze({...l,debit:l.credit,credit:l.debit}))
   const entry:Entry=Object.freeze({id:input.id,date:input.date,kind:original.kind,amount:original.amount,...(original.party!==undefined?{party:original.party}:{}),reference:input.reference,reversalOf:original.id,reason:input.reason,lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
-  reports(next);registerBook(next);return next
+  projectViews(next);return next
 }
 export type ClosingInput=Readonly<{date:string;cash:number;bank:number;evidence:string;verified:boolean;recordsReviewed:boolean;partiesReviewed:boolean}>
 export function reconcile(project:Project,cash:number,bank:number){
@@ -131,8 +131,9 @@ export function financialYear(year:number):Readonly<{start:string;end:string}>{
   if(!Number.isInteger(year)||year<1900||year>9998)reject('INVALID_FINANCIAL_YEAR')
   return Object.freeze({start:year+'-04-01',end:(year+1)+'-03-31'})
 }
-export function reports(project:Project){
-  const b=balances(project),o=project.opening
+export function reports(project:Project){return reportsFrom(project,balances(project))}
+function reportsFrom(project:Project,b:ReturnType<typeof balances>){
+  const o=project.opening
   const trialBalance:{account:Account;debit:number;credit:number}[]=[
     {account:'cash',debit:b.cash,credit:0},{account:'bank',debit:b.bank,credit:0},
     {account:'loan',debit:b.loans,credit:0},{account:'expense',debit:b.expenses,credit:0},
@@ -171,8 +172,9 @@ export function reports(project:Project){
 export type RegisterRow=Readonly<{id:string;type:'opening'|'entry'|'closing';meetingDate:string;actualDate:string;particulars:string;ledgerFolio:string;reference:string;cash:number;bank:number;total:number;entry?:Entry}>
 // Gross cash and bank movements, including both sides of internal transfers.
 // Opening and balancing lines are not transactions or external flows.
-export function registerBook(project:Project){
- const b=balances(project),o=project.opening
+export function registerBook(project:Project){return registerFrom(project,balances(project))}
+function registerFrom(project:Project,b:ReturnType<typeof balances>){
+ const o=project.opening
  const row=(id:string,type:RegisterRow['type'],cash:number,bank:number,entry?:Entry):RegisterRow=>Object.freeze({id,type,meetingDate:entry?.meetingDate??'',actualDate:entry?.date??(type==='opening'?project.start:project.end),particulars:type==='opening'?'Opening balance':type==='closing'?'Closing balance':'',ledgerFolio:entry?.ledgerFolio??'',reference:entry?.reference??'',cash,bank,total:sum([cash,bank]),...(entry?{entry}:{})})
  const receipt:RegisterRow[]=[row('opening','opening',o.cash,o.bank)],payment:RegisterRow[]=[]
  for(const x of b.rows){
@@ -184,6 +186,29 @@ export function registerBook(project:Project){
  const a=totals(receipt),z=totals(payment)
  if(a.cash!==z.cash||a.bank!==z.bank||a.total!==z.total)reject('REGISTER_RECONCILIATION')
  return Object.freeze({receipt:Object.freeze(receipt),payment:Object.freeze(payment),totals:Object.freeze({receipt:Object.freeze(a),payment:Object.freeze(z)})})
+}
+
+// A single journal traversal for callers requiring all three projections.
+// No shared mutable cache; each invocation returns fresh derived data.
+export function projectViews(project:Project){
+ const summary=balances(project)
+ return {summary,annual:reportsFrom(project,summary),register:registerFrom(project,summary)}
+}
+type DuplicateFacts=Pick<Input,'date'|'kind'|'amount'|'party'|'reference'>
+// Advisory only: same financial facts and NFC/trimmed reference, case-sensitive.
+// Exclude reversed originals; do not change replay or hard source-hash rejection.
+export function possibleDuplicates(project:Project,candidates:readonly DuplicateFacts[]){
+ if(candidates.length>50)reject('BATCH_LIMIT')
+ const reversed=new Set(project.entries.flatMap(e=>e.reversalOf?[e.reversalOf]:[]))
+ const key=(e:DuplicateFacts)=>JSON.stringify([e.date,e.kind,e.amount,e.party??'',e.reference.normalize('NFC').trim()])
+ const seen=new Map<string,string[]>()
+ const add=(k:string,id:string)=>{const prior=seen.get(k);if(prior)prior.push(id);else seen.set(k,[id])}
+ for(const e of project.entries)if(!e.reversalOf&&!reversed.has(e.id))add(key(e),e.id)
+ return candidates.flatMap((e,i)=>{
+   const k=key(e),matches=[...(seen.get(k)??[])]
+   add(k,'Batch row '+(i+1))
+   return matches.length?[{row:i+1,matches}]:[]
+ })
 }
 
 /** Apply a reviewed batch atomically, in source order; no partial journal mutation. */
