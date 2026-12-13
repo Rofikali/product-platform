@@ -475,10 +475,10 @@ try{
  const asRegion=page.getByRole('region',{name:'Image preparation'});
  const asResult=asRegion.getByRole('status').filter({hasText:/Extracted \d+ candidate rows/}).or(asRegion.getByRole('alert'));
  await asResult.waitFor();
- const geometryMessage=await asResult.textContent();
+ const assameseGeometryMessage=await asResult.textContent();
  const actualTable=(await draft.inputValue()).normalize('NFC');
- console.log('ACCOUNTING_ASSAMESE_TABLE_RESULT '+JSON.stringify({expected:expectedTable,recognized:actualTable,geometryMessage,imageSha256:createHash('sha256').update(Buffer.from(assameseTable)).digest('hex')}));
- assert.match(geometryMessage??'',/Extracted 2 candidate rows/);
+ console.log('ACCOUNTING_ASSAMESE_TABLE_RESULT '+JSON.stringify({expected:expectedTable,recognized:actualTable,assameseGeometryMessage,imageSha256:createHash('sha256').update(Buffer.from(assameseTable)).digest('hex')}));
+ assert.match(assameseGeometryMessage??'',/Extracted 2 candidate rows/);
  assert.equal(actualTable,expectedTable.map(row=>row.join('\t')).join('\n').normalize('NFC'));
  assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
  await page.getByText('I checked this text against the source image').click();
