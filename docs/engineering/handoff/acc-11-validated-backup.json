@@ -1,0 +1,52 @@
+{
+  "id": "acc-11-validated-backup",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Explicit local versioned JSON backup and validated replay, no automatic storage",
+  "baseline": "48bb460ee2f7273de1744c8cfe4dcb54e2fd0b94",
+  "objective": "Prevent loss of posted training records with a portable reviewed restore path",
+  "changes": [
+    "Bounded versioned backup facts",
+    "Strict schema and replay through journal, reversal and close rules",
+    "Local download and preview before explicit replacement",
+    "Unit and actual browser tests, continuity docs"
+  ],
+  "decisions": [
+    {
+      "decision": "Use unencrypted explicit file backup before automatic persistence",
+      "reason": "Establish restore validation and user-controlled privacy boundary first"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior #122 exact-head acceptance",
+      "evidence": "49072812026: 23/23, actual printed two-row image to journal; merged 2bb17070ea081f6a24c84601fbcdffcf00542c3e"
+    },
+    {
+      "status": "not-run",
+      "claim": "New exact-head backup acceptance",
+      "evidence": "Pending PR CI and actual download/restore"
+    }
+  ],
+  "risks": [
+    "Backup contains private financial facts and is not authenticated or encrypted",
+    "Bounded replay on main thread requires low-end-device performance review",
+    "No offline service worker or automatic persistence yet"
+  ],
+  "rollback": "Revert scoped feature PR; root lock and other products unchanged",
+  "next": [
+    {
+      "task": "Verify actual backup download and restored closed-period controls",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head tests and browser acceptance pass"
+    },
+    {
+      "task": "Privacy-reviewed storage and offline",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Validated restore, user consent, quota and cache lifecycle tests"
+    }
+  ]
+}
