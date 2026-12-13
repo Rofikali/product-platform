@@ -1,0 +1,56 @@
+{
+  "id": "acc-04-06-general-ledger",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only general ledger and export",
+  "baseline": "0fe759b22cd0748e6e1a90da84ef3b9e35abb961",
+  "objective": "Expose traceable account-level postings and reconcile balances",
+  "changes": [
+    "Seven-account projection with opening, movements, reversal linkage and running signed balance",
+    "Reconcile closing to existing balances",
+    "Selected account UI, CSV/XLSX and browser print",
+    "Domain and browser regressions"
+  ],
+  "decisions": [
+    {
+      "decision": "Selected account export rather than one oversized workbook",
+      "reason": "Respect existing report limits and keep each ledger readable"
+    },
+    {
+      "decision": "Retain existing account classification",
+      "reason": "Do not infer official chart of accounts or independent party subsidiary ledgers"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#139 acceptance",
+      "evidence": "Six workflows, 49081386655 job 150976969299 37/37 and actual atomic correction; merged 0fe759b22cd0748e6e1a90da84ef3b9e35abb961"
+    },
+    {
+      "status": "pending",
+      "claim": "New ledger acceptance",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "No official register certification",
+    "Account-level ledger only; party context not subsidiary ledger",
+    "Physical print/device acceptance pending"
+  ],
+  "rollback": "Revert scoped PR; no journal or backup schema change",
+  "next": [
+    {
+      "task": "Verify ledger and export regression",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required exact-head CI passes; signed balances agree with trial balance and export totals"
+    },
+    {
+      "task": "Extend reviewed party ledgers",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Opening and movement reconciliation for supported member/SHG balances"
+    }
+  ]
+}
