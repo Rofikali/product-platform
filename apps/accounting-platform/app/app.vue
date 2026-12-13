@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, mapOcrDraft, mapOcrTable, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { balances, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { balances, carryForward, closePeriod, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, reconcile, registerBook, reports, restoreBackup, reverse, serializeBackup, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -416,6 +416,21 @@ async function manageOffline(action:'install'|'inspect'|'clear'){
  }catch(e){offlineError.value=e instanceof Error?e.message:'OFFLINE_FAILED'}
  finally{offlineBusy.value=false}
 }
+const nextYearDraft=shallowRef<ReturnType<typeof carryForward>|null>(null),nextYearReviewed=ref(false),nextYearError=ref('')
+watch(project,()=>{nextYearDraft.value=null;nextYearReviewed.value=false;nextYearError.value=''},{flush:'sync'})
+function previewNextYear(){
+ nextYearDraft.value=null;nextYearReviewed.value=false;nextYearError.value=''
+ try{nextYearDraft.value=carryForward(project.value)}
+ catch(e){nextYearError.value=e instanceof Error?e.message:'CARRY_FORWARD_FAILED'}
+}
+function exportNextYear(){
+ nextYearError.value=''
+ if(!nextYearDraft.value||!nextYearReviewed.value)return
+ try{
+   const next=nextYearDraft.value
+   downloadReport(new Blob([serializeBackup(next)],{type:'application/json'}),'training-'+next.profile+'-'+next.start+'-opening.json')
+ }catch(e){nextYearError.value=e instanceof Error?e.message:'CARRY_FORWARD_FAILED'}
+}
 function printReports(){window.print()}
 onBeforeUnmount(clearImage)
 
@@ -573,6 +588,15 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label class="check"><input v-model="partiesReviewed" type="checkbox" required> I reconciled member / SHG ledgers</label>
       <label class="check"><input v-model="closingVerified" type="checkbox" required> I confirm independent closing balances</label>
       <button type="submit">Close training period</button></fieldset></form><p v-if="closingError" role="alert">{{closingError}}</p>
+    </section>
+    <section v-if="closed" aria-label="Financial year carry-forward"><h2>Next financial year opening balances</h2>
+      <p>Training policy: carry forward cash, bank, outstanding loans and savings; retain the closed year's surplus or deficit in own fund. A negative resulting own fund is not supported. Review this policy against actual governing rules before real use.</p>
+      <button type="button" @click="previewNextYear">Preview next financial year</button>
+      <div v-if="nextYearDraft"><p>{{nextYearDraft.start}} to {{nextYearDraft.end}} · No new-year postings</p><dl><dt>Opening cash</dt><dd>₹{{money(nextYearDraft.opening.cash)}}</dd><dt>Opening bank</dt><dd>₹{{money(nextYearDraft.opening.bank)}}</dd><dt>Opening own fund</dt><dd>₹{{money(nextYearDraft.opening.fund)}}</dd></dl>
+      <table aria-label="Next-year party opening balances"><thead><tr><th scope="col">Party</th><th scope="col">Loan (₹)</th><th scope="col">Savings (₹)</th></tr></thead><tbody><tr v-for="p in balances(nextYearDraft).partyBalances" :key="p.party"><th scope="row">{{p.party}}</th><td>{{money(p.loan)}}</td><td>{{money(p.savings)}}</td></tr></tbody></table>
+      <p>Keep a separate backup of the closed year. Downloading the opening file does not replace the current project. To start the new year, restore this file using the reviewed backup workflow.</p>
+      <label class="check"><input v-model="nextYearReviewed" type="checkbox"> I reviewed the next-year opening balances</label><button type="button" :disabled="!nextYearReviewed" @click="exportNextYear">Download next-year opening backup</button></div>
+      <p v-if="nextYearError" role="alert">{{nextYearError}}</p>
     </section>
     <section class="print-report" aria-label="Annual reports"><h2>Monthly cash and bank summary</h2><p>Posted records only; {{closed?'locally reviewed at closure; independent audit not established.':'completeness is not established.'}} “No records” does not mean verified zero activity. Internal bank deposits are excluded from external totals.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Monthly summary"><table><thead><tr><th scope="col">Month</th><th scope="col">Cash opening</th><th scope="col">Cash receipts</th><th scope="col">Cash payments</th><th scope="col">Cash closing</th><th scope="col">Bank opening</th><th scope="col">Bank receipts</th><th scope="col">Bank payments</th><th scope="col">Bank closing</th><th scope="col">Records</th></tr></thead><tbody><tr v-for="m in annual.months" :key="m.month"><th scope="row">{{m.month}}</th><td>{{money(m.openingCash)}}</td><td>{{money(m.cashReceipts)}}</td><td>{{money(m.cashPayments)}}</td><td>{{money(m.closingCash)}}</td><td>{{money(m.openingBank)}}</td><td>{{money(m.bankReceipts)}}</td><td>{{money(m.bankPayments)}}</td><td>{{money(m.closingBank)}}</td><td>{{m.entries||'No records'}}</td></tr></tbody></table></div>
