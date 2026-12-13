@@ -51,6 +51,26 @@ try{
  assert.equal(await page.getByTestId('source-digest').textContent(),originalDigest);
  const croppedDigest=await page.getByTestId('preview-digest').textContent();
  assert.match(croppedDigest,/^[a-f0-9]{64}$/);assert.notEqual(croppedDigest,firstPreview);
+ // Restore full crop, correct a small angle with expanded bounds, and threshold.
+ await page.getByLabel('Crop width').fill('40');
+ await page.getByLabel('Crop height').fill('30');
+ await page.getByLabel('Rotation').selectOption('0');
+ await page.getByLabel('Manual deskew (degrees clockwise)').fill('10');
+ await page.getByLabel('Contrast (%)').fill('150');
+ await page.getByText('Convert to grayscale').click();
+ await page.getByLabel('Black and white threshold (0 disables)').fill('128');
+ await page.getByRole('button',{name:'Apply image preparation'}).click();
+ await page.getByText('Source: 40 × 30 pixels · Preview: 45 × 37 pixels').waitFor();
+ assert.equal(await page.getByTestId('source-digest').textContent(),originalDigest);
+ assert.notEqual(await page.getByTestId('preview-digest').textContent(),croppedDigest);
+ const palette=await page.getByRole('img',{name:'Prepared document preview'}).evaluate(async img=>{
+   await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+   const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data;
+   let black=0,white=0,other=0;for(let i=0;i<d.length;i+=4){if(d[i]===0&&d[i+1]===0&&d[i+2]===0&&d[i+3]===255)black++;else if(d[i]===255&&d[i+1]===255&&d[i+2]===255&&d[i+3]===255)white++;else other++;}
+   return {black,white,other};
+ });
+ assert.ok(palette.black>0&&palette.white>0);assert.equal(palette.other,0);
+ console.log('ACCOUNTING_ENHANCEMENT_PASS '+JSON.stringify(palette));
  assert.ok(workerUrls.length>=2,'image preparation must use dedicated workers');
  assert.ok(workerUrls.every(u=>new URL(u).origin===origin),'worker must be same-origin');
  await page.getByRole('button',{name:'Clear document image'}).click();
@@ -79,6 +99,17 @@ try{
  assert.ok([...requested].some(p=>p.startsWith('/ocr/tesseract-core-')&&p.endsWith('.wasm.js')));
  await page.getByText('I checked this text against the source image').click();
  await page.getByText('Text reviewed only. Enter and verify financial transactions separately.').waitFor();
+ // A new prepared preview invalidates the reviewed OCR draft and source link.
+ await page.getByLabel('Contrast (%)').fill('130');
+ await page.getByRole('button',{name:'Apply image preparation'}).click();
+ await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply image preparation')?.disabled);
+ assert.equal(await draft.count(),0);
+ await page.getByRole('button',{name:'Recognize text locally'}).click();
+ await draft.waitFor({timeout:70000});
+ assert.match(await draft.inputValue(),/SAVINGS\s+1000/i);
+ assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
+ console.log('ACCOUNTING_ENHANCEMENT_OCR_PASS — new preview invalidated old review and printed text recognized');
+
  await draft.fill('Corrected draft');
  assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
  await page.getByText('No posted transactions.').waitFor();
