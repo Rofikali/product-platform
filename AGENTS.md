@@ -448,3 +448,6 @@ Treat word coordinates as untrusted. Require reviewed normalized column edges an
 
 ### Accounting backup boundary
 Never trust imported journal lines, balances or verification flags. Strict versioned fact schema and bounded replay through existing accounting invariants; review validated preview before replacing current state. Backup is unencrypted and unauthenticated; no real financial data in repository or CI logs. No automatic persistence without separate privacy and recovery acceptance.
+
+### Accounting XLSX exports
+Use the same posted report projection as CSV; typed numeric INR and literal text only, no user-generated formulas, macros or external links. Bound workbook sizes; pin and audit the isolated browser writer. Preserve CSP; no upload or production release claim. Verify actual download bytes and independent workbook rendering before release.
