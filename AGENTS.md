@@ -493,3 +493,8 @@ Require closed-period reconciliation and explicit opening review; package both e
 
 ### ACC-04/09 atomic corrections
 Stage reversal plus reviewed replacement immutably; commit only after both existing posting validations succeed. Preserve original type/party for amount/voucher correction, do not copy OCR evidence, require two free slots and extra acknowledgment for matching active transactions. Never bypass intermediate balance checks or closed-period controls.
+
+### ACC-04/06 general ledger
+Project each supported account from immutable journal facts; opening and period movements must remain separate. Use exact integer paise, explicit debit/credit balance columns and reconcile signed closing balances. Preserve contra and reversal lines; do not infer completeness or official format. Export only selected account with existing typed/formula-neutralized output.
+
+Use the shared ledger projection for general and subsidiary accounts. Subsidiary rows must match the actual line party, not contextual transaction party. Reconcile to individual balances; never allocate interest to loan principal.

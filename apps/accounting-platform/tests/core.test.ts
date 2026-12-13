@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,parseRupees,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
+import {JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -377,4 +377,43 @@ test('atomic correction preserves original and rejects a failed replacement with
  assert.equal(correctPosting(duplicate,reversal,{...replacement,duplicateReviewed:true}).entries.length,4);
  const closed=closePeriod(p,{date:p.end,cash:90000,bank:0,evidence:'Training count',verified:true,recordsReviewed:true,partiesReviewed:true});
  assert.throws(()=>correctPosting(closed,reversal,replacement),/PERIOD_CLOSED/);
+});
+
+test('general ledger reconciles every account to trial balance including reversals and internal transfers',()=>{
+ let p=createProject('SHG','TRAINING','2025-04-01','2026-03-31',{cash:100000,bank:20000,loans:{M01:30000},savings:{M01:50000},fund:100000});
+ p=post(p,{...sample,id:'S',kind:'savings',amount:10000,reference:'S'});
+ p=post(p,{...sample,id:'D',kind:'deposit',party:undefined,amount:20000,reference:'D'});
+ p=reverse(p,{id:'RD',date:sample.date,originalId:'D',reference:'RD',reason:'Training reversal',verified:true});
+ p=post(p,{...sample,id:'I',kind:'interest',amount:500,reference:'I'});
+ p=post(p,{...sample,id:'E',kind:'expense',party:undefined,amount:250,reference:'E'});
+ const cash=generalLedger(p,'cash'),bank=generalLedger(p,'bank'),savings=generalLedger(p,'savings');
+ assert.equal(cash.opening,100000);assert.equal(cash.debits,30500);assert.equal(cash.credits,20250);assert.equal(cash.closing,110250);
+ assert.deepEqual(bank.rows.map(r=>[r.entryId,r.debit,r.credit,r.balance,r.reversalOf]),[['D',20000,0,40000,''],['RD',0,20000,20000,'D']]);
+ assert.equal(savings.opening,-50000);assert.equal(savings.closing,-60000);assert.equal(savings.rows[0]?.party,'M01');
+ assert.equal(generalLedger(p,'fund').rows.length,0);
+ for(const a of ledgerAccounts){const l=generalLedger(p,a),t=reports(p).trialBalance.find(x=>x.account===a)!;assert.equal(l.closing,t.debit-t.credit);assert.equal(l.opening+l.debits-l.credits,l.closing);assert.deepEqual(generalLedger(restoreBackup(serializeBackup(p)),a),l)}
+ assert.throws(()=>generalLedger(p,'unknown' as never),/INVALID_LEDGER_ACCOUNT/);
+});
+
+test('member and SHG subsidiary ledgers isolate balances, exclude interest and reconcile to control accounts',()=>{
+ for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json']){
+   const f=read('../../../fixtures/accounting/'+filename);
+   let p=createProject(f.kind,'TRAINING',f.period.start,f.period.end,f.opening);
+   for(const t of f.transactions)p=post(p,{...t,reference:t.id,verified:true});
+   const b=balances(p);
+   for(const account of ['loan','savings'] as const){
+     const ledgers=b.partyBalances.map(x=>partyLedger(p,x.party,account));
+     const gl=generalLedger(p,account);
+     for(const k of ['opening','debits','credits','closing'] as const)assert.equal(ledgers.reduce((n,l)=>n+l[k],0),gl[k]);
+     for(const l of ledgers){assert.ok(l.rows.every(r=>r.party===l.party));assert.deepEqual(partyLedger(restoreBackup(serializeBackup(p)),l.party,account),l)}
+   }
+ }
+ let p=post(fresh(),sample);
+ p=post(p,{...sample,id:'I',kind:'interest',amount:500,reference:'I'});
+ p=post(p,{...sample,id:'L2',party:'M02',amount:1000,reference:'L2'});
+ p=reverse(p,{id:'REV',date:sample.date,originalId:'T1',reference:'REV',reason:'Training reversal',verified:true});
+ assert.deepEqual(partyLedger(p,'M01','loan').rows.map(x=>[x.entryId,x.balance]),[['T1',10000],['REV',0]]);
+ assert.equal(partyLedger(p,'M02','loan').closing,1000);
+ assert.throws(()=>partyLedger(p,'M03','loan'),/UNKNOWN_LEDGER_PARTY/);
+ assert.throws(()=>partyLedger(p,'SHG01','loan'),/INVALID_PARTY/);
 });

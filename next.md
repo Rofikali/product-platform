@@ -575,3 +575,8 @@ Prevent live journal count from exceeding the existing 1,000-entry backup limit;
 
 ### ACC-04/09 atomic correction — 2026-12-13
 #138 merged 277ea4bed936ff1d1d35d1e1846cbd79457fb3d2; six exact-head workflows passed, accounting run 49080882451 job 150975395189 passed 36/36 and actual year-end package regression. Successor stages reversal plus same-kind/party amount/voucher replacement atomically, requires two slots, explicit review and duplicate acknowledgment if applicable. No historical mutation or copied OCR evidence. Require exact-head CI; official/physical device/release acceptance remains pending.
+
+### ACC-04/06 general ledger — 2026-12-13
+#139 merged 0fe759b22cd0748e6e1a90da84ef3b9e35abb961; all six exact-head workflows succeeded, Accounting run 49081386655 job 150976969299 passed 37/37 and actual atomic correction. Successor projects seven accounts with opening balance, movement, reversal linkage, signed closing reconciliation and selected-account CSV/XLSX/print. Exact-head CI required; no official format or production approval.
+
+ACC-04/05/06 scope extended in the same PR: shared ledger projection, selected member/SHG loan and savings subsidiary views, exact control-account reconciliation regression for both profiles, CSV/XLSX and print. Exact-head verification pending.

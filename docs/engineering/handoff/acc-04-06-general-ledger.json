@@ -1,0 +1,58 @@
+{
+  "id": "acc-04-06-general-ledger",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only general and subsidiary ledger projections and exports",
+  "baseline": "0fe759b22cd0748e6e1a90da84ef3b9e35abb961",
+  "objective": "Expose traceable account-level postings and reconcile balances",
+  "changes": [
+    "Seven-account projection with opening, movements, reversal linkage and running signed balance",
+    "Reconcile closing to existing balances",
+    "Selected account UI, CSV/XLSX and browser print",
+    "Domain and browser regressions",
+    "Shared projection for selected member/SHG loan and savings account",
+    "SHG/VO fixture reconciliation of subsidiary totals to control accounts, interest exclusion, party isolation and actual CSV"
+  ],
+  "decisions": [
+    {
+      "decision": "Selected account export rather than one oversized workbook",
+      "reason": "Respect existing report limits and keep each ledger readable"
+    },
+    {
+      "decision": "Retain existing account classification",
+      "reason": "Do not infer official chart of accounts or independent party subsidiary ledgers"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#139 acceptance",
+      "evidence": "Six workflows, 49081386655 job 150976969299 37/37 and actual atomic correction; merged 0fe759b22cd0748e6e1a90da84ef3b9e35abb961"
+    },
+    {
+      "status": "pending",
+      "claim": "New ledger acceptance",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "No official register certification",
+    "Interest-only parties without loan/savings lines or opening balances do not appear in subsidiary selection",
+    "Physical print/device acceptance pending"
+  ],
+  "rollback": "Revert scoped PR; no journal or backup schema change",
+  "next": [
+    {
+      "task": "Verify exact-head general and subsidiary ledger acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required CI passes; signed ledger balances and subsidiary totals reconcile to trial balance and control accounts; browser exports pass"
+    },
+    {
+      "task": "Continue official register and representative device validation",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Independent accounting review and actual device evidence"
+    }
+  ]
+}

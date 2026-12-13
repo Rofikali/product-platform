@@ -184,6 +184,44 @@ function reportsFrom(project:Project,b:ReturnType<typeof balances>){
   return {months,totals,trialBalance,debit,credit,closure:project.closure??null,partyBalances:b.partyBalances,incomeExpenditure:{income:b.interest,expense:b.expenses,surplus:b.surplus},position:{cash:b.cash,bank:b.bank,loans:b.loans,assets:b.assets,savings:b.savings,fund:b.fund,surplus:b.surplus,liabilitiesAndFunds:sum([b.savings,b.fund,b.surplus])}}
 }
 
+export const ledgerAccounts:readonly Account[]=Object.freeze(['cash','bank','loan','savings','interest','expense','fund'])
+export type LedgerRow=Readonly<{entryId:string;date:string;reference:string;party:string;reversalOf:string;debit:number;credit:number;balance:number}>
+// Signed balance is debit minus credit. Opening is separate from period movement.
+function ledgerFrom(project:Project,account:Account,openingValue:number,expected:number,partyId?:string){
+ const opening=openingValue||0
+ let balance=opening,debits=0,credits=0
+ const rows:LedgerRow[]=[]
+ for(const entry of project.entries){
+   const lines=entry.lines.filter(l=>l.account===account&&(partyId===undefined||l.party===partyId))
+   if(!lines.length)continue
+   const debit=sum(lines.map(l=>l.debit)),credit=sum(lines.map(l=>l.credit))
+   debits=checked(debits+debit);credits=checked(credits+credit)
+   balance=checked(balance+debit-credit)||0
+   rows.push(Object.freeze({entryId:entry.id,date:entry.date,reference:entry.reference,party:partyId??entry.party??'',reversalOf:entry.reversalOf??'',debit,credit,balance}))
+ }
+ if(balance!==expected||checked(opening+debits-credits)!==expected)reject('LEDGER_RECONCILIATION')
+ return {account,opening,debits,credits,closing:balance,rows:Object.freeze(rows)}
+}
+// Account-level ledger includes every posted line, including contra and reversals.
+export function generalLedger(project:Project,account:Account){
+ if(!ledgerAccounts.includes(account))reject('INVALID_LEDGER_ACCOUNT')
+ const o=project.opening,b=balances(project)
+ const opening=account==='cash'?o.cash:account==='bank'?o.bank:account==='loan'?sum(Object.values(o.loans)):account==='savings'?-sum(Object.values(o.savings)):account==='fund'?-o.fund:0
+ const expected=account==='cash'?b.cash:account==='bank'?b.bank:account==='loan'?b.loans:account==='savings'?-b.savings:account==='interest'?-b.interest:account==='expense'?b.expenses:-b.fund
+ return Object.freeze(ledgerFrom(project,account,opening,expected))
+}
+// Subsidiary ledger: only lines belonging to the selected party are included.
+// Interest is income, not loan principal or savings liability.
+export function partyLedger(project:Project,partyId:string,account:'loan'|'savings'){
+ if(!party(project.profile,partyId))reject('INVALID_PARTY')
+ if(account!=='loan'&&account!=='savings')reject('INVALID_LEDGER_ACCOUNT')
+ const b=balances(project),p=b.partyBalances.find(x=>x.party===partyId)
+ if(!p)reject('UNKNOWN_LEDGER_PARTY')
+ const opening=account==='loan'?(project.opening.loans[partyId]??0):-(project.opening.savings[partyId]??0)
+ const expected=account==='loan'?p.loan:-p.savings
+ return Object.freeze({...ledgerFrom(project,account,opening,expected,partyId),party:partyId})
+}
+
 export type RegisterRow=Readonly<{id:string;type:'opening'|'entry'|'closing';meetingDate:string;actualDate:string;particulars:string;ledgerFolio:string;reference:string;cash:number;bank:number;total:number;entry?:Entry}>
 // Gross cash and bank movements, including both sides of internal transfers.
 // Opening and balancing lines are not transactions or external flows.

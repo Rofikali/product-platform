@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, kinds, parseRupees, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { JOURNAL_ENTRY_LIMIT, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -32,6 +32,11 @@ const sides=['receipt','payment'] as const
 const needsParty=computed(()=>['savings','principal','interest','loan'].includes(kind.value))
 const summary=computed(()=>views.value.summary)
 const annual=computed(()=>views.value.annual)
+const ledgerAccount=ref<Account>('cash'),ledger=computed(()=>generalLedger(project.value,ledgerAccount.value))
+const subsidiaryParty=ref(''),subsidiaryAccount=ref<'loan'|'savings'>('loan')
+watch(project,()=>{subsidiaryParty.value=''}, {flush:'sync'})
+const subsidiary=computed(()=>subsidiaryParty.value?partyLedger(project.value,subsidiaryParty.value,subsidiaryAccount.value):null)
+const debitBalance=(n:number)=>Math.max(n,0),creditBalance=(n:number)=>Math.max(-n,0)
 const duplicateReviewed=ref(false)
 const manualDuplicates=computed(()=>{
  try{return possibleDuplicates(project.value,[{date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value}])}catch{return []}
@@ -146,7 +151,7 @@ const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),
 const batch=shallowRef<readonly Input[]>([]),batchVerified=ref(false),batchError=ref('')
 const batchDuplicateReviewed=ref(false),batchDuplicates=computed(()=>possibleDuplicates(project.value,batch.value))
 watch([batch,project],()=>{batchDuplicateReviewed.value=false},{flush:'sync'})
-const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'>('receipt'),exportError=ref('')
+const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'ledger'|'subsidiary'>('receipt'),exportError=ref('')
 let mappingGeneration=0
 function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;duplicateReviewed.value=false;batch.value=[];batchVerified.value=false;batchDuplicateReviewed.value=false;batchError.value=''}
 watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
@@ -299,6 +304,14 @@ function reportExportData(){
        ...r.months.map(m=>[m.month,m.openingCash,m.cashReceipts,m.cashPayments,m.closingCash,m.openingBank,m.bankReceipts,m.bankPayments,m.closingBank,String(m.entries)])]
    }else if(type==='trial'){
      rows=[['Account','Debit INR','Credit INR'],...r.trialBalance.map(x=>[accountNames[x.account],x.debit,x.credit]),['Total',r.debit,r.credit]]
+   }else if(type==='ledger'||type==='subsidiary'){
+     const l=type==='ledger'?ledger.value:subsidiary.value
+     if(!l)throw Error('SELECT_LEDGER_PARTY')
+     const heading=accountNames[l.account]+(type==='subsidiary'?' — '+subsidiaryParty.value:'')
+     rows=[['Account','Date','Entry ID','Reference','Transaction party','Reversal of','Debit INR','Credit INR','Balance debit INR','Balance credit INR'],
+       [heading,p.start,'','Opening balance','','',0,0,debitBalance(l.opening),creditBalance(l.opening)],
+       ...l.rows.map(x=>[heading,x.date,x.entryId,x.reference,x.party,x.reversalOf,x.debit,x.credit,debitBalance(x.balance),creditBalance(x.balance)]),
+       [heading,p.end,'','Period movement and closing balance','','',l.debits,l.credits,debitBalance(l.closing),creditBalance(l.closing)]]
    }else if(type==='parties'){
      rows=[['Party','Loan INR','Savings INR'],...r.partyBalances.map(x=>[x.party,x.loan,x.savings])]
    }else if(type==='income'){
@@ -308,7 +321,7 @@ function reportExportData(){
    }
    // Label every file as provisional and potentially incomplete; do not include raw source text.
    const note=['TRAINING — posted records only; completeness not established; '+p.profile+' '+p.start+' to '+p.end,...Array.from({length:rows[0]!.length-1},()=>'')]
-   return {rows:[note,...rows],filename:'training-'+p.profile+'-'+p.start+'-'+type,type}
+   return {rows:[note,...rows],filename:'training-'+p.profile+'-'+p.start+'-'+type+(type==='ledger'?'-'+ledger.value.account:type==='subsidiary'?'-'+subsidiaryAccount.value+'-'+subsidiaryParty.value:''),type}
 }
 function downloadReport(blob:Blob,filename:string){
  const url=URL.createObjectURL(blob)
@@ -729,12 +742,25 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <div class="table-scroll" tabindex="0" role="region" aria-label="Monthly summary"><table><thead><tr><th scope="col">Month</th><th scope="col">Cash opening</th><th scope="col">Cash receipts</th><th scope="col">Cash payments</th><th scope="col">Cash closing</th><th scope="col">Bank opening</th><th scope="col">Bank receipts</th><th scope="col">Bank payments</th><th scope="col">Bank closing</th><th scope="col">Records</th></tr></thead><tbody><tr v-for="m in annual.months" :key="m.month"><th scope="row">{{m.month}}</th><td>{{money(m.openingCash)}}</td><td>{{money(m.cashReceipts)}}</td><td>{{money(m.cashPayments)}}</td><td>{{money(m.closingCash)}}</td><td>{{money(m.openingBank)}}</td><td>{{money(m.bankReceipts)}}</td><td>{{money(m.bankPayments)}}</td><td>{{money(m.closingBank)}}</td><td>{{m.entries||'No records'}}</td></tr></tbody></table></div>
       <p>External receipts: ₹{{money(annual.totals.externalReceipts)}} · External payments: ₹{{money(annual.totals.externalPayments)}}</p>
       <h2>Trial balance</h2><div class="table-scroll"><table aria-label="Trial balance"><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in annual.trialBalance" :key="r.account"><th scope="row">{{accountNames[r.account]}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(annual.debit)}}</td><td>{{money(annual.credit)}}</td></tr></tfoot></table></div>
+      <h2>General ledger</h2><p>Account-level posted movements, including reversals and internal transfers. Opening balance is separate from period totals. Transaction party is contextual, not a separate ledger account. This is a provisional training report.</p>
+      <label>Ledger account <select v-model="ledgerAccount"><option v-for="a in ledgerAccounts" :key="a" :value="a">{{accountNames[a]}}</option></select></label>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="General ledger"><table><caption>{{accountNames[ledger.account]}}</caption><thead><tr><th scope="col">Date</th><th scope="col">Entry ID</th><th scope="col">Reference</th><th scope="col">Transaction party</th><th scope="col">Reversal of</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th><th scope="col">Balance debit (₹)</th><th scope="col">Balance credit (₹)</th></tr></thead>
+      <tbody><tr><td>{{project.start}}</td><td>—</td><th scope="row">Opening balance</th><td>—</td><td>—</td><td>—</td><td>—</td><td>{{money(debitBalance(ledger.opening))}}</td><td>{{money(creditBalance(ledger.opening))}}</td></tr>
+      <tr v-for="r in ledger.rows" :key="r.entryId"><td>{{r.date}}</td><th scope="row">{{r.entryId}}</th><td>{{r.reference}}</td><td>{{r.party||'—'}}</td><td>{{r.reversalOf||'—'}}</td><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td><td>{{money(debitBalance(r.balance))}}</td><td>{{money(creditBalance(r.balance))}}</td></tr></tbody>
+      <tfoot><tr><td>{{project.end}}</td><td>—</td><th scope="row">Period movement and closing balance</th><td>—</td><td>—</td><td>{{money(ledger.debits)}}</td><td>{{money(ledger.credits)}}</td><td>{{money(debitBalance(ledger.closing))}}</td><td>{{money(creditBalance(ledger.closing))}}</td></tr></tfoot></table></div>
       <h2>Party balances</h2><table aria-label="Party balances"><thead><tr><th scope="col">{{profileConfig.partyLabel}}</th><th scope="col">Loan receivable (₹)</th><th scope="col">Savings (₹)</th></tr></thead><tbody><tr v-for="p in annual.partyBalances" :key="p.party"><th scope="row">{{p.party}}</th><td>{{money(p.loan)}}</td><td>{{money(p.savings)}}</td></tr></tbody></table>
+      <h2>Member / SHG subsidiary ledger</h2><p>Choose a party from posted or opening balances. Loan principal and savings are separate; interest does not reduce principal.</p>
+      <label>Subsidiary party <select v-model="subsidiaryParty"><option value="">Select member / SHG</option><option v-for="p in annual.partyBalances" :key="p.party" :value="p.party">{{p.party}}</option></select></label>
+      <label>Subsidiary account <select v-model="subsidiaryAccount"><option value="loan">Loan receivable</option><option value="savings">Savings</option></select></label>
+      <div v-if="subsidiary" class="table-scroll" tabindex="0" role="region" aria-label="Subsidiary ledger"><table><caption>{{subsidiary.party}} — {{accountNames[subsidiary.account]}}</caption><thead><tr><th scope="col">Date</th><th scope="col">Entry ID</th><th scope="col">Reference</th><th scope="col">Reversal of</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th><th scope="col">Balance debit (₹)</th><th scope="col">Balance credit (₹)</th></tr></thead>
+      <tbody><tr><td>{{project.start}}</td><td>—</td><th scope="row">Opening balance</th><td>—</td><td>—</td><td>—</td><td>{{money(debitBalance(subsidiary.opening))}}</td><td>{{money(creditBalance(subsidiary.opening))}}</td></tr>
+      <tr v-for="r in subsidiary.rows" :key="r.entryId"><td>{{r.date}}</td><th scope="row">{{r.entryId}}</th><td>{{r.reference}}</td><td>{{r.reversalOf||'—'}}</td><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td><td>{{money(debitBalance(r.balance))}}</td><td>{{money(creditBalance(r.balance))}}</td></tr></tbody>
+      <tfoot><tr><td>{{project.end}}</td><td>—</td><th scope="row">Period movement and closing balance</th><td>—</td><td>{{money(subsidiary.debits)}}</td><td>{{money(subsidiary.credits)}}</td><td>{{money(debitBalance(subsidiary.closing))}}</td><td>{{money(creditBalance(subsidiary.closing))}}</td></tr></tfoot></table></div>
       <h2>Income and expenditure</h2><dl><dt>Interest income</dt><dd>₹{{money(annual.incomeExpenditure.income)}}</dd><dt>Expenditure</dt><dd>₹{{money(annual.incomeExpenditure.expense)}}</dd><dt>Surplus / deficit</dt><dd>₹{{money(annual.incomeExpenditure.surplus)}}</dd></dl>
       <h2>Financial position</h2><dl><dt>Total assets</dt><dd>₹{{money(annual.position.assets)}}</dd><dt>Member / SHG savings</dt><dd>₹{{money(annual.position.savings)}}</dd><dt>Opening own fund</dt><dd>₹{{money(annual.position.fund)}}</dd><dt>Current surplus / deficit</dt><dd>₹{{money(annual.position.surplus)}}</dd><dt>Total liabilities and funds</dt><dd>₹{{money(annual.position.liabilitiesAndFunds)}}</dd></dl>
     </section>
     <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV or native Excel XLSX, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
-      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
+      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
       <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" :disabled="xlsxBusy" @click="exportXlsx">Download report XLSX</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
     <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload discards unsaved changes. Save a portable backup or explicitly save a local snapshot.</p>
