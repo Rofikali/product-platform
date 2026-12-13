@@ -1,0 +1,62 @@
+{
+  "id": "acc-04-11-12-bounded-replay-opening-capacity",
+  "date": "2026-12-13",
+  "status": "in-progress",
+  "scope": "Accounting-only bounded replay and sparse opening compatibility",
+  "baseline": "413e1ef07b3be1d58bb78648288d1409e4661009",
+  "objective": "Reduce redundant balance validation and preserve supported opening-map semantics on reviewed reapplication",
+  "changes": [
+    "Validate opening nonnegativity once, then check only touched party balances at each entry boundary",
+    "Sparse opening rows retain absent keys versus explicit zero, independent per-map limits and organisation identity",
+    "Align UI opening rows to maximum 2,000 distinct parties",
+    "Maximum 1,000 postings and 3,000 distinct parties tested for exact legacy projection equality, backup replay and CSV/XLSX cell conversion",
+    "Seven warmed alternating timing samples per implementation; no performance gate",
+    "Browser sparse backup restore and reviewed opening reapplication"
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve existing limits and journal replay contract",
+      "reason": "Avoid unvalidated backup migration or bypass of accounting checks"
+    },
+    {
+      "decision": "Separate absent and explicit zero",
+      "reason": "Prevent map inflation and loss of source facts"
+    },
+    {
+      "decision": "Use diagnostic synthetic comparison rather than threshold",
+      "reason": "Shared CI runner timing is variable and does not establish end-user device performance"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#142 acceptance",
+      "evidence": "Six exact-head and six main workflows passed, run 49103968041 job 151048224551 42/42 and ACCOUNTING_BANK_TIMING_PASS; merged 413e1ef07b3be1d58bb78648288d1409e4661009"
+    },
+    {
+      "status": "pending",
+      "claim": "Replay and opening compatibility acceptance",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Full journal replay still occurs on posting and restore; not a database engine",
+    "Maximum opening editor render performance and low-memory representative devices not measured",
+    "Independent accounting and production authorization pending"
+  ],
+  "rollback": "Revert scoped PR; existing journal and backup format unchanged",
+  "next": [
+    {
+      "task": "Verify exact-head regression and capture timing samples",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All required CI passes, equivalent projection, exact sparse reapplication and maximum-capacity export conversion/backup replay"
+    },
+    {
+      "task": "Continue representative device profiling and canonical workspace admission",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Measured device evidence and reviewed workspace integration"
+    }
+  ]
+}
