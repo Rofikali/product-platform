@@ -91,3 +91,6 @@ Align live journal mutation with the existing 1,000-entry backup ceiling, includ
 
 ### ACC-09/12 duplicate review and projection — 2026-12-13
 #136 merged with six successful PR workflows and 33/33 source/domain tests. Successor flags matching active financial facts and intra-batch candidates, requires separate mutable-draft UI acknowledgment, retains historical backup and source-hash rejection. Reuse single journal traversal for combined financial views and mutation checks; no cache or measured production speed claim. Exact-head CI pending.
+
+### ACC-06/11 year-end recovery package — 2026-12-13
+#137 merged with six successful exact-head workflows and 35/35 source/domain tests. Successor adds bounded paired backups, independent replay and exact carry-forward relationship validation, explicit reviewed restore selection and correction headroom guidance. Standalone backups unchanged; no multi-year storage, authenticity or capacity bypass claim. Exact-head CI pending.
