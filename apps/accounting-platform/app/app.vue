@@ -593,7 +593,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p v-if="qualityError" role="alert">{{qualityError}}</p><dl v-if="qualityResult" aria-label="OCR quality measurements">
             <dt>Character error rate</dt><dd>{{(qualityResult.characterErrorRate*100).toFixed(2)}}% ({{qualityResult.characterEdits}} edits / {{qualityResult.referenceCharacters}} reference characters)</dd>
             <dt>Word error rate</dt><dd>{{(qualityResult.wordErrorRate*100).toFixed(2)}}% ({{qualityResult.wordEdits}} edits / {{qualityResult.referenceWords}} reference words)</dd>
-            <dt>Ordered digit runs</dt><dd>{{qualityResult.referenceDigitRuns===0?'No reference digit runs':qualityResult.numericExact?'Exact match':'Mismatch'}} (reference {{qualityResult.referenceDigitRuns}}, recognized {{qualityResult.recognizedDigitRuns}})</dd>
+            <dt>Ordered digit runs</dt><dd>{{qualityResult.numericExact?(qualityResult.referenceDigitRuns===0?'No digit runs in either text':'Exact match'):'Mismatch'}} (reference {{qualityResult.referenceDigitRuns}}, recognized {{qualityResult.recognizedDigitRuns}})</dd>
           </dl></details>
           <label>Recognized text draft <textarea v-model="ocrText" rows="8" maxlength="100000"></textarea></label>
           <label class="check"><input v-model="ocrReviewed" type="checkbox"> I checked this text against the source image</label>
