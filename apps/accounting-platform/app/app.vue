@@ -102,7 +102,7 @@ function applyImage(){
  void prepareImage(imageSource,false,{crop:{x:cropX.value,y:cropY.value,width:cropWidth.value,height:cropHeight.value},rotation:rotation.value})
 }
 // Recognition is a separate, unposted draft. No model cache or document upload.
-const ocrLanguage=ref<'eng'|'asm'|'both'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
+const ocrLanguage=ref<'eng'|'asm'|'both'|'asm-first'>('both'),ocrBusy=ref(false),ocrError=ref(''),ocrStatus=ref(''),ocrText=ref(''),ocrReviewed=ref(false),ocrSource=ref('')
 const ocrGeometry=ref(''),geometryError=ref(''),geometryInfo=ref('')
 let ocrGeneration=0,ocrWorker:Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>|null=null
 let ocrCancel:(()=>void)|null=null
@@ -138,7 +138,7 @@ async function recognizeImage(){
      timer=setTimeout(()=>{expired=true;reject(Error('OCR_TIMEOUT'))},60000)
    })
    initializing=true
-   const pending=createWorker(lang==='both'?['eng','asm']:lang,1,{
+   const pending=createWorker(lang==='both'?['eng','asm']:lang==='asm-first'?['asm','eng']:lang,1,{
      workerPath:base+'worker.min.js',corePath:base,langPath:base.slice(0,-1),
      workerBlobURL:false,cacheMethod:'none',gzip:true,
      logger:()=>{},errorHandler:()=>{}
@@ -524,7 +524,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <div v-if="previewUrl" class="ocr-panel">
         <h3>Recognize document text</h3>
         <p>Experimental printed-text recognition. Check every extracted character and amount. This draft cannot post transactions.</p>
-        <label>OCR language <select v-model="ocrLanguage" :disabled="ocrBusy"><option value="eng">English</option><option value="asm">Assamese</option><option value="both">Assamese and English</option></select></label>
+        <label>OCR language <select v-model="ocrLanguage" :disabled="ocrBusy"><option value="eng">English</option><option value="asm">Assamese</option><option value="both">English and Assamese (English first)</option><option value="asm-first">Assamese and English (Assamese first)</option></select></label>
         <button type="button" :disabled="ocrBusy||imageBusy" @click="recognizeImage">Recognize text locally</button>
         <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
