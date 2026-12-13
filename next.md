@@ -557,3 +557,6 @@ Isolate carry-forward from #129 onto verified main 1bfb1476d6b0ebf0c07312b2a0da8
 
 ### ACC-08/12 local OCR quality measurement — 2026-12-13
 On accounting/local-ocr-quality, stacked on #132: bounded local raw-vs-independent reference CER/WER and numeric run comparison; no private evaluation storage/upload/export, no posting. #132 accounting 49078038756 passed 29/29 and actual enhancement tests; degraded printed sample exact before and after. Verify parent full CI then retarget; verify actual measurement browser test. Next authorized representative handwritten samples and official/device/security/canonical release gates. No deployment.
+
+### ACC-08/12 unexpected digits — 2026-12-13
+#134 initial head ee159129206ec2928b53830e5e5915bb9754e7b8: Accounting run 49079188658 passed 30/30 and browser regression; five workflows passed, continuity run 49079188806 failed because root guidance/new handoff were missing. Correct documentation without weakening checks; require exact-head CI before merge. Next inspect money/reconciliation invariants and representative authorized OCR samples. No deployment.
