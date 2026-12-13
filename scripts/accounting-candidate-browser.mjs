@@ -294,6 +294,23 @@ try{
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),3);
  console.log('ACCOUNTING_BACKUP_PASS — actual download, rejection, review, replay and closed-period restoration');
+ await page.getByRole('button',{name:'Preview next financial year'}).click();
+ const carry=page.getByRole('region',{name:'Financial year carry-forward'});
+ await carry.getByText('2027-04-01 to 2028-03-31 · No new-year postings').waitFor();
+ assert.equal(await carry.getByRole('button',{name:'Download next-year opening backup'}).isDisabled(),true);
+ await carry.getByText('I reviewed the next-year opening balances').click();
+ const openingDownload=page.waitForEvent('download');
+ await carry.getByRole('button',{name:'Download next-year opening backup'}).click();
+ const openingFile=await openingDownload;
+ assert.equal(openingFile.suggestedFilename(),'training-VO-2027-04-01-opening.json');
+ const openingData=JSON.parse(await readFile(await openingFile.path(),'utf8'));
+ assert.equal(openingData.start,'2027-04-01');assert.equal(openingData.end,'2028-03-31');
+ assert.equal(openingData.opening.cash,100000);assert.equal(openingData.opening.bank,200000);
+ assert.equal(openingData.entries.length,0);assert.equal(openingData.closure,undefined);
+ await page.getByRole('status').filter({hasText:'Period closed on 2027-03-31'}).waitFor();
+ assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('row').count(),3);
+ console.log('ACCOUNTING_CARRY_FORWARD_PASS — reviewed opening backup, closed period unchanged');
+
  const storage=page.getByRole('region',{name:'Browser local storage'});
  const consent='Allow access to accounting storage on this browser';
  const reviewStorage='I reviewed the current and saved project and approve the selected save or delete action';
