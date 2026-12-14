@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, depositTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -69,35 +69,38 @@ function calculateInterim(){
    interimResult.value=reconcileAsOf(project.value,interimDate.value,parseRupees(interimCash.value,true),parseRupees(interimBank.value,true))
  }catch(e){interimError.value=e instanceof Error?e.message:'RECONCILIATION_FAILED'}
 }
-const timingDate=ref(project.value.start),timingStatement=ref(''),timingReference=ref(''),timingSelected=ref(''),timingEvidence=ref(''),timingReviewed=ref(false),timingError=ref('')
-const timingItems=shallowRef<readonly {entryId:string;evidence:string}[]>([])
+const timingDate=ref(project.value.start),timingStatement=ref(''),timingReference=ref(''),timingSelected=ref(''),timingEvidence=ref(''),timingOutstanding=ref(''),timingReviewed=ref(false),timingError=ref('')
+const timingItems=shallowRef<readonly {entryId:string;evidence:string;outstanding:number}[]>([])
 const timingResult=shallowRef<ReturnType<typeof bankTimingReconciliation>|null>(null)
-const timingCandidates=computed(()=>{try{return depositTimingCandidates(project.value,timingDate.value)}catch{return []}})
+const timingCandidates=computed(()=>{try{return bankTimingCandidates(project.value,timingDate.value)}catch{return []}})
 function invalidateTiming(){timingResult.value=null;timingReviewed.value=false;timingError.value=''}
 watch([timingStatement,timingReference,timingItems],invalidateTiming,{flush:'sync'})
-function clearTimingItems(){timingItems.value=[];timingSelected.value='';timingEvidence.value='';invalidateTiming()}
+function clearTimingItems(){timingItems.value=[];timingSelected.value='';timingEvidence.value='';timingOutstanding.value='';invalidateTiming()}
 watch(timingDate,clearTimingItems,{flush:'sync'})
 watch(project,()=>{timingDate.value=project.value.entries.at(-1)?.date??project.value.start;timingStatement.value='';timingReference.value='';clearTimingItems()},{flush:'sync'})
 function addTimingItem(){
  invalidateTiming()
  try{
    if(timingItems.value.length>=BANK_TIMING_ITEM_LIMIT)throw Error('BANK_TIMING_LIMIT')
-   if(!timingCandidates.value.some(e=>e.entryId===timingSelected.value))throw Error('INVALID_TIMING_ITEM')
+   const candidate=timingCandidates.value.find(e=>e.entryId===timingSelected.value)
+   if(!candidate)throw Error('INVALID_TIMING_ITEM')
    if(timingItems.value.some(e=>e.entryId===timingSelected.value))throw Error('DUPLICATE_TIMING_ITEM')
    if(!timingEvidence.value.trim()||timingEvidence.value.length>120||/[\u0000-\u001f\u007f]/.test(timingEvidence.value))throw Error('INVALID_TIMING_EVIDENCE')
-   timingItems.value=[...timingItems.value,{entryId:timingSelected.value,evidence:timingEvidence.value}]
-   timingSelected.value='';timingEvidence.value=''
+   const outstanding=timingOutstanding.value.trim()?parseRupees(timingOutstanding.value):candidate.amount
+   if(outstanding>candidate.amount)throw Error('INVALID_TIMING_AMOUNT')
+   timingItems.value=[...timingItems.value,{entryId:timingSelected.value,evidence:timingEvidence.value,outstanding}]
+   timingSelected.value='';timingEvidence.value='';timingOutstanding.value=''
  }catch(e){timingError.value=e instanceof Error?e.message:'INVALID_TIMING_ITEM'}
 }
 function calculateTiming(){
  invalidateTiming()
  try{
    if(!timingReference.value.trim()||timingReference.value.length>120||/[\u0000-\u001f\u007f]/.test(timingReference.value))throw Error('INVALID_RECONCILIATION_EVIDENCE')
-   if(timingSelected.value||timingEvidence.value)throw Error('UNADDED_TIMING_ITEM')
+   if(timingSelected.value||timingEvidence.value||timingOutstanding.value)throw Error('UNADDED_TIMING_ITEM')
    timingResult.value=bankTimingReconciliation(project.value,timingDate.value,parseRupees(timingStatement.value,true),timingItems.value)
  }catch(e){timingError.value=e instanceof Error?e.message:'RECONCILIATION_FAILED'}
 }
-watch([timingSelected,timingEvidence],invalidateTiming,{flush:'sync'})
+watch([timingSelected,timingEvidence,timingOutstanding],invalidateTiming,{flush:'sync'})
 const reconciliation=computed(()=>{try{return reconcile(project.value,parseRupees(countCash.value,true),parseRupees(countBank.value,true))}catch{return null}})
 watch([reversalTarget,reversalDate,reversalReference,reversalReason],()=>{reversalVerified.value=false},{flush:'sync'})
 watch([countCash,countBank,closingEvidence],()=>{closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false},{flush:'sync'})
@@ -346,14 +349,16 @@ function reportExportData(){
    }else if(type==='bank-timing'){
      const x=timingResult.value
      if(!x||!timingReviewed.value)throw Error('BANK_TIMING_REVIEW_REQUIRED')
-     rows=[['As-of date','Statement evidence','Item','Entry ID','Posting date','Voucher','Item evidence','INR'],
-       [x.asOf,timingReference.value,'Statement balance','','','','',x.statement],
-       [x.asOf,timingReference.value,'Book balance','','','','',x.book],
-       [x.asOf,timingReference.value,'Raw difference','','','','',x.rawDifference],
-       ...x.deposits.map(e=>[x.asOf,timingReference.value,'Deposit in transit',e.entryId,e.date,e.reference,e.evidence,e.amount]),
-       [x.asOf,timingReference.value,'Total deposits in transit','','','','',x.depositsInTransit],
-       [x.asOf,timingReference.value,'Adjusted statement balance','','','','',x.adjustedStatement],
-       [x.asOf,timingReference.value,x.matched?'Remaining difference — matched':'Remaining difference — mismatch','','','','',x.difference]]
+     rows=[['As-of date','Statement evidence','Item','Entry ID','Posting date','Voucher','Item evidence','INR','Original posting INR'],
+       [x.asOf,timingReference.value,'Statement balance','','','','',x.statement,''],
+       [x.asOf,timingReference.value,'Book balance','','','','',x.book,''],
+       [x.asOf,timingReference.value,'Raw difference','','','','',x.rawDifference,''],
+       ...x.deposits.map(e=>[x.asOf,timingReference.value,'Deposit in transit',e.entryId,e.date,e.reference,e.evidence,e.amount,e.postedAmount]),
+       ...x.payments.map(e=>[x.asOf,timingReference.value,'Outstanding payment',e.entryId,e.date,e.reference,e.evidence,e.amount,e.postedAmount]),
+       [x.asOf,timingReference.value,'Total deposits in transit','','','','',x.depositsInTransit,''],
+       [x.asOf,timingReference.value,'Total outstanding payments','','','','',x.outstandingPayments,''],
+       [x.asOf,timingReference.value,'Adjusted statement balance','','','','',x.adjustedStatement,''],
+       [x.asOf,timingReference.value,x.matched?'Remaining difference — matched':'Remaining difference — mismatch','','','','',x.difference,'']]
    }else if(type==='reconciliation'){
      const x=interimResult.value
      if(!x||!interimReviewed.value)throw Error('RECONCILIATION_REVIEW_REQUIRED')
@@ -784,23 +789,24 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <tr><th scope="row">Bank</th><td>{{money(interimResult.bankExpected)}}</td><td>{{money(interimResult.bankObserved)}}</td><td>{{money(interimResult.bankDifference)}}</td></tr></tbody></table></div>
       <label class="check"><input v-model="interimReviewed" type="checkbox"> I reviewed the observed balances and differences for worksheet export</label></div>
     </section>
-    <section aria-label="Bank timing reconciliation"><h2>Bank deposits in transit</h2><p>Compare a statement balance with the book through an inclusive cutoff. Add only posted, unreversed deposits independently confirmed as not credited by that cutoff. This limited worksheet does not support outstanding payments, bank charges, opening timing items or automatic adjustments. It does not authorize closing.</p>
-      <fieldset><legend>Statement and deposit evidence</legend><div class="opening-grid">
+    <section aria-label="Bank timing reconciliation"><h2>Bank timing reconciliation</h2><p>Compare a statement balance with the book through an inclusive cutoff. Add only active posted deposits, bank-to-cash withdrawals or bank-paid expenses independently evidenced as wholly or partly uncleared. Add deposits and subtract outstanding payments from the statement. This worksheet does not support opening timing items, unposted bank charges or automatic adjustments. It does not authorize closing.</p>
+      <fieldset><legend>Statement and timing evidence</legend><div class="opening-grid">
       <label>Bank timing date <input v-model="timingDate" type="date" :min="project.start" :max="project.end"></label>
       <label>Bank timing statement balance (₹) <input v-model="timingStatement" inputmode="decimal" maxlength="15"></label>
       <label>Bank statement evidence reference <input v-model="timingReference" maxlength="120"></label>
-      <label>Uncredited deposit <select v-model="timingSelected"><option value="">Select posted deposit</option><option v-for="e in timingCandidates.filter(x=>!timingItems.some(i=>i.entryId===x.entryId))" :key="e.entryId" :value="e.entryId">{{e.entryId}} · {{e.date}} · {{e.reference}} · ₹{{money(e.amount)}}</option></select></label>
-      <label>Deposit timing evidence <input v-model="timingEvidence" maxlength="120"></label></div>
-      <button type="button" @click="addTimingItem">Add uncredited deposit</button>
-      <ul v-if="timingItems.length"><li v-for="e in timingItems" :key="e.entryId">{{e.entryId}} · {{e.evidence}} <button type="button" :aria-label="'Remove timing item '+e.entryId" @click="timingItems=timingItems.filter(x=>x.entryId!==e.entryId)">Remove</button></li></ul>
+      <label>Uncleared bank posting <select v-model="timingSelected"><option value="">Select posted bank movement</option><option v-for="e in timingCandidates.filter(x=>!timingItems.some(i=>i.entryId===x.entryId))" :key="e.entryId" :value="e.entryId">{{e.entryId}} · {{e.date}} · {{names[e.kind]}} · {{e.reference}} · ₹{{money(e.amount)}}</option></select></label>
+      <label>Timing evidence <input v-model="timingEvidence" maxlength="120"></label>
+      <label>Outstanding amount (₹), blank for full posting <input v-model="timingOutstanding" inputmode="decimal" maxlength="15"></label></div>
+      <button type="button" @click="addTimingItem">Add timing item</button>
+      <ul v-if="timingItems.length"><li v-for="e in timingItems" :key="e.entryId">{{e.entryId}} · ₹{{money(e.outstanding)}} · {{e.evidence}} <button type="button" :aria-label="'Remove timing item '+e.entryId" @click="timingItems=timingItems.filter(x=>x.entryId!==e.entryId)">Remove</button></li></ul>
       <p>{{timingItems.length}} / {{BANK_TIMING_ITEM_LIMIT}} timing items</p><button type="button" @click="calculateTiming">Calculate bank timing reconciliation</button></fieldset>
       <p v-if="timingError" role="alert">{{timingError}}</p>
       <div v-if="timingResult"><p role="status">{{timingResult.asOf}} · {{timingResult.matched?'Adjusted balance matched':'Adjusted balance mismatch'}}</p>
       <table aria-label="Bank timing worksheet"><tbody>
       <tr><th scope="row">Book balance</th><td>{{money(timingResult.book)}}</td></tr><tr><th scope="row">Statement balance</th><td>{{money(timingResult.statement)}}</td></tr>
       <tr><th scope="row">Raw difference</th><td>{{money(timingResult.rawDifference)}}</td></tr><tr><th scope="row">Deposits in transit</th><td>{{money(timingResult.depositsInTransit)}}</td></tr>
-      <tr><th scope="row">Adjusted statement balance</th><td>{{money(timingResult.adjustedStatement)}}</td></tr><tr><th scope="row">Remaining difference</th><td>{{money(timingResult.difference)}}</td></tr></tbody></table>
-      <label class="check"><input v-model="timingReviewed" type="checkbox"> I reviewed the statement and each uncredited deposit for worksheet export</label></div>
+      <tr><th scope="row">Outstanding payments</th><td>{{money(timingResult.outstandingPayments)}}</td></tr><tr><th scope="row">Adjusted statement balance</th><td>{{money(timingResult.adjustedStatement)}}</td></tr><tr><th scope="row">Remaining difference</th><td>{{money(timingResult.difference)}}</td></tr></tbody></table>
+      <label class="check"><input v-model="timingReviewed" type="checkbox"> I reviewed the statement and each outstanding amount for worksheet export</label></div>
     </section>
     <section aria-label="Reconciliation and closing"><h2>Reconciliation and period closing</h2><p>Enter independently observed end-of-period balances. Closure is a local training control, not an audit or official approval.</p>
       <p v-if="project.closure" role="status">Period closed on {{project.closure.date}} — {{project.closure.entries}} postings. Evidence: {{project.closure.evidence}}</p>
