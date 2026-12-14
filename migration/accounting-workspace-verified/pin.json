@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "status": "verified-four-product-development-candidate-not-root-cutover",
+  "publicationAuthorized": false,
+  "base": {
+    "lockSha256": "caed6a727b7663851b8201716dea8a31406136f1080c0590edbe843d35cf18ef",
+    "policySha256": "6d101aa55fb783f74e72d35c21997c5d20b81a3f63f6aee8db3b7de7cc129278"
+  },
+  "candidate": {
+    "lockSha256": "e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778",
+    "policySha256": "e2acf4c1137e37ce96a9bf920726cd0a218c57e3646c7273423d7f220de60698",
+    "lockBytes": 334642,
+    "policyBytes": 930,
+    "manifestGitBlob": "e37fc55a163cb573949093336eb11ebcbf7b26f9",
+    "counts": {
+      "importers": {
+        "existing": 11,
+        "added": 1
+      },
+      "packages": {
+        "existing": 641,
+        "added": 15
+      },
+      "snapshots": {
+        "existing": 660,
+        "added": 30
+      }
+    }
+  },
+  "toolchain": {
+    "node": "v24.23.0",
+    "pnpm": "12.26.0"
+  },
+  "evidence": {
+    "parity": {
+      "pr": 147,
+      "run": 49196674080,
+      "job": 151344184692,
+      "merge": "f2e42dd23c9c2de98711e8c9dc001f9830cffe74"
+    },
+    "accounting": {
+      "pr": 151,
+      "head": "ffa39e346c390bd3c32f21240805f7cd97c8a513",
+      "checkout": "7e3596c2ddd481e7962199966703e383d407561d",
+      "run": 49198861598,
+      "job": 151351348098,
+      "artifact": 16710848832,
+      "archiveBytes": 159471,
+      "archiveSha256": "4263b80d54bded14ac4f6103817a30bad867f6dceaab29d8448fc613819ddedc",
+      "sourceInventorySha256": "5719c4a4fb9dff088e4a11691d75121c4bd5b6b14d10cb2b3613aec80f137871",
+      "merge": "8bde993ee85a358f91a5339d3b30672562fdff20"
+    }
+  }
+}
