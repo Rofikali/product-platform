@@ -859,6 +859,27 @@ try{
  ]);
  assert.equal(await cashBook.getByRole('row').count(),7);
  console.log('ACCOUNTING_SAVINGS_REPAYMENT_PASS — explicit party/channel, excessive repayment rejected, valid repayment backed up');
+ await savingsPost('bank-savings','100','BANK-SAVE','SHG1');
+ await cashBook.getByRole('cell',{name:'BANK-SAVE',exact:true}).waitFor();
+ await savingsPost('bank-loan','50','BANK-LOAN','SHG1');
+ await cashBook.getByRole('cell',{name:'BANK-LOAN',exact:true}).waitFor();
+ await savingsPost('bank-principal','20','BANK-PRINCIPAL','SHG1');
+ await cashBook.getByRole('cell',{name:'BANK-PRINCIPAL',exact:true}).waitFor();
+ await savingsPost('bank-interest','5','BANK-INTEREST','SHG1');
+ await cashBook.getByRole('cell',{name:'BANK-INTEREST',exact:true}).waitFor();
+ const channelDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download project backup'}).click();
+ const channelFile=await channelDownload;
+ const channelBackup=JSON.parse(await readFile(await channelFile.path(),'utf8'));
+ assert.deepEqual(channelBackup.entries.slice(-4).map(({kind,amount,party})=>({kind,amount,party})),[
+  {kind:'bank-savings',amount:10000,party:'SHG1'},
+  {kind:'bank-loan',amount:5000,party:'SHG1'},
+  {kind:'bank-principal',amount:2000,party:'SHG1'},
+  {kind:'bank-interest',amount:500,party:'SHG1'}
+ ]);
+ assert.equal(await cashBook.getByRole('row').count(),11);
+ console.log('ACCOUNTING_BANK_PARTY_CHANNELS_PASS — four explicit bank party kinds posted and backed up');
+
 
 
 
