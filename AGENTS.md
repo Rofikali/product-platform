@@ -524,3 +524,6 @@ Before canonical admission, bind the accepted isolated Accounting lock and polic
 
 ### ACC-04/05/06 banking classifications
 Provisional training entries distinguish deposit (Dr bank/Cr cash), withdrawal (Dr cash/Cr bank), cash expense (Dr expense/Cr cash), and bank-expense (Dr expense/Cr bank). Both internal contra kinds, including their reversals, are excluded from external receipts/payments. Preserve review, chronological, exact-paise, nonnegative bank/cash, duplicate/source and replay checks. OCR mappings require explicit unambiguous labels, never guess bank vs cash or withdrawal type. Bank timing worksheet still supports only active deposits; no automatic statement adjustment or official register approval.
+
+### ACC-06/10 bank timing both directions
+Only active posted deposits, withdrawals and bank expenses through cutoff qualify for independent timing evidence. Outstanding amount defaults to full posting only when explicitly added; otherwise require positive integer paise no greater than posted amount. One item per entry; total max 50. Adjust statement by adding deposits and subtracting outstanding payments. Preserve raw difference, original posting amount and residual, invalidate reviewed export on edits, never post adjustments or override closure. No inferred timing, opening timing items or unposted charges.

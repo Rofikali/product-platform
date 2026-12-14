@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
+import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -614,4 +614,33 @@ test('only explicit reviewed bank classifications can be mapped from labelled tr
  assert.equal(mapOcrDraft(config,draft('Bank-paid expense'),'SHG').kind,'bank-expense');
  assert.throws(()=>mapOcrDraft(config,draft('Withdrawal'),'SHG'),/OCR_MAPPING_KIND/);
  assert.throws(()=>mapOcrDraft(config,draft('Bank charge')+'\nSHG ID: SHG01','VO'),/OCR_MAPPING_PARTY/);
+});
+
+test('bank timing includes independently evidenced partial credits and outstanding payments without posting',()=>{
+ for(const profile of ['SHG','VO'] as const){
+  const fact={...sample,party:undefined,reference:'Training'};
+  let p=post(fresh(profile),{...fact,id:'D',kind:'deposit',amount:20000});
+  p=post(p,{...fact,id:'W',kind:'withdrawal',amount:5000,date:'2025-04-06'});
+  p=post(p,{...fact,id:'E',kind:'bank-expense',amount:2000,date:'2025-04-07'});
+  const snapshot=serializeBackup(p);
+  assert.deepEqual(bankTimingCandidates(p,'2025-04-05').map(e=>e.entryId),['D']);
+  assert.deepEqual(bankTimingCandidates(p,'2025-04-07').map(e=>[e.entryId,e.direction]),[['D','deposit'],['W','payment'],['E','payment']]);
+  const items=[{entryId:'D',evidence:'Partial bank credit',outstanding:4000},{entryId:'W',evidence:'Withdrawal not debited',outstanding:5000},{entryId:'E',evidence:'Partial payment',outstanding:1000}];
+  const r=bankTimingReconciliation(p,'2025-04-07',15000,items);
+  assert.equal(r.book,13000);assert.equal(r.rawDifference,2000);assert.equal(r.depositsInTransit,4000);assert.equal(r.outstandingPayments,6000);assert.equal(r.adjustedStatement,13000);assert.equal(r.matched,true);
+  assert.equal(r.deposits[0]!.postedAmount,20000);assert.equal(r.deposits[0]!.amount,4000);
+  assert.equal(r.payments[1]!.postedAmount,2000);assert.equal(r.payments[1]!.amount,1000);
+  assert.equal(bankTimingReconciliation(p,'2025-04-07',14999,items).difference,-1);
+  assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',15000,[{...items[0]!,outstanding:20001}]),/INVALID_TIMING_AMOUNT/);
+  for(const outstanding of [0,-1,0.1,Infinity])assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',15000,[{...items[0]!,outstanding}]));
+  assert.throws(()=>bankTimingReconciliation(p,'2025-04-07',15000,[items[1]!,items[1]!]),/DUPLICATE_TIMING_ITEM/);
+  assert.throws(()=>bankTimingReconciliation(p,'2025-04-05',15000,[items[1]!]),/INVALID_TIMING_ITEM/);
+  assert.throws(()=>closePeriod(p,{date:p.end,cash:85000,bank:15000,evidence:'Statement',verified:true,recordsReviewed:true,partiesReviewed:true}),/RECONCILIATION_MISMATCH/);
+  assert.equal(serializeBackup(p),snapshot);
+  const q=reverse(p,{id:'RE',date:'2025-04-08',originalId:'E',reference:'RE',reason:'Training correction',verified:true});
+  assert.deepEqual(bankTimingCandidates(q,'2025-04-08').map(e=>e.entryId),['D','W']);
+  assert.throws(()=>bankTimingReconciliation(q,'2025-04-08',15000,[items[2]!]),/INVALID_TIMING_ITEM/);
+  assert.throws(()=>bankTimingReconciliation(q,'2025-04-08',15000,[{entryId:'RE',evidence:'Reversal'}]),/INVALID_TIMING_ITEM/);
+  assert.deepEqual(restoreBackup(serializeBackup(p)),p);
+ }
 });

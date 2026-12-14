@@ -141,7 +141,7 @@ try{
  await page.getByText('I checked this text against the source image').click();
  await page.getByRole('button',{name:'Map reviewed text to transaction'}).click();
  await page.getByRole('status').filter({hasText:'Source-linked transaction draft'}).waitFor();
- assert.equal(await page.getByLabel('Amount (₹)').inputValue(),'1000');
+ assert.equal(await page.getByLabel('Amount (₹)',{exact:true}).inputValue(),'1000');
  assert.equal(await page.getByText('I verified the source and amount').isChecked(),false);
  await page.getByText('No posted transactions.').waitFor();
  await page.getByText('I verified the source and amount').click();
@@ -302,22 +302,22 @@ try{
  await page.getByLabel('Receipt / voucher').fill('R1');
  await page.getByLabel('Meeting date').fill('2025-04-05');
  await page.getByLabel('Ledger folio').fill('L1');
- await page.getByLabel('Amount (₹)').fill('1000');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1000');
  await page.getByText('I verified the source and amount').click();
  await page.getByRole('button',{name:'Post transaction'}).click();
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:'R1'}).waitFor();
  assert.ok(await page.getByRole('cell',{name:'1,000.00',exact:true}).count()>=1);
  await page.getByRole('region',{name:'Receipt register'}).getByRole('cell',{name:'L1',exact:true}).waitFor();
  await page.getByLabel('Receipt / voucher').fill('R1');
- await page.getByLabel('Amount (₹)').fill('1000');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1000');
  await page.getByText('Possible duplicate transaction: T1. Compare the original source.').waitFor();
  await page.getByText('I verified the source and amount').click();
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
  const duplicateReview=page.getByText('I checked the possible duplicate and confirm this is a distinct transaction');
  await duplicateReview.click();
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),false);
- await page.getByLabel('Amount (₹)').fill('1001');
- await page.getByLabel('Amount (₹)').fill('1000');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1001');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1000');
  assert.equal(await duplicateReview.isChecked(),false);
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:'R1',exact:true}).count(),1);
@@ -365,7 +365,7 @@ try{
  await page.getByLabel('Particulars').selectOption('principal');
  await page.getByLabel('SHG ID').fill('SHG01');
  await page.getByLabel('Receipt / voucher').fill('R2');
- await page.getByLabel('Amount (₹)').fill('500');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('500');
  await page.getByText('I verified the source and amount').click();
  await page.getByRole('button',{name:'Post transaction'}).click();
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:'R2',exact:true}).waitFor();
@@ -723,15 +723,15 @@ try{
  const timing=page.getByRole('region',{name:'Bank timing reconciliation'});
  await timing.getByLabel('Bank timing statement balance (₹)').fill('0');
  await timing.getByLabel('Bank statement evidence reference').fill('Statement cutoff');
- await timing.getByLabel('Uncredited deposit').selectOption('D1');
- await timing.getByLabel('Deposit timing evidence').fill('Deposit slip pending credit');
- await timing.getByRole('button',{name:'Add uncredited deposit'}).click();
+ await timing.getByLabel('Uncleared bank posting').selectOption('D1');
+ await timing.getByLabel('Timing evidence').fill('Deposit slip pending credit');
+ await timing.getByRole('button',{name:'Add timing item'}).click();
  await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();
  await timing.getByRole('status').filter({hasText:'Adjusted balance matched'}).waitFor();
  await page.getByLabel('Report to export').selectOption('bank-timing');
  await page.getByRole('button',{name:'Download report CSV'}).click();
  await page.getByRole('region',{name:'Report exports'}).getByRole('alert').filter({hasText:'BANK_TIMING_REVIEW_REQUIRED'}).waitFor();
- await timing.getByText('I reviewed the statement and each uncredited deposit for worksheet export').click();
+ await timing.getByText('I reviewed the statement and each outstanding amount for worksheet export').click();
  const timingDownload=page.waitForEvent('download');
  await page.getByRole('button',{name:'Download report CSV'}).click();
  const timingFile=await timingDownload;
@@ -771,7 +771,7 @@ try{
  // Explicit manual banking classifications on the restored VO opening.
  const bankPost=async(kind,amount,reference)=>{
    await page.getByLabel('Particulars').selectOption(kind);
-   await page.getByLabel('Amount (₹)').fill(amount);
+   await page.getByLabel('Amount (₹)',{exact:true}).fill(amount);
    await page.getByLabel('Receipt / voucher').fill(reference);
    await page.getByText('I verified the source and amount').click();
    await page.getByRole('button',{name:'Post transaction'}).click();
@@ -796,6 +796,41 @@ try{
  assert.match(await expenseRow.textContent(),/Bank-paid expense/);
  assert.equal(await cashBook.getByRole('row').count(),4);
  console.log('ACCOUNTING_BANK_CLASSIFICATIONS_PASS — explicit contra withdrawal and bank expense posted and backed up');
+ await timing.getByLabel('Bank timing statement balance (₹)').fill('150');
+ await timing.getByLabel('Bank statement evidence reference').fill('Independent statement');
+ const bankOptions=await timing.getByLabel('Uncleared bank posting').locator('option').evaluateAll(options=>options.map(o=>({value:o.value,text:o.textContent})));
+ const addBankTiming=async(reference,amount,evidence)=>{
+   const option=bankOptions.find(o=>o.text.includes(reference));assert.ok(option);
+   await timing.getByLabel('Uncleared bank posting').selectOption(option.value);
+   await timing.getByLabel('Outstanding amount (₹), blank for full posting').fill(amount);
+   await timing.getByLabel('Timing evidence').fill(evidence);
+   await timing.getByRole('button',{name:'Add timing item'}).click();
+ };
+ await addBankTiming('BANK-D','201','Invalid excessive amount');
+ await timing.getByRole('alert').filter({hasText:'INVALID_TIMING_AMOUNT'}).waitFor();
+ await timing.getByLabel('Outstanding amount (₹), blank for full posting').fill('40');
+ await timing.getByLabel('Timing evidence').fill('Partial credit evidence');
+ await timing.getByRole('button',{name:'Add timing item'}).click();
+ await addBankTiming('BANK-W','','Withdrawal pending debit');
+ await addBankTiming('BANK-E','10','Partial expense pending');
+ await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();
+ await timing.getByRole('status').filter({hasText:'Adjusted balance matched'}).waitFor();
+ const worksheet=timing.getByRole('table',{name:'Bank timing worksheet'});
+ assert.match(await worksheet.getByRole('row').filter({hasText:'Outstanding payments'}).textContent(),/60\.00/);
+ assert.match(await worksheet.getByRole('row').filter({hasText:'Adjusted statement balance'}).textContent(),/130\.00/);
+ await page.getByLabel('Report to export').selectOption('bank-timing');
+ await timing.getByText('I reviewed the statement and each outstanding amount for worksheet export').click();
+ const mixedTimingDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const mixedTimingFile=await mixedTimingDownload;
+ const mixedTimingCsv=await readFile(await mixedTimingFile.path(),'utf8');
+ assert.ok(mixedTimingCsv.includes('Partial credit evidence",40.00,200.00'));
+ assert.ok(mixedTimingCsv.includes('Partial expense pending",10.00,20.00'));
+ await timing.getByLabel('Bank timing statement balance (₹)').fill('149');
+ assert.equal(await timing.getByRole('status').count(),0);
+ assert.equal(await cashBook.getByRole('row').count(),4);
+ console.log('ACCOUNTING_BANK_PARTIAL_TIMING_PASS — independently evidenced partial credit and outstanding payments, reviewed export and no journal mutation');
+
 
  // Separate degraded printed fixture: faint text and known +6 degree skew.
  // Report both outcomes; no claim of representative photograph/handwriting accuracy.
