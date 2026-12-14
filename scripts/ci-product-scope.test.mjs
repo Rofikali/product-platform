@@ -13,7 +13,7 @@ test('only exact accounting-local paths with optional accounting docs use fast l
  assert.equal(classifyPaths(['README.md']),'full');
 });
 test('shared, old products, unknown, workflow, release and mixed paths fail closed',()=>{
- for(const p of ['packages/design-system/tokens.css','pnpm-lock.yaml','pnpm-workspace.yaml','package.json','apps/imgengine-free/app.vue','apps/language-platform/public/index.html','apps/design-platform/web/pages/index.vue','apps/unknown/a.ts','apps/accounting-platform/server/api.ts','scripts/accounting-candidate-source.mjs','scripts/ci-product-scope.mjs','.github/workflows/accounting-candidate.yml','scripts/current-app-source.mjs','engineering/product-release-plans.json','docs/architecture/OTHER.md','../bad','bad\\path','bad\npath','']){
+ for(const p of ['packages/design-system/tokens.css','pnpm-lock.yaml','pnpm-workspace.yaml','package.json','apps/imgengine-free/app.vue','apps/language-platform/public/index.html','apps/design-platform/web/pages/index.vue','apps/unknown/a.ts','apps/accounting-platform/server/api.ts','apps/accounting-platform/package.json','scripts/actual-unified-workspace.mjs','scripts/accounting-admission-delta.mjs','scripts/accounting-candidate-source.mjs','scripts/ci-product-scope.mjs','.github/workflows/accounting-candidate.yml','scripts/current-app-source.mjs','engineering/product-release-plans.json','docs/architecture/OTHER.md','../bad','bad\\path','bad\npath','']){
   assert.equal(classifyPaths([app,p]),'full',p);
  }
  for(const paths of [[],[app,app],null,[3]])assert.equal(classifyPaths(paths),'full');
