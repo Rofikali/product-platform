@@ -10,7 +10,7 @@ export type RegisterId=typeof registerIds[number]
 export type RegisterSide='receipt'|'payment'
 type RegisterConfig=Readonly<{status:'provisional-training';columns:readonly (Label & {id:RegisterId})[];sides:Readonly<Record<RegisterSide,Label & {reference:Label}>>}>
 const mappingFields=['date','kind','amount','party','reference','meetingDate','ledgerFolio'] as const
-const mappingKinds=['savings','principal','interest','loan','deposit','withdrawal','expense','bank-expense','savings-refund','bank-savings-refund'] as const
+const mappingKinds=['savings','principal','interest','loan','deposit','withdrawal','expense','bank-expense','savings-refund','bank-savings-refund','bank-savings','bank-principal','bank-interest','bank-loan'] as const
 type MappingField=typeof mappingFields[number]
 type MappingKind=typeof mappingKinds[number]
 type OcrMapping=Readonly<{fields:Readonly<Record<MappingField,readonly string[]>>;kinds:Readonly<Record<MappingKind,readonly string[]>>;tableColumns:readonly Readonly<{id:MappingField;end:number}>[]}>
@@ -114,7 +114,7 @@ export function mapOcrDraft(config:BookConfig,text:string,profile:ProfileId):Map
  const kind=mappingKinds.find(k=>config.ocrMapping.kinds[k].some(a=>aliasKey(a)===rawKind))
  if(!kind)return reject('OCR_MAPPING_KIND')
  if(!/^\d{1,10}(?:\.\d{1,2})?$/.test(amount)||Number(amount)<=0)return reject('OCR_MAPPING_AMOUNT')
- const needsParty=['savings','principal','interest','loan','savings-refund','bank-savings-refund'].includes(kind),party=fields.has('party')?digits(required('party')):undefined
+ const needsParty=['savings','principal','interest','loan','savings-refund','bank-savings-refund','bank-savings','bank-principal','bank-interest','bank-loan'].includes(kind),party=fields.has('party')?digits(required('party')):undefined
  if(needsParty?(!party||!(profile==='SHG'?/^M[0-9]+$/:/^SHG[0-9]+$/).test(party)):party!==undefined)return reject('OCR_MAPPING_PARTY')
  const meetingDate=fields.has('meetingDate')?iso(required('meetingDate')):undefined
  if(meetingDate&&meetingDate<date)return reject('OCR_MAPPING_DATE')
