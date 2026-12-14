@@ -519,3 +519,5 @@ Accounting canonical admission experiment preserves original peer-resolution con
 Accounting preserved-lock integration now includes exact-head receipts and isolated existing-product acceptance on the same lock. This diagnostic mode does not produce release exports or alter root dependency authority. Ordinary Accounting-only changes retain their scoped CI.
 
 Accounting adds explicit bank-to-cash withdrawals and bank-paid expense/charge classifications, preserving contra versus external-flow separation, reviewed posting, ledgers and backup replay. Training policy only.
+
+Accounting adds two-direction bank timing reconciliation with independently evidenced full or partial uncleared deposits/withdrawals/bank expenses, exact adjustment, original versus outstanding amounts in reviewed exports and no journal mutation.
