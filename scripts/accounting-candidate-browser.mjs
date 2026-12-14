@@ -240,6 +240,30 @@ try{
  await page.getByLabel('Financial statement date').fill('2025-04-07');
  await cutoff.getByRole('cell',{name:'1,280.00',exact:true}).first().waitFor();
  console.log('ACCOUNTING_CUTOFF_STATEMENTS_PASS — historical trial balance, exact CSV and XLSX');
+ await page.getByLabel('Movement start date').fill('2025-04-06');
+ await page.getByLabel('Movement end date').fill('2025-04-07');
+ const movementTable=page.getByRole('region',{name:'Account movement table',exact:true});
+ const movementCash=movementTable.getByRole('row').filter({has:page.getByRole('rowheader',{name:'Cash',exact:true})});
+ await movementCash.getByRole('cell',{name:'280.00',exact:true}).waitFor();
+ await page.getByLabel('Report to export').selectOption('movement');
+ const movementPending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const movementFile=await movementPending;
+ assert.equal(movementFile.suggestedFilename(),'training-SHG-2025-04-01-movement-2025-04-06-2025-04-07.csv');
+ const movementCsv=await readFile(await movementFile.path(),'utf8');
+ assert.ok(movementCsv.includes('"2025-04-06","2025-04-07","Account movement","Cash",1000.00,1280.00,280.00'));
+ assert.ok(movementCsv.includes('"2025-04-06","2025-04-07","Period results","Surplus / deficit","","",-20.00'));
+ const movementXlsxPending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report XLSX'}).click();
+ const movementXlsx=await movementXlsxPending;
+ assert.equal(movementXlsx.suggestedFilename(),'training-SHG-2025-04-01-movement-2025-04-06-2025-04-07.xlsx');
+ execFileSync('unzip',['-tq',await movementXlsx.path()],{stdio:'pipe'});
+ await page.getByLabel('Movement end date').fill('2025-04-05');
+ await page.getByRole('region',{name:'Period movement report',exact:true}).getByRole('alert').waitFor();
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ await page.getByRole('region',{name:'Report exports'}).getByRole('alert').filter({hasText:'INVALID_REPORT_PERIOD'}).waitFor();
+ await page.getByLabel('Movement end date').fill('2025-04-07');
+ console.log('ACCOUNTING_PERIOD_MOVEMENT_PASS — signed interval balances and reviewed export bounds');
  await page.getByLabel('Ledger account').selectOption('cash');
  const ledger=page.getByRole('region',{name:'General ledger',exact:true});
  await ledger.getByRole('cell',{name:'1,280.00',exact:true}).first().waitFor();
@@ -272,6 +296,10 @@ try{
  assert.ok(partyCsv.includes('"Period movement and closing balance","","",0.00,1300.00,0.00,1300.00'));
  assert.ok(!partyCsv.includes('"B2"'));
  console.log('ACCOUNTING_SUBSIDIARY_LEDGER_PASS — selected member and account, exact CSV totals');
+ // Ten downloads already occurred in this rapid test phase. Chromium LocalFrame
+ // allows ten burst requests and resets after one second; model human pacing.
+ // Keep every real download and content assertion, and do not change browser policy.
+ await new Promise(resolve=>setTimeout(resolve,1100));
  const monthlyXlsx=await xlsxDownload('monthly');
  const numeric=await page.evaluate(xml=>{
    const doc=new DOMParser().parseFromString(xml,'application/xml');

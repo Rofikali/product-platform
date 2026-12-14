@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
+import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -830,4 +830,25 @@ test('configuration v1 migrates deterministically to v2; labels are strict and i
  assert.throws(()=>compileBookConfig(getter),/INVALID_BOOK_CONFIG/);assert.equal(invoked,false)
  const collision={...legacy};delete collision.columns;delete collision.fields;collision['columns,fields']=[];collision[Symbol('extra')]=true
  assert.throws(()=>compileBookConfig(collision),/INVALID_BOOK_CONFIG/)
+})
+
+test('inclusive movement separates prior balances and interval reversals from later postings',()=>{
+ for(const profile of ['SHG','VO'] as const){
+   const party=profile==='SHG'?'M01':'SHG01',p=fresh(profile)
+   const a=post(p,{...sample,party})
+   const b=post(a,{...sample,id:'T2',kind:'interest',party,amount:500,date:'2025-04-06'})
+   const q=reverse(b,{id:'T3',date:'2025-04-07',originalId:'T2',reference:'REV2',reason:'Training correction',verified:true})
+   const report=periodMovement(q,'2025-04-06','2025-04-06')
+   assert.equal(report.entries,1);assert.equal(report.income,500);assert.equal(report.surplus,500)
+   assert.deepEqual(report.rows.find(r=>r.account==='cash'),{account:'cash',opening:90000,closing:90500,movement:500})
+   assert.deepEqual(report.rows.find(r=>r.account==='interest'),{account:'interest',opening:0,closing:-500,movement:-500})
+   const undo=periodMovement(q,'2025-04-07','2025-04-07')
+   assert.equal(undo.income,-500);assert.equal(undo.surplus,-500)
+   assert.equal(undo.rows.find(r=>r.account==='cash')?.movement,-500)
+   const full=periodMovement(q,q.start,q.end)
+   assert.equal(full.entries,3);assert.equal(full.income,0);assert.equal(full.rows.find(r=>r.account==='cash')?.closing,90000)
+   assert.equal(periodMovement(q,q.start,q.start).entries,0)
+   for(const [from,to] of [['','2025-04-06'],['2025-03-31','2025-04-06'],['2025-04-07','2025-04-06'],['2025-04-06','2026-04-01']])assert.throws(()=>periodMovement(q,from!,to!),/INVALID_REPORT_PERIOD/)
+   assert.ok(Object.isFrozen(report.rows)&&report.rows.every(Object.isFrozen));assert.equal(q.entries.length,3)
+ }
 })
