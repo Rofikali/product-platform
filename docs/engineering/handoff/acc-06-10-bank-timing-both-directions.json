@@ -1,0 +1,58 @@
+{
+  "id": "acc-06-10-bank-timing-both-directions",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting-only bank timing for both directions and partial outstanding amounts",
+  "baseline": "30339c1223e23e8e6760cf286000bde64ec7dec8",
+  "objective": "Support reviewed evidence-based timing on existing posted bank movements without changing the journal",
+  "changes": [
+    "Select active deposits, bank-to-cash withdrawals and bank-paid expenses through cutoff",
+    "Optional independently evidenced positive outstanding amount bounded by original posting; blank UI means full",
+    "One unique posting per timing item, max 50; reject future/reversed/duplicate items",
+    "Adjusted statement = statement + deposits in transit - outstanding payments; retain raw and residual differences",
+    "Reviewed export includes original and outstanding amounts; invalidate on edits and project change",
+    "SHG/VO core and actual browser regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Allow partial timing only by explicit evidence and amount",
+      "reason": "Never derive timing amount from residual or guess from OCR/statement"
+    },
+    {
+      "decision": "Retain independent closing checks",
+      "reason": "Worksheet is observational, not an accounting adjustment or approval"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#148 exact-head banking acceptance",
+      "evidence": "49196928362 job 151345023275; 54/54 source/diagnostic, 46/46 isolated, ACCOUNTING_BANK_CLASSIFICATIONS_PASS and ACCOUNTING_CANDIDATE_BROWSER_PASS; all six PR workflows passed"
+    },
+    {
+      "status": "pending",
+      "claim": "Two-direction and partial timing acceptance",
+      "evidence": "Exact-head scoped CI and actual browser marker required"
+    }
+  ],
+  "risks": [
+    "Statement timing evidence is human asserted and not independently authenticated by app",
+    "No opening timing items, unposted charges, multi-statement matching or automatic adjustments",
+    "Parent #147 still undergoing full parity; #148 and successor require ordered integration to main"
+  ],
+  "rollback": "Revert scoped change; journal backup schema unchanged, worksheet ephemeral",
+  "next": [
+    {
+      "task": "Verify parent #147, retarget #148 and successor to main in order",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head CI and verified main merges, no parent-only merge mistaken for main"
+    },
+    {
+      "task": "Verify partial timing browser and domain tests",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head all workflows, actual mixed timing worksheet and reviewed export, no mutation"
+    }
+  ]
+}
