@@ -33,6 +33,11 @@
       "status": "pending",
       "claim": "Two-direction and partial timing acceptance",
       "evidence": "Exact-head scoped CI and actual browser marker required"
+    },
+    {
+      "status": "failed",
+      "claim": "Initial browser acceptance",
+      "evidence": "49197491478 job 151346863809: 55/55 source/diagnostic, 47/47 isolated passed; browser strict-mode ambiguous Amount (₹) selector. Exact-label correction committed; fresh CI required."
     }
   ],
   "risks": [
