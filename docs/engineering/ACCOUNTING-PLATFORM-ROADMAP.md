@@ -146,3 +146,6 @@ Successor to #149 exact-label correction adds cash/bank savings liability repaym
 
 ### ACC-02 durable development dependency pin — 2026-12-14
 #151 merged to main 8bde993ee85a358f91a5339d3b30672562fdff20; six exact-head workflows passed, 59/59 source, 51/51 isolated, actual bank channel browser acceptance. Recovered artifact 16710848832 archive SHA256 4263b80d54bded14ac4f6103817a30bad867f6dceaab29d8448fc613819ddedc; lock 334642 bytes SHA256 e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778. Candidate matches #147 actual three-product parity. Durable provenance pin checks exact base/candidate/manifest/toolchain/counts before frozen install, fail closed on drift. Root cutover, historical-profile separation, retention of lock bytes and release gates remain separate. Exact-head CI pending.
+
+### ACC-02 permanent exact development lock retention — 2026-12-14
+Successor to #152 retains exact artifact lock and policy in Git, fetched-back blob IDs bd490b25b2466a4fd029be55a57baa216d8e689d and 991512441a08bf2b9625b5975090fbd8db6d3bc7 match independently verified archive bytes. Isolated builds use retained files rather than regenerate resolutions, retaining strict pin/additive checks, frozen install, audit and actual browser/portfolio acceptance. Exact-head full CI pending. Canonical root adoption and independent release gates remain separate.

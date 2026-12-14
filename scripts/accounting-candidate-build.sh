@@ -13,23 +13,12 @@ trap 'rm -rf -- "$tmp"' EXIT
 git archive HEAD | tar -x -C "$tmp"
 (
  cd "$tmp"
- node --input-type=module - <<'NODE'
- import assert from 'node:assert/strict';
- import {readFileSync,writeFileSync} from 'node:fs';
- const policy=JSON.parse(readFileSync('pnpm-workspace.yaml','utf8'));
- assert.deepEqual(policy.packages,['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform']);
- policy.packages.push('apps/accounting-platform');
- writeFileSync('pnpm-workspace.yaml',JSON.stringify(policy,null,2)+'\n');
-NODE
- pnpm install --lockfile-only --ignore-scripts --strict-peer-dependencies
- # Isolated diagnostic only: canonical admission still requires strict mode.
- node scripts/accounting-admission-delta.mjs --report "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml | tee "$tmp/admission-delta.log"
- # Experimental preserved-resolution lock; never write to canonical root.
- cp -- pnpm-lock.yaml "$tmp/generated-candidate-lock.yaml"
- node scripts/accounting-admission-delta.mjs --preserve "$root/pnpm-lock.yaml" "$tmp/generated-candidate-lock.yaml" "$root/pnpm-workspace.yaml" pnpm-workspace.yaml "$tmp/preserved-candidate-lock.yaml" | tee "$tmp/preserved-admission.log"
- cp -- "$tmp/preserved-candidate-lock.yaml" pnpm-lock.yaml
- node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml
- node scripts/accounting-workspace-pin.mjs "$root" "$tmp" "$(pnpm --version)"
+ # Use the exact committed, independently accepted lock; no registry
+ # re-resolution. Verify against the unchanged canonical baseline before copy.
+ node scripts/accounting-workspace-pin.mjs "$root" "$tmp/migration/accounting-workspace-verified" "$(pnpm --version)" "$tmp/apps/accounting-platform/package.json"
+ cp -- migration/accounting-workspace-verified/pnpm-lock.yaml pnpm-lock.yaml
+ cp -- migration/accounting-workspace-verified/pnpm-workspace.yaml pnpm-workspace.yaml
+ node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml | tee "$tmp/preserved-admission.log"
  lock_before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -114,7 +103,7 @@ NODE
  printf 'ACCOUNTING_CANDIDATE_LOCK %s\n' "$(sha256sum pnpm-lock.yaml)"
  if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
-   cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/generated-candidate-lock.yaml" "$tmp/admission-delta.log" "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
+   cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
