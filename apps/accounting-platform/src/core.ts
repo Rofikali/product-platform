@@ -1,6 +1,6 @@
 // Browser-independent, immutable, integer-paise journal. Training policies only.
 import type { ProfileId } from './config.ts'
-export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'withdrawal'|'expense'|'bank-expense'
+export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'withdrawal'|'expense'|'bank-expense'|'savings-refund'|'bank-savings-refund'
 export type Account='cash'|'bank'|'loan'|'savings'|'interest'|'expense'|'fund'
 export type Line=Readonly<{account:Account;debit:number;credit:number;party?:string}>
 export type SourceEvidence=Readonly<{originalSha256:string;previewSha256:string;draftSha256:string}>
@@ -9,7 +9,7 @@ export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?
 export type Opening=Readonly<{cash:number;bank:number;loans:Readonly<Record<string,number>>;savings:Readonly<Record<string,number>>;fund:number}>
 export type Closure=Readonly<{date:string;cash:number;bank:number;evidence:string;entries:number;verified:true}>
 export type Project=Readonly<{profile:ProfileId;organisationId:string;start:string;end:string;opening:Opening;entries:readonly Entry[];closure?:Closure}>
-export const kinds:readonly Kind[]=Object.freeze(['savings','principal','interest','loan','deposit','withdrawal','expense','bank-expense'])
+export const kinds:readonly Kind[]=Object.freeze(['savings','principal','interest','loan','deposit','withdrawal','expense','bank-expense','savings-refund','bank-savings-refund'])
 const max=1_000_000_000_000
 // Keep the candidate journal within the version-1 backup entry ceiling.
 export const JOURNAL_ENTRY_LIMIT=1000
@@ -102,7 +102,7 @@ function stagePost(project:Project,input:Input):Project{
     source=Object.freeze({originalSha256:e.originalSha256,previewSha256:e.previewSha256,draftSha256:e.draftSha256})
   }
   positive(a)
-  const usesParty=['savings','principal','interest','loan'].includes(kind)
+  const usesParty=['savings','principal','interest','loan','savings-refund','bank-savings-refund'].includes(kind)
   if(usesParty?(!p||!party(project.profile,p)):p!==undefined)reject('INVALID_PARTY')
   const line=(account:Account,debit:number,credit:number,byParty=false):Line=>Object.freeze({account,debit,credit,...(byParty?{party:p}: {})})
   const lines:Line[] = kind==='savings'?[line('cash',a,0),line('savings',0,a,true)]:
@@ -111,7 +111,9 @@ function stagePost(project:Project,input:Input):Project{
     kind==='loan'?[line('loan',a,0,true),line('cash',0,a)]:
     kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:
     kind==='withdrawal'?[line('cash',a,0),line('bank',0,a)]:
-    kind==='bank-expense'?[line('expense',a,0),line('bank',0,a)]:[line('expense',a,0),line('cash',0,a)]
+    kind==='bank-expense'?[line('expense',a,0),line('bank',0,a)]:
+    kind==='savings-refund'?[line('savings',a,0,true),line('cash',0,a)]:
+    kind==='bank-savings-refund'?[line('savings',a,0,true),line('bank',0,a)]:[line('expense',a,0),line('cash',0,a)]
   const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),...(source?{source}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
   return next
@@ -174,7 +176,7 @@ export function bankTimingCandidates(project:Project,asOf:string){
  if(!date(asOf)||asOf<project.start||asOf>project.end)reject('INVALID_RECONCILIATION_DATE')
  const entries=project.entries.filter(e=>e.date<=asOf)
  const reversed=new Set(entries.flatMap(e=>e.reversalOf?[e.reversalOf]:[]))
- return Object.freeze(entries.filter(e=>['deposit','withdrawal','bank-expense'].includes(e.kind)&&!e.reversalOf&&!reversed.has(e.id)).map(e=>Object.freeze({entryId:e.id,date:e.date,reference:e.reference,amount:e.amount,kind:e.kind,direction:e.kind==='deposit'?'deposit' as const:'payment' as const})))
+ return Object.freeze(entries.filter(e=>['deposit','withdrawal','bank-expense','bank-savings-refund'].includes(e.kind)&&!e.reversalOf&&!reversed.has(e.id)).map(e=>Object.freeze({entryId:e.id,date:e.date,reference:e.reference,amount:e.amount,kind:e.kind,direction:e.kind==='deposit'?'deposit' as const:'payment' as const})))
 }
 // Preserve the original deposit-only selector contract.
 export function depositTimingCandidates(project:Project,asOf:string){
