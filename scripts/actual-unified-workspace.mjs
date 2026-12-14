@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {digest} from './scoped-transfer-lib.mjs';
-import {compareAdmission} from './accounting-admission-delta.mjs';
+import {compareAdmission,verifyAdmissionReceipt} from './accounting-admission-delta.mjs';
 import {readAccountingCandidate,candidatePaths} from './accounting-candidate-source.mjs';
 import {verifyLanguageBaseline} from './public-language-baseline.mjs';
 import {verifyDesignBaseline} from './public-design-baseline.mjs';
@@ -64,17 +64,14 @@ try{
   // Only exact-head evidence from isolated Accounting acceptance. This mode
   // cannot capture or export release artifacts and never mutates the root.
   const regular=(p,max)=>{const st=lstatSync(p);assert.ok(st.isFile()&&!st.isSymbolicLink()&&st.size>0&&st.size<=max);const b=readFileSync(p);assert.equal(b.length,st.size);return b;};
+  const directory=lstatSync(accountingAdmission);assert.ok(directory.isDirectory()&&!directory.isSymbolicLink());
   const receipt=JSON.parse(regular(join(accountingAdmission,'receipt.json'),8192));
-  assert.equal(receipt.schema,1);assert.equal(receipt.status,'isolated-accounting-not-canonical-admission');
-  assert.equal(receipt.checkoutCommit,checked('git',['rev-parse','HEAD'],root,{},true));
   const candidateLock=regular(join(accountingAdmission,'pnpm-lock.yaml'),1024*1024);
   const candidatePolicy=regular(join(accountingAdmission,'pnpm-workspace.yaml'),65536);
-  assert.equal(receipt.lockSha256,digest(candidateLock));assert.equal(receipt.policySha256,digest(candidatePolicy));
-  assert.equal(receipt.node,process.version);assert.equal(receipt.pnpm,target.pnpm);
   admission=compareAdmission(readFileSync(join(root,'pnpm-lock.yaml')),candidateLock,canonicalPolicy,candidatePolicy);
   accountingSource=readAccountingCandidate(root);assert.equal(accountingSource.length,candidatePaths.length);
   const summary=accountingSource.map(({content,...row})=>row);
-  assert.equal(receipt.accountingSourceSha256,digest(Buffer.from(JSON.stringify(summary))));
+  verifyAdmissionReceipt(receipt,{checkoutCommit:checked('git',['rev-parse','HEAD'],root,{},true),node:process.version,pnpm:target.pnpm,lockSha256:digest(candidateLock),policySha256:digest(candidatePolicy),accountingSourceSha256:digest(Buffer.from(JSON.stringify(summary)))});
   for(const row of accountingSource){const out=join(ws,row.path);mkdirSync(dirname(out),{recursive:true});writeFileSync(out,row.content,{flag:'wx'});}
   policyBytes=candidatePolicy;manifests=[...canonicalManifests,['apps/accounting-platform/package.json',digest(readFileSync(join(ws,'apps/accounting-platform/package.json')))]];
   writeFileSync(join(ws,'pnpm-workspace.yaml'),policyBytes);writeFileSync(join(ws,'pnpm-lock.yaml'),candidateLock);
