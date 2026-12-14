@@ -101,6 +101,61 @@ NODE
  node scripts/accounting-candidate-browser.mjs
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  printf 'ACCOUNTING_CANDIDATE_LOCK %s\n' "$(sha256sum pnpm-lock.yaml)"
+ # Inventory the actual post-browser static tree, including the generated worker.
+ # Optional local export is never a deploy, release artifact or provider call.
+ node --input-type=module - "$root" "$tmp" "$(git -C "$root" rev-parse HEAD)" <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync,readdirSync,lstatSync,realpathSync,mkdirSync,rmSync} from 'node:fs';
+ import {join,resolve,dirname,isAbsolute,relative,sep} from 'node:path';
+ import {createHash} from 'node:crypto';
+ const [checkout,staged,commit]=process.argv.slice(2);
+ const root=resolve('apps/accounting-platform/.output/public');
+ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const files=[];
+ function walk(dir,prefix=''){
+   for(const name of readdirSync(dir).sort()){
+     assert.match(name,/^[A-Za-z0-9_.-]+$/);
+     assert.ok(name!=='.'&&name!=='..'&&!name.startsWith('.'),'hidden/unsafe output path');
+     const path=prefix+name,full=join(dir,name),st=lstatSync(full);
+     assert.ok(!st.isSymbolicLink(),'symlink in static output');
+     if(st.isDirectory())walk(full,path+'/');
+     else{
+       assert.ok(st.isFile()&&!path.endsWith('.map')&&st.size<=25*1024*1024,'invalid static output');
+       const bytes=readFileSync(full);
+       assert.equal(bytes.length,st.size);
+       files.push({path,bytes:st.size,sha256:digest(bytes)});
+     }
+   }
+ }
+ walk(root);
+ const totalBytes=files.reduce((n,x)=>n+x.bytes,0);
+ const largest=files.reduce((a,b)=>b.bytes>a.bytes?b:a,{path:'',bytes:0});
+ assert.ok(files.length>0&&files.length<=2000&&totalBytes<=80*1024*1024);
+ for(const required of ['index.html','accounting-offline-worker.js','ocr/manifest.json','ocr/eng.traineddata.gz','ocr/asm.traineddata.gz'])assert.ok(files.some(x=>x.path===required),'missing required asset');
+ const manifest={schema:1,status:'local-static-development-candidate-not-release-approved',checkoutCommit:commit,publicationAuthorized:false,assetCount:files.length,totalBytes,largestAsset:largest,inventorySha256:digest(JSON.stringify(files)),files};
+ const bytes=JSON.stringify(manifest,null,2)+'\n';
+ const evidence=process.env.ACCOUNTING_CANDIDATE_EVIDENCE_DIR;
+ if(evidence){assert.ok(isAbsolute(evidence),'evidence path must be absolute');mkdirSync(evidence,{recursive:true});writeFileSync(join(evidence,'static-inventory.json'),bytes,{flag:'wx'});}
+ const target=process.env.ACCOUNTING_LOCAL_STATIC_EXPORT;
+ if(target){
+   assert.ok(isAbsolute(target)&&resolve(target)===target&&target!==sep,'export needs normalized absolute directory');
+   const parent=realpathSync(dirname(target)),dest=join(parent,target.slice(dirname(target).length).replace(/^\/+/,''));
+   const inside=(base,p)=>{const r=relative(realpathSync(base),p);return r===''||(!r.startsWith('..'+sep)&&r!=='..'&&!isAbsolute(r));};
+   assert.ok(!inside(checkout,dest)&&!inside(staged,dest),'export must be outside checkout and temporary workspace');
+   mkdirSync(dest,{mode:0o700}); // refuse existing target; never overwrite an export
+   try{
+     const pub=join(dest,'public');mkdirSync(pub,{mode:0o700});
+     for(const file of files){
+       const src=join(root,file.path),out=join(pub,file.path),content=readFileSync(src);
+       assert.equal(content.length,file.bytes);assert.equal(digest(content),file.sha256);
+       mkdirSync(dirname(out),{recursive:true,mode:0o700});writeFileSync(out,content,{flag:'wx',mode:0o600});
+       assert.equal(digest(readFileSync(out)),file.sha256);
+     }
+     writeFileSync(join(dest,'static-inventory.json'),bytes,{flag:'wx',mode:0o600});
+   }catch(error){rmSync(dest,{recursive:true,force:true});throw error;}
+ }
+ console.log('ACCOUNTING_STATIC_INVENTORY_PASS '+JSON.stringify({assetCount:files.length,totalBytes,largestAsset:largest,inventorySha256:manifest.inventorySha256,publicationAuthorized:false,localExport:Boolean(target)}));
+NODE
  if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
