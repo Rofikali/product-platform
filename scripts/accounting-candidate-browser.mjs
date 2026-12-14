@@ -7,15 +7,27 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('apps/accounting-platform/.output/public');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm','.gz':'application/octet-stream'};
+// Exercise the exact Cloudflare wildcard header file on loopback. It is
+// deployment metadata and must not be served or precached as a public asset.
+const headerLines=(await readFile(resolve(root,'_headers'),'utf8')).trimEnd().split('\n');
+assert.equal(headerLines.shift(),'/*');
+const headers=Object.fromEntries(headerLines.map(line=>{
+ const m=/^  ([A-Za-z-]+): (.+)$/.exec(line);assert.ok(m,'invalid header declaration');return [m[1],m[2]];
+}));
+assert.equal(Object.keys(headers).length,7);
+assert.match(headers['Content-Security-Policy'],/script-src 'self' 'wasm-unsafe-eval'/);
+assert.ok(!headers['Content-Security-Policy'].split(';').find(s=>s.trim().startsWith('script-src ')).includes("'unsafe-inline'"));
+assert.ok(!headers['Content-Security-Policy'].includes("'unsafe-eval'"));
 const requested=new Set();
 const server=createServer(async(req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
   requested.add(pathname);
+  if(pathname==='/_headers'){res.writeHead(404,headers);res.end();return;}
   const file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   assert.ok(file.startsWith(root+sep));
-  const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream'});res.end(bytes);
- }catch{res.writeHead(404);res.end();}
+  const bytes=await readFile(file);res.writeHead(200,{...headers,'Content-Type':types[extname(file)]??'application/octet-stream'});res.end(bytes);
+ }catch{res.writeHead(404,headers);res.end();}
 });
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
 const origin='http://127.0.0.1:'+server.address().port;
@@ -23,12 +35,19 @@ let browser;
 try{
  browser=await chromium.launch({headless:true});
  const context=await browser.newContext({viewport:{width:390,height:844}});
+ const violations=[];
+ await context.exposeBinding('reportAccountingCspViolation',(_source,v)=>violations.push(v));
+ await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>window.reportAccountingCspViolation(e.violatedDirective)));
  const page=await context.newPage();
  const unexpected=[],errors=[],workerUrls=[];
  page.on('worker',worker=>workerUrls.push(worker.url()));
  page.on('pageerror',e=>errors.push(e.message));
  await page.context().route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===origin)return route.continue();unexpected.push(url.origin);return route.abort();});
- await page.goto(origin);
+ const navigation=await page.goto(origin);
+ assert.equal(navigation.headers()['content-security-policy'],headers['Content-Security-Policy']);
+ assert.equal(navigation.headers()['x-frame-options'],'DENY');
+ assert.equal(navigation.headers()['x-content-type-options'],'nosniff');
+ assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  const imageBytes=await page.evaluate(async()=>{
    const c=document.createElement('canvas');c.width=40;c.height=30;
@@ -986,6 +1005,7 @@ try{
 
 
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'unexpected browser storage');
- assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
+ assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);assert.deepEqual(violations,[],'CSP violations in actual browser acceptance');
+ console.log('ACCOUNTING_STATIC_HEADERS_BROWSER_PASS — enforced candidate CSP with OCR, exports and offline tests');
  console.log('ACCOUNTING_CANDIDATE_BROWSER_PASS');
 }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
