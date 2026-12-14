@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
+import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -795,5 +795,22 @@ test('general journal preserves line direction, account party and reversal linka
    assert.equal(rows[2]?.reason,'Training correction')
    assert.ok(Object.isFrozen(rows)&&rows.every(Object.isFrozen))
    assert.deepEqual(journalLines(restoreBackup(serializeBackup(b))),rows)
+ }
+})
+
+test('cutoff financial statements include only postings through the selected date, with no journal changes',()=>{
+ for(const profile of ['SHG','VO'] as const){
+   const party=profile==='SHG'?'M01':'SHG01',p=fresh(profile)
+   const a=post(p,{...sample,party})
+   const b=post(a,{...sample,id:'T2',kind:'interest',party,amount:500,date:'2025-04-06'})
+   const q=reverse(b,{id:'T3',date:'2025-04-07',originalId:'T2',reference:'REV2',reason:'Training correction',verified:true})
+   assert.equal(financialSnapshotAsOf(q,p.start).entries,0)
+   const earlier=financialSnapshotAsOf(q,'2025-04-06')
+   assert.equal(earlier.entries,2);assert.equal(earlier.position.loans,10000);assert.equal(earlier.position.cash,90500)
+   assert.equal(earlier.incomeExpenditure.income,500);assert.equal(earlier.debit,earlier.credit)
+   assert.equal(financialSnapshotAsOf(q,'2025-04-07').incomeExpenditure.income,0)
+   assert.deepEqual(financialSnapshotAsOf(q,q.end).position,reports(q).position)
+   for(const d of ['','2025-02-30','2025-03-31','2026-04-01'])assert.throws(()=>financialSnapshotAsOf(q,d),/INVALID_REPORT_DATE/)
+   assert.equal(q.entries.length,3);assert.equal(q.closure,undefined)
  }
 })

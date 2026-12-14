@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
-import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
+import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
 const profile=ref<ProfileId>('SHG')
 const language=ref<'en'|'as'>('en')
@@ -33,6 +33,9 @@ const needsParty=computed(()=>['savings','principal','interest','loan','savings-
 const summary=computed(()=>views.value.summary)
 const annual=computed(()=>views.value.annual)
 const journal=computed(()=>journalLines(project.value))
+const statementDate=ref(project.value.end)
+watch([()=>project.value.start,()=>project.value.end],()=>{statementDate.value=project.value.end},{flush:'sync'})
+const statement=computed(()=>{try{return financialSnapshotAsOf(project.value,statementDate.value)}catch{return null}})
 const ledgerAccount=ref<Account>('cash'),ledger=computed(()=>generalLedger(project.value,ledgerAccount.value))
 const subsidiaryParty=ref(''),subsidiaryAccount=ref<'loan'|'savings'>('loan')
 watch(project,()=>{subsidiaryParty.value=''}, {flush:'sync'})
@@ -196,7 +199,7 @@ const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),
 const batch=shallowRef<readonly Input[]>([]),batchVerified=ref(false),batchError=ref('')
 const batchDuplicateReviewed=ref(false),batchDuplicates=computed(()=>possibleDuplicates(project.value,batch.value))
 watch([batch,project],()=>{batchDuplicateReviewed.value=false},{flush:'sync'})
-const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'journal'|'ledger'|'subsidiary'|'reconciliation'|'bank-timing'>('receipt'),exportError=ref('')
+const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'as-of'|'journal'|'ledger'|'subsidiary'|'reconciliation'|'bank-timing'>('receipt'),exportError=ref('')
 let mappingGeneration=0
 function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;duplicateReviewed.value=false;batch.value=[];batchVerified.value=false;batchDuplicateReviewed.value=false;batchError.value=''}
 watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
@@ -368,6 +371,17 @@ function reportExportData(){
        [x.asOf,interimEvidence.value,'Bank',x.bankExpected,x.bankObserved,x.bankDifference,x.bankDifference===0?'Matched':'Mismatch',String(x.entries)]]
    }else if(type==='trial'){
      rows=[['Account','Debit INR','Credit INR'],...r.trialBalance.map(x=>[accountNames[x.account],x.debit,x.credit]),['Total',r.debit,r.credit]]
+   }else if(type==='as-of'){
+     const x=statement.value
+     if(!x)throw Error('INVALID_REPORT_DATE')
+     rows=[['As-of date','Section','Account / metric','Debit INR','Credit INR','Value INR'],
+       [x.asOf,'Scope','Posted records','','',String(x.entries)],
+       ...x.trialBalance.map(a=>[x.asOf,'Trial balance',accountNames[a.account],a.debit,a.credit,'']),
+       [x.asOf,'Trial balance','Total',x.debit,x.credit,''],
+       [x.asOf,'Income and expenditure','Income','','',x.incomeExpenditure.income],
+       [x.asOf,'Income and expenditure','Expense','','',x.incomeExpenditure.expense],
+       [x.asOf,'Income and expenditure','Surplus / deficit','','',x.incomeExpenditure.surplus],
+       ...Object.entries(x.position).map(([key,value])=>[x.asOf,'Financial position',key,'','',value] as CsvCell[])]
    }else if(type==='journal'){
      rows=[['Date','Entry ID','Line','Type','Voucher','Transaction party','Account','Account party','Debit INR','Credit INR','Reversal of','Correction reason'],
        ...journal.value.map(x=>[x.date,x.entryId,String(x.lineNumber),names[x.kind],x.reference,x.transactionParty,accountNames[x.account],x.accountParty,x.debit,x.credit,x.reversalOf,x.reason])]
@@ -388,7 +402,7 @@ function reportExportData(){
    }
    // Label every file as provisional and potentially incomplete; do not include raw source text.
    const note=['TRAINING — posted records only; completeness not established; '+p.profile+' '+p.start+' to '+p.end,...Array.from({length:rows[0]!.length-1},()=>'')]
-   return {rows:[note,...rows],filename:'training-'+p.profile+'-'+p.start+'-'+type+(type==='ledger'?'-'+ledger.value.account:type==='subsidiary'?'-'+subsidiaryAccount.value+'-'+subsidiaryParty.value:''),type}
+   return {rows:[note,...rows],filename:'training-'+p.profile+'-'+p.start+'-'+type+(type==='as-of'?'-'+statementDate.value:type==='ledger'?'-'+ledger.value.account:type==='subsidiary'?'-'+subsidiaryAccount.value+'-'+subsidiaryParty.value:''),type}
 }
 function downloadReport(blob:Blob,filename:string){
  const url=URL.createObjectURL(blob)
@@ -859,8 +873,17 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <h2>Income and expenditure</h2><dl><dt>Interest income</dt><dd>₹{{money(annual.incomeExpenditure.income)}}</dd><dt>Expenditure</dt><dd>₹{{money(annual.incomeExpenditure.expense)}}</dd><dt>Surplus / deficit</dt><dd>₹{{money(annual.incomeExpenditure.surplus)}}</dd></dl>
       <h2>Financial position</h2><dl><dt>Total assets</dt><dd>₹{{money(annual.position.assets)}}</dd><dt>Member / SHG savings</dt><dd>₹{{money(annual.position.savings)}}</dd><dt>Opening own fund</dt><dd>₹{{money(annual.position.fund)}}</dd><dt>Current surplus / deficit</dt><dd>₹{{money(annual.position.surplus)}}</dd><dt>Total liabilities and funds</dt><dd>₹{{money(annual.position.liabilitiesAndFunds)}}</dd></dl>
     </section>
+    <section class="print-report" aria-label="Financial statements as of date">
+      <h2>Financial statements as of date</h2><p>Inclusive cutoff within this financial year; opening balances and posted records only. No closure, reconciliation approval or completeness claim.</p>
+      <label>Financial statement date <input v-model="statementDate" type="date" :min="project.start" :max="project.end"></label>
+      <p v-if="!statement" role="alert">Choose a valid date within the financial year.</p>
+      <div v-else><p>As of {{statement.asOf}} · {{statement.entries}} posted records</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Cutoff trial balance"><table><caption>Trial balance as of {{statement.asOf}}</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in statement.trialBalance" :key="r.account"><th scope="row">{{accountNames[r.account]}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(statement.debit)}}</td><td>{{money(statement.credit)}}</td></tr></tfoot></table></div>
+      <h3>Income and expenditure through cutoff</h3><dl><dt>Income</dt><dd>₹{{money(statement.incomeExpenditure.income)}}</dd><dt>Expense</dt><dd>₹{{money(statement.incomeExpenditure.expense)}}</dd><dt>Surplus / deficit</dt><dd>₹{{money(statement.incomeExpenditure.surplus)}}</dd></dl>
+      <h3>Financial position at cutoff</h3><dl><template v-for="(v,k) in statement.position" :key="k"><dt>{{k}}</dt><dd>₹{{money(v)}}</dd></template></dl></div>
+    </section>
     <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV or native Excel XLSX, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
-      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="reconciliation">Reviewed interim reconciliation</option><option value="bank-timing">Reviewed bank timing worksheet</option><option value="journal">General journal — posted lines</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option></select></label>
+      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="reconciliation">Reviewed interim reconciliation</option><option value="bank-timing">Reviewed bank timing worksheet</option><option value="journal">General journal — posted lines</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option><option value="as-of">Financial statements as of date</option></select></label>
       <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" :disabled="xlsxBusy" @click="exportXlsx">Download report XLSX</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
     <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload discards unsaved changes. Save a portable backup or explicitly save a local snapshot.</p>

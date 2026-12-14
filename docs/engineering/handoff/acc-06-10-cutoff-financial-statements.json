@@ -1,0 +1,43 @@
+{
+  "id": "acc-06-10-cutoff-financial-statements",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting-only historical financial reporting",
+  "baseline": "ddb9db07f393350a3a2e73fd9fcfcb02dd12bccd",
+  "objective": "Inspect and export financial statements at an inclusive historical cutoff",
+  "changes": [
+    "Derive prefix trial balance, income and expenditure, financial position with existing accounting invariants",
+    "Expose date selection, printable report and cutoff-specific CSV/XLSX",
+    "Test SHG/VO later reversals, invalid dates, full-year parity and actual browser downloads"
+  ],
+  "decisions": [
+    {
+      "decision": "Use original opening plus only entries through cutoff, with no closure flag",
+      "reason": "A historical statement is an observational projection, not a closed or audited period"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #156 general journal CI",
+      "evidence": "Six exact-head workflows, accounting browser marker ACCOUNTING_GENERAL_JOURNAL_PASS, run 49201348562; ordered main merge pending"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor domain and browser acceptance",
+      "evidence": "Applicable exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Statements are provisional and depend on posted records; no completeness or audit claim"
+  ],
+  "rollback": "Revert scoped PR; no journal, storage, dependency or release mutation",
+  "next": [
+    {
+      "task": "Review and integrate after exact-head acceptance and parents",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Applicable exact-head checks and verified main merge"
+    }
+  ]
+}
