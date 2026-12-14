@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
+import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
 import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
@@ -777,4 +777,23 @@ test('backup numeric tokens must represent exact unsigned integer paise before r
  assert.throws(()=>restoreYearEndPackage(pkg.replace('"version":1','"version":1e0')),/BACKUP_NUMBER_TOKEN/)
  assert.throws(()=>restoreYearEndPackage(JSON.stringify({...parsed,openingBackup:parsed.openingBackup.replace('"cash": 90000','"cash": 90000.00000000000001')})),/BACKUP_NUMBER_TOKEN/)
  assert.deepEqual(restoreYearEndPackage(pkg).closed,closed)
+})
+
+test('general journal preserves line direction, account party and reversal linkage without opening entries',()=>{
+ for(const profile of ['SHG','VO'] as const){
+   const p=fresh(profile),party=profile==='SHG'?'M01':'SHG01'
+   const a=post(p,{...sample,party})
+   const b=reverse(a,{id:'T2',date:'2025-04-06',originalId:'T1',reference:'REV1',reason:'Training correction',verified:true})
+   assert.deepEqual(journalLines(p),[])
+   const rows=journalLines(b)
+   assert.equal(rows.length,4)
+   assert.deepEqual(rows.map(r=>[r.entryId,r.lineNumber,r.account,r.accountParty,r.debit,r.credit,r.reversalOf]),[
+     ['T1',1,'loan',party,10000,0,''],['T1',2,'cash','',0,10000,''],
+     ['T2',1,'loan',party,0,10000,'T1'],['T2',2,'cash','',10000,0,'T1']
+   ])
+   assert.ok(rows.every(r=>r.transactionParty===party))
+   assert.equal(rows[2]?.reason,'Training correction')
+   assert.ok(Object.isFrozen(rows)&&rows.every(Object.isFrozen))
+   assert.deepEqual(journalLines(restoreBackup(serializeBackup(b))),rows)
+ }
 })
