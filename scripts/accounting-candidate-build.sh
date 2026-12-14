@@ -24,6 +24,11 @@ NODE
  pnpm install --lockfile-only --ignore-scripts --strict-peer-dependencies
  # Isolated diagnostic only: canonical admission still requires strict mode.
  node scripts/accounting-admission-delta.mjs --report "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml | tee "$tmp/admission-delta.log"
+ # Experimental preserved-resolution lock; never write to canonical root.
+ cp -- pnpm-lock.yaml "$tmp/generated-candidate-lock.yaml"
+ node scripts/accounting-admission-delta.mjs --preserve "$root/pnpm-lock.yaml" "$tmp/generated-candidate-lock.yaml" "$root/pnpm-workspace.yaml" pnpm-workspace.yaml "$tmp/preserved-candidate-lock.yaml" | tee "$tmp/preserved-admission.log"
+ cp -- "$tmp/preserved-candidate-lock.yaml" pnpm-lock.yaml
+ node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml
  lock_before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -108,8 +113,25 @@ NODE
  printf 'ACCOUNTING_CANDIDATE_LOCK %s\n' "$(sha256sum pnpm-lock.yaml)"
  if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
-   cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/admission-delta.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
+   cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/generated-candidate-lock.yaml" "$tmp/admission-delta.log" "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
+if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
+ node --input-type=module - "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR" "$(git rev-parse HEAD)" "$(pnpm --version)" <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ import {readAccountingCandidate,candidatePaths} from './scripts/accounting-candidate-source.mjs';
+ import {compareAdmission} from './scripts/accounting-admission-delta.mjs';
+ const [dir,checkoutCommit,pnpm]=process.argv.slice(2);
+ const lock=readFileSync(join(dir,'pnpm-lock.yaml')),policy=readFileSync(join(dir,'pnpm-workspace.yaml'));
+ const result=compareAdmission(readFileSync('pnpm-lock.yaml'),lock,readFileSync('pnpm-workspace.yaml'),policy);
+ const rows=readAccountingCandidate();assert.equal(rows.length,candidatePaths.length);
+ const accountingSourceSha256=createHash('sha256').update(JSON.stringify(rows.map(({content,...row})=>row))).digest('hex');
+ const receipt={schema:1,status:'isolated-accounting-not-canonical-admission',checkoutCommit,node:process.version,pnpm,lockSha256:result.candidateLockSha256,policySha256:result.candidatePolicySha256,accountingSourceSha256,publicationAuthorized:false};
+ writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+NODE
+fi
 echo 'ACCOUNTING_CANDIDATE_BUILD_PASS — isolated lock and static browser smoke; no release approval'

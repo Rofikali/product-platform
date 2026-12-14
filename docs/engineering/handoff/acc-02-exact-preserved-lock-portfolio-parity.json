@@ -1,0 +1,68 @@
+{
+  "id": "acc-02-exact-preserved-lock-portfolio-parity",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Integrate #146 into main and test existing products on exact isolated preserved lock",
+  "baseline": "b5ad2a4ade7f629c420c8b3b50b6892e3901e489",
+  "objective": "Prove compatibility without changing canonical root dependency or release authority",
+  "changes": [
+    "Integrate verified parent-branch merge 1fa1d4a3ea2630345f457019279bf5bdb13d6383 into main via PR #147",
+    "Bind successful isolated Accounting evidence to exact checkout, source inventory, lock/policy SHA256 and pinned toolchain",
+    "Add isolated unified acceptance mode using preserved lock and verified Accounting source; retain original notice ledger and collect added notice leads",
+    "Exercise existing actual builds and browser checks; no release export",
+    "Scope full parity to full-coverage events, dependency manifest changes require full coverage; ordinary Accounting local changes retain fast lane"
+  ],
+  "decisions": [
+    {
+      "decision": "Separate compatibility replay from canonical root cutover",
+      "reason": "Existing products were not previously tested using preserved lock; root profile, historical evidence and release inventory remain unchanged"
+    },
+    {
+      "decision": "Require exact-head receipt",
+      "reason": "Avoid accepting mismatched lock/source/toolchain or treating candidate evidence as release authorization"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#145 main merge and exact-head CI",
+      "evidence": "b5ad2a4ade7f629c420c8b3b50b6892e3901e489; all six PR workflows including WebKit retry"
+    },
+    {
+      "status": "passed",
+      "claim": "#146 isolated acceptance and strict additive lock",
+      "evidence": "49126558429 job 151119547582: 51/51 source/diagnostic, 44/44 isolated, no known audit vulnerabilities, actual browser; e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778; 12 importers/656 packages/690 snapshots, zero existing record changes/removals. Merged into parent branch 1fa1d4a3ea2630345f457019279bf5bdb13d6383, not main."
+    },
+    {
+      "status": "pending",
+      "claim": "#147 fresh integrated acceptance",
+      "evidence": "Required exact-head CI including preserved-lock existing-product parity and receipt validation"
+    },
+    {
+      "status": "failed",
+      "claim": "First integrated exact preserved-lock portfolio replay",
+      "evidence": "49188897896 job 151319085363: isolated Accounting, strict lock, original notice ledger and existing acceptance until Language DOCX office smoke failed spawnSync libreoffice ENOENT. 543 original installed identities/531 conventional/12 notice leads, 15 additions/13 conventional/2 upstream leads (@tesseract.js-data/asm and eng 1.0.0). Corrected full-scope runner prerequisites to match existing unified job 151319085658; exact-head CI pending."
+    }
+  ],
+  "risks": [
+    "Existing-product parity on proposed lock not yet observed",
+    "Additional dependency notices are leads only, not legal clearance",
+    "Current isolated diagnostic deliberately does not produce hosted release exports; separate canonical profile/pin and release acceptance required",
+    "Long browser matrix runs only for full-scope changes"
+  ],
+  "rollback": "Revert scoped PR; canonical root lock/profile and existing release authority unchanged",
+  "next": [
+    {
+      "task": "Verify #147 exact-head parity and merge to main",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Six workflows including exact preserved-lock portfolio parity, no drift, no release export"
+    },
+    {
+      "task": "Prepare canonical root/profile/pin transition",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact accepted lock, coordinated root and durable profile updates, reviewed notice inventory and full CI; no publication"
+    }
+  ]
+}

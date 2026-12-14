@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
@@ -80,8 +80,53 @@ export function compareAdmission(...inputs){
  assert.ok(result.additive,'canonical admission blocked: existing dependency drift');
  return result;
 }
+// Construct an experimental additive lock, retaining all original resolution
+// contexts, including now-unused ones. Never rewrite an existing dependency.
+// pnpm frozen installation and actual acceptance must independently prove this
+// candidate usable; textual comparison alone does not prove graph validity.
+export function verifyAdmissionReceipt(receipt,expected){
+ assert.ok(receipt&&typeof receipt==='object'&&!Array.isArray(receipt),'missing admission receipt');
+ assert.deepEqual(Object.keys(receipt).sort(),['accountingSourceSha256','checkoutCommit','lockSha256','node','pnpm','policySha256','publicationAuthorized','schema','status']);
+ assert.equal(receipt.schema,1);assert.equal(receipt.status,'isolated-accounting-not-canonical-admission');assert.equal(receipt.publicationAuthorized,false);
+ assert.match(expected.checkoutCommit,/^[a-f0-9]{40}$/);
+ for(const key of ['lockSha256','policySha256','accountingSourceSha256'])assert.match(expected[key],/^[a-f0-9]{64}$/);
+ for(const key of ['checkoutCommit','node','pnpm','lockSha256','policySha256','accountingSourceSha256'])assert.equal(receipt[key],expected[key],'admission receipt mismatch: '+key);
+ return receipt;
+}
+export function preserveAdmission(baseLock,candidateLock,basePolicy,candidatePolicy){
+ const report=inspectAdmission(baseLock,candidateLock,basePolicy,candidatePolicy);
+ assert.deepEqual(report.drift.importers.removed,[],'cannot preserve removed importers');
+ assert.ok(report.drift.importers.changed.every(k=>['apps/design-platform/web','apps/imgengine-free'].includes(k)),'unexpected importer drift');
+ for(const name of ['packages','snapshots'])assert.deepEqual(report.drift[name].changed,[],'conflicting existing '+name+' blocks');
+ assert.deepEqual(report.drift.packages.removed,[],'cannot preserve removed packages');
+ const [,oldApp]=documents(baseLock),[,newApp]=documents(candidateLock);
+ const app=[];
+ for(const [name,section] of oldApp){
+   if(!['importers','packages','snapshots'].includes(name)){app.push(section);continue;}
+   const before=blocks(section,name),after=blocks(newApp.get(name),name);
+   const added=[...after].filter(([k])=>!before.has(k)).map(([,v])=>v);
+   app.push([name+':',...before.values(),...added].join('\n\n'));
+ }
+ // Tool bytes and unchanged sections must compare exactly; do not silently
+ // change formats. Preserve original first document and scalar-section spacing.
+ const prefix=baseLock.toString('utf8').split('\n---\n')[0];
+ const originalApp=baseLock.toString('utf8').split('\n---\n')[1];
+ const sectionStart=originalApp.indexOf('\nimporters:');
+ assert.ok(sectionStart>0,'missing importers boundary');
+ const reconstructed=Buffer.from(prefix+'\n---\n'+originalApp.slice(0,sectionStart)+'\n'+app.slice(-3).join('\n\n')+'\n');
+ compareAdmission(baseLock,reconstructed,basePolicy,candidatePolicy);
+ return reconstructed;
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=process.argv.slice(2),report=args[0]==='--report';
+ if(args[0]==='--preserve'){
+   assert.equal(args.length,6);
+   const inputs=args.slice(1,5).map(p=>readFileSync(p));
+   const lock=preserveAdmission(...inputs);
+   writeFileSync(args[5],lock,{flag:'wx'});
+   console.log('ACCOUNTING_PRESERVED_LOCK '+JSON.stringify(compareAdmission(inputs[0],lock,inputs[2],inputs[3])));
+   process.exit(0);
+ }
  const paths=report?args.slice(1):args;
  assert.equal(paths.length,4);
  const inputs=paths.map(p=>readFileSync(p));
