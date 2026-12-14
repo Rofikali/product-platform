@@ -537,3 +537,7 @@ Backup import rejects repeated JSON object keys (including escaped-equivalent ke
 
 ### ACC-11/12 exact backup monetary tokens — 2026-12-14
 Backup v1 imports now require canonical unsigned integer JSON number tokens for version and paise, with the existing arithmetic ceiling. Fractional, exponent, negative-zero and oversized tokens fail before journal replay, even if JavaScript would round them to an accepted integer. Standard application-generated v1 exports remain compatible; hand-authored noncanonical number spellings are intentionally refused. Numeric-looking text references are unchanged. Backup structure does not authenticate financial facts.
+
+
+### ACC-06/10 general journal report — 2026-12-14
+General journal report: one immutable projected row per posted debit/credit line, with entry ID, line sequence, date, type, voucher, transaction party, account and account party, debit/credit, reversal link and correction reason. Opening balances excluded; no raw source image/text. CSV, typed XLSX and print use the same posted projection. At most 2,000 lines for the existing 1,000-entry limit; no aggregate gross total beyond existing arithmetic bounds. Provisional training report, not an independent audit or backup.

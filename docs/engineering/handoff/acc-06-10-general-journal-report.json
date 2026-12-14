@@ -1,0 +1,44 @@
+{
+  "id": "acc-06-10-general-journal-report",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting general journal report and exports",
+  "baseline": "df895ffd63894d0d712cd38da8ab8df4219f9c2f",
+  "objective": "Expose double-entry lines independently of cash and bank register views",
+  "changes": [
+    "Project immutable per-line posted journal records with reversal and separate party fields",
+    "Expose accessible journal table and CSV/XLSX/print report",
+    "Test SHG/VO reversals, backup parity and actual browser downloads"
+  ],
+  "decisions": [
+    {
+      "decision": "Exclude opening balances from posted journal and avoid unsupported aggregate gross sum",
+      "reason": "Opening balances are separate facts; journal lines reproduce each posting, not a new financial event"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #155 exact-head six workflows",
+      "evidence": "df895ffd63894d0d712cd38da8ab8df4219f9c2f; Accounting run 49200991665; main integration pending"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor domain and browser acceptance",
+      "evidence": "Applicable exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Provisional report; no audit or official format claim",
+    "Financial exports contain private financial facts; no upload or raw OCR image/text"
+  ],
+  "rollback": "Revert scoped PR; no storage, dependency or release change",
+  "next": [
+    {
+      "task": "Review, verify and integrate in parent order",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head domain and browser checks and verified main merge"
+    }
+  ]
+}

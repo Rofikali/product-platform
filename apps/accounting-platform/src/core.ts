@@ -260,6 +260,15 @@ function reportsFrom(project:Project,b:ReturnType<typeof balances>){
   return {months,totals,trialBalance,debit,credit,closure:project.closure??null,partyBalances:b.partyBalances,incomeExpenditure:{income:b.interest,expense:b.expenses,surplus:b.surplus},position:{cash:b.cash,bank:b.bank,loans:b.loans,assets:b.assets,savings:b.savings,fund:b.fund,surplus:b.surplus,liabilitiesAndFunds:sum([b.savings,b.fund,b.surplus])}}
 }
 
+// General journal is a projection of posted lines, not a new posting path.
+// Opening balances are deliberately excluded; reversal lines retain their link.
+export function journalLines(project:Project){
+ const rows=project.entries.flatMap(entry=>{
+   if(sum(entry.lines.map(l=>l.debit))!==sum(entry.lines.map(l=>l.credit)))reject('UNBALANCED_ENTRY')
+   return entry.lines.map((line,index)=>Object.freeze({entryId:entry.id,lineNumber:index+1,date:entry.date,kind:entry.kind,reference:entry.reference,transactionParty:entry.party??'',account:line.account,accountParty:line.party??'',debit:line.debit,credit:line.credit,reversalOf:entry.reversalOf??'',reason:entry.reason??''}))
+ })
+ return Object.freeze(rows)
+}
 export const ledgerAccounts:readonly Account[]=Object.freeze(['cash','bank','loan','savings','interest','expense','fund'])
 export type LedgerRow=Readonly<{entryId:string;date:string;reference:string;party:string;reversalOf:string;debit:number;credit:number;balance:number}>
 // Signed balance is debit minus credit. Opening is separate from period movement.
