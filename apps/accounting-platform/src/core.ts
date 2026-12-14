@@ -260,6 +260,15 @@ function reportsFrom(project:Project,b:ReturnType<typeof balances>){
   return {months,totals,trialBalance,debit,credit,closure:project.closure??null,partyBalances:b.partyBalances,incomeExpenditure:{income:b.interest,expense:b.expenses,surplus:b.surplus},position:{cash:b.cash,bank:b.bank,loans:b.loans,assets:b.assets,savings:b.savings,fund:b.fund,surplus:b.surplus,liabilitiesAndFunds:sum([b.savings,b.fund,b.surplus])}}
 }
 
+// Inclusive financial cutoff, with the same opening and journal invariants.
+export function financialSnapshotAsOf(project:Project,asOf:string){
+ if(!date(asOf)||asOf<project.start||asOf>project.end)reject('INVALID_REPORT_DATE')
+ const entries=Object.freeze(project.entries.filter(e=>e.date<=asOf))
+ const prefix:Project=Object.freeze({profile:project.profile,organisationId:project.organisationId,start:project.start,end:asOf,opening:project.opening,entries})
+ const r=reports(prefix)
+ return Object.freeze({asOf,entries:entries.length,trialBalance:r.trialBalance,debit:r.debit,credit:r.credit,incomeExpenditure:r.incomeExpenditure,position:r.position})
+}
+
 // General journal is a projection of posted lines, not a new posting path.
 // Opening balances are deliberately excluded; reversal lines retain their link.
 export function journalLines(project:Project){

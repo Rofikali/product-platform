@@ -105,3 +105,6 @@ Backup v1 imports now require canonical unsigned integer JSON number tokens for 
 
 
 General journal report: one immutable projected row per posted debit/credit line, with entry ID, line sequence, date, type, voucher, transaction party, account and account party, debit/credit, reversal link and correction reason. Opening balances excluded; no raw source image/text. CSV, typed XLSX and print use the same posted projection. At most 2,000 lines for the existing 1,000-entry limit; no aggregate gross total beyond existing arithmetic bounds. Provisional training report, not an independent audit or backup.
+
+
+Inclusive cutoff financial statements: choose a date inside the current financial year; derive opening-plus-posted prefix trial balance, income/expenditure and financial position without editing the project, applying later reversals early, or implying closure. The separate CSV/XLSX report includes the cutoff in rows and filename. Printable section labels the date. Invalid dates refuse export. Prior annual reports remain unchanged. No official compliance or audit claim.
