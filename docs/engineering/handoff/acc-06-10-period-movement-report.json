@@ -26,6 +26,11 @@
       "status": "pending",
       "claim": "Successor exact-head acceptance",
       "evidence": "Required CI"
+    },
+    {
+      "status": "failed",
+      "claim": "Initial and repeated full browser run",
+      "evidence": "49203132784 jobs 151365099192 and 151368836110 passed ACCOUNTING_PERIOD_MOVEMENT_PASS then timed out on eleventh rapid download (monthly XLSX). Chromium source ee621b77ed9b5a0193450dbab3b2476b85951f90 local_frame.cc confirms ten-download burst, one-second reset. Add bounded 1100ms pacing before next download; no test or browser policy bypass. Fresh exact-head verification required."
     }
   ],
   "risks": [
