@@ -644,3 +644,45 @@ test('bank timing includes independently evidenced partial credits and outstandi
   assert.deepEqual(restoreBackup(serializeBackup(p)),p);
  }
 });
+
+test('cash and bank savings repayments reduce liabilities, not income or expense, with exact party isolation',()=>{
+ for(const profile of ['SHG','VO'] as const){
+  const party=profile==='SHG'?'M01':'SHG01',other=profile==='SHG'?'M02':'SHG02';
+  const base=fresh(profile),fact={...sample,party,reference:'Synthetic'};
+  const cashRefund:Input={...fact,id:'SC',kind:'savings-refund',amount:2000};
+  const bankRefund:Input={...fact,id:'SB',kind:'bank-savings-refund',amount:3000};
+  assert.throws(()=>post(base,cashRefund),/INSUFFICIENT_BALANCE/);
+  let p=post(base,{...fact,id:'S1',kind:'savings',amount:10000});
+  p=post(p,{...fact,id:'S2',kind:'savings',party:other,amount:4000});
+  assert.throws(()=>post(p,bankRefund),/INSUFFICIENT_BALANCE/);
+  p=post(p,{...fact,id:'D',kind:'deposit',party:undefined,amount:20000});
+  assert.throws(()=>post(p,{...cashRefund,amount:10001}),/INSUFFICIENT_BALANCE/);
+  assert.throws(()=>post(p,{...bankRefund,party:other,amount:4001}),/INSUFFICIENT_BALANCE/);
+  assert.throws(()=>post(p,{...cashRefund,party:undefined}),/INVALID_PARTY/);
+  assert.throws(()=>post(p,{...cashRefund,verified:false}),/REVIEW_REQUIRED/);
+  const q=postBatch(p,[cashRefund,bankRefund],true),b=balances(q),r=reports(q);
+  assert.equal(b.cash,92000);assert.equal(b.bank,17000);assert.equal(b.savings,9000);assert.equal(b.assets,109000);assert.equal(b.expenses,0);assert.equal(b.surplus,0);
+  assert.equal(r.totals.externalReceipts,14000);assert.equal(r.totals.externalPayments,5000);
+  assert.equal(generalLedger(q,'savings').closing,-9000);
+  assert.equal(partyLedger(q,party,'savings').closing,-5000);assert.equal(partyLedger(q,other,'savings').closing,-4000);
+  assert.deepEqual(q.entries.at(-2)!.lines,[{account:'savings',debit:2000,credit:0,party},{account:'cash',debit:0,credit:2000}]);
+  assert.deepEqual(q.entries.at(-1)!.lines,[{account:'savings',debit:3000,credit:0,party},{account:'bank',debit:0,credit:3000}]);
+  const timing=bankTimingReconciliation(q,sample.date,20000,[{entryId:'SB',evidence:'Payment not debited'}]);
+  assert.equal(timing.outstandingPayments,3000);assert.equal(timing.matched,true);
+  const restored=restoreBackup(serializeBackup(q));assert.deepEqual(restored,q);
+  const rev=reverse(q,{id:'RS',date:sample.date,originalId:'SB',reference:'RS',reason:'Training correction',verified:true});
+  assert.equal(balances(rev).savings,12000);assert.equal(balances(rev).bank,20000);assert.equal(balances(rev).expenses,0);
+  assert.deepEqual(bankTimingCandidates(rev,sample.date).map(e=>e.entryId),['D']);
+  assert.deepEqual(restoreBackup(serializeBackup(rev)),rev);
+  const closed=closePeriod(q,{date:q.end,cash:92000,bank:17000,evidence:'Training evidence',verified:true,recordsReviewed:true,partiesReviewed:true});
+  assert.equal(carryForward(closed).opening.savings[party],5000);
+ }
+});
+test('savings repayment OCR classification requires explicit channel and party',()=>{
+ const config=compileBookConfig(read('../config/cash-book.json'));
+ const draft=(kind:string)=>'Date: 2025-04-05\nType: '+kind+'\nAmount: 20\nVoucher: V1';
+ assert.equal(mapOcrDraft(config,draft('Savings repaid in cash')+'\nMember ID: M01','SHG').kind,'savings-refund');
+ assert.equal(mapOcrDraft(config,draft('Savings repaid through bank')+'\nSHG ID: SHG01','VO').kind,'bank-savings-refund');
+ assert.throws(()=>mapOcrDraft(config,draft('Savings repaid through bank'),'VO'),/OCR_MAPPING_PARTY/);
+ assert.throws(()=>mapOcrDraft(config,draft('Savings refund')+'\nMember ID: M01','SHG'),/OCR_MAPPING_KIND/);
+});
