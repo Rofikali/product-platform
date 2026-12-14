@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {cpSync,readFileSync,writeFileSync,rmSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,existsSync,lstatSync} from 'node:fs';
-import {join,delimiter} from 'node:path';
+import {join,delimiter,dirname,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {digest} from './scoped-transfer-lib.mjs';
+import {compareAdmission} from './accounting-admission-delta.mjs';
+import {readAccountingCandidate,candidatePaths} from './accounting-candidate-source.mjs';
 import {verifyLanguageBaseline} from './public-language-baseline.mjs';
 import {verifyDesignBaseline} from './public-design-baseline.mjs';
 import {verifyImgengineBaseline} from './public-imgengine-free-baseline.mjs';
@@ -30,8 +32,9 @@ const write=(p,v)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const paths=['apps/imgengine-free','apps/design-platform/web','apps/language-platform'];
 const target=read('engineering/dependencies/targets.json').versions,dev=read('engineering/dependencies/dev-targets.json');
 assert.equal(process.version,'v'+dev.node);
-const args=process.argv.slice(2),exactReplay=parseExactImgengineReplay(args);
-const {capture,exportProducts,replay}=parseUnifiedArgs(exactReplay?[]:args);
+const args=process.argv.slice(2),accountingAdmission=args.length===1&&args[0].startsWith('--accounting-preserved=')?resolve(args[0].slice('--accounting-preserved='.length)):null;
+const exactReplay=accountingAdmission?null:parseExactImgengineReplay(args);
+const {capture,exportProducts,replay}=parseUnifiedArgs(exactReplay||accountingAdmission?[]:args);
 const verified=verifyCanonicalRoot(root);
 if(!maintainableWorkspace(root)){verifyLanguageBaseline(root);verifyDesignBaseline(root);verifyImgengineBaseline(root);}
 const currentApps=verified.current??readCurrentApps(root),currentSource=summarizeCurrentApps(currentApps);
@@ -53,15 +56,37 @@ try{
  mkdirSync(ws);copyCurrentApps(currentApps,ws);copyTrackedPackages(root,ws);
  const verifySource=()=>{assert.deepEqual(verifyCopiedCurrentApps(currentApps,ws),currentSource);assert.deepEqual(summarizeCurrentApps(readCurrentApps(root)),currentSource,'current checkout app source changed');};
  verifySource();console.log('UNIFIED_CURRENT_SOURCE '+JSON.stringify(currentSource));
- const {profile,policyBytes,manifests}=loadWorkspaceProfile(root);
+ const {profile,policyBytes:canonicalPolicy,manifests:canonicalManifests}=loadWorkspaceProfile(root);
+ let policyBytes=canonicalPolicy,manifests=canonicalManifests,admission=null,accountingSource=[];
  write(join(ws,'package.json'),profile.manifests['package.json']);writeFileSync(join(ws,'pnpm-workspace.yaml'),policyBytes);
  for(const [p,sha] of manifests)assert.equal(digest(readFileSync(join(ws,p))),sha);
+ if(accountingAdmission){
+  // Only exact-head evidence from isolated Accounting acceptance. This mode
+  // cannot capture or export release artifacts and never mutates the root.
+  const regular=(p,max)=>{const st=lstatSync(p);assert.ok(st.isFile()&&!st.isSymbolicLink()&&st.size>0&&st.size<=max);const b=readFileSync(p);assert.equal(b.length,st.size);return b;};
+  const receipt=JSON.parse(regular(join(accountingAdmission,'receipt.json'),8192));
+  assert.equal(receipt.schema,1);assert.equal(receipt.status,'isolated-accounting-not-canonical-admission');
+  assert.equal(receipt.checkoutCommit,checked('git',['rev-parse','HEAD'],root,{},true));
+  const candidateLock=regular(join(accountingAdmission,'pnpm-lock.yaml'),1024*1024);
+  const candidatePolicy=regular(join(accountingAdmission,'pnpm-workspace.yaml'),65536);
+  assert.equal(receipt.lockSha256,digest(candidateLock));assert.equal(receipt.policySha256,digest(candidatePolicy));
+  assert.equal(receipt.node,process.version);assert.equal(receipt.pnpm,target.pnpm);
+  admission=compareAdmission(readFileSync(join(root,'pnpm-lock.yaml')),candidateLock,canonicalPolicy,candidatePolicy);
+  accountingSource=readAccountingCandidate(root);assert.equal(accountingSource.length,candidatePaths.length);
+  const summary=accountingSource.map(({content,...row})=>row);
+  assert.equal(receipt.accountingSourceSha256,digest(Buffer.from(JSON.stringify(summary))));
+  for(const row of accountingSource){const out=join(ws,row.path);mkdirSync(dirname(out),{recursive:true});writeFileSync(out,row.content,{flag:'wx'});}
+  policyBytes=candidatePolicy;manifests=[...canonicalManifests,['apps/accounting-platform/package.json',digest(readFileSync(join(ws,'apps/accounting-platform/package.json')))]];
+  writeFileSync(join(ws,'pnpm-workspace.yaml'),policyBytes);writeFileSync(join(ws,'pnpm-lock.yaml'),candidateLock);
+  console.log('ACCOUNTING_EXISTING_PARITY_INPUT '+JSON.stringify({checkoutCommit:receipt.checkoutCommit,lockSha256:admission.candidateLockSha256,policySha256:admission.candidatePolicySha256,publicationAuthorized:false}));
+ }
  const {catalog}=profile.policy,range=profile.router.range;
  checked('npm',['install','--prefix',tool,'--ignore-scripts','--no-audit','--no-fund','pnpm@'+target.pnpm],temp);
  env.PATH=join(tool,'node_modules','.bin')+delimiter+env.PATH;
  assert.equal(checked('pnpm',['--version'],ws,{},true),target.pnpm);
  console.log('DURABLE_WORKSPACE_INPUTS '+JSON.stringify({manifests:manifests.length,policySha256:digest(policyBytes),router:profile.router}));
- if(replay){
+ if(accountingAdmission){assert.ok(admission?.additive);}
+ else if(replay){
   const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
   const replayLock=readReplayLock(join(root,'dist','mixed-lock-candidate'),{checkoutCommit,node:process.version,pnpm:target.pnpm,policySha256:digest(policyBytes),manifests,currentSource});
   writeFileSync(join(ws,'pnpm-lock.yaml'),replayLock);
@@ -76,7 +101,7 @@ try{
  }
  const lock=readFileSync(join(ws,'pnpm-lock.yaml'));
  const permanentPin=read('migration/mixed-lock-verified/pin.json');
- assert.equal(digest(lock),permanentPin.lock.sha256,'verified mixed lock drift');
+ assert.equal(digest(lock),accountingAdmission?admission.candidateLockSha256:permanentPin.lock.sha256,'verified mixed lock drift');
  console.log('UNIFIED_MIXED_PROFILE '+JSON.stringify({imgengineNuxt:'4.6.4',imgengineRouter:'5.4.0',designNuxt:catalog.nuxt,vue:catalog.vue,declaredRouterRange:range,status:'experimental-not-approved'}));
  assert.ok(!/minimumReleaseAgeExclude|auditConfig|ignoreCves|ignoreGhsas|https?:\/\/[^\s/'"]+@|_authToken|_auth:/.test(lock.toString()),'unreviewed waiver or credential-shaped registry URL');
  console.log('UNIFIED_LOCK '+JSON.stringify({sha256:digest(lock),bytes:lock.length,profiles:paths,policySha256:digest(policyBytes),manifests,status:'diagnostic-not-approved'}));
@@ -105,7 +130,12 @@ try{
   }
  }
  const notices=inventoryInstalled(join(ws,'node_modules/.pnpm'));
- verifyMixedNoticeLeads(notices,digest(lock));
+ if(accountingAdmission){
+  const added=new Set(admission.counts.packages.addedKeys.map(k=>k.startsWith("'")&&k.endsWith("'")?k.slice(1,-1):k));
+  const original=notices.filter(n=>!added.has(n.name+'@'+n.version)),extra=notices.filter(n=>added.has(n.name+'@'+n.version));
+  verifyMixedNoticeLeads(original,permanentPin.lock.sha256);
+  console.log('ACCOUNTING_NEW_NOTICE_LEADS '+JSON.stringify({packages:extra.map(({name,version,license,status})=>({name,version,license,status})),status:'review-leads-only'}));
+ }else verifyMixedNoticeLeads(notices,digest(lock));
  console.log('UNIFIED_NOTICES '+JSON.stringify({packages:notices.length,conventional:notices.filter(x=>x.notices.length).length,missingConventional:notices.filter(x=>!x.notices.length).length,status:'review-leads-only'}));
  for(const n of notices.filter(x=>!x.notices.length))console.log('UNIFIED_NOTICE_LEAD '+JSON.stringify({name:n.name,version:n.version,license:n.license,status:n.status}));
  const node=(args,cwd,extra={})=>checked(process.execPath,args,cwd,extra);
@@ -190,7 +220,7 @@ try{
  node(['scripts/native-free-static-csp.mjs',join(temp,'design-headers.txt')],design,dp);
  verifyDesignStage();
  console.log('UNIFIED_DESIGN_FINAL_ARTIFACT '+JSON.stringify({treeSha256:evidence.inventory(join(design,'.output/public')).treeSha256,detachedHeadersSha256:digest(readFileSync(join(temp,'design-headers.txt')))}));
- if(exportProducts){
+ if(exportProducts||accountingAdmission){
   const source=readFileSync(join(root,'tests/product-acceptance/language-browser-smoke.mjs'));
   assert.equal(gitBlobId(source),read('engineering/product-workspace.json').languageBrowser.blob);
   const original=source.toString('utf8'),tail="if(process.argv.length===2)await import('./xlit-worker-browser-smoke.mjs');";
@@ -198,6 +228,8 @@ try{
   node(['infra/browser-smoke.mjs'],lang,{CHROME_BIN:chrome});node(['infra/offline-update-smoke.mjs'],lang,{CHROME_BIN:chrome});node(['infra/docx-office-smoke.mjs'],lang);
   verifyDesignStage();
   verifySource();
+ }
+ if(exportProducts){
   const checkoutCommit=checked('git',['rev-parse','HEAD'],root,{},true);
   const exported=exportUnifiedProducts(join(root,'dist'),{checkoutCommit,lockSha256:digest(lock),policySha256:digest(policyBytes),manifests,currentSource,audit:report},{'language-platform':join(lang,'public'),'imgengine-free':join(img,'.output/public'),'design-platform':join(design,'.output/public')},join(temp,'design-headers.txt'));
   console.log('UNIFIED_PRODUCT_EXPORT '+JSON.stringify(exported));
@@ -207,6 +239,14 @@ try{
   await verifyHostedOriginBrowser(chromium,join(root,'dist/unified-products'));
  }
  verifySource();
+ if(accountingAdmission){
+  const entry="import {runFreeStaticBrowserMatrix} from './scripts/run-free-static-browser-matrix.mjs';process.exitCode=runFreeStaticBrowserMatrix(undefined,['mobile-chromium','desktop-firefox','desktop-webkit']);";
+  checked(process.execPath,['--input-type=module','-e',entry],img,im,false,5400000);
+  verifyDesignStage();verifySource();
+  for(const row of accountingSource)assert.deepEqual(readFileSync(join(ws,row.path)),row.content,'Accounting candidate source drift');
+  assert.deepEqual(readAccountingCandidate(root),accountingSource);
+  console.log('ACCOUNTING_EXISTING_PRODUCT_PARITY_PASS '+JSON.stringify({lockSha256:digest(lock),policySha256:digest(policyBytes),products:['imgengine-free','design-platform','language-platform'],imgengineProjects:['desktop-chromium','mobile-chromium','desktop-firefox','desktop-webkit'],publicationAuthorized:false}));
+ }
  if(capture){
   const output=join(root,'dist');if(!existsSync(output))mkdirSync(output,{mode:0o755});
   const st=lstatSync(output);assert.ok(st.isDirectory()&&!st.isSymbolicLink(),'unsafe capture directory');
