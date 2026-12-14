@@ -141,7 +141,7 @@ try{
  await page.getByText('I checked this text against the source image').click();
  await page.getByRole('button',{name:'Map reviewed text to transaction'}).click();
  await page.getByRole('status').filter({hasText:'Source-linked transaction draft'}).waitFor();
- assert.equal(await page.getByLabel('Amount (₹)').inputValue(),'1000');
+ assert.equal(await page.getByLabel('Amount (₹)',{exact:true}).inputValue(),'1000');
  assert.equal(await page.getByText('I verified the source and amount').isChecked(),false);
  await page.getByText('No posted transactions.').waitFor();
  await page.getByText('I verified the source and amount').click();
@@ -302,22 +302,22 @@ try{
  await page.getByLabel('Receipt / voucher').fill('R1');
  await page.getByLabel('Meeting date').fill('2025-04-05');
  await page.getByLabel('Ledger folio').fill('L1');
- await page.getByLabel('Amount (₹)').fill('1000');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1000');
  await page.getByText('I verified the source and amount').click();
  await page.getByRole('button',{name:'Post transaction'}).click();
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:'R1'}).waitFor();
  assert.ok(await page.getByRole('cell',{name:'1,000.00',exact:true}).count()>=1);
  await page.getByRole('region',{name:'Receipt register'}).getByRole('cell',{name:'L1',exact:true}).waitFor();
  await page.getByLabel('Receipt / voucher').fill('R1');
- await page.getByLabel('Amount (₹)').fill('1000');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1000');
  await page.getByText('Possible duplicate transaction: T1. Compare the original source.').waitFor();
  await page.getByText('I verified the source and amount').click();
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
  const duplicateReview=page.getByText('I checked the possible duplicate and confirm this is a distinct transaction');
  await duplicateReview.click();
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),false);
- await page.getByLabel('Amount (₹)').fill('1001');
- await page.getByLabel('Amount (₹)').fill('1000');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1001');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('1000');
  assert.equal(await duplicateReview.isChecked(),false);
  assert.equal(await page.getByRole('button',{name:'Post transaction'}).isDisabled(),true);
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:'R1',exact:true}).count(),1);
@@ -365,7 +365,7 @@ try{
  await page.getByLabel('Particulars').selectOption('principal');
  await page.getByLabel('SHG ID').fill('SHG01');
  await page.getByLabel('Receipt / voucher').fill('R2');
- await page.getByLabel('Amount (₹)').fill('500');
+ await page.getByLabel('Amount (₹)',{exact:true}).fill('500');
  await page.getByText('I verified the source and amount').click();
  await page.getByRole('button',{name:'Post transaction'}).click();
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:'R2',exact:true}).waitFor();
@@ -771,7 +771,7 @@ try{
  // Explicit manual banking classifications on the restored VO opening.
  const bankPost=async(kind,amount,reference)=>{
    await page.getByLabel('Particulars').selectOption(kind);
-   await page.getByLabel('Amount (₹)').fill(amount);
+   await page.getByLabel('Amount (₹)',{exact:true}).fill(amount);
    await page.getByLabel('Receipt / voucher').fill(reference);
    await page.getByText('I verified the source and amount').click();
    await page.getByRole('button',{name:'Post transaction'}).click();
