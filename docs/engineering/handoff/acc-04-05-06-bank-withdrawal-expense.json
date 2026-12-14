@@ -1,0 +1,61 @@
+{
+  "id": "acc-04-05-06-bank-withdrawal-expense",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting-only explicit bank withdrawal and bank-paid expense training classifications",
+  "baseline": "b08d144e3c547e73019e346d7705ed7f286ff0e6",
+  "objective": "Distinguish internal cash-bank transfers from external bank expenses with complete reviewed posting and reporting",
+  "changes": [
+    "Add withdrawal kind Dr cash/Cr bank, bank-expense Dr expense/Cr bank",
+    "Exclude internal deposit and withdrawal, including reversals, from external totals",
+    "Explicit English OCR aliases, no inference of bank vs cash or party",
+    "SHG/VO exact ledger, cutoff reconciliation, insufficiency, reversal, backup and closure regressions",
+    "Browser manual classification and backup round-trip data assertion"
+  ],
+  "decisions": [
+    {
+      "decision": "Provisional classification only",
+      "reason": "Official accounting/register policy remains independently unverified"
+    },
+    {
+      "decision": "Keep v1 backup facts schema and extend allowed kind IDs",
+      "reason": "New reader retains old data compatibility; old readers reject new kind IDs fail-closed"
+    },
+    {
+      "decision": "Deposit-only bank timing unchanged",
+      "reason": "Outstanding payment and withdrawal timing need separate evidence model"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#147 first isolated Accounting acceptance",
+      "evidence": "49188897896 job 151319085363 isolated passed; portfolio failed missing libreoffice, corrected runner prerequisite on parent b08d144e3c547e73019e346d7705ed7f286ff0e6"
+    },
+    {
+      "status": "pending",
+      "claim": "Banking classification regression",
+      "evidence": "Exact-head scoped CI and actual browser required"
+    }
+  ],
+  "risks": [
+    "New kind IDs unsupported by older builds; preserve backups and use matching/newer reader",
+    "Bank expense aggregates charges into existing expense account; no separate statutory chart",
+    "Official accounting, representative-device and production approvals pending"
+  ],
+  "rollback": "Revert before publication; old builds cannot read backups with newly posted kind IDs, retain matching build and backups if data exists",
+  "next": [
+    {
+      "task": "Verify parent and successor CI, merge in order to main",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head workflow success, actual banking browser marker and verified main integration"
+    },
+    {
+      "task": "Extend bank timing for independently evidenced outstanding posted payments/withdrawals",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Reviewed cutoff semantics, no automatic posting or closure override"
+    }
+  ]
+}

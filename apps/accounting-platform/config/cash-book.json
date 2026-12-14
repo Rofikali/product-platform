@@ -204,6 +204,13 @@
       "expense": [
         "Expense",
         "খৰচ"
+      ],
+      "withdrawal": [
+        "Cash withdrawn from bank"
+      ],
+      "bank-expense": [
+        "Bank-paid expense",
+        "Bank charge"
       ]
     },
     "tableColumns": [

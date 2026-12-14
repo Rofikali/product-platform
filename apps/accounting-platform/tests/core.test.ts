@@ -575,3 +575,43 @@ test('batch replay diagnostic compares identical 50-entry additions to a 950-ent
  const median=(a:number[])=>[...a].sort((x,y)=>x-y)[3]
  console.log('ACCOUNTING_BATCH_BENCHMARK '+JSON.stringify({baseEntries:950,batchEntries:50,samples:7,sequentialMs,batchedMs,sequentialMedianMs:median(sequentialMs),batchedMedianMs:median(batchedMs),scope:'same synthetic project, same process, no timing threshold'}))
 });
+
+test('bank-to-cash withdrawal is contra, bank expense is external, both preserve replay and exact ledgers',()=>{
+ for(const profile of ['SHG','VO'] as const){
+  const initial=fresh(profile);
+  const deposit:Input={...sample,id:'BD',kind:'deposit',party:undefined,amount:20000,reference:'BD'};
+  const withdrawal:Input={...deposit,id:'BW',kind:'withdrawal',amount:5000,reference:'BW'};
+  const expense:Input={...deposit,id:'BE',kind:'bank-expense',amount:2000,reference:'BE'};
+  assert.throws(()=>post(initial,withdrawal),/INSUFFICIENT_BALANCE/);
+  assert.throws(()=>post(initial,expense),/INSUFFICIENT_BALANCE/);
+  const deposited=post(initial,deposit);
+  assert.throws(()=>post(deposited,{...withdrawal,party:profile==='SHG'?'M01':'SHG01'}),/INVALID_PARTY/);
+  assert.throws(()=>post(deposited,{...expense,amount:20001}),/INSUFFICIENT_BALANCE/);
+  const p=postBatch(deposited,[withdrawal,expense],true),b=balances(p),r=reports(p);
+  assert.equal(b.cash,85000);assert.equal(b.bank,13000);assert.equal(b.expenses,2000);assert.equal(b.assets,98000);assert.equal(b.surplus,-2000);
+  assert.deepEqual(p.entries[1]!.lines,[{account:'cash',debit:5000,credit:0},{account:'bank',debit:0,credit:5000}]);
+  assert.deepEqual(p.entries[2]!.lines,[{account:'expense',debit:2000,credit:0},{account:'bank',debit:0,credit:2000}]);
+  assert.equal(r.totals.externalReceipts,0);assert.equal(r.totals.externalPayments,2000);
+  assert.equal(r.totals.cashReceipts,5000);assert.equal(r.totals.bankPayments,7000);
+  assert.equal(generalLedger(p,'cash').closing,85000);assert.equal(generalLedger(p,'bank').closing,13000);assert.equal(generalLedger(p,'expense').closing,2000);
+  assert.equal(reconcileAsOf(p,sample.date,85000,13000).matched,true);
+  assert.deepEqual(depositTimingCandidates(p,sample.date).map(x=>x.entryId),['BD']);
+  assert.deepEqual(restoreBackup(serializeBackup(p)),p);
+  const rev=(id:string,originalId:string)=>({id,date:sample.date,originalId,reference:id,reason:'Synthetic correction',verified:true});
+  const q=reverse(reverse(p,rev('RE','BE')),rev('RW','BW'));
+  assert.equal(balances(q).cash,80000);assert.equal(balances(q).bank,20000);assert.equal(balances(q).expenses,0);
+  assert.equal(reports(q).totals.externalReceipts,2000);assert.equal(reports(q).totals.externalPayments,2000);
+  assert.deepEqual(restoreBackup(serializeBackup(q)),q);
+  const closed=closePeriod(p,{date:p.end,cash:85000,bank:13000,evidence:'Synthetic statement',verified:true,recordsReviewed:true,partiesReviewed:true});
+  assert.deepEqual(restoreBackup(serializeBackup(closed)),closed);
+ }
+});
+test('only explicit reviewed bank classifications can be mapped from labelled transcription',()=>{
+ const config=compileBookConfig(read('../config/cash-book.json'));
+ const draft=(kind:string)=>'Date: 2025-04-05\nType: '+kind+'\nAmount: 20\nVoucher: V1';
+ assert.equal(mapOcrDraft(config,draft('Cash withdrawn from bank'),'SHG').kind,'withdrawal');
+ assert.equal(mapOcrDraft(config,draft('Bank charge'),'VO').kind,'bank-expense');
+ assert.equal(mapOcrDraft(config,draft('Bank-paid expense'),'SHG').kind,'bank-expense');
+ assert.throws(()=>mapOcrDraft(config,draft('Withdrawal'),'SHG'),/OCR_MAPPING_KIND/);
+ assert.throws(()=>mapOcrDraft(config,draft('Bank charge')+'\nSHG ID: SHG01','VO'),/OCR_MAPPING_PARTY/);
+});
