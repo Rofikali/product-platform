@@ -1,17 +1,17 @@
 name: Accounting candidate CI
 on:
   pull_request:
-    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/accounting-admission-delta*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/accounting-admission-delta*', 'scripts/actual-unified-workspace.mjs', 'scripts/mixed-notice-leads.mjs', 'migration/mixed-lock-verified/**', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
   push:
     branches: [main]
-    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/accounting-admission-delta*', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
+    paths: ['apps/accounting-platform/**', 'fixtures/accounting/**', 'scripts/ci-product-scope*', 'scripts/scoped-transfer-scanner.mjs', 'scripts/accounting-candidate-*', 'scripts/accounting-admission-delta*', 'scripts/actual-unified-workspace.mjs', 'scripts/mixed-notice-leads.mjs', 'migration/mixed-lock-verified/**', 'scripts/current-app-source*', 'scripts/public-portfolio*', 'packages/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'engineering/dependencies/**', '.github/workflows/accounting-candidate.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -21,6 +21,17 @@ jobs:
         with:
           node-version: '24.23.0'
           package-manager-cache: false
+      - name: Determine dependency admission parity scope
+        id: parity
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          scope="$(node scripts/ci-product-scope.mjs "$EVENT_NAME" "$PR_BASE" "$PUSH_BEFORE")"
+          case "$scope" in accounting|full) ;; *) exit 1 ;; esac
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
       - name: Install pinned pnpm
         run: |
           pm="$(jq -er .versions.pnpm engineering/dependencies/targets.json)"
@@ -47,6 +58,7 @@ jobs:
       - name: Scan exact accounting source (no raw findings)
         run: node scripts/accounting-candidate-source.mjs --scan
       - name: Isolated workspace lock and browser candidate
+        timeout-minutes: 15
         env:
           ACCOUNTING_CANDIDATE_EVIDENCE_DIR: ${{ runner.temp }}/accounting-candidate-lock
         run: bash scripts/accounting-candidate-build.sh
@@ -57,3 +69,7 @@ jobs:
           path: ${{ runner.temp }}/accounting-candidate-lock/
           if-no-files-found: error
           retention-days: 3
+      - name: Existing products on exact accepted preserved lock (no release export)
+        if: steps.parity.outputs.scope == 'full'
+        timeout-minutes: 100
+        run: node scripts/actual-unified-workspace.mjs "--accounting-preserved=$RUNNER_TEMP/accounting-candidate-lock"
