@@ -70,6 +70,49 @@ NODE
  pnpm --filter @product-platform/accounting-platform run build:static
  test -s apps/accounting-platform/.output/public/index.html
  test -z "$(find apps/accounting-platform/.output/public -type f -name '*.map' -print -quit)"
+
+ # Separate shipped bundle evidence from the wider installed build graph.
+ # Vite attribution is a review lead, not complete redistribution clearance.
+ node --input-type=module - "$tmp" <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync,lstatSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ import {inventoryInstalled} from './scripts/dependency-notice-review.mjs';
+ import {parseViteJson,reconcileBundle} from './scripts/bundled-notice-evidence.mjs';
+ const [tmp]=process.argv.slice(2),root='apps/accounting-platform/.output/public';
+ const hash=b=>createHash('sha256').update(b).digest('hex');
+ const regular=(path,max)=>{const st=lstatSync(path);assert.ok(st.isFile()&&!st.isSymbolicLink()&&st.size>0&&st.size<=max);return readFileSync(path);};
+ const installed=inventoryInstalled('node_modules/.pnpm');
+ const workspaces=['design-system','image-tools','browser-storage','web-workers','file-validation'].map(name=>{
+   const path='packages/'+name+'/package.json',bytes=regular(path,65536),p=JSON.parse(bytes);
+   assert.equal(p.name,'@product-platform/'+name);assert.equal(p.private,true);
+   return {name:p.name,version:p.version,manifestPath:path,manifestSha256:hash(bytes),status:'first-party-source-rights-review-required'};
+ });
+ const reportPath='_nuxt/third-party-licenses.json',reportBytes=regular(join(root,reportPath),4*1024*1024);
+ const rows=parseViteJson(reportBytes);
+ const local=rows.filter(r=>workspaces.some(w=>w.name===r.name&&w.version===r.version));
+ const bundle=reconcileBundle(rows.filter(r=>!local.includes(r)),installed);
+ const ocrBytes=regular(join(root,'ocr/manifest.json'),1024*1024),ocr=JSON.parse(ocrBytes);
+ assert.equal(ocr.status,'development-candidate-not-release-approved');
+ const copied=ocr.packages.map(p=>{
+   const item=installed.find(i=>i.name===p.name&&i.version===p.version);
+   assert.ok(item,'copied package absent from frozen install');assert.equal(item.license,p.declaredLicense);
+   const assets=ocr.assets.filter(a=>a.package===p.name);
+   assert.ok(assets.length>0);
+   for(const a of assets){
+     assert.match(a.path,/^[A-Za-z0-9_.-]+$/);
+     const bytes=regular(join(root,'ocr',a.path),25*1024*1024);
+     assert.equal(bytes.length,a.bytes);assert.equal(hash(bytes),a.sha256);
+   }
+   return {name:item.name,version:item.version,declaredLicense:item.license,noticeFiles:item.notices,alternativeLeads:item.alternatives,readmeLeads:item.readmeLeads,status:item.status,assets};
+ });
+ const evidence={schema:1,status:'review-leads-not-redistribution-clearance',publicationAuthorized:false,lockSha256:hash(regular('pnpm-lock.yaml',1024*1024)),vite:{path:reportPath,sha256:hash(reportBytes),reportedIdentities:rows.length,thirdParty:bundle,firstPartyReported:local,noticeGaps:bundle.filter(r=>r.reviewStatus==='notice-gap-review-required').length},copiedOcr:{manifestSha256:hash(ocrBytes),packages:copied},firstPartyWorkspace:workspaces,installed:{identities:installed.length,conventional:installed.filter(r=>r.notices.length).length,leads:installed.filter(r=>!r.notices.length).map(({name,version,license,status})=>({name,version,license,status}))},limitations:['Vite report does not prove complete runtime attribution, especially worker chunks, CSS, generated code and copied assets.','OCR package declarations and model source licenses must be independently reconciled; no missing notice is treated as cleared.','First-party and original imported source rights are outside this automated review.']};
+ const bytes=JSON.stringify(evidence,null,2)+'\n';
+ assert.ok(Buffer.byteLength(bytes)<=1024*1024);
+ writeFileSync(join(tmp,'accounting-notice-evidence.json'),bytes,{flag:'wx'});
+ console.log('ACCOUNTING_RELEASE_NOTICE_EVIDENCE '+JSON.stringify({status:evidence.status,reportSha256:evidence.vite.sha256,reportedIdentities:rows.length,thirdParty:bundle.length,noticeGaps:evidence.vite.noticeGaps,copiedPackages:copied.length,copiedNoticeLeads:copied.filter(r=>!r.noticeFiles.length).map(r=>({name:r.name,version:r.version,license:r.declaredLicense,status:r.status})),sha256:hash(bytes),publicationAuthorized:false}));
+NODE
  # Offline worker is generated from the exact static output, never runtime user data.
  node --input-type=module - <<'NODE'
  import assert from 'node:assert/strict';
@@ -201,7 +244,7 @@ NODE
  node scripts/accounting-candidate-static-verify.mjs "$ACCOUNTING_LOCAL_STATIC_EXPORT" "$(git -C "$root" rev-parse HEAD)" "$(jq -er .inventorySha256 "$tmp/static-inventory.verify.json")" | tee "$tmp/portable-verification.log"
  if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
-   cp -- "$tmp/portable-verification.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
+   cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
  fi
 )
