@@ -517,3 +517,5 @@ Accounting canonical admission preparation adds a strict additive lock-delta gat
 Accounting canonical admission experiment preserves original peer-resolution contexts and tests a strictly additive candidate with frozen installation, audit and actual Accounting browser tests. Root lock and existing release configurations remain unchanged; full existing-product acceptance on the proposed lock is still mandatory before cutover.
 
 Accounting preserved-lock integration now includes exact-head receipts and isolated existing-product acceptance on the same lock. This diagnostic mode does not produce release exports or alter root dependency authority. Ordinary Accounting-only changes retain their scoped CI.
+
+Accounting adds explicit bank-to-cash withdrawals and bank-paid expense/charge classifications, preserving contra versus external-flow separation, reviewed posting, ledgers and backup replay. Training policy only.
