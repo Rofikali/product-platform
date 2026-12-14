@@ -1,0 +1,58 @@
+{
+  "id": "acc-02-permanent-development-lock-retention",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Retain exact verified four-product development lock and policy, use in isolated candidate CI",
+  "baseline": "fd61616105b58b38d4444945bda0d0676b49fc92",
+  "objective": "Eliminate routine registry re-resolution and expiring artifact dependency for accepted lock bytes",
+  "changes": [
+    "Commit exact accepted lock and policy under migration/accounting-workspace-verified; independently compare returned Git blob identities",
+    "Verify retained lock/policy against durable pin and actual staged manifest before copy",
+    "Remove routine lock-only regeneration; retain strict additive comparison, frozen install, audit, actual browser and full-scope parity",
+    "Test actual tracked artifact bytes and hashes",
+    "Retain exact checkout receipt; original root and release authority unchanged"
+  ],
+  "decisions": [
+    {
+      "decision": "Retain full readable lock and policy rather than a custom compressed recipe",
+      "reason": "Auditable standard pnpm input and independently verified exact bytes; no runtime reconstruction or new dependency"
+    },
+    {
+      "decision": "Isolated build consumes retained files",
+      "reason": "Reproducible resolutions independent of registry regeneration or artifact expiry; package retrieval and audit remain network-dependent"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Independent archive and exact tracked blob identity",
+      "evidence": "Artifact 16710848832 ZIP SHA256 4263b80d54bded14ac4f6103817a30bad867f6dceaab29d8448fc613819ddedc; lock 334642 bytes SHA256 e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778, Git blob bd490b25b2466a4fd029be55a57baa216d8e689d; policy 930 bytes SHA256 e2acf4c1137e37ce96a9bf920726cd0a218c57e3646c7273423d7f220de60698, Git blob 991512441a08bf2b9625b5975090fbd8db6d3bc7. Both tracked files fetched back with exact blob identity."
+    },
+    {
+      "status": "pending",
+      "claim": "Parent and successor integration",
+      "evidence": "#152 full CI still pending on inspection; successor full exact-head CI required, then ordered main integration"
+    }
+  ],
+  "risks": [
+    "Frozen package install and security audit still depend on external service availability",
+    "Retained lock and pin must be deliberately updated together with full parity for dependency changes",
+    "Historical three-product root/profile and release inventory unchanged; root adoption is separate",
+    "No independent accounting-policy or production approval"
+  ],
+  "rollback": "Revert scoped successor; original root remains unchanged",
+  "next": [
+    {
+      "task": "Verify #152 and successor, integrate in order to main",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All exact-head workflows and verified main merges; strict retained lock gate and parity passed"
+    },
+    {
+      "task": "Coordinate canonical root profile transition while preserving historical release evidence",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Verified accepted bytes, historical baseline separation and all applicable acceptance without release inclusion"
+    }
+  ]
+}
