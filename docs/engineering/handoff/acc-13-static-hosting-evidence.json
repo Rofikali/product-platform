@@ -31,6 +31,11 @@
       "status": "pending",
       "claim": "Successor inventory and local export acceptance",
       "evidence": "Exact-head CI and explicit local export verification required"
+    },
+    {
+      "status": "failed",
+      "claim": "Parent #159 retry",
+      "evidence": "Job 151368836110 reproduced same monthly XLSX timeout after successful movement test. Chromium source confirms ten-download burst with one-second reset; parent 6eb24f1806d6fe1e317071f33478e08e855b3ce5 paces before next download. Carry identical correction in successor so actual CI is not dependent on unmerged parent; no test removed. Retarget and verify tree after parent merge."
     }
   ],
   "risks": [

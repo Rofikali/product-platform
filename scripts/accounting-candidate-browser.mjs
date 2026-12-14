@@ -296,6 +296,10 @@ try{
  assert.ok(partyCsv.includes('"Period movement and closing balance","","",0.00,1300.00,0.00,1300.00'));
  assert.ok(!partyCsv.includes('"B2"'));
  console.log('ACCOUNTING_SUBSIDIARY_LEDGER_PASS — selected member and account, exact CSV totals');
+ // Ten downloads already occurred in this rapid test phase. Chromium LocalFrame
+ // allows ten burst requests and resets after one second; model human pacing.
+ // Keep every real download and content assertion, and do not change browser policy.
+ await new Promise(resolve=>setTimeout(resolve,1100));
  const monthlyXlsx=await xlsxDownload('monthly');
  const numeric=await page.evaluate(xml=>{
    const doc=new DOMParser().parseFromString(xml,'application/xml');
