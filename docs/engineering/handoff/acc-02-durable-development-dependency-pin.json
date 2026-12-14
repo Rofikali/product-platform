@@ -1,0 +1,62 @@
+{
+  "id": "acc-02-durable-development-dependency-pin",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting isolated four-product development dependency pin; no root cutover",
+  "baseline": "8bde993ee85a358f91a5339d3b30672562fdff20",
+  "objective": "Prevent unreviewed drift from the exact lock that passed all four products' acceptance",
+  "changes": [
+    "Record independent archive/lock/policy SHA256 evidence, toolchain, base and manifest identity, additive counts, CI/merge provenance",
+    "Validate exact bytes, manifest Git blob, toolchain and additive counts before isolated frozen installation",
+    "Add negative regression tests and full-scope trigger for pin or verifier changes",
+    "Preserve three-product historical profile and release inventory"
+  ],
+  "decisions": [
+    {
+      "decision": "Separate durable development evidence pin from historical root profile",
+      "reason": "Existing canonical validators and release evidence bind to the three-product root; coordinated cutover remains separate"
+    },
+    {
+      "decision": "Fail closed if regenerated lock differs",
+      "reason": "Registry changes must not silently invalidate previously tested resolution evidence"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#151 main merge",
+      "evidence": "8bde993ee85a358f91a5339d3b30672562fdff20; six exact-head workflows; 49198861598 job 151351348098 59/59 source, 51/51 isolated, actual bank channel browser pass"
+    },
+    {
+      "status": "passed",
+      "claim": "Recovered candidate exact archive and lock",
+      "evidence": "Artifact 16710848832, 159471 bytes SHA256 4263b80d54bded14ac4f6103817a30bad867f6dceaab29d8448fc613819ddedc; lock 334642 bytes e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778; policy 930 bytes e2acf4c1137e37ce96a9bf920726cd0a218c57e3646c7273423d7f220de60698; receipt matches same lock as #147 parity run 49196674080 job 151344184692"
+    },
+    {
+      "status": "pending",
+      "claim": "Durable pin gate acceptance",
+      "evidence": "Exact-head full CI required"
+    }
+  ],
+  "risks": [
+    "Pin stores provenance and hashes, not full lock bytes; original Actions artifact expires, regeneration may be blocked by registry drift",
+    "Canonical root, durable historical profile and release inventory remain unchanged",
+    "Dependency upgrades require coordinated reviewed pin transition",
+    "No accounting-policy or production release approval"
+  ],
+  "rollback": "Revert pin-gate PR; no root lock or release inventory mutation",
+  "next": [
+    {
+      "task": "Verify exact-head pin gate and merge",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All six workflows including pinned lock, frozen install and exact-lock portfolio parity"
+    },
+    {
+      "task": "Persist accepted lock bytes and design canonical root profile separation",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact reviewed bytes, historical evidence retained, coordinated verifier/CI changes and full acceptance; no publication"
+    }
+  ]
+}
