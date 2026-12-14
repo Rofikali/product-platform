@@ -9,7 +9,13 @@ node --test apps/accounting-platform/tests/core.test.ts
 test -z "$(git status --porcelain --untracked-files=no)"
 before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
 tmp="$(mktemp -d)"
-trap 'rm -rf -- "$tmp"' EXIT
+scratch=''
+trap 'rm -rf -- "$tmp"; if [[ -n "$scratch" ]]; then rm -rf -- "$scratch"; fi' EXIT
+# Exercise the actual portable export on every build, even without an owner-selected path.
+if [[ -z "${ACCOUNTING_LOCAL_STATIC_EXPORT:-}" ]]; then
+ scratch="$(mktemp -d)"
+ export ACCOUNTING_LOCAL_STATIC_EXPORT="$scratch/candidate"
+fi
 git archive HEAD | tar -x -C "$tmp"
 (
  cd "$tmp"
@@ -131,6 +137,7 @@ NODE
 
  pnpm exec playwright install chromium
  node scripts/accounting-candidate-browser.mjs
+ node --test scripts/accounting-candidate-static-verify.test.mjs
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  printf 'ACCOUNTING_CANDIDATE_LOCK %s\n' "$(sha256sum pnpm-lock.yaml)"
  # Inventory the actual post-browser static tree, including the generated worker.
@@ -166,6 +173,7 @@ NODE
  for(const required of ['index.html','accounting-offline-worker.js','ocr/manifest.json','ocr/eng.traineddata.gz','ocr/asm.traineddata.gz'])assert.ok(files.some(x=>x.path===required),'missing required asset');
  const manifest={schema:1,status:'local-static-development-candidate-not-release-approved',checkoutCommit:commit,publicationAuthorized:false,assetCount:files.length,totalBytes,largestAsset:largest,inventorySha256:digest(JSON.stringify(files)),files};
  const bytes=JSON.stringify(manifest,null,2)+'\n';
+ writeFileSync(join(staged,'static-inventory.verify.json'),bytes,{flag:'wx'});
  const providerTemplate=JSON.stringify({name:'accounting-platform-candidate',compatibility_date:'2026-12-14',workers_dev:false,preview_urls:false,assets:{directory:'./public',not_found_handling:'none'}},null,2)+'\n';
  const evidence=process.env.ACCOUNTING_CANDIDATE_EVIDENCE_DIR;
  if(evidence){assert.ok(isAbsolute(evidence),'evidence path must be absolute');mkdirSync(evidence,{recursive:true});writeFileSync(join(evidence,'static-inventory.json'),bytes,{flag:'wx'});writeFileSync(join(evidence,'wrangler.candidate.json'),providerTemplate,{flag:'wx'});}
@@ -190,8 +198,10 @@ NODE
  }
  console.log('ACCOUNTING_STATIC_INVENTORY_PASS '+JSON.stringify({assetCount:files.length,totalBytes,largestAsset:largest,inventorySha256:manifest.inventorySha256,publicationAuthorized:false,localExport:Boolean(target)}));
 NODE
+ node scripts/accounting-candidate-static-verify.mjs "$ACCOUNTING_LOCAL_STATIC_EXPORT" "$(git -C "$root" rev-parse HEAD)" "$(jq -er .inventorySha256 "$tmp/static-inventory.verify.json")" | tee "$tmp/portable-verification.log"
  if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
+   cp -- "$tmp/portable-verification.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
  fi
 )
