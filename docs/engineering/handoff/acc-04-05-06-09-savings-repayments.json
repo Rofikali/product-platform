@@ -1,0 +1,62 @@
+{
+  "id": "acc-04-05-06-09-savings-repayments",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting-only cash and bank savings liability repayments",
+  "baseline": "01d01d8d9ccdaa99b8a729779ec3cb36340d3e26",
+  "objective": "Support reviewed repayments without treating member savings as income or refund as expense",
+  "changes": [
+    "Explicit cash and bank savings repayment kinds and party-specific double entries",
+    "Reject insufficient party savings or funding balance; preserve all posting checks",
+    "External payment, no expense/surplus change, existing ledger and closure/replay integration",
+    "Bank repayment eligible for independently evidenced outstanding timing",
+    "Explicit OCR aliases, both-profile domain tests and browser overpayment rejection"
+  ],
+  "decisions": [
+    {
+      "decision": "Provisional reviewed training classification",
+      "reason": "Official withdrawal eligibility, documentation and register rules require independent confirmation"
+    },
+    {
+      "decision": "Extend v1 kind allowlist",
+      "reason": "New reader retains old backup support; old readers reject new kind IDs safely"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#148 exact-head acceptance",
+      "evidence": "49196928362 job 151345023275: 54/54 source, 46/46 isolated, browser passed; all six workflows passed"
+    },
+    {
+      "status": "failed",
+      "claim": "#149 initial browser acceptance",
+      "evidence": "49197491478 job 151346863809: 55/55 and 47/47 passed, ambiguous Amount label corrected in parent 01d01d8d9ccdaa99b8a729779ec3cb36340d3e26"
+    },
+    {
+      "status": "pending",
+      "claim": "Savings repayment acceptance",
+      "evidence": "Exact-head CI and actual browser marker required"
+    }
+  ],
+  "risks": [
+    "No entitlement or regulatory approval; actual repayment policy must be reviewed",
+    "Old readers reject new kind IDs",
+    "Stacked PRs require ordered integration into main"
+  ],
+  "rollback": "Revert before release; retain compatible reader if new kind IDs ever used",
+  "next": [
+    {
+      "task": "Verify and integrate #147/#148/#149 and savings successor in order",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head CI success and actual main integration"
+    },
+    {
+      "task": "Review remaining official savings/loan/voucher requirements",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Documented independent domain acceptance"
+    }
+  ]
+}

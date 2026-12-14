@@ -211,6 +211,12 @@
       "bank-expense": [
         "Bank-paid expense",
         "Bank charge"
+      ],
+      "savings-refund": [
+        "Savings repaid in cash"
+      ],
+      "bank-savings-refund": [
+        "Savings repaid through bank"
       ]
     },
     "tableColumns": [

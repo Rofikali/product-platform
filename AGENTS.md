@@ -527,3 +527,6 @@ Provisional training entries distinguish deposit (Dr bank/Cr cash), withdrawal (
 
 ### ACC-06/10 bank timing both directions
 Only active posted deposits, withdrawals and bank expenses through cutoff qualify for independent timing evidence. Outstanding amount defaults to full posting only when explicitly added; otherwise require positive integer paise no greater than posted amount. One item per entry; total max 50. Adjust statement by adding deposits and subtracting outstanding payments. Preserve raw difference, original posting amount and residual, invalidate reviewed export on edits, never post adjustments or override closure. No inferred timing, opening timing items or unposted charges.
+
+### ACC-04/05/06/09 savings repayments
+Provisional training only: `savings-refund` debits party savings and credits cash; `bank-savings-refund` debits party savings and credits bank. Require exact SHG/VO party, source and amount review, sufficient party savings and funding balance, append-only journal and ordinary chronology/duplicate checks. These are external payments, not expenses. Bank repayments qualify for evidence-based outstanding timing. No automatic withdrawal entitlement, regulatory or official-register approval.
