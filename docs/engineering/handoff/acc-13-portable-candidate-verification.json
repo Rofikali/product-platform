@@ -1,0 +1,44 @@
+{
+  "id": "acc-13-portable-candidate-verification",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Independent verification of portable static candidate",
+  "baseline": "c30dcfd01e4609a295bc8999f46320b23e9dcd6d",
+  "objective": "Verify the actual portable hosting package against trusted external build identity before release review",
+  "changes": [
+    "Independent file enumeration and SHA-256 comparison; exact disabled template and CSP/offline manifest verification",
+    "Exercise exported package on every build, temporary by default, retain evidence metadata only",
+    "Negative regression tests for tamper, missing/extra/symlinked files, identity mismatch and unsafe provider fields"
+  ],
+  "decisions": [
+    {
+      "decision": "No automatic public deployment and no external artifact upload beyond existing metadata evidence",
+      "reason": "Retain existing owner/provider and canonical release gates"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#161 enforced CSP browser and asset inventory",
+      "evidence": "49210591473 job 151389138485; six exact-head workflows, merged c30dcfd01e4609a295bc8999f46320b23e9dcd6d with zero file delta"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor independent verifier and actual export",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Expected digest needs independent trusted evidence; no signature or provider verification inferred",
+    "Canonical admission, independent rights/accounting/operator acceptance remain pending"
+  ],
+  "rollback": "Revert scoped PR; temporary package cleanup; no production or financial data mutation",
+  "next": [
+    {
+      "task": "Verify exact-head candidate and integrate",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Applicable full CI, actual exported-byte verification and reviewed merge"
+    }
+  ]
+}
