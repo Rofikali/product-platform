@@ -723,15 +723,15 @@ try{
  const timing=page.getByRole('region',{name:'Bank timing reconciliation'});
  await timing.getByLabel('Bank timing statement balance (₹)').fill('0');
  await timing.getByLabel('Bank statement evidence reference').fill('Statement cutoff');
- await timing.getByLabel('Uncredited deposit').selectOption('D1');
- await timing.getByLabel('Deposit timing evidence').fill('Deposit slip pending credit');
- await timing.getByRole('button',{name:'Add uncredited deposit'}).click();
+ await timing.getByLabel('Uncleared bank posting').selectOption('D1');
+ await timing.getByLabel('Timing evidence').fill('Deposit slip pending credit');
+ await timing.getByRole('button',{name:'Add timing item'}).click();
  await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();
  await timing.getByRole('status').filter({hasText:'Adjusted balance matched'}).waitFor();
  await page.getByLabel('Report to export').selectOption('bank-timing');
  await page.getByRole('button',{name:'Download report CSV'}).click();
  await page.getByRole('region',{name:'Report exports'}).getByRole('alert').filter({hasText:'BANK_TIMING_REVIEW_REQUIRED'}).waitFor();
- await timing.getByText('I reviewed the statement and each uncredited deposit for worksheet export').click();
+ await timing.getByText('I reviewed the statement and each outstanding amount for worksheet export').click();
  const timingDownload=page.waitForEvent('download');
  await page.getByRole('button',{name:'Download report CSV'}).click();
  const timingFile=await timingDownload;
@@ -796,6 +796,41 @@ try{
  assert.match(await expenseRow.textContent(),/Bank-paid expense/);
  assert.equal(await cashBook.getByRole('row').count(),4);
  console.log('ACCOUNTING_BANK_CLASSIFICATIONS_PASS — explicit contra withdrawal and bank expense posted and backed up');
+ await timing.getByLabel('Bank timing statement balance (₹)').fill('150');
+ await timing.getByLabel('Bank statement evidence reference').fill('Independent statement');
+ const bankOptions=await timing.getByLabel('Uncleared bank posting').locator('option').evaluateAll(options=>options.map(o=>({value:o.value,text:o.textContent})));
+ const addBankTiming=async(reference,amount,evidence)=>{
+   const option=bankOptions.find(o=>o.text.includes(reference));assert.ok(option);
+   await timing.getByLabel('Uncleared bank posting').selectOption(option.value);
+   await timing.getByLabel('Outstanding amount (₹), blank for full posting').fill(amount);
+   await timing.getByLabel('Timing evidence').fill(evidence);
+   await timing.getByRole('button',{name:'Add timing item'}).click();
+ };
+ await addBankTiming('BANK-D','201','Invalid excessive amount');
+ await timing.getByRole('alert').filter({hasText:'INVALID_TIMING_AMOUNT'}).waitFor();
+ await timing.getByLabel('Outstanding amount (₹), blank for full posting').fill('40');
+ await timing.getByLabel('Timing evidence').fill('Partial credit evidence');
+ await timing.getByRole('button',{name:'Add timing item'}).click();
+ await addBankTiming('BANK-W','','Withdrawal pending debit');
+ await addBankTiming('BANK-E','10','Partial expense pending');
+ await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();
+ await timing.getByRole('status').filter({hasText:'Adjusted balance matched'}).waitFor();
+ const worksheet=timing.getByRole('table',{name:'Bank timing worksheet'});
+ assert.match(await worksheet.getByRole('row').filter({hasText:'Outstanding payments'}).textContent(),/60\.00/);
+ assert.match(await worksheet.getByRole('row').filter({hasText:'Adjusted statement balance'}).textContent(),/130\.00/);
+ await page.getByLabel('Report to export').selectOption('bank-timing');
+ await timing.getByText('I reviewed the statement and each outstanding amount for worksheet export').click();
+ const mixedTimingDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const mixedTimingFile=await mixedTimingDownload;
+ const mixedTimingCsv=await readFile(await mixedTimingFile.path(),'utf8');
+ assert.ok(mixedTimingCsv.includes('Partial credit evidence",40.00,200.00'));
+ assert.ok(mixedTimingCsv.includes('Partial expense pending",10.00,20.00'));
+ await timing.getByLabel('Bank timing statement balance (₹)').fill('149');
+ assert.equal(await timing.getByRole('status').count(),0);
+ assert.equal(await cashBook.getByRole('row').count(),4);
+ console.log('ACCOUNTING_BANK_PARTIAL_TIMING_PASS — independently evidenced partial credit and outstanding payments, reviewed export and no journal mutation');
+
 
  // Separate degraded printed fixture: faint text and known +6 degree skew.
  // Report both outcomes; no claim of representative photograph/handwriting accuracy.
