@@ -527,3 +527,5 @@ Accounting adds reviewed cash and bank savings repayments with exact party-liabi
 Accounting adds explicit bank-channel savings receipts, loan disbursements, principal recoveries and interest receipts. Liability, loan principal and income remain separate; existing review, ledger, reconciliation and recovery controls apply.
 
 Accounting development candidate dependency acceptance is now pinned to exact reviewed hashes and toolchain. Candidate CI regenerates its isolated lock and rejects any mismatch before frozen installation. The canonical three-product root/release profile remains unchanged; root cutover is a separate transition.
+
+The exact verified Accounting development lock and policy are now retained in Git under `migration/accounting-workspace-verified/`. Isolated builds verify and copy those bytes before frozen installation; routine builds no longer regenerate dependency resolutions. Dependency retrieval still requires available packages and audit services. Canonical root cutover remains separate.
