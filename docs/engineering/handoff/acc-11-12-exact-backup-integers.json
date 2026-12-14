@@ -1,0 +1,44 @@
+{
+  "id": "acc-11-12-exact-backup-integers",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting-only monetary precision and backup replay",
+  "baseline": "b69e9e0885bfb4511cc642af32fa7db22de2a79e",
+  "objective": "Reject numeric lexemes that would be rounded or underflow during JSON parsing",
+  "changes": [
+    "Validate original numeric tokens as bounded canonical unsigned integers",
+    "Preserve duplicate-key, native syntax, byte, schema and replay validation",
+    "Regression for fractional rounding, underflow, exponent, negative zero, oversized numbers, text references and embedded year-end backups"
+  ],
+  "decisions": [
+    {
+      "decision": "Require canonical integer token encoding in existing v1 import",
+      "reason": "Application exports use only unsigned integers; alternative numeric encodings can conceal precision loss and are intentionally rejected"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #154 exact-head CI",
+      "evidence": "Six successful workflows at b69e9e0885bfb4511cc642af32fa7db22de2a79e including Accounting candidate run 49200642555; main merge pending"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor domain and browser acceptance",
+      "evidence": "Exact-head applicable CI required"
+    }
+  ],
+  "risks": [
+    "Noncanonical hand-authored legacy numeric spellings no longer accepted",
+    "No backup authentication or production release claim"
+  ],
+  "rollback": "Revert scoped PR; no dependency or release changes",
+  "next": [
+    {
+      "task": "Integrate in parent order after exact-head acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Applicable exact-head checks, reviewed PR and verified main merge"
+    }
+  ]
+}

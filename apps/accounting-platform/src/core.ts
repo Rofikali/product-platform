@@ -430,6 +430,13 @@ function parseBackupJson(text:string):unknown{
      const key=JSON.parse(text.slice(start,i+1)) as string
      if(keys.has(key))return reject('BACKUP_DUPLICATE_KEY')
      keys.add(key)
+   }else if(c==='-'||(c!==undefined&&c>='0'&&c<='9')){
+     // v1 exports contain only unsigned integer tokens (version and paise).
+     // Validate the original token, not its possibly rounded IEEE-754 value.
+     const start=i
+     while(i+1<text.length&&/[0-9eE+.\-]/.test(text[i+1]!))i++
+     const token=text.slice(start,i+1)
+     if(!/^(?:0|[1-9][0-9]{0,12})$/.test(token)||Number(token)>max)return reject('BACKUP_NUMBER_TOKEN')
    }
  }
  return raw

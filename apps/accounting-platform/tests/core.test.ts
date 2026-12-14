@@ -759,3 +759,22 @@ test('backup JSON rejects duplicate decoded keys before replay, including nested
  assert.throws(()=>restoreBackup('['.repeat(17)+'0'+']'.repeat(17)),/BACKUP_JSON_DEPTH/)
  assert.throws(()=>restoreBackup('{'),/BACKUP_JSON/)
 })
+
+test('backup numeric tokens must represent exact unsigned integer paise before replay',()=>{
+ const p=post(fresh(),sample),valid=serializeBackup(p)
+ assert.deepEqual(restoreBackup(valid),p)
+ for(const token of ['10000.00000000000001','9999.9999999999999999','1e4','10000.0','1e-999','-0','9007199254740993','1000000000001']){
+   const bad=valid.replace('"amount": 10000','"amount": '+token)
+   assert.notEqual(bad,valid)
+   assert.throws(()=>restoreBackup(bad),/BACKUP_NUMBER_TOKEN/)
+ }
+ assert.throws(()=>restoreBackup(valid.replace('"bank": 0','"bank": 1e-999')),/BACKUP_NUMBER_TOKEN/)
+ assert.throws(()=>restoreBackup(valid.replace('"version": 1','"version": 1.00000000000000001')),/BACKUP_NUMBER_TOKEN/)
+ const notes=post(fresh(),{...sample,reference:'literal 1e4, -0 and 10000.00000000000001'})
+ assert.deepEqual(restoreBackup(serializeBackup(notes)),notes)
+ const closed=closePeriod(p,{date:p.end,cash:90000,bank:0,evidence:'Training count',verified:true,recordsReviewed:true,partiesReviewed:true})
+ const pkg=serializeYearEndPackage(closed),parsed=JSON.parse(pkg)
+ assert.throws(()=>restoreYearEndPackage(pkg.replace('"version":1','"version":1e0')),/BACKUP_NUMBER_TOKEN/)
+ assert.throws(()=>restoreYearEndPackage(JSON.stringify({...parsed,openingBackup:parsed.openingBackup.replace('"cash": 90000','"cash": 90000.00000000000001')})),/BACKUP_NUMBER_TOKEN/)
+ assert.deepEqual(restoreYearEndPackage(pkg).closed,closed)
+})
