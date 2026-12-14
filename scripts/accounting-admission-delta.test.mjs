@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareAdmission,inspectAdmission,preserveAdmission} from './accounting-admission-delta.mjs';
+import {compareAdmission,inspectAdmission,preserveAdmission,verifyAdmissionReceipt} from './accounting-admission-delta.mjs';
 const policy={packages:['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform'],ignoreScripts:true,strictPeerDependencies:true};
 const encode=x=>Buffer.from(JSON.stringify(x)+'\n');
 const tool="---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  pnpm@12.26.0: {}\nsnapshots:\n  pnpm@12.26.0: {}\n";
@@ -70,4 +70,14 @@ test('preserved candidate retains original peer contexts and only adds Accountin
  assert.deepEqual(preserveAdmission(old,generated,encode(policy),encode(candidate)),preserved);
  assert.throws(()=>preserveAdmission(old,Buffer.from(generated.toString().replace('sha512-example','sha512-other')),encode(policy),encode(candidate)),/conflicting existing packages/);
  assert.throws(()=>preserveAdmission(old,Buffer.from(generated.toString().replace('  vue@3.5.47: {}','  vue@3.5.47:\n    dependencies:\n      foo: 1.0.0')),encode(policy),encode(candidate)),/conflicting existing snapshots/);
+});
+
+test('preserved-lock receipt binds exact checkout, source, toolchain and lock without release authority',()=>{
+ const expected={checkoutCommit:'a'.repeat(40),node:'v24.23.0',pnpm:'12.26.0',lockSha256:'b'.repeat(64),policySha256:'c'.repeat(64),accountingSourceSha256:'d'.repeat(64)};
+ const receipt={schema:1,status:'isolated-accounting-not-canonical-admission',publicationAuthorized:false,...expected};
+ assert.deepEqual(verifyAdmissionReceipt(receipt,expected),receipt);
+ for(const key of Object.keys(expected))assert.throws(()=>verifyAdmissionReceipt({...receipt,[key]:'wrong'},expected),/admission receipt mismatch/);
+ assert.throws(()=>verifyAdmissionReceipt({...receipt,publicationAuthorized:true},expected));
+ assert.throws(()=>verifyAdmissionReceipt({...receipt,unexpected:true},expected));
+ assert.throws(()=>verifyAdmissionReceipt({...receipt,status:'production-approved'},expected));
 });
