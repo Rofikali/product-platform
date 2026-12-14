@@ -530,3 +530,6 @@ Only active posted deposits, withdrawals and bank expenses through cutoff qualif
 
 ### ACC-04/05/06/09 savings repayments
 Provisional training only: `savings-refund` debits party savings and credits cash; `bank-savings-refund` debits party savings and credits bank. Require exact SHG/VO party, source and amount review, sufficient party savings and funding balance, append-only journal and ordinary chronology/duplicate checks. These are external payments, not expenses. Bank repayments qualify for evidence-based outstanding timing. No automatic withdrawal entitlement, regulatory or official-register approval.
+
+### ACC-04/05/06/09 bank party channels
+Provisional training only: explicit bank savings receipt (Dr bank/Cr savings liability), bank loan disbursement (Dr loan/Cr bank), bank principal recovery (Dr bank/Cr loan), bank interest receipt (Dr bank/Cr interest). Require reviewed party, evidence, amount, chronological posting and sufficient balances. Principal and interest remain separate; no implicit channel choice or automatic schedules. Active bank receipts/payments qualify for evidence-based timing; deposit-only selector remains restricted to cash deposits. Old readers reject new kind IDs.
