@@ -37,6 +37,11 @@
       "status": "pending",
       "claim": "#147 fresh integrated acceptance",
       "evidence": "Required exact-head CI including preserved-lock existing-product parity and receipt validation"
+    },
+    {
+      "status": "failed",
+      "claim": "First integrated exact preserved-lock portfolio replay",
+      "evidence": "49188897896 job 151319085363: isolated Accounting, strict lock, original notice ledger and existing acceptance until Language DOCX office smoke failed spawnSync libreoffice ENOENT. 543 original installed identities/531 conventional/12 notice leads, 15 additions/13 conventional/2 upstream leads (@tesseract.js-data/asm and eng 1.0.0). Corrected full-scope runner prerequisites to match existing unified job 151319085658; exact-head CI pending."
     }
   ],
   "risks": [
