@@ -370,13 +370,13 @@ function reportExportData(){
        [x.asOf,interimEvidence.value,'Cash',x.cashExpected,x.cashObserved,x.cashDifference,x.cashDifference===0?'Matched':'Mismatch',String(x.entries)],
        [x.asOf,interimEvidence.value,'Bank',x.bankExpected,x.bankObserved,x.bankDifference,x.bankDifference===0?'Matched':'Mismatch',String(x.entries)]]
    }else if(type==='trial'){
-     rows=[['Account','Debit INR','Credit INR'],...r.trialBalance.map(x=>[accountNames[x.account],x.debit,x.credit]),['Total',r.debit,r.credit]]
+     rows=[['Account','Debit INR','Credit INR'],...r.trialBalance.map(x=>[accountName(x.account),x.debit,x.credit]),['Total',r.debit,r.credit]]
    }else if(type==='as-of'){
      const x=statement.value
      if(!x)throw Error('INVALID_REPORT_DATE')
      rows=[['As-of date','Section','Account / metric','Debit INR','Credit INR','Value INR'],
        [x.asOf,'Scope','Posted records: '+String(x.entries),'','',''],
-       ...x.trialBalance.map(a=>[x.asOf,'Trial balance',accountNames[a.account],a.debit,a.credit,'']),
+       ...x.trialBalance.map(a=>[x.asOf,'Trial balance',accountName(a.account),a.debit,a.credit,'']),
        [x.asOf,'Trial balance','Total',x.debit,x.credit,''],
        [x.asOf,'Income and expenditure','Income','','',x.incomeExpenditure.income],
        [x.asOf,'Income and expenditure','Expense','','',x.incomeExpenditure.expense],
@@ -384,11 +384,11 @@ function reportExportData(){
        ...Object.entries(x.position).map(([key,value])=>[x.asOf,'Financial position',key,'','',value] as CsvCell[])]
    }else if(type==='journal'){
      rows=[['Date','Entry ID','Line','Type','Voucher','Transaction party','Account','Account party','Debit INR','Credit INR','Reversal of','Correction reason'],
-       ...journal.value.map(x=>[x.date,x.entryId,String(x.lineNumber),names[x.kind],x.reference,x.transactionParty,accountNames[x.account],x.accountParty,x.debit,x.credit,x.reversalOf,x.reason])]
+       ...journal.value.map(x=>[x.date,x.entryId,String(x.lineNumber),kindName(x.kind),x.reference,x.transactionParty,accountName(x.account),x.accountParty,x.debit,x.credit,x.reversalOf,x.reason])]
    }else if(type==='ledger'||type==='subsidiary'){
      const l=type==='ledger'?ledger.value:subsidiary.value
      if(!l)throw Error('SELECT_LEDGER_PARTY')
-     const heading=accountNames[l.account]+(type==='subsidiary'?' — '+subsidiaryParty.value:'')
+     const heading=accountName(l.account)+(type==='subsidiary'?' — '+subsidiaryParty.value:'')
      rows=[['Account','Date','Entry ID','Reference','Transaction party','Reversal of','Debit INR','Credit INR','Balance debit INR','Balance credit INR'],
        [heading,p.start,'','Opening balance','','',0,0,debitBalance(l.opening),creditBalance(l.opening)],
        ...l.rows.map(x=>[heading,x.date,x.entryId,x.reference,x.party,x.reversalOf,x.debit,x.credit,debitBalance(x.balance),creditBalance(x.balance)]),
@@ -649,16 +649,16 @@ function submitReversal(){
 function submitClose(){closingError.value='';try{project.value=closePeriod(project.value,{date:project.value.end,cash:parseRupees(countCash.value,true),bank:parseRupees(countBank.value,true),evidence:closingEvidence.value,verified:closingVerified.value,recordsReviewed:recordsReviewed.value,partiesReviewed:partiesReviewed.value})}catch(e){closingVerified.value=false;recordsReviewed.value=false;partiesReviewed.value=false;closingError.value=e instanceof Error?e.message:'INVALID_CLOSING'}}
 
 function submit(){error.value='';try{if(manualDuplicates.value.length&&!duplicateReviewed.value)throw Error('DUPLICATE_REVIEW_REQUIRED');project.value=post(project.value,{id:nextEntryId(),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
-const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
-const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',withdrawal:'Cash withdrawn from bank',expense:'Expense','bank-expense':'Bank-paid expense / charge','savings-refund':'Savings repaid in cash','bank-savings-refund':'Savings repaid through bank','bank-savings':'Savings received through bank','bank-principal':'Loan principal recovered through bank','bank-interest':'Interest received through bank','bank-loan':'Loan disbursed through bank'}
+const accountName=(id:Account)=>config.labels.accounts[id][language.value]
+const kindName=(id:Kind)=>config.labels.kinds[id][language.value]
 function registerCell(row:RegisterRow,id:RegisterId):string {
- if(id==='particulars')return row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+names[row.entry.kind]+' · '+row.actualDate+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):row.particulars+' · '+row.actualDate
+ if(id==='particulars')return row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+kindName(row.entry.kind)+' · '+row.actualDate+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):row.particulars+' · '+row.actualDate
  if(id==='meetingDate'||id==='ledgerFolio'||id==='reference')return row[id]||'—'
  return money(row[id])
 }
 function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string {
   if(id==='date')return row.entry.date
-  if(id==='particulars')return row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': '+names[row.entry.kind]:names[row.entry.kind]
+  if(id==='particulars')return row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': '+kindName(row.entry.kind):kindName(row.entry.kind)
   if(id==='party')return row.entry.party??'—'
   if(id==='reference')return row.entry.reference+(row.entry.reason?' — '+row.entry.reason:'')+(row.entry.source?' · OCR source '+row.entry.source.originalSha256.slice(0,12):'')
   return money(row[id])
@@ -748,7 +748,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <button type="button" :disabled="!ocrReviewed||mappingBusy||ocrBusy||imageBusy||closed" @click="mapReviewedTable">Map reviewed table</button>
           <div v-if="batch.length" class="table-scroll" role="region" aria-label="Batch transaction preview" tabindex="0">
             <table><caption>Unposted batch — {{batch.length}} records</caption><thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Reference</th><th>Amount (₹)</th><th>Meeting date</th><th>Ledger folio</th></tr></thead>
-            <tbody><tr v-for="item in batch" :key="item.id"><td>{{item.date}}</td><td>{{names[item.kind]}}</td><td>{{item.party??'—'}}</td><td>{{item.reference}}</td><td>{{money(item.amount)}}</td><td>{{item.meetingDate??'—'}}</td><td>{{item.ledgerFolio??'—'}}</td></tr></tbody></table>
+            <tbody><tr v-for="item in batch" :key="item.id"><td>{{item.date}}</td><td>{{kindName(item.kind)}}</td><td>{{item.party??'—'}}</td><td>{{item.reference}}</td><td>{{money(item.amount)}}</td><td>{{item.meetingDate??'—'}}</td><td>{{item.ledgerFolio??'—'}}</td></tr></tbody></table>
             <label class="check"><input v-model="batchVerified" type="checkbox"> I verified every mapped transaction against the source</label>
             <div v-if="batchDuplicates.length"><p role="status">Possible duplicate batch transactions. Compare source records before posting.</p><p v-for="item in batchDuplicates" :key="item.row">Row {{item.row}} matches {{item.matches.join(', ')}}</p><label class="check"><input v-model="batchDuplicateReviewed" type="checkbox"> I checked possible batch duplicates and confirm these are distinct transactions</label></div>
             <button type="button" :disabled="!batchVerified||(batchDuplicates.length>0&&!batchDuplicateReviewed)||closed||mappingBusy||imageBusy||ocrBusy" @click="submitBatch">Post reviewed batch</button>
@@ -758,7 +758,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <section><h2>Record verified transaction</h2><p v-if="closed">Period closed; posting disabled.</p><form @submit.prevent="submit"><fieldset :disabled="closed"><legend>Posting details</legend><p v-if="mappedEvidence" role="status">Source-linked transaction draft — review the fields and confirm posting separately.</p><div class="opening-grid">
       <label>{{text('date')}} <input v-model="date" type="date" :min="project.start" :max="project.end" required></label>
-      <label>{{text('particulars')}} <select v-model="kind"><option v-for="k in kinds" :key="k" :value="k">{{names[k]}}</option></select></label>
+      <label>{{text('particulars')}} <select v-model="kind"><option v-for="k in kinds" :key="k" :value="k">{{kindName(k)}}</option></select></label>
       <label v-if="needsParty">{{profileConfig.partyLabel}} <input v-model="party" required maxlength="64"></label>
       <label>{{text('reference')}} <input v-model="reference" required maxlength="120"></label>
       <label>{{config.register.columns.find(c=>c.id==='meetingDate')![language]}} <input v-model="meetingDate" type="date" :min="date" :max="project.end"></label>
@@ -778,7 +778,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <section aria-label="Corrections"><h2>Correct posted transaction</h2><p>Append a full reversing entry. Original journal records remain unchanged. If later transactions depend on the original, correction can be rejected; do not invent balances.</p>
       <form @submit.prevent="submitReversal"><fieldset :disabled="closed||!reversible.length"><legend>Reversal details</legend><div class="opening-grid">
-        <label>Original posting <select v-model="reversalTarget" required><option value="" disabled>Select posting</option><option v-for="e in reversible" :key="e.id" :value="e.id">{{e.id}} — {{e.reference}} — {{names[e.kind]}}</option></select></label>
+        <label>Original posting <select v-model="reversalTarget" required><option value="" disabled>Select posting</option><option v-for="e in reversible" :key="e.id" :value="e.id">{{e.id}} — {{e.reference}} — {{kindName(e.kind)}}</option></select></label>
         <label>Reversal date <input v-model="reversalDate" type="date" :min="project.entries.at(-1)?.date??project.start" :max="project.end" required></label>
         <label>Correction voucher <input v-model="reversalReference" maxlength="120" required></label>
         <label>Correction reason <input v-model="reversalReason" maxlength="120" required></label>
@@ -812,7 +812,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label>Bank timing date <input v-model="timingDate" type="date" :min="project.start" :max="project.end"></label>
       <label>Bank timing statement balance (₹) <input v-model="timingStatement" inputmode="decimal" maxlength="15"></label>
       <label>Bank statement evidence reference <input v-model="timingReference" maxlength="120"></label>
-      <label>Uncleared bank posting <select v-model="timingSelected"><option value="">Select posted bank movement</option><option v-for="e in timingCandidates.filter(x=>!timingItems.some(i=>i.entryId===x.entryId))" :key="e.entryId" :value="e.entryId">{{e.entryId}} · {{e.date}} · {{names[e.kind]}} · {{e.reference}} · ₹{{money(e.amount)}}</option></select></label>
+      <label>Uncleared bank posting <select v-model="timingSelected"><option value="">Select posted bank movement</option><option v-for="e in timingCandidates.filter(x=>!timingItems.some(i=>i.entryId===x.entryId))" :key="e.entryId" :value="e.entryId">{{e.entryId}} · {{e.date}} · {{kindName(e.kind)}} · {{e.reference}} · ₹{{money(e.amount)}}</option></select></label>
       <label>Timing evidence <input v-model="timingEvidence" maxlength="120"></label>
       <label>Outstanding amount (₹), blank for full posting <input v-model="timingOutstanding" inputmode="decimal" maxlength="15"></label></div>
       <button type="button" @click="addTimingItem">Add timing item</button>
@@ -851,14 +851,14 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section class="print-report" aria-label="Annual reports"><h2>Monthly cash and bank summary</h2><p>Posted records only; {{closed?'locally reviewed at closure; independent audit not established.':'completeness is not established.'}} “No records” does not mean verified zero activity. Internal bank deposits and bank-to-cash withdrawals are excluded from external totals.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Monthly summary"><table><thead><tr><th scope="col">Month</th><th scope="col">Cash opening</th><th scope="col">Cash receipts</th><th scope="col">Cash payments</th><th scope="col">Cash closing</th><th scope="col">Bank opening</th><th scope="col">Bank receipts</th><th scope="col">Bank payments</th><th scope="col">Bank closing</th><th scope="col">Records</th></tr></thead><tbody><tr v-for="m in annual.months" :key="m.month"><th scope="row">{{m.month}}</th><td>{{money(m.openingCash)}}</td><td>{{money(m.cashReceipts)}}</td><td>{{money(m.cashPayments)}}</td><td>{{money(m.closingCash)}}</td><td>{{money(m.openingBank)}}</td><td>{{money(m.bankReceipts)}}</td><td>{{money(m.bankPayments)}}</td><td>{{money(m.closingBank)}}</td><td>{{m.entries||'No records'}}</td></tr></tbody></table></div>
       <p>External receipts: ₹{{money(annual.totals.externalReceipts)}} · External payments: ₹{{money(annual.totals.externalPayments)}}</p>
-      <h2>Trial balance</h2><div class="table-scroll"><table aria-label="Trial balance"><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in annual.trialBalance" :key="r.account"><th scope="row">{{accountNames[r.account]}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(annual.debit)}}</td><td>{{money(annual.credit)}}</td></tr></tfoot></table></div>
+      <h2>Trial balance</h2><div class="table-scroll"><table aria-label="Trial balance"><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in annual.trialBalance" :key="r.account"><th scope="row">{{accountName(r.account)}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(annual.debit)}}</td><td>{{money(annual.credit)}}</td></tr></tfoot></table></div>
       <h2>General journal</h2><p>One row per posted debit or credit line, including reversals. Opening balances are not journal postings. Transaction party and account party are separate. No source image or OCR text is included.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="General journal"><table><caption>Posted journal lines — {{journal.length}}</caption><thead><tr><th scope="col">Date</th><th scope="col">Entry ID</th><th scope="col">Line</th><th scope="col">Type</th><th scope="col">Voucher</th><th scope="col">Transaction party</th><th scope="col">Account</th><th scope="col">Account party</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th><th scope="col">Reversal of</th><th scope="col">Correction reason</th></tr></thead><tbody>
-      <tr v-for="r in journal" :key="r.entryId+'-'+r.lineNumber"><td>{{r.date}}</td><th scope="row">{{r.entryId}}</th><td>{{r.lineNumber}}</td><td>{{names[r.kind]}}</td><td>{{r.reference}}</td><td>{{r.transactionParty||'—'}}</td><td>{{accountNames[r.account]}}</td><td>{{r.accountParty||'—'}}</td><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td><td>{{r.reversalOf||'—'}}</td><td>{{r.reason||'—'}}</td></tr>
+      <tr v-for="r in journal" :key="r.entryId+'-'+r.lineNumber"><td>{{r.date}}</td><th scope="row">{{r.entryId}}</th><td>{{r.lineNumber}}</td><td>{{kindName(r.kind)}}</td><td>{{r.reference}}</td><td>{{r.transactionParty||'—'}}</td><td>{{accountName(r.account)}}</td><td>{{r.accountParty||'—'}}</td><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td><td>{{r.reversalOf||'—'}}</td><td>{{r.reason||'—'}}</td></tr>
       </tbody></table></div>
       <h2>General ledger</h2><p>Account-level posted movements, including reversals and internal transfers. Opening balance is separate from period totals. Transaction party is contextual, not a separate ledger account. This is a provisional training report.</p>
-      <label>Ledger account <select v-model="ledgerAccount"><option v-for="a in ledgerAccounts" :key="a" :value="a">{{accountNames[a]}}</option></select></label>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="General ledger"><table><caption>{{accountNames[ledger.account]}}</caption><thead><tr><th scope="col">Date</th><th scope="col">Entry ID</th><th scope="col">Reference</th><th scope="col">Transaction party</th><th scope="col">Reversal of</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th><th scope="col">Balance debit (₹)</th><th scope="col">Balance credit (₹)</th></tr></thead>
+      <label>Ledger account <select v-model="ledgerAccount"><option v-for="a in ledgerAccounts" :key="a" :value="a">{{accountName(a)}}</option></select></label>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="General ledger"><table><caption>{{accountName(ledger.account)}}</caption><thead><tr><th scope="col">Date</th><th scope="col">Entry ID</th><th scope="col">Reference</th><th scope="col">Transaction party</th><th scope="col">Reversal of</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th><th scope="col">Balance debit (₹)</th><th scope="col">Balance credit (₹)</th></tr></thead>
       <tbody><tr><td>{{project.start}}</td><td>—</td><th scope="row">Opening balance</th><td>—</td><td>—</td><td>—</td><td>—</td><td>{{money(debitBalance(ledger.opening))}}</td><td>{{money(creditBalance(ledger.opening))}}</td></tr>
       <tr v-for="r in ledger.rows" :key="r.entryId"><td>{{r.date}}</td><th scope="row">{{r.entryId}}</th><td>{{r.reference}}</td><td>{{r.party||'—'}}</td><td>{{r.reversalOf||'—'}}</td><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td><td>{{money(debitBalance(r.balance))}}</td><td>{{money(creditBalance(r.balance))}}</td></tr></tbody>
       <tfoot><tr><td>{{project.end}}</td><td>—</td><th scope="row">Period movement and closing balance</th><td>—</td><td>—</td><td>{{money(ledger.debits)}}</td><td>{{money(ledger.credits)}}</td><td>{{money(debitBalance(ledger.closing))}}</td><td>{{money(creditBalance(ledger.closing))}}</td></tr></tfoot></table></div>
@@ -866,7 +866,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <h2>Member / SHG subsidiary ledger</h2><p>Choose a party from posted or opening balances. Loan principal and savings are separate; interest does not reduce principal.</p>
       <label>Subsidiary party <select v-model="subsidiaryParty"><option value="">Select member / SHG</option><option v-for="p in annual.partyBalances" :key="p.party" :value="p.party">{{p.party}}</option></select></label>
       <label>Subsidiary account <select v-model="subsidiaryAccount"><option value="loan">Loan receivable</option><option value="savings">Savings</option></select></label>
-      <div v-if="subsidiary" class="table-scroll" tabindex="0" role="region" aria-label="Subsidiary ledger"><table><caption>{{subsidiary.party}} — {{accountNames[subsidiary.account]}}</caption><thead><tr><th scope="col">Date</th><th scope="col">Entry ID</th><th scope="col">Reference</th><th scope="col">Reversal of</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th><th scope="col">Balance debit (₹)</th><th scope="col">Balance credit (₹)</th></tr></thead>
+      <div v-if="subsidiary" class="table-scroll" tabindex="0" role="region" aria-label="Subsidiary ledger"><table><caption>{{subsidiary.party}} — {{accountName(subsidiary.account)}}</caption><thead><tr><th scope="col">Date</th><th scope="col">Entry ID</th><th scope="col">Reference</th><th scope="col">Reversal of</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th><th scope="col">Balance debit (₹)</th><th scope="col">Balance credit (₹)</th></tr></thead>
       <tbody><tr><td>{{project.start}}</td><td>—</td><th scope="row">Opening balance</th><td>—</td><td>—</td><td>—</td><td>{{money(debitBalance(subsidiary.opening))}}</td><td>{{money(creditBalance(subsidiary.opening))}}</td></tr>
       <tr v-for="r in subsidiary.rows" :key="r.entryId"><td>{{r.date}}</td><th scope="row">{{r.entryId}}</th><td>{{r.reference}}</td><td>{{r.reversalOf||'—'}}</td><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td><td>{{money(debitBalance(r.balance))}}</td><td>{{money(creditBalance(r.balance))}}</td></tr></tbody>
       <tfoot><tr><td>{{project.end}}</td><td>—</td><th scope="row">Period movement and closing balance</th><td>—</td><td>{{money(subsidiary.debits)}}</td><td>{{money(subsidiary.credits)}}</td><td>{{money(debitBalance(subsidiary.closing))}}</td><td>{{money(creditBalance(subsidiary.closing))}}</td></tr></tfoot></table></div>
@@ -878,7 +878,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label>Financial statement date <input v-model="statementDate" type="date" :min="project.start" :max="project.end"></label>
       <p v-if="!statement" role="alert">Choose a valid date within the financial year.</p>
       <div v-else><p>As of {{statement.asOf}} · {{statement.entries}} posted records</p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Cutoff trial balance"><table><caption>Trial balance as of {{statement.asOf}}</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in statement.trialBalance" :key="r.account"><th scope="row">{{accountNames[r.account]}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(statement.debit)}}</td><td>{{money(statement.credit)}}</td></tr></tfoot></table></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Cutoff trial balance"><table><caption>Trial balance as of {{statement.asOf}}</caption><thead><tr><th scope="col">Account</th><th scope="col">Debit (₹)</th><th scope="col">Credit (₹)</th></tr></thead><tbody><tr v-for="r in statement.trialBalance" :key="r.account"><th scope="row">{{accountName(r.account)}}</th><td>{{money(r.debit)}}</td><td>{{money(r.credit)}}</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>{{money(statement.debit)}}</td><td>{{money(statement.credit)}}</td></tr></tfoot></table></div>
       <h3>Income and expenditure through cutoff</h3><dl><dt>Income</dt><dd>₹{{money(statement.incomeExpenditure.income)}}</dd><dt>Expense</dt><dd>₹{{money(statement.incomeExpenditure.expense)}}</dd><dt>Surplus / deficit</dt><dd>₹{{money(statement.incomeExpenditure.surplus)}}</dd></dl>
       <h3>Financial position at cutoff</h3><dl><template v-for="(v,k) in statement.position" :key="k"><dt>{{k}}</dt><dd>₹{{money(v)}}</dd></template></dl></div>
     </section>

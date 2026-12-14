@@ -1,0 +1,45 @@
+{
+  "id": "acc-03-config-v2-label-migration",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting configuration migration and localized labels",
+  "baseline": "d6d97f1df4ab4640397dca8e6466238f1f3458b9",
+  "objective": "Version configuration independently of financial backup schema and remove hardcoded display labels",
+  "changes": [
+    "Normalize validated v1 config to immutable v2; explicit v2 labels required",
+    "Strict own-property keys and data descriptors; unknown versions refused",
+    "Shared transaction/account labels in UI and exports; stable accounting IDs unchanged",
+    "Migration, malformed schema, immutability and real Assamese browser CSV regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep migration default terms provisional and separate from OCR aliases and posting IDs",
+      "reason": "Preserve financial semantics and prior configurations while allowing reviewed localization changes"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Integrated main after #153–157",
+      "evidence": "d6d97f1df4ab4640397dca8e6466238f1f3458b9 all six push workflows successful; Accounting 49202108832"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor exact-head regression and browser acceptance",
+      "evidence": "Applicable exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Assamese terminology needs local domain review; not full translation or official format approval",
+    "Canonical root lock/profile migration not included"
+  ],
+  "rollback": "Revert scoped PR; no financial data/backup schema or dependency change",
+  "next": [
+    {
+      "task": "Verify and integrate",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head applicable checks and verified main merge"
+    }
+  ]
+}

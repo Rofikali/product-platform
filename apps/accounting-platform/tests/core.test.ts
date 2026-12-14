@@ -36,7 +36,7 @@ test('strict configuration, labels and order',()=>{
  assert.equal(c.profiles.length,2);assert.ok(Object.isFrozen(c.columns))
  f.fields[0].en='New date';f.columns.reverse()
  const changed=compileBookConfig(f);assert.equal(changed.fields[0].en,'New date');assert.equal(changed.columns[0],'bankBalance')
- for(const bad of [{...f,version:2},{...f,extra:true},{...f,columns:f.columns.map(()=> 'date')},{...f,fields:f.fields.map((x:object)=>({...x,formula:'eval'}))}])assert.throws(()=>compileBookConfig(bad))
+ for(const bad of [{...f,version:3},{...f,extra:true},{...f,columns:f.columns.map(()=> 'date')},{...f,fields:f.fields.map((x:object)=>({...x,formula:'eval'}))}])assert.throws(()=>compileBookConfig(bad))
 })
 
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' derived annual reports',()=>{
@@ -813,4 +813,21 @@ test('cutoff financial statements include only postings through the selected dat
    for(const d of ['','2025-02-30','2025-03-31','2026-04-01'])assert.throws(()=>financialSnapshotAsOf(q,d),/INVALID_REPORT_DATE/)
    assert.equal(q.entries.length,3);assert.equal(q.closure,undefined)
  }
+})
+
+test('configuration v1 migrates deterministically to v2; labels are strict and immutable',()=>{
+ const current=read('../config/cash-book.json'),{labels,...rest}=current
+ const legacy={...rest,version:1},snapshot=JSON.stringify(legacy)
+ const v2=compileBookConfig(current),migrated=compileBookConfig(legacy)
+ assert.deepEqual(migrated,v2);assert.equal(migrated.version,2);assert.equal(JSON.stringify(legacy),snapshot)
+ assert.ok(Object.isFrozen(migrated.labels.accounts.cash)&&Object.isFrozen(migrated.labels.kinds))
+ current.labels.accounts.cash.en='Custom cash';assert.equal(compileBookConfig(current).labels.accounts.cash.en,'Custom cash')
+ assert.equal(migrated.labels.accounts.cash.en,'Cash')
+ const invalid=[{...legacy,labels},{...rest,version:2},{...current,version:3},{...current,labels:{...labels,accounts:{...labels.accounts,unknown:{en:'X',as:'Y'}}}},{...current,labels:{...labels,kinds:{...labels.kinds,loan:{en:'',as:'X'}}}},{...current,labels:{...labels,accounts:{...labels.accounts,cash:{en:'Cash',as:'Cash',formula:'x'}}}}]
+ for(const x of invalid)assert.throws(()=>compileBookConfig(x),/INVALID_BOOK_CONFIG/)
+ let invoked=false
+ const getter={...legacy};Object.defineProperty(getter,'version',{get(){invoked=true;return 1}})
+ assert.throws(()=>compileBookConfig(getter),/INVALID_BOOK_CONFIG/);assert.equal(invoked,false)
+ const collision={...legacy};delete collision.columns;delete collision.fields;collision['columns,fields']=[];collision[Symbol('extra')]=true
+ assert.throws(()=>compileBookConfig(collision),/INVALID_BOOK_CONFIG/)
 })

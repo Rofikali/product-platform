@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "profiles": [
     {
       "id": "SHG",
@@ -253,5 +253,95 @@
         "end": 1000
       }
     ]
+  },
+  "labels": {
+    "accounts": {
+      "cash": {
+        "en": "Cash",
+        "as": "নগদ ধন"
+      },
+      "bank": {
+        "en": "Bank",
+        "as": "বেংক"
+      },
+      "loan": {
+        "en": "Loan receivable",
+        "as": "আদায় কৰিবলগীয়া ঋণ"
+      },
+      "savings": {
+        "en": "Member / SHG savings",
+        "as": "সদস্য / গোটৰ সঞ্চয়"
+      },
+      "interest": {
+        "en": "Interest income",
+        "as": "সুতৰ আয়"
+      },
+      "expense": {
+        "en": "Expense",
+        "as": "খৰচ"
+      },
+      "fund": {
+        "en": "Opening own fund",
+        "as": "প্ৰাৰম্ভিক নিজা পুঁজি"
+      }
+    },
+    "kinds": {
+      "savings": {
+        "en": "Savings",
+        "as": "সঞ্চয়"
+      },
+      "principal": {
+        "en": "Loan principal recovery",
+        "as": "ঋণৰ মূলধন আদায়"
+      },
+      "interest": {
+        "en": "Interest received",
+        "as": "সুত আদায়"
+      },
+      "loan": {
+        "en": "Loan disbursed",
+        "as": "ঋণ প্ৰদান"
+      },
+      "deposit": {
+        "en": "Cash deposited to bank",
+        "as": "বেংকত নগদ জমা"
+      },
+      "withdrawal": {
+        "en": "Cash withdrawn from bank",
+        "as": "বেংকৰ পৰা নগদ উত্তোলন"
+      },
+      "expense": {
+        "en": "Expense",
+        "as": "খৰচ"
+      },
+      "bank-expense": {
+        "en": "Bank-paid expense / charge",
+        "as": "বেংকৰ জৰিয়তে খৰচ / মাচুল"
+      },
+      "savings-refund": {
+        "en": "Savings repaid in cash",
+        "as": "নগদে সঞ্চয় ঘূৰাই দিয়া"
+      },
+      "bank-savings-refund": {
+        "en": "Savings repaid through bank",
+        "as": "বেংকৰ জৰিয়তে সঞ্চয় ঘূৰাই দিয়া"
+      },
+      "bank-savings": {
+        "en": "Savings received through bank",
+        "as": "বেংকৰ জৰিয়তে সঞ্চয় জমা"
+      },
+      "bank-principal": {
+        "en": "Loan principal recovered through bank",
+        "as": "বেংকৰ জৰিয়তে ঋণৰ মূলধন আদায়"
+      },
+      "bank-interest": {
+        "en": "Interest received through bank",
+        "as": "বেংকৰ জৰিয়তে সুত আদায়"
+      },
+      "bank-loan": {
+        "en": "Loan disbursed through bank",
+        "as": "বেংকৰ জৰিয়তে ঋণ প্ৰদান"
+      }
+    }
   }
 }
