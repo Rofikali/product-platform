@@ -153,3 +153,7 @@ Successor to #152 retains exact artifact lock and policy in Git, fetched-back bl
 
 ### ACC-11/12 strict backup JSON — 2026-12-14
 Backup import rejects repeated JSON object keys (including escaped-equivalent keys) before replay, for ordinary backups and both the outer and embedded year-end package records. A 16-level JSON nesting ceiling rejects excessive structures; existing valid version-1 backups are unchanged. Native JSON syntax validation, size limits and financial replay remain mandatory. This does not authenticate backup contents. Exact-head domain and browser CI pending; no deployment.
+
+
+### ACC-11/12 exact backup monetary tokens — 2026-12-14
+Backup v1 imports now require canonical unsigned integer JSON number tokens for version and paise, with the existing arithmetic ceiling. Fractional, exponent, negative-zero and oversized tokens fail before journal replay, even if JavaScript would round them to an accepted integer. Standard application-generated v1 exports remain compatible; hand-authored noncanonical number spellings are intentionally refused. Numeric-looking text references are unchanged. Backup structure does not authenticate financial facts. Parent #154 six exact-head workflows passed at inspection; ordered main integration remains pending. Successor CI pending. No deployment.
