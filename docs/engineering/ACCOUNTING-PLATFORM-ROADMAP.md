@@ -124,3 +124,6 @@ ACC-05 extension: member/SHG loan and savings subsidiary ledger, actual party-li
 
 ### ACC-02 preserved-resolution candidate — 2026-12-13
 Parent #145 Accounting exact head passed 50/50 source/diagnostic, 44/44 isolated and actual browser; report records 2 changed importers, 15 added packages, 30 added/15 removed snapshots, no same-key package or snapshot change. Existing unified desktop WebKit navigation timeout rerun requested. Successor constructs strictly additive preserved-resolution experimental lock, retains generated variant, frozen installation/audit/browser verification pending. No root/profile/release cutover; full exact preserved-lock existing-product acceptance still required.
+
+### ACC-02 exact preserved-lock portfolio acceptance — 2026-12-14
+#145 merged to main; #146 verified six PR workflows but merged only to parent branch. #146 Accounting 49126558429 job 151119547582 passed 51/51 source/diagnostic, 44/44 isolated, audit reported no known vulnerabilities, actual browser passed; preserved lock SHA256 e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778; no existing importer/package/snapshot removed or changed. #147 integrates that branch into main and adds exact-checkout lock receipt, existing-product isolated acceptance and scoped routing. No canonical root adoption or publication; exact-head full CI pending.
