@@ -187,6 +187,33 @@ const ocrGeometry=ref(''),geometryError=ref(''),geometryInfo=ref('')
 const retryRow=ref(1),retryField=ref<'date'|'reference'>('date')
 const tableLayout=shallowRef<ReturnType<typeof extractConfiguredTable>|null>(null)
 let layoutDraft=''
+const fieldGrid=computed(()=>{
+ const layout=tableLayout.value
+ if(!layout||ocrSource.value!==previewDigest.value)return null
+ const rows=ocrText.value.split('\n').map(row=>row.split('\t'))
+ if(rows.length!==layout.rows+1||rows[0]?.join('\t')!==layout.text.split('\n')[0]||rows.some(row=>row.length!==config.ocrMapping.tableColumns.length))return null
+ return rows.slice(1)
+})
+const gridFieldLabels={date:'Date',kind:'Transaction type',amount:'Amount',party:'Member / SHG ID',reference:'Receipt / voucher',meetingDate:'Meeting date',ledgerFolio:'Ledger folio'}
+function editGridCell(row:number,column:number,event:Event){
+ const rows=fieldGrid.value,layout=tableLayout.value
+ if(!rows||!layout||ocrBusy.value||imageBusy.value||mappingBusy.value||!rows[row]||column<0||column>=config.ocrMapping.tableColumns.length)return
+ const input=event.target as HTMLInputElement,value=input.value
+ if(value.length>120||/[\u0000-\u001f\u007f]/.test(value)){input.value=rows[row]![column]??'';return}
+ const next=rows.map(cells=>[...cells])
+ next[row]![column]=value
+ const text=[layout.text.split('\n')[0]!,...next.map(cells=>cells.join('\t'))].join('\n')
+ if(text.length>40000){input.value=rows[row]![column]??'';return}
+ ocrText.value=text // existing synchronous watchers revoke review and pending postings
+}
+async function recognizeIntoFields(){
+ if(ocrBusy.value||imageBusy.value||mappingBusy.value||!previewDigest.value)return
+ const digest=previewDigest.value,original=sourceDigest.value
+ await recognizeImage()
+ if(ocrBusy.value||imageBusy.value||ocrError.value||digest!==previewDigest.value||original!==sourceDigest.value||ocrSource.value!==digest)return
+ if(!ocrGeometry.value){geometryError.value='OCR_GEOMETRY_UNAVAILABLE';return}
+ extractImageTable()
+}
 const retryRaw=ref('')
 const rawOcr=ref<string|null>(null),qualityReference=ref(''),qualityResult=shallowRef<ReturnType<typeof measureOcrQuality>|null>(null),qualityError=ref('')
 watch(qualityReference,()=>{qualityResult.value=null;qualityError.value=''},{flush:'sync'})
@@ -731,13 +758,24 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <h3>Recognize document text</h3>
         <p>Experimental printed-text recognition. Check every extracted character and amount. This draft cannot post transactions.</p>
         <label>OCR language <select v-model="ocrLanguage" :disabled="ocrBusy"><option value="eng">English</option><option value="asm">Assamese</option><option value="both">English and Assamese (English first)</option><option value="asm-first">Assamese and English (Assamese first)</option></select></label>
+        <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy" @click="recognizeIntoFields">Extract image into accounting fields</button>
         <button type="button" :disabled="ocrBusy||imageBusy" @click="recognizeImage()">Recognize text locally</button>
+        <p>For a supported printed table, extract the rows directly into editable fields below. Choose SHG or VO in project settings first. Review all cells before mapping and posting; unsupported layouts require manual review.</p>
         <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
         <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
           <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
           <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
           <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
+          <div v-if="fieldGrid" class="ocr-field-workspace" aria-label="Extracted accounting fields" role="region">
+            <div><h3>Source image</h3><img :src="previewUrl" alt="Source for accounting field review" class="document-preview"></div>
+            <div><h3>Extracted accounting fields — unposted</h3>
+              <p>Correct any field directly; an empty or uncertain value is not zero. Changes revoke previous verification. Check the source before selecting the existing review and mapping controls below.</p>
+              <div class="table-scroll"><table><thead><tr><th scope="col">Row</th><th v-for="col in config.ocrMapping.tableColumns" :key="col.id" scope="col">{{gridFieldLabels[col.id]}}</th></tr></thead><tbody>
+              <tr v-for="(row,i) in fieldGrid" :key="i"><th scope="row">{{i+1}}</th><td v-for="(col,j) in config.ocrMapping.tableColumns" :key="col.id"><input :aria-label="'Extracted row '+(i+1)+' '+gridFieldLabels[col.id]" :value="row[j]" maxlength="120" :disabled="ocrBusy||imageBusy||mappingBusy" @input="editGridCell(i,j,$event)"></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
           <div v-if="tableLayout"><p>Optional cell retry: Assamese date or Latin reference. Dates use declared YYYY-MM-DD order and may format missing separators only when all eight digits form a valid date. Raw recognition is shown below; verify every value. No automatic posting.</p>
           <label>Retry table row <select v-model.number="retryRow" :disabled="ocrBusy"><option v-for="n in tableLayout.rows" :key="n" :value="n">{{n}}</option></select></label>
           <label>Retry table field <select v-model="retryField" :disabled="ocrBusy"><option value="date">Assamese date</option><option value="reference">Latin reference</option></select></label>
@@ -971,6 +1009,6 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
-.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+.ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 </style>

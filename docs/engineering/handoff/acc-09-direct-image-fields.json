@@ -1,0 +1,44 @@
+{
+  "id": "acc-09-direct-image-fields",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Direct local image-to-accounting fields for SHG/VO",
+  "baseline": "bf6d0017287fd7e75877d4e4507a5f23047e1bf8",
+  "objective": "Remove manual copying of supported printed OCR table data into accounting fields while retaining verified posting",
+  "changes": [
+    "One explicit recognition plus configured extraction action",
+    "Source-adjacent editable table fields synchronized to existing draft",
+    "Actual printed image regression with field values, edit invalidation and no automatic posting"
+  ],
+  "decisions": [
+    {
+      "decision": "Support existing bounded printed template only; preserve manual review and downstream accounting controls",
+      "reason": "Unknown register layout, handwriting and amounts cannot safely be inferred"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #165 exact-head CI",
+      "evidence": "Six successful workflows; merged bf6d0017287fd7e75877d4e4507a5f23047e1bf8"
+    },
+    {
+      "status": "pending",
+      "claim": "Actual source image to fields and journal regression",
+      "evidence": "Exact-head candidate CI required"
+    }
+  ],
+  "risks": [
+    "Real SHG/VO formats and representative handwriting remain unverified",
+    "No public release authorization"
+  ],
+  "rollback": "Revert scoped PR; no provider or record mutation",
+  "next": [
+    {
+      "task": "Verify actual image-to-fields and obtain redacted representative register samples for format coverage",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head CI and independent owner format validation"
+    }
+  ]
+}
