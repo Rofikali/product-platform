@@ -768,6 +768,35 @@ try{
  assert.deepEqual(sparseRestored.opening,sparseBackup.opening);
  assert.equal(sparseRestored.organisationId,sparseBackup.organisationId);
  console.log('ACCOUNTING_SPARSE_OPENING_PASS — absent keys, explicit zero and organisation identity preserved');
+ // Explicit manual banking classifications on the restored VO opening.
+ const bankPost=async(kind,amount,reference)=>{
+   await page.getByLabel('Particulars').selectOption(kind);
+   await page.getByLabel('Amount (₹)').fill(amount);
+   await page.getByLabel('Receipt / voucher').fill(reference);
+   await page.getByText('I verified the source and amount').click();
+   await page.getByRole('button',{name:'Post transaction'}).click();
+   await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:reference,exact:true}).waitFor();
+ };
+ await bankPost('deposit','200','BANK-D');
+ await bankPost('withdrawal','50','BANK-W');
+ await bankPost('bank-expense','20','BANK-E');
+ const bankingDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download project backup'}).click();
+ const bankingFile=await bankingDownload;
+ const bankingBackup=JSON.parse(await readFile(await bankingFile.path(),'utf8'));
+ assert.deepEqual(bankingBackup.entries.map(({kind,amount,reference})=>({kind,amount,reference})),[
+   {kind:'deposit',amount:20000,reference:'BANK-D'},
+   {kind:'withdrawal',amount:5000,reference:'BANK-W'},
+   {kind:'bank-expense',amount:2000,reference:'BANK-E'}
+ ]);
+ const cashBook=page.getByRole('region',{name:'Cash and bank book table'});
+ const withdrawalRow=cashBook.getByRole('row').filter({hasText:'BANK-W'});
+ const expenseRow=cashBook.getByRole('row').filter({hasText:'BANK-E'});
+ assert.match(await withdrawalRow.textContent(),/Cash withdrawn from bank/);
+ assert.match(await expenseRow.textContent(),/Bank-paid expense/);
+ assert.equal(await cashBook.getByRole('row').count(),4);
+ console.log('ACCOUNTING_BANK_CLASSIFICATIONS_PASS — explicit contra withdrawal and bank expense posted and backed up');
+
  // Separate degraded printed fixture: faint text and known +6 degree skew.
  // Report both outcomes; no claim of representative photograph/handwriting accuracy.
  await page.reload();await page.getByText('No posted transactions.').waitFor();
