@@ -269,6 +269,23 @@ export function financialSnapshotAsOf(project:Project,asOf:string){
  return Object.freeze({asOf,entries:entries.length,trialBalance:r.trialBalance,debit:r.debit,credit:r.credit,incomeExpenditure:r.incomeExpenditure,position:r.position})
 }
 
+// Inclusive interval: movement of posted account balances, not a new financial year.
+// Opening is immediately before from; closing includes every posting through to.
+export function periodMovement(project:Project,from:string,to:string){
+ if(!date(from)||!date(to)||from<project.start||to>project.end||from>to)reject('INVALID_REPORT_PERIOD')
+ const before:Project=Object.freeze({profile:project.profile,organisationId:project.organisationId,start:project.start,end:project.end,opening:project.opening,entries:Object.freeze(project.entries.filter(e=>e.date<from))})
+ const start=reports(before),end=financialSnapshotAsOf(project,to)
+ const rows=start.trialBalance.map((a,i)=>{
+   const z=end.trialBalance[i]!
+   if(a.account!==z.account)reject('REPORT_RECONCILIATION')
+   const opening=checked(a.debit-a.credit)||0,closing=checked(z.debit-z.credit)||0
+   return Object.freeze({account:a.account,opening,closing,movement:checked(closing-opening)||0})
+ })
+ const income=checked(end.incomeExpenditure.income-start.incomeExpenditure.income)||0
+ const expense=checked(end.incomeExpenditure.expense-start.incomeExpenditure.expense)||0
+ return Object.freeze({from,to,entries:project.entries.filter(e=>e.date>=from&&e.date<=to).length,rows:Object.freeze(rows),income,expense,surplus:checked(income-expense)||0})
+}
+
 // General journal is a projection of posted lines, not a new posting path.
 // Opening balances are deliberately excluded; reversal lines retain their link.
 export function journalLines(project:Project){

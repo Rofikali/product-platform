@@ -1,0 +1,43 @@
+{
+  "id": "acc-06-10-period-movement-report",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting period movement and exports",
+  "baseline": "90f0c22fdba05c63b5e70ee1aa10e6035e77acf5",
+  "objective": "Inspect signed net account movements and results within a selected date interval",
+  "changes": [
+    "Compute opening before start and closing through end using checked integer-paise reports",
+    "Expose separate date range, print and CSV/XLSX",
+    "SHG/VO reversal and date-bound regression with browser export acceptance"
+  ],
+  "decisions": [
+    {
+      "decision": "Report net movements rather than gross flows; debit-positive credit-negative signed balances",
+      "reason": "Preserve existing gross registers and distinguish historical posted corrections without fabricating new postings"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #158 merge",
+      "evidence": "Six exact-head workflows passed, merged 90f0c22fdba05c63b5e70ee1aa10e6035e77acf5 with zero file delta"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor exact-head acceptance",
+      "evidence": "Required CI"
+    }
+  ],
+  "risks": [
+    "Net period income or expense may be negative due to corrections; no completeness or official approval claim"
+  ],
+  "rollback": "Revert scoped PR; no financial data, dependency or release mutation",
+  "next": [
+    {
+      "task": "Verify and integrate",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head applicable CI and verified merge"
+    }
+  ]
+}

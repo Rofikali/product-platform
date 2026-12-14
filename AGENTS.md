@@ -559,3 +559,7 @@ Inclusive cutoff financial statements: choose a date inside the current financia
 
 ### ACC-03 configuration v2 and label migration — 2026-12-14
 ACC-03 configuration v2: explicit version-1-to-version-2 migration adds fixed provisional bilingual transaction/account labels; current v2 JSON supplies those labels, compiler accepts only reviewed stable IDs, exact keys and bounded labels, refuses unknown versions or executable accessors, and returns immutable normalized v2. Existing v1 configuration remains readable without mutating input. UI and report exports use configured labels for selected language; stable posting IDs, OCR aliases, numeric amounts and backup schema unchanged. Assamese terms remain provisional pending local domain review. No claim of full UI translation or official register compliance.
+
+
+### ACC-06/10 period movement report — 2026-12-14
+ACC-06/10 inclusive period movement report: original opening plus posted prefix before the start versus inclusive end cutoff, signed debit-positive/credit-negative account balances and net changes, net income/expense and surplus for the interval, including reversals posted inside it. Explicit date bounds; no gross-flow or closure claim. Shared printable UI and cutoff-specific CSV/XLSX, tests for SHG/VO corrections, invalid ranges and actual browser exports. No journal or backup schema mutation.
