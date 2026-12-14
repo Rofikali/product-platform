@@ -5,6 +5,7 @@ import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {verifyStaticCandidate} from './accounting-candidate-static-verify.mjs';
+import {probeLocalCandidate} from './accounting-candidate-local-serve.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const commit='a'.repeat(40);
 const template={name:'accounting-platform-candidate',compatibility_date:'2026-12-14',workers_dev:false,preview_urls:false,assets:{directory:'./public',not_found_handling:'none'}};
@@ -43,3 +44,9 @@ test('reject enabled provider endpoints, added bindings and manipulated receipt'
  writeFileSync(path,JSON.stringify(template));x.verify();
  writeFileSync(join(x.dir,'static-inventory.json'),JSON.stringify({...x.meta,publicationAuthorized:true}));assert.throws(x.verify);
 });
+
+test('serve only verified assets with generated security headers on loopback',async t=>{
+ const x=fixture(t),report=await probeLocalCandidate(x.dir,commit,x.meta.inventorySha256);
+ assert.equal(report.servedAssetCount,5);assert.equal(report.loopbackOnly,true);assert.equal(report.publicationAuthorized,false);
+ x.put('index.html','changed');await assert.rejects(()=>probeLocalCandidate(x.dir,commit,x.meta.inventorySha256));
+})
