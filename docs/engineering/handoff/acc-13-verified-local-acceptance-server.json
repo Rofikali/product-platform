@@ -1,0 +1,44 @@
+{
+  "id": "acc-13-verified-local-acceptance-server",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Owner local candidate acceptance",
+  "baseline": "8248cb1254128ff2961c6a449e539d59b8a2737a",
+  "objective": "Make exact exported build usable for safe local acceptance without provider deployment",
+  "changes": [
+    "Loopback-only in-memory exact asset server with verified generated security headers",
+    "Actual asset HTTP hash probe, metadata and missing path rejection, GET/HEAD-only acceptance",
+    "Document local acceptance command and physical-device limitations"
+  ],
+  "decisions": [
+    {
+      "decision": "No external listener or public tunnel",
+      "reason": "Candidate must remain local and synthetic-only before approval"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#163 main CI",
+      "evidence": "8ce638e03e5251cf5b1cdea9b514643935051055 all six push checks passed"
+    },
+    {
+      "status": "pending",
+      "claim": "#164 parent and successor exact-head acceptance",
+      "evidence": "Required CI and ordered main integration"
+    }
+  ],
+  "risks": [
+    "Local server is not provider or owner physical acceptance; no real financial data",
+    "New infrastructure paths require full applicable CI"
+  ],
+  "rollback": "Revert scoped PR; stop local server; no provider or data mutation",
+  "next": [
+    {
+      "task": "Verify CI and collect owner acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Verified exact package probe and reviewed merge"
+    }
+  ]
+}
