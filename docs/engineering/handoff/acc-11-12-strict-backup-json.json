@@ -1,0 +1,38 @@
+{
+  "id": "acc-11-12-strict-backup-json",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting-only backup ambiguity rejection",
+  "baseline": "f58aec1809f64c531db232bfb0c7442129c5d2ab",
+  "objective": "Reject silent JSON key overwrites before financial replay",
+  "changes": [
+    "Reject duplicate decoded object keys in backup and year-end wrapper/embedded backups",
+    "Limit JSON nesting to sixteen and retain native syntax/byte limits",
+    "Add regression for equal, unequal, escaped and nested duplicates, legal strings and valid round trips"
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve version 1 and fail closed on ambiguity",
+      "reason": "Valid exports contain unique object keys; duplicate-key last-wins behavior can conceal financial facts"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head domain and browser acceptance",
+      "evidence": "Accounting candidate CI required; parent integration separate"
+    }
+  ],
+  "risks": [
+    "No authentication of backup facts; deliberately invalid ambiguous external JSON is rejected"
+  ],
+  "rollback": "Revert scoped PR; no dependency or release changes",
+  "next": [
+    {
+      "task": "Review and integrate after parent exact-head acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head applicable CI, strict duplicate-key regression and verified main merge"
+    }
+  ]
+}

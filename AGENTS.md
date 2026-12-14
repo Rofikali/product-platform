@@ -539,3 +539,7 @@ Provisional training only: explicit bank savings receipt (Dr bank/Cr savings lia
 
 ### ACC-02 retained exact development dependency bytes
 The verified four-product lock and policy are tracked in `migration/accounting-workspace-verified/`. Isolated builds must verify the retained bytes, staged Accounting manifest, original root, toolchain and additive counts against the durable pin before copying into the temporary workspace. Never regenerate resolutions in routine Accounting CI. `--report`/`--preserve` remain explicit engineering diagnostics for reviewed upgrades. Frozen install, audit, actual browser and full-scope portfolio parity remain mandatory. Do not mutate the historical three-product root or release authority.
+
+
+### ACC-11/12 strict backup JSON — 2026-12-14
+Backup import rejects repeated JSON object keys (including escaped-equivalent keys) before replay, for ordinary backups and both the outer and embedded year-end package records. A 16-level JSON nesting ceiling rejects excessive structures; existing valid version-1 backups are unchanged. Native JSON syntax validation, size limits and financial replay remain mandatory. This does not authenticate backup contents.

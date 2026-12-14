@@ -529,3 +529,7 @@ Accounting adds explicit bank-channel savings receipts, loan disbursements, prin
 Accounting development candidate dependency acceptance is now pinned to exact reviewed hashes and toolchain. Candidate CI regenerates its isolated lock and rejects any mismatch before frozen installation. The canonical three-product root/release profile remains unchanged; root cutover is a separate transition.
 
 The exact verified Accounting development lock and policy are now retained in Git under `migration/accounting-workspace-verified/`. Isolated builds verify and copy those bytes before frozen installation; routine builds no longer regenerate dependency resolutions. Dependency retrieval still requires available packages and audit services. Canonical root cutover remains separate.
+
+
+### ACC-11/12 strict backup JSON — 2026-12-14
+Backup import rejects repeated JSON object keys (including escaped-equivalent keys) before replay, for ordinary backups and both the outer and embedded year-end package records. A 16-level JSON nesting ceiling rejects excessive structures; existing valid version-1 backups are unchanged. Native JSON syntax validation, size limits and financial replay remain mandatory. This does not authenticate backup contents.
