@@ -117,4 +117,21 @@ NODE
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
+if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
+ node --input-type=module - "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR" "$(git rev-parse HEAD)" "$(pnpm --version)" <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ import {readAccountingCandidate,candidatePaths} from './scripts/accounting-candidate-source.mjs';
+ import {compareAdmission} from './scripts/accounting-admission-delta.mjs';
+ const [dir,checkoutCommit,pnpm]=process.argv.slice(2);
+ const lock=readFileSync(join(dir,'pnpm-lock.yaml')),policy=readFileSync(join(dir,'pnpm-workspace.yaml'));
+ const result=compareAdmission(readFileSync('pnpm-lock.yaml'),lock,readFileSync('pnpm-workspace.yaml'),policy);
+ const rows=readAccountingCandidate();assert.equal(rows.length,candidatePaths.length);
+ const accountingSourceSha256=createHash('sha256').update(JSON.stringify(rows.map(({content,...row})=>row))).digest('hex');
+ const receipt={schema:1,status:'isolated-accounting-not-canonical-admission',checkoutCommit,node:process.version,pnpm,lockSha256:result.candidateLockSha256,policySha256:result.candidatePolicySha256,accountingSourceSha256,publicationAuthorized:false};
+ writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+NODE
+fi
 echo 'ACCOUNTING_CANDIDATE_BUILD_PASS — isolated lock and static browser smoke; no release approval'
