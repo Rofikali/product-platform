@@ -29,7 +29,7 @@ watch([meetingDate,ledgerFolio],()=>{verified.value=false},{flush:'sync'})
 const views=computed(()=>projectViews(project.value))
 const register=computed(()=>views.value.register)
 const sides=['receipt','payment'] as const
-const needsParty=computed(()=>['savings','principal','interest','loan','savings-refund','bank-savings-refund'].includes(kind.value))
+const needsParty=computed(()=>['savings','principal','interest','loan','savings-refund','bank-savings-refund','bank-savings','bank-principal','bank-interest','bank-loan'].includes(kind.value))
 const summary=computed(()=>views.value.summary)
 const annual=computed(()=>views.value.annual)
 const ledgerAccount=ref<Account>('cash'),ledger=computed(()=>generalLedger(project.value,ledgerAccount.value))
@@ -353,7 +353,7 @@ function reportExportData(){
        [x.asOf,timingReference.value,'Statement balance','','','','',x.statement,''],
        [x.asOf,timingReference.value,'Book balance','','','','',x.book,''],
        [x.asOf,timingReference.value,'Raw difference','','','','',x.rawDifference,''],
-       ...x.deposits.map(e=>[x.asOf,timingReference.value,'Deposit in transit',e.entryId,e.date,e.reference,e.evidence,e.amount,e.postedAmount]),
+       ...x.deposits.map(e=>[x.asOf,timingReference.value,e.kind==='deposit'?'Deposit in transit':'Outstanding bank receipt',e.entryId,e.date,e.reference,e.evidence,e.amount,e.postedAmount]),
        ...x.payments.map(e=>[x.asOf,timingReference.value,'Outstanding payment',e.entryId,e.date,e.reference,e.evidence,e.amount,e.postedAmount]),
        [x.asOf,timingReference.value,'Total deposits in transit','','','','',x.depositsInTransit,''],
        [x.asOf,timingReference.value,'Total outstanding payments','','','','',x.outstandingPayments,''],
@@ -632,7 +632,7 @@ function submitClose(){closingError.value='';try{project.value=closePeriod(proje
 
 function submit(){error.value='';try{if(manualDuplicates.value.length&&!duplicateReviewed.value)throw Error('DUPLICATE_REVIEW_REQUIRED');project.value=post(project.value,{id:nextEntryId(),date:date.value,kind:kind.value,amount:parseRupees(amount.value),...(needsParty.value?{party:party.value}:{}),reference:reference.value,verified:verified.value,...(meetingDate.value?{meetingDate:meetingDate.value}:{}),...(ledgerFolio.value?{ledgerFolio:ledgerFolio.value}:{}),...(mappedEvidence.value?{source:mappedEvidence.value}:{})});amount.value='';reference.value='';meetingDate.value='';ledgerFolio.value='';verified.value=false}catch(e){verified.value=false;error.value=e instanceof Error?e.message:'INVALID_TRANSACTION'}}
 const accountNames:Record<Account,string>={cash:'Cash',bank:'Bank',loan:'Loan receivable',savings:'Member / SHG savings',interest:'Interest income',expense:'Expense',fund:'Opening own fund'}
-const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',withdrawal:'Cash withdrawn from bank',expense:'Expense','bank-expense':'Bank-paid expense / charge','savings-refund':'Savings repaid in cash','bank-savings-refund':'Savings repaid through bank'}
+const names:Record<Kind,string>={savings:'Savings',principal:'Loan principal recovery',interest:'Interest received',loan:'Loan disbursed',deposit:'Cash deposited to bank',withdrawal:'Cash withdrawn from bank',expense:'Expense','bank-expense':'Bank-paid expense / charge','savings-refund':'Savings repaid in cash','bank-savings-refund':'Savings repaid through bank','bank-savings':'Savings received through bank','bank-principal':'Loan principal recovered through bank','bank-interest':'Interest received through bank','bank-loan':'Loan disbursed through bank'}
 function registerCell(row:RegisterRow,id:RegisterId):string {
  if(id==='particulars')return row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+names[row.entry.kind]+' · '+row.actualDate+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):row.particulars+' · '+row.actualDate
  if(id==='meetingDate'||id==='ledgerFolio'||id==='reference')return row[id]||'—'
@@ -789,7 +789,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <tr><th scope="row">Bank</th><td>{{money(interimResult.bankExpected)}}</td><td>{{money(interimResult.bankObserved)}}</td><td>{{money(interimResult.bankDifference)}}</td></tr></tbody></table></div>
       <label class="check"><input v-model="interimReviewed" type="checkbox"> I reviewed the observed balances and differences for worksheet export</label></div>
     </section>
-    <section aria-label="Bank timing reconciliation"><h2>Bank timing reconciliation</h2><p>Compare a statement balance with the book through an inclusive cutoff. Add only active posted deposits, bank-to-cash withdrawals, bank-paid expenses or bank savings repayments independently evidenced as wholly or partly uncleared. Add deposits and subtract outstanding payments from the statement. This worksheet does not support opening timing items, unposted bank charges or automatic adjustments. It does not authorize closing.</p>
+    <section aria-label="Bank timing reconciliation"><h2>Bank timing reconciliation</h2><p>Compare a statement balance with the book through an inclusive cutoff. Add only active posted deposits, bank-to-cash withdrawals, bank-paid expenses or explicit bank-channel savings and loan transactions independently evidenced as wholly or partly uncleared. Add deposits and subtract outstanding payments from the statement. This worksheet does not support opening timing items, unposted bank charges or automatic adjustments. It does not authorize closing.</p>
       <fieldset><legend>Statement and timing evidence</legend><div class="opening-grid">
       <label>Bank timing date <input v-model="timingDate" type="date" :min="project.start" :max="project.end"></label>
       <label>Bank timing statement balance (₹) <input v-model="timingStatement" inputmode="decimal" maxlength="15"></label>
