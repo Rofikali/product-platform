@@ -137,3 +137,6 @@ On successor to corrected #147: explicit reviewed bank-to-cash withdrawal (contr
 #148 exact-head six workflows passed, 54/54 source/diagnostic, 46/46 isolated and actual banking browser marker (49196928362 job 151345023275). Parent #147 parity still running on inspection. Successor extends active posted timing to both directions with bounded independently evidenced partial amounts, reviewed CSV/XLSX data including original amount, cutoff/reversal/duplicate/mutation regressions. Exact-head acceptance pending; no automatic adjustment, closing override or official approval.
 
 #149 initial Accounting run 49197491478 job 151346863809 passed 55/55 source/diagnostic and 47/47 isolated tests; browser stopped on ambiguous substring selector Amount (₹) after adding Outstanding amount (₹). Corrected existing transaction selectors to exact labels, no assertion removed. Fresh exact-head acceptance required.
+
+### ACC-04/05/06/09 savings repayments — 2026-12-14
+Successor to #149 exact-label correction adds cash/bank savings liability repayments, party/funding insufficiency refusal, external payments, bank timing, ledger/reversal/backup/carry-forward regressions and actual browser posting. Exact-head CI pending; official withdrawal eligibility and register policies remain unverified; no deployment.
