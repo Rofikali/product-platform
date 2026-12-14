@@ -376,6 +376,14 @@ try{
  console.log('ACCOUNTING_ATOMIC_CORRECTION_PASS — invalid replacement leaves original only; reviewed correction posts two entries');
  await page.getByLabel('Field language').selectOption('as');
  await page.getByRole('columnheader',{name:'জমা',exact:true}).waitFor();
+ await page.getByRole('region',{name:'General journal',exact:true}).getByRole('cell',{name:'সঞ্চয়',exact:true}).first().waitFor();
+ await page.getByRole('table',{name:'Trial balance',exact:true}).getByRole('rowheader',{name:'নগদ ধন',exact:true}).waitFor();
+ await page.getByLabel('Report to export').selectOption('journal');
+ const localizedPending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download report CSV'}).click();
+ const localized=await localizedPending,localizedCsv=await readFile(await localized.path(),'utf8');
+ assert.ok(localizedCsv.includes('"সঞ্চয়"'));assert.ok(localizedCsv.includes('"নগদ ধন"'));
+ console.log('ACCOUNTING_CONFIG_V2_PASS — localized transaction and account labels in UI and CSV');
  await page.getByRole('button',{name:'Clear training project'}).click();
  await page.getByText('No posted transactions.').waitFor();
  await page.getByLabel('Organisation type').selectOption('VO');

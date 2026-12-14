@@ -555,3 +555,7 @@ General journal report: one immutable projected row per posted debit/credit line
 
 ### ACC-06/10 cutoff financial statements — 2026-12-14
 Inclusive cutoff financial statements: choose a date inside the current financial year; derive opening-plus-posted prefix trial balance, income/expenditure and financial position without editing the project, applying later reversals early, or implying closure. The separate CSV/XLSX report includes the cutoff in rows and filename. Printable section labels the date. Invalid dates refuse export. Prior annual reports remain unchanged. No official compliance or audit claim.
+
+
+### ACC-03 configuration v2 and label migration — 2026-12-14
+ACC-03 configuration v2: explicit version-1-to-version-2 migration adds fixed provisional bilingual transaction/account labels; current v2 JSON supplies those labels, compiler accepts only reviewed stable IDs, exact keys and bounded labels, refuses unknown versions or executable accessors, and returns immutable normalized v2. Existing v1 configuration remains readable without mutating input. UI and report exports use configured labels for selected language; stable posting IDs, OCR aliases, numeric amounts and backup schema unchanged. Assamese terms remain provisional pending local domain review. No claim of full UI translation or official register compliance.

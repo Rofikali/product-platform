@@ -13,12 +13,108 @@ const mappingFields=['date','kind','amount','party','reference','meetingDate','l
 const mappingKinds=['savings','principal','interest','loan','deposit','withdrawal','expense','bank-expense','savings-refund','bank-savings-refund','bank-savings','bank-principal','bank-interest','bank-loan'] as const
 type MappingField=typeof mappingFields[number]
 type MappingKind=typeof mappingKinds[number]
+const accountIds=['cash','bank','loan','savings','interest','expense','fund'] as const
+type AccountId=typeof accountIds[number]
+type BookLabels=Readonly<{accounts:Readonly<Record<AccountId,Label>>;kinds:Readonly<Record<MappingKind,Label>>}>
+// Fixed, provisional migration defaults for existing v1 configurations only.
+const v1Labels:BookLabels={
+  "accounts": {
+    "cash": {
+      "en": "Cash",
+      "as": "নগদ ধন"
+    },
+    "bank": {
+      "en": "Bank",
+      "as": "বেংক"
+    },
+    "loan": {
+      "en": "Loan receivable",
+      "as": "আদায় কৰিবলগীয়া ঋণ"
+    },
+    "savings": {
+      "en": "Member / SHG savings",
+      "as": "সদস্য / গোটৰ সঞ্চয়"
+    },
+    "interest": {
+      "en": "Interest income",
+      "as": "সুতৰ আয়"
+    },
+    "expense": {
+      "en": "Expense",
+      "as": "খৰচ"
+    },
+    "fund": {
+      "en": "Opening own fund",
+      "as": "প্ৰাৰম্ভিক নিজা পুঁজি"
+    }
+  },
+  "kinds": {
+    "savings": {
+      "en": "Savings",
+      "as": "সঞ্চয়"
+    },
+    "principal": {
+      "en": "Loan principal recovery",
+      "as": "ঋণৰ মূলধন আদায়"
+    },
+    "interest": {
+      "en": "Interest received",
+      "as": "সুত আদায়"
+    },
+    "loan": {
+      "en": "Loan disbursed",
+      "as": "ঋণ প্ৰদান"
+    },
+    "deposit": {
+      "en": "Cash deposited to bank",
+      "as": "বেংকত নগদ জমা"
+    },
+    "withdrawal": {
+      "en": "Cash withdrawn from bank",
+      "as": "বেংকৰ পৰা নগদ উত্তোলন"
+    },
+    "expense": {
+      "en": "Expense",
+      "as": "খৰচ"
+    },
+    "bank-expense": {
+      "en": "Bank-paid expense / charge",
+      "as": "বেংকৰ জৰিয়তে খৰচ / মাচুল"
+    },
+    "savings-refund": {
+      "en": "Savings repaid in cash",
+      "as": "নগদে সঞ্চয় ঘূৰাই দিয়া"
+    },
+    "bank-savings-refund": {
+      "en": "Savings repaid through bank",
+      "as": "বেংকৰ জৰিয়তে সঞ্চয় ঘূৰাই দিয়া"
+    },
+    "bank-savings": {
+      "en": "Savings received through bank",
+      "as": "বেংকৰ জৰিয়তে সঞ্চয় জমা"
+    },
+    "bank-principal": {
+      "en": "Loan principal recovered through bank",
+      "as": "বেংকৰ জৰিয়তে ঋণৰ মূলধন আদায়"
+    },
+    "bank-interest": {
+      "en": "Interest received through bank",
+      "as": "বেংকৰ জৰিয়তে সুত আদায়"
+    },
+    "bank-loan": {
+      "en": "Loan disbursed through bank",
+      "as": "বেংকৰ জৰিয়তে ঋণ প্ৰদান"
+    }
+  }
+}
 type OcrMapping=Readonly<{fields:Readonly<Record<MappingField,readonly string[]>>;kinds:Readonly<Record<MappingKind,readonly string[]>>;tableColumns:readonly Readonly<{id:MappingField;end:number}>[]}>
-export type BookConfig = Readonly<{version:1;profiles:readonly Profile[];fields:readonly Field[];columns:readonly FieldId[];register:RegisterConfig;ocrMapping:OcrMapping}>
+export type BookConfig = Readonly<{version:2;labels:BookLabels;profiles:readonly Profile[];fields:readonly Field[];columns:readonly FieldId[];register:RegisterConfig;ocrMapping:OcrMapping}>
 function fail():never { throw new Error('INVALID_BOOK_CONFIG') }
 function obj(x:unknown,keys:string[]):Record<string,unknown>{
   if(!x||typeof x!=='object'||Array.isArray(x)||![Object.prototype,null].includes(Object.getPrototypeOf(x)))return fail()
-  if(Object.keys(x).sort().join(',')!==[...keys].sort().join(','))return fail()
+  const actual=Reflect.ownKeys(x)
+  if(actual.length!==keys.length||!actual.every(k=>typeof k==='string'&&keys.includes(k)))return fail()
+  for(const key of keys){const d=Object.getOwnPropertyDescriptor(x,key);if(!d||!d.enumerable||!('value' in d))return fail()}
   return x as Record<string,unknown>
 }
 function label(x:unknown):string{
@@ -26,8 +122,20 @@ function label(x:unknown):string{
   return x
 }
 export function compileBookConfig(input:unknown):BookConfig{
-  const r=obj(input,['version','profiles','fields','columns','register','ocrMapping'])
-  if(r.version!==1||!Array.isArray(r.profiles)||r.profiles.length!==2||!Array.isArray(r.fields)||r.fields.length!==fieldIds.length||!Array.isArray(r.columns)||r.columns.length!==fieldIds.length)return fail()
+  // Dispatch only on a plain own data property; never invoke a getter.
+  if(!input||typeof input!=='object'||Array.isArray(input))return fail()
+  const version=Object.getOwnPropertyDescriptor(input,'version')
+  if(!version||!('value' in version)||(version.value!==1&&version.value!==2))return fail()
+  const keys=['version','profiles','fields','columns','register','ocrMapping']
+  const r=obj(input,version.value===1?keys:[...keys,'labels'])
+  const rawLabels=obj(version.value===1?v1Labels:r.labels,['accounts','kinds'])
+  const compileLabels=<K extends string>(input:unknown,ids:readonly K[]):Readonly<Record<K,Label>>=>{
+    const raw=obj(input,[...ids]),result={} as Record<K,Label>
+    for(const id of ids){const l=obj(raw[id],['en','as']);result[id]=Object.freeze({en:label(l.en),as:label(l.as)})}
+    return Object.freeze(result)
+  }
+  const labels=Object.freeze({accounts:compileLabels(rawLabels.accounts,accountIds),kinds:compileLabels(rawLabels.kinds,mappingKinds)})
+  if(!Array.isArray(r.profiles)||r.profiles.length!==2||!Array.isArray(r.fields)||r.fields.length!==fieldIds.length||!Array.isArray(r.columns)||r.columns.length!==fieldIds.length)return fail()
   const profiles=r.profiles.map(x=>{
     const p=obj(x,['id','en','as','partyLabel'])
     if(p.id!=='SHG'&&p.id!=='VO')return fail()
@@ -73,7 +181,7 @@ export function compileBookConfig(input:unknown):BookConfig{
   const tableIds=tableColumns.map(c=>c.id)
   if(prior!==1000||new Set(tableIds).size!==tableIds.length||!(['date','kind','amount','reference'] as const).every(k=>tableIds.includes(k)))return fail()
   const ocrMapping=Object.freeze({fields:aliases(mapping.fields,mappingFields),kinds:aliases(mapping.kinds,mappingKinds),tableColumns:Object.freeze(tableColumns)})
-  return Object.freeze({version:1,profiles:Object.freeze(profiles),fields:Object.freeze(fields),columns:Object.freeze(columns),register,ocrMapping})
+  return Object.freeze({version:2,labels,profiles:Object.freeze(profiles),fields:Object.freeze(fields),columns:Object.freeze(columns),register,ocrMapping})
 }
 
 function aliasKey(text:string){return text.normalize('NFC').trim().toLowerCase()}
