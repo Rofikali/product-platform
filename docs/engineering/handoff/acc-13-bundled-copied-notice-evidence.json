@@ -1,0 +1,45 @@
+{
+  "id": "acc-13-bundled-copied-notice-evidence",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Release rights evidence for actual browser bundle and copied OCR assets",
+  "baseline": "8ce638e03e5251cf5b1cdea9b514643935051055",
+  "objective": "Collect exact installed and shipped license attribution evidence for independent redistribution review",
+  "changes": [
+    "Enable Vite bundled license JSON in static build",
+    "Reconcile Vite package identities against frozen installed notices and explicit first-party manifest list",
+    "Verify copied OCR asset hashes and preserve conventional/alternative notice leads",
+    "Retain metadata in existing candidate evidence, no binaries uploaded"
+  ],
+  "decisions": [
+    {
+      "decision": "Separate package metadata from model upstream license; do not label missing conventional files cleared",
+      "reason": "Redistribution obligations require exact provenance and independent review"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #163 notices and portable verification",
+      "evidence": "49213519317 job 151398514112, six exact-head workflows, merged 8ce638e03e5251cf5b1cdea9b514643935051055"
+    },
+    {
+      "status": "pending",
+      "claim": "Actual generated notice report and reconciliation",
+      "evidence": "Exact-head candidate CI required"
+    }
+  ],
+  "risks": [
+    "Vite license coverage incomplete; copied workers/model origin and full rights acceptance remain unresolved",
+    "No publication or provider approval"
+  ],
+  "rollback": "Revert scoped PR; no financial data or provider mutation",
+  "next": [
+    {
+      "task": "Verify actual report and review gaps",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Applicable CI and observed exact package/asset notice evidence"
+    }
+  ]
+}
