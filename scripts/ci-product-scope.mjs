@@ -4,7 +4,7 @@ import {candidatePaths} from './accounting-candidate-source.mjs';
 
 // Only explicitly admitted accounting-local source/fixture paths may select
 // the fast lane. Unknown/shared/infra/manifest changes remain full coverage.
-const local=new Set([...candidatePaths,
+const local=new Set([...candidatePaths.filter(p=>p!=='apps/accounting-platform/package.json'),
  'fixtures/accounting/README.md','fixtures/accounting/fixtures.test.mjs',
  'fixtures/accounting/shg-cash-book-fields.json','fixtures/accounting/shg-fy-2025-26.json','fixtures/accounting/vo-fy-2025-26.json',
  'scripts/accounting-candidate-browser.mjs','scripts/accounting-candidate-build.sh'
