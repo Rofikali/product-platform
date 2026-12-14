@@ -521,3 +521,5 @@ Accounting preserved-lock integration now includes exact-head receipts and isola
 Accounting adds explicit bank-to-cash withdrawals and bank-paid expense/charge classifications, preserving contra versus external-flow separation, reviewed posting, ledgers and backup replay. Training policy only.
 
 Accounting adds two-direction bank timing reconciliation with independently evidenced full or partial uncleared deposits/withdrawals/bank expenses, exact adjustment, original versus outstanding amounts in reviewed exports and no journal mutation.
+
+Accounting adds reviewed cash and bank savings repayments with exact party-liability checks, external-payment classification and bank timing eligibility. No new dependencies or official policy approval.
