@@ -1,0 +1,54 @@
+{
+  "id": "acc-13-static-hosting-evidence",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting static candidate inventory and local export",
+  "baseline": "eda86c20c1aa36364eb4bcb2a33bbd128f5fe826",
+  "objective": "Produce verifiable static hosting evidence without publishing or expanding release registry",
+  "changes": [
+    "Hash every actual static output including offline worker, record limits and required assets",
+    "Retain static-inventory.json in existing CI metadata; optional external local export of exact tested files",
+    "Document current Cloudflare limits and remaining release gates"
+  ],
+  "decisions": [
+    {
+      "decision": "No automatic deployment or public asset release; local export only by explicit absolute path",
+      "reason": "Preserve existing release authorization and historical root policy"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#158 main acceptance",
+      "evidence": "90f0c22fdba05c63b5e70ee1aa10e6035e77acf5 six main push workflows passed"
+    },
+    {
+      "status": "failed",
+      "claim": "#159 initial full browser run",
+      "evidence": "49203132784 job 151365099192; period movement marker passed, later monthly XLSX download timeout; targeted rerun requested"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor inventory and local export acceptance",
+      "evidence": "Exact-head CI and explicit local export verification required"
+    },
+    {
+      "status": "failed",
+      "claim": "Parent #159 retry",
+      "evidence": "Job 151368836110 reproduced same monthly XLSX timeout after successful movement test. Chromium source confirms ten-download burst with one-second reset; parent 6eb24f1806d6fe1e317071f33478e08e855b3ce5 paces before next download. Carry identical correction in successor so actual CI is not dependent on unmerged parent; no test removed. Retarget and verify tree after parent merge."
+    }
+  ],
+  "risks": [
+    "Local copy remains development candidate; no provider/official/legal/physical-device acceptance inferred",
+    "No deploy or root profile cutover"
+  ],
+  "rollback": "Revert scoped PR; remove only owner-selected local export after review",
+  "next": [
+    {
+      "task": "Verify inventory, local copy path and parent integration",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Applicable exact-head checks, verified main merge, local copy integrity"
+    }
+  ]
+}
