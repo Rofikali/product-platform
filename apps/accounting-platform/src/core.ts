@@ -1,6 +1,6 @@
 // Browser-independent, immutable, integer-paise journal. Training policies only.
 import type { ProfileId } from './config.ts'
-export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'expense'
+export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'withdrawal'|'expense'|'bank-expense'
 export type Account='cash'|'bank'|'loan'|'savings'|'interest'|'expense'|'fund'
 export type Line=Readonly<{account:Account;debit:number;credit:number;party?:string}>
 export type SourceEvidence=Readonly<{originalSha256:string;previewSha256:string;draftSha256:string}>
@@ -9,7 +9,7 @@ export type Entry=Readonly<{id:string;date:string;kind:Kind;amount:number;party?
 export type Opening=Readonly<{cash:number;bank:number;loans:Readonly<Record<string,number>>;savings:Readonly<Record<string,number>>;fund:number}>
 export type Closure=Readonly<{date:string;cash:number;bank:number;evidence:string;entries:number;verified:true}>
 export type Project=Readonly<{profile:ProfileId;organisationId:string;start:string;end:string;opening:Opening;entries:readonly Entry[];closure?:Closure}>
-export const kinds:readonly Kind[]=Object.freeze(['savings','principal','interest','loan','deposit','expense'])
+export const kinds:readonly Kind[]=Object.freeze(['savings','principal','interest','loan','deposit','withdrawal','expense','bank-expense'])
 const max=1_000_000_000_000
 // Keep the candidate journal within the version-1 backup entry ceiling.
 export const JOURNAL_ENTRY_LIMIT=1000
@@ -109,7 +109,9 @@ function stagePost(project:Project,input:Input):Project{
     kind==='principal'?[line('cash',a,0),line('loan',0,a,true)]:
     kind==='interest'?[line('cash',a,0),line('interest',0,a)]:
     kind==='loan'?[line('loan',a,0,true),line('cash',0,a)]:
-    kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:[line('expense',a,0),line('cash',0,a)]
+    kind==='deposit'?[line('bank',a,0),line('cash',0,a)]:
+    kind==='withdrawal'?[line('cash',a,0),line('bank',0,a)]:
+    kind==='bank-expense'?[line('expense',a,0),line('bank',0,a)]:[line('expense',a,0),line('cash',0,a)]
   const entry:Entry=Object.freeze({id:entryId,date:when,kind,amount:a,reference,...(usesParty?{party:p}:{}),...(input.meetingDate!==undefined?{meetingDate:input.meetingDate}:{}),...(input.ledgerFolio!==undefined?{ledgerFolio:input.ledgerFolio}:{}),...(source?{source}:{}),lines:Object.freeze(lines)})
   const next=Object.freeze({...project,entries:Object.freeze([...project.entries,entry])})
   return next
@@ -230,7 +232,7 @@ function reportsFrom(project:Project,b:ReturnType<typeof balances>){
       index++;row.entries++
       row.cashReceipts=checked(row.cashReceipts+x.receipt);row.cashPayments=checked(row.cashPayments+x.payment)
       row.bankReceipts=checked(row.bankReceipts+x.bankReceipt);row.bankPayments=checked(row.bankPayments+x.bankPayment)
-      if(x.entry.kind!=='deposit'){
+      if(x.entry.kind!=='deposit'&&x.entry.kind!=='withdrawal'){
         row.externalReceipts=sum([row.externalReceipts,x.receipt,x.bankReceipt])
         row.externalPayments=sum([row.externalPayments,x.payment,x.bankPayment])
       }
