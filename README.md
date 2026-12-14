@@ -525,3 +525,5 @@ Accounting adds two-direction bank timing reconciliation with independently evid
 Accounting adds reviewed cash and bank savings repayments with exact party-liability checks, external-payment classification and bank timing eligibility. No new dependencies or official policy approval.
 
 Accounting adds explicit bank-channel savings receipts, loan disbursements, principal recoveries and interest receipts. Liability, loan principal and income remain separate; existing review, ledger, reconciliation and recovery controls apply.
+
+Accounting development candidate dependency acceptance is now pinned to exact reviewed hashes and toolchain. Candidate CI regenerates its isolated lock and rejects any mismatch before frozen installation. The canonical three-product root/release profile remains unchanged; root cutover is a separate transition.
