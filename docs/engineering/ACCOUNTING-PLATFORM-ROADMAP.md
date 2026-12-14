@@ -132,3 +132,6 @@ Parent #145 Accounting exact head passed 50/50 source/diagnostic, 44/44 isolated
 
 ### ACC-04/05/06 bank withdrawal and bank expense — 2026-12-14
 On successor to corrected #147: explicit reviewed bank-to-cash withdrawal (contra) and bank-paid expense/charge (external), exact journals and general ledgers, internal-flow exclusion, SHG/VO reversal/cutoff/backup/closure tests, explicit labelled OCR aliases and browser regression. Old backups remain accepted by new reader; earlier reader rejects new kind IDs. Exact-head scoped CI pending; outstanding bank payments/timing and official formats remain separate. No deployment.
+
+### ACC-06/10 bank timing both directions — 2026-12-14
+#148 exact-head six workflows passed, 54/54 source/diagnostic, 46/46 isolated and actual banking browser marker (49196928362 job 151345023275). Parent #147 parity still running on inspection. Successor extends active posted timing to both directions with bounded independently evidenced partial amounts, reviewed CSV/XLSX data including original amount, cutoff/reversal/duplicate/mutation regressions. Exact-head acceptance pending; no automatic adjustment, closing override or official approval.
