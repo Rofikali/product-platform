@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {verifyWorkspacePin} from './accounting-workspace-pin.mjs';
 import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 const basePolicy=Buffer.from(JSON.stringify({packages:['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform']})+'\n');
@@ -19,4 +20,15 @@ test('any base, candidate, policy, manifest or toolchain drift fails closed',()=
  assert.throws(()=>verifyWorkspacePin(pin,...args.slice(0,5),{...toolchain,pnpm:'different'}));
  assert.throws(()=>verifyWorkspacePin({...pin,publicationAuthorized:true},...args));
  assert.throws(()=>verifyWorkspacePin({...pin,candidate:{...pin.candidate,counts:{}}},...args));
+});
+
+test('committed development lock and policy exactly match accepted artifact bytes',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+ const dir='migration/accounting-workspace-verified/';
+ const actual=JSON.parse(read(dir+'pin.json'));
+ const lock=read(dir+'pnpm-lock.yaml'),policy=read(dir+'pnpm-workspace.yaml');
+ const result=verifyWorkspacePin(actual,read('pnpm-lock.yaml'),read('pnpm-workspace.yaml'),lock,policy,read('apps/accounting-platform/package.json'),actual.toolchain);
+ assert.equal(gitBlobId(lock),'bd490b25b2466a4fd029be55a57baa216d8e689d');
+ assert.equal(gitBlobId(policy),'991512441a08bf2b9625b5975090fbd8db6d3bc7');
+ assert.equal(result.publicationAuthorized,false);
 });
