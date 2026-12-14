@@ -943,6 +943,26 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <button type="button" :disabled="!offlineConsent||offlineBusy" @click="manageOffline('clear')">Remove offline assets</button>
       <p v-if="offlineBusy" role="status">Offline asset operation in progress…</p><p v-if="offlineStatus" role="status">{{offlineStatus}}</p><p v-if="offlineError" role="alert">{{offlineError}}</p>
     </section>
+    <section aria-label="Candidate notices">
+      <h2>Training use, privacy and support</h2>
+      <p>Development candidate — use synthetic practice records only. These notices describe the current candidate, not approved terms for a public production service.</p>
+      <details><summary>Training use and limitations</summary>
+        <p>Accounting Platform is an experimental browser-local tool for practising SHG and VO bookkeeping. It is not an official register, certified accounting service, independent audit or substitute for applicable reporting requirements. Check all entries, balances, source documents and OCR results. OCR can misread printed text, handwriting, dates and amounts. Do not rely on its outputs for actual financial decisions or official submissions.</p>
+        <p>Keep independent copies of practice records you want to retain. Browser storage, device failures, software changes and cache removal can cause loss. The training journal is bounded; accuracy, capacity and availability are not guaranteed.</p>
+      </details>
+      <details><summary>Candidate privacy notice</summary>
+        <p>Selected images and OCR text are processed on this device. The application does not intentionally send document contents or journal records to a server or external OCR service. The hosting provider receives ordinary website requests and may process connection information, such as IP address and request metadata, under its own policies. This is not a promise of anonymous or unlogged hosting.</p>
+        <p>Unsaved project records are held in memory and lost on reload. Optional local project storage requires explicit action and can be inspected, restored or deleted using project storage controls. Local browser storage is not encrypted by this application or protected by an application login. Anyone with access to the browser profile may be able to access it. Offline preparation caches static application assets and recognition models, not selected images or journal data.</p>
+        <p>Downloaded JSON backups and reports remain on your device; they may contain financial details and source fingerprints. They are not encrypted by this application. Clearing a project or deleting its device snapshot does not delete exported files, browser downloads or copies elsewhere. Clear the selected image and project, delete any saved snapshot, and use offline removal controls as appropriate on shared devices. Do not enter real member or organisation information in this candidate.</p>
+      </details>
+      <details><summary>Support and reporting issues</summary>
+        <p>During development, report reproducible problems through the <a href="https://github.com/Rofikali/product-platform/issues" target="_blank" rel="noopener noreferrer">Product Platform public issue tracker</a>. Use synthetic examples only; do not include financial records, names, IDs, document images, backups, credentials or private contact information. Do not publish security exploit details in a public issue. A verified private support and security contact and operator details must be established before public release.</p>
+      </details>
+      <details><summary>অসমীয়া — প্ৰশিক্ষণ আৰু গোপনীয়তা</summary>
+        <p>এইটো কেৱল অনুশীলনৰ বাবে পৰীক্ষামূলক সঁজুলি। প্ৰকৃত সদস্যৰ তথ্য, বিত্তীয় নথি বা ব্যক্তিগত ছবি ব্যৱহাৰ নকৰিব। ই কোনো চৰকাৰী হিচাপ বহী বা নিৰীক্ষণৰ প্ৰমাণপত্ৰ নহয়। ছবিৰ পৰা পঢ়া আখৰ আৰু সংখ্যাবোৰ নিজে পৰীক্ষা কৰক।</p>
+        <p>ছবি আৰু হিচাপৰ তথ্য এই ডিভাইচতে প্ৰক্ৰিয়া কৰা হয়। সংৰক্ষণ নকৰা তথ্য পৃষ্ঠা পুনৰ লোড কৰিলে হেৰাব পাৰে। স্থানীয় সংৰক্ষণ আৰু ডাউনলোড কৰা ফাইল এই সঁজুলিয়ে এনক্ৰিপ্ট নকৰে। ৰাজহুৱা সমস্যা প্ৰতিবেদনত ব্যক্তিগত তথ্য নিদিব। অসমীয়া শব্দ আৰু জাননী স্থানীয় পৰ্যালোচনাৰ অপেক্ষাত আছে।</p>
+      </details>
+    </section>
     <footer>Provisional training format. Real financial records and official register validation are outside this candidate.</footer>
   </main>
 </template>

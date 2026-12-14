@@ -49,6 +49,21 @@ try{
  assert.equal(navigation.headers()['x-content-type-options'],'nosniff');
  assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
+ const notices=page.getByRole('region',{name:'Candidate notices',exact:true});
+ await notices.getByRole('heading',{name:'Training use, privacy and support'}).waitFor();
+ await notices.getByText('Candidate privacy notice',{exact:true}).click();
+ await notices.getByText(/hosting provider receives ordinary website requests/).waitFor();
+ await notices.getByText(/does not delete exported files/).waitFor();
+ await notices.getByText('Support and reporting issues',{exact:true}).click();
+ const supportLink=notices.getByRole('link',{name:'Product Platform public issue tracker'});
+ assert.equal(await supportLink.getAttribute('href'),'https://github.com/Rofikali/product-platform/issues');
+ assert.equal(await supportLink.getAttribute('rel'),'noopener noreferrer');
+ await notices.getByText('অসমীয়া — প্ৰশিক্ষণ আৰু গোপনীয়তা',{exact:true}).click();
+ await notices.getByText(/এইটো কেৱল অনুশীলনৰ বাবে/).waitFor();
+ await notices.getByText('অসমীয়া — প্ৰশিক্ষণ আৰু গোপনীয়তা',{exact:true}).click();
+ await notices.getByText('Support and reporting issues',{exact:true}).click();
+ await notices.getByText('Candidate privacy notice',{exact:true}).click();
+ console.log('ACCOUNTING_CANDIDATE_NOTICES_PASS — training, privacy, support and Assamese summary');
  const imageBytes=await page.evaluate(async()=>{
    const c=document.createElement('canvas');c.width=40;c.height=30;
    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,40,30);ctx.fillStyle='#222';ctx.fillRect(5,5,20,10);
