@@ -1,0 +1,67 @@
+{
+  "id": "acc-04-05-06-09-bank-party-channels",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Accounting-only explicit bank party channels",
+  "baseline": "e1866e746619ca49aee2ec1ef528e06d7c3a68ad",
+  "objective": "Support bank-channel savings receipts, loan disbursement, principal recovery and interest receipts without conflating liabilities, assets and income",
+  "changes": [
+    "Four explicit bank party transaction kinds, checked party and balances",
+    "Preserve principal and interest distinction and external-flow reporting",
+    "Extend active bank timing eligibility while retaining original deposit-only selector",
+    "Explicit OCR aliases and SHG/VO ledger, timing, reversal, backup and carry-forward regression",
+    "Actual browser posting and backup regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Explicit bank channels rather than inferred funding source",
+      "reason": "Prevent misclassification and keep cash/bank and party accounts reconciled"
+    },
+    {
+      "decision": "Keep provisional training policies and v1 fact schema",
+      "reason": "Official requirements pending; old readers safely reject new kind IDs"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Four ordered main merges",
+      "evidence": "#147 f2e42dd23c9c2de98711e8c9dc001f9830cffe74; #148 3af1f14c95ef3a5a1f96cfdbdaf6264dca7df644; #149 4e64ad8f94b64556be9959a1c2bf373f4b31af3f; #150 e1866e746619ca49aee2ec1ef528e06d7c3a68ad; six exact-head workflows each; zero file delta against tested parent after each merge"
+    },
+    {
+      "status": "passed",
+      "claim": "Existing-product preserved-lock parity",
+      "evidence": "49196674080 job 151344184692 ACCOUNTING_EXISTING_PRODUCT_PARITY_PASS; lock e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778; no canonical root cutover"
+    },
+    {
+      "status": "passed",
+      "claim": "Savings repayment acceptance",
+      "evidence": "49198081968 job 151348802318 57/57 source/diagnostic, 49/49 isolated, ACCOUNTING_SAVINGS_REPAYMENT_PASS and ACCOUNTING_CANDIDATE_BROWSER_PASS"
+    },
+    {
+      "status": "pending",
+      "claim": "New bank party channels",
+      "evidence": "Exact-head CI, actual browser marker and main integration required"
+    }
+  ],
+  "risks": [
+    "Old builds cannot restore new kind IDs",
+    "Official accounting and eligibility policies remain independently unverified",
+    "Canonical root adoption still needs coordinated profile/pin/inventory transition; not production authorization"
+  ],
+  "rollback": "Revert before publication; preserve compatible reader for backups containing new kinds",
+  "next": [
+    {
+      "task": "Verify successor exact-head CI and merge",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "All workflows and actual bank channel browser pass"
+    },
+    {
+      "task": "Coordinate canonical profile and lock admission",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact validated root/profile/pin and historical evidence preserved, all applicable checks, no release authority"
+    }
+  ]
+}
