@@ -523,3 +523,5 @@ Accounting adds explicit bank-to-cash withdrawals and bank-paid expense/charge c
 Accounting adds two-direction bank timing reconciliation with independently evidenced full or partial uncleared deposits/withdrawals/bank expenses, exact adjustment, original versus outstanding amounts in reviewed exports and no journal mutation.
 
 Accounting adds reviewed cash and bank savings repayments with exact party-liability checks, external-payment classification and bank timing eligibility. No new dependencies or official policy approval.
+
+Accounting adds explicit bank-channel savings receipts, loan disbursements, principal recoveries and interest receipts. Liability, loan principal and income remain separate; existing review, ledger, reconciliation and recovery controls apply.
