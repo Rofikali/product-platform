@@ -84,6 +84,15 @@ export function compareAdmission(...inputs){
 // contexts, including now-unused ones. Never rewrite an existing dependency.
 // pnpm frozen installation and actual acceptance must independently prove this
 // candidate usable; textual comparison alone does not prove graph validity.
+export function verifyAdmissionReceipt(receipt,expected){
+ assert.ok(receipt&&typeof receipt==='object'&&!Array.isArray(receipt),'missing admission receipt');
+ assert.deepEqual(Object.keys(receipt).sort(),['accountingSourceSha256','checkoutCommit','lockSha256','node','pnpm','policySha256','publicationAuthorized','schema','status']);
+ assert.equal(receipt.schema,1);assert.equal(receipt.status,'isolated-accounting-not-canonical-admission');assert.equal(receipt.publicationAuthorized,false);
+ assert.match(expected.checkoutCommit,/^[a-f0-9]{40}$/);
+ for(const key of ['lockSha256','policySha256','accountingSourceSha256'])assert.match(expected[key],/^[a-f0-9]{64}$/);
+ for(const key of ['checkoutCommit','node','pnpm','lockSha256','policySha256','accountingSourceSha256'])assert.equal(receipt[key],expected[key],'admission receipt mismatch: '+key);
+ return receipt;
+}
 export function preserveAdmission(baseLock,candidateLock,basePolicy,candidatePolicy){
  const report=inspectAdmission(baseLock,candidateLock,basePolicy,candidatePolicy);
  assert.deepEqual(report.drift.importers.removed,[],'cannot preserve removed importers');
