@@ -830,6 +830,36 @@ try{
  assert.equal(await timing.getByRole('status').count(),0);
  assert.equal(await cashBook.getByRole('row').count(),4);
  console.log('ACCOUNTING_BANK_PARTIAL_TIMING_PASS — independently evidenced partial credit and outstanding payments, reviewed export and no journal mutation');
+ // Explicit party-scoped savings repayment: the cash/bank funding channel is never inferred.
+ const savingsPost=async(kind,amount,reference,party)=>{
+   await page.getByLabel('Particulars').selectOption(kind);
+   await page.getByLabel('SHG ID',{exact:true}).fill(party);
+   await page.getByLabel('Amount (₹)',{exact:true}).fill(amount);
+   await page.getByLabel('Receipt / voucher').fill(reference);
+   await page.getByText('I verified the source and amount').click();
+   await page.getByRole('button',{name:'Post transaction'}).click();
+ };
+ await savingsPost('savings','100','SAVE1','SHG1');
+ await cashBook.getByRole('cell',{name:'SAVE1',exact:true}).waitFor();
+ await savingsPost('savings-refund','101','INVALID-SAVE','SHG1');
+ await page.getByRole('alert').filter({hasText:'INSUFFICIENT_BALANCE'}).waitFor();
+ assert.equal(await cashBook.getByRole('row').count(),5);
+ await savingsPost('savings-refund','20','SAVE-C','SHG1');
+ await cashBook.getByRole('cell',{name:'SAVE-C',exact:true}).waitFor();
+ await savingsPost('bank-savings-refund','30','SAVE-B','SHG1');
+ await cashBook.getByRole('cell',{name:'SAVE-B',exact:true}).waitFor();
+ const savingsDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download project backup'}).click();
+ const savingsFile=await savingsDownload;
+ const savingsBackup=JSON.parse(await readFile(await savingsFile.path(),'utf8'));
+ assert.deepEqual(savingsBackup.entries.slice(-3).map(({kind,amount,party})=>({kind,amount,party})),[
+  {kind:'savings',amount:10000,party:'SHG1'},
+  {kind:'savings-refund',amount:2000,party:'SHG1'},
+  {kind:'bank-savings-refund',amount:3000,party:'SHG1'}
+ ]);
+ assert.equal(await cashBook.getByRole('row').count(),7);
+ console.log('ACCOUNTING_SAVINGS_REPAYMENT_PASS — explicit party/channel, excessive repayment rejected, valid repayment backed up');
+
 
 
  // Separate degraded printed fixture: faint text and known +6 degree skew.
