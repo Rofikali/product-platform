@@ -26,11 +26,11 @@ export function verifyWorkspacePin(pin,baseLock,basePolicy,lock,policy,manifest,
  for(const v of [parity.pr,parity.run,parity.job,accounting.pr,accounting.run,accounting.job,accounting.artifact,accounting.archiveBytes])assert.ok(Number.isSafeInteger(v)&&v>0);
  return {schema:1,status:pin.status,lockSha256:report.candidateLockSha256,policySha256:report.candidatePolicySha256,counts,publicationAuthorized:false};
 }
-export function verifyPinnedWorkspace(base,candidate,pnpm){
+export function verifyPinnedWorkspace(base,candidate,pnpm,manifestPath=join(candidate,'apps/accounting-platform/package.json')){
  const pin=JSON.parse(regular(join(base,pinPath),16384));
- return verifyWorkspacePin(pin,regular(join(base,'pnpm-lock.yaml'),1024*1024),regular(join(base,'pnpm-workspace.yaml'),65536),regular(join(candidate,'pnpm-lock.yaml'),1024*1024),regular(join(candidate,'pnpm-workspace.yaml'),65536),regular(join(candidate,'apps/accounting-platform/package.json'),65536),{node:process.version,pnpm});
+ return verifyWorkspacePin(pin,regular(join(base,'pnpm-lock.yaml'),1024*1024),regular(join(base,'pnpm-workspace.yaml'),65536),regular(join(candidate,'pnpm-lock.yaml'),1024*1024),regular(join(candidate,'pnpm-workspace.yaml'),65536),regular(manifestPath,65536),{node:process.version,pnpm});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- assert.equal(process.argv.length,5);
+ assert.ok([5,6].includes(process.argv.length));
  console.log('ACCOUNTING_DURABLE_WORKSPACE_PIN_PASS '+JSON.stringify(verifyPinnedWorkspace(...process.argv.slice(2))));
 }
