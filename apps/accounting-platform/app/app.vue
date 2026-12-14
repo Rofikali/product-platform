@@ -375,7 +375,7 @@ function reportExportData(){
      const x=statement.value
      if(!x)throw Error('INVALID_REPORT_DATE')
      rows=[['As-of date','Section','Account / metric','Debit INR','Credit INR','Value INR'],
-       [x.asOf,'Scope','Posted records','','',String(x.entries)],
+       [x.asOf,'Scope','Posted records: '+String(x.entries),'','',''],
        ...x.trialBalance.map(a=>[x.asOf,'Trial balance',accountNames[a.account],a.debit,a.credit,'']),
        [x.asOf,'Trial balance','Total',x.debit,x.credit,''],
        [x.asOf,'Income and expenditure','Income','','',x.incomeExpenditure.income],
@@ -401,7 +401,7 @@ function reportExportData(){
      rows=[['Account','INR'],...Object.entries(r.position).map(([key,value])=>[key,value] as CsvCell[])]
    }
    // Label every file as provisional and potentially incomplete; do not include raw source text.
-   const note=['TRAINING — posted records only; completeness not established; '+p.profile+' '+p.start+' to '+p.end,...Array.from({length:rows[0]!.length-1},()=>'')]
+   const note=['TRAINING — posted records only; completeness not established; '+p.profile+' '+p.start+' to '+(type==='as-of'?statementDate.value:p.end),...Array.from({length:rows[0]!.length-1},()=>'')]
    return {rows:[note,...rows],filename:'training-'+p.profile+'-'+p.start+'-'+type+(type==='as-of'?'-'+statementDate.value:type==='ledger'?'-'+ledger.value.account:type==='subsidiary'?'-'+subsidiaryAccount.value+'-'+subsidiaryParty.value:''),type}
 }
 function downloadReport(blob:Blob,filename:string){
