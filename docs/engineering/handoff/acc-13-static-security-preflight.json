@@ -1,0 +1,48 @@
+{
+  "id": "acc-13-static-security-preflight",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Static candidate Cloudflare security headers and disabled provider template",
+  "baseline": "2f17f8abcfd78d9267b81175e868f0b93f83aa1f",
+  "objective": "Verify enforceable browser security policy against exact candidate assets before any release",
+  "changes": [
+    "Generate hash-bound CSP and other provider headers outside offline manifest",
+    "Serve actual generated header policy in loopback browser test, fail on violations",
+    "Emit non-active static-only Wrangler template with public and preview routes disabled"
+  ],
+  "decisions": [
+    {
+      "decision": "No JavaScript unsafe-eval or unsafe-inline; permit WASM compilation and inline styling, test actual behavior",
+      "reason": "OCR and Nuxt require compatibility evidence without broad script exceptions"
+    },
+    {
+      "decision": "No SPA catch-all for a root-only product",
+      "reason": "Unknown asset requests must not receive HTML; offline worker uses explicit manifest"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent #160 exact-head static inventory",
+      "evidence": "49204629175 job 151369911755, 28 files, 25243883 bytes, max 3905767, six workflows, merge 2f17f8abcfd78d9267b81175e868f0b93f83aa1f zero file difference"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor CSP and provider template browser verification",
+      "evidence": "Exact-head CI required; no provider access"
+    }
+  ],
+  "risks": [
+    "Actual Cloudflare header/MIME behavior, rights and independent operator acceptance pending",
+    "Config template disabled, not publication approval"
+  ],
+  "rollback": "Revert scoped PR; no provider or financial data mutation",
+  "next": [
+    {
+      "task": "Verify and integrate then prepare independent owner acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head browser/asset checks and main push verification"
+    }
+  ]
+}

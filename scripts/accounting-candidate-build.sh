@@ -97,6 +97,38 @@ NODE
  console.log('ACCOUNTING_OFFLINE_ASSETS '+JSON.stringify({files:assets.length,totalBytes:total,version}));
 NODE
 
+ # Cloudflare consumes _headers as deployment metadata, not an HTTP asset.
+ # Generate AFTER offline manifest so the worker never requests _headers.
+ node --input-type=module - <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync,readdirSync,lstatSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ const root='apps/accounting-platform/.output/public',hashes=new Set();
+ function walk(dir){
+   for(const name of readdirSync(dir).sort()){
+     const file=join(dir,name),st=lstatSync(file);
+     assert.ok(!st.isSymbolicLink());
+     if(st.isDirectory())walk(file);
+     else if(name.endsWith('.html')){
+       const html=readFileSync(file,'utf8').replace(/\r\n?/g,'\n');
+       for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
+         if(!/\bsrc\s*=/i.test(m[1])&&m[2].trim())hashes.add("'sha256-"+createHash('sha256').update(m[2]).digest('base64')+"'");
+       }
+     }
+   }
+ }
+ walk(root);
+ // Only exact generated bootstrap scripts are admitted; never allow arbitrary
+ // inline script or JS eval. Local WASM compilation is explicitly permitted.
+ const csp=["default-src 'none'","script-src 'self' 'wasm-unsafe-eval' "+[...hashes].sort().join(' '),"style-src 'self' 'unsafe-inline'","img-src 'self' blob: data:","font-src 'self' data:","connect-src 'self' blob:","worker-src 'self'","object-src 'none'","base-uri 'none'","form-action 'none'","frame-ancestors 'none'"].map(x=>x.trim()).join('; ');
+ const headers={'Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-cache'};
+ const lines=['/*',...Object.entries(headers).map(([k,v])=>'  '+k+': '+v)];
+ assert.ok(lines.every(x=>x.length<=2000),'Cloudflare header line budget');
+ writeFileSync(join(root,'_headers'),lines.join('\n')+'\n',{flag:'wx'});
+ console.log('ACCOUNTING_STATIC_HEADERS_GENERATED '+JSON.stringify({inlineScriptHashes:hashes.size,headerCount:Object.keys(headers).length,publicationAuthorized:false}));
+NODE
+
  pnpm exec playwright install chromium
  node scripts/accounting-candidate-browser.mjs
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -134,8 +166,9 @@ NODE
  for(const required of ['index.html','accounting-offline-worker.js','ocr/manifest.json','ocr/eng.traineddata.gz','ocr/asm.traineddata.gz'])assert.ok(files.some(x=>x.path===required),'missing required asset');
  const manifest={schema:1,status:'local-static-development-candidate-not-release-approved',checkoutCommit:commit,publicationAuthorized:false,assetCount:files.length,totalBytes,largestAsset:largest,inventorySha256:digest(JSON.stringify(files)),files};
  const bytes=JSON.stringify(manifest,null,2)+'\n';
+ const providerTemplate=JSON.stringify({name:'accounting-platform-candidate',compatibility_date:'2026-12-14',workers_dev:false,preview_urls:false,assets:{directory:'./public',not_found_handling:'none'}},null,2)+'\n';
  const evidence=process.env.ACCOUNTING_CANDIDATE_EVIDENCE_DIR;
- if(evidence){assert.ok(isAbsolute(evidence),'evidence path must be absolute');mkdirSync(evidence,{recursive:true});writeFileSync(join(evidence,'static-inventory.json'),bytes,{flag:'wx'});}
+ if(evidence){assert.ok(isAbsolute(evidence),'evidence path must be absolute');mkdirSync(evidence,{recursive:true});writeFileSync(join(evidence,'static-inventory.json'),bytes,{flag:'wx'});writeFileSync(join(evidence,'wrangler.candidate.json'),providerTemplate,{flag:'wx'});}
  const target=process.env.ACCOUNTING_LOCAL_STATIC_EXPORT;
  if(target){
    assert.ok(isAbsolute(target)&&resolve(target)===target&&target!==sep,'export needs normalized absolute directory');
@@ -152,6 +185,7 @@ NODE
        assert.equal(digest(readFileSync(out)),file.sha256);
      }
      writeFileSync(join(dest,'static-inventory.json'),bytes,{flag:'wx',mode:0o600});
+     writeFileSync(join(dest,'wrangler.candidate.json'),providerTemplate,{flag:'wx',mode:0o600});
    }catch(error){rmSync(dest,{recursive:true,force:true});throw error;}
  }
  console.log('ACCOUNTING_STATIC_INVENTORY_PASS '+JSON.stringify({assetCount:files.length,totalBytes,largestAsset:largest,inventorySha256:manifest.inventorySha256,publicationAuthorized:false,localExport:Boolean(target)}));
