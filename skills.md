@@ -489,3 +489,5 @@ Banking verification: test SHG and VO deposit/withdrawal/expense double entries,
 Bank timing regression: cutoff-active entries only, reversed/future/duplicate refusal, positive bounded outstanding amounts, exact deposit-plus/payment-minus formula, residual including mismatch, reviewed CSV/XLSX data and stale review invalidation. Do not infer outstanding amounts from the residual or treat adjusted matching as closing approval.
 
 Savings repayment regression: SHG and VO, explicit party/channel, insufficient savings or funding refusal, no expense/surplus change, separate control/subsidiary balances, correction/reversal, backup replay, closure/carry-forward and bank timing. Explicit OCR labels only; previous builds reject new kind IDs.
+
+Bank party-channel regression: verify SHG/VO debit-credit pairs, party isolation, insufficient bank or loan balances, reviewed explicit OCR aliases, external-flow totals, independent timing evidence, reversals, backup and carry-forward. Preserve deposit-only selector semantics and label non-contra incoming bank timing as outstanding bank receipt. No entitlement or official accounting approval.

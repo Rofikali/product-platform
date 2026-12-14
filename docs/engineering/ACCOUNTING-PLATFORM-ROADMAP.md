@@ -140,3 +140,6 @@ On successor to corrected #147: explicit reviewed bank-to-cash withdrawal (contr
 
 ### ACC-04/05/06/09 savings repayments — 2026-12-14
 Successor to #149 exact-label correction adds cash/bank savings liability repayments, party/funding insufficiency refusal, external payments, bank timing, ledger/reversal/backup/carry-forward regressions and actual browser posting. Exact-head CI pending; official withdrawal eligibility and register policies remain unverified; no deployment.
+
+### ACC-04/05/06/09 bank party channels — 2026-12-14
+#147–#150 all merged into main in order, six exact-head workflows each, tested parent tree equivalence verified on retarget. #147 exact preserved-lock existing-product parity passed (49196674080 job 151344184692), canonical root unchanged. #150 57/57 source, 49/49 isolated and actual savings repayment browser acceptance (49198081968 job 151348802318). Successor adds four explicit bank party channels with separate savings liability, principal and interest, checked posting, timing eligibility, ledger/backup/closure and browser regression. Exact-head acceptance pending; official policy and root profile cutover remain separate.

@@ -217,6 +217,18 @@
       ],
       "bank-savings-refund": [
         "Savings repaid through bank"
+      ],
+      "bank-savings": [
+        "Savings received through bank"
+      ],
+      "bank-principal": [
+        "Loan principal recovered through bank"
+      ],
+      "bank-interest": [
+        "Interest received through bank"
+      ],
+      "bank-loan": [
+        "Loan disbursed through bank"
       ]
     },
     "tableColumns": [
