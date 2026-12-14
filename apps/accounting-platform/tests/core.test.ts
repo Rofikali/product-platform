@@ -686,3 +686,50 @@ test('savings repayment OCR classification requires explicit channel and party',
  assert.throws(()=>mapOcrDraft(config,draft('Savings repaid through bank'),'VO'),/OCR_MAPPING_PARTY/);
  assert.throws(()=>mapOcrDraft(config,draft('Savings refund')+'\nMember ID: M01','SHG'),/OCR_MAPPING_KIND/);
 });
+
+test('bank party channels preserve savings liabilities, loan principal and interest separately',()=>{
+ for(const profile of ['SHG','VO'] as const){
+  const party=profile==='SHG'?'M01':'SHG01',other=profile==='SHG'?'M02':'SHG02';
+  const fact={...sample,party,reference:'Synthetic bank channel'};
+  const savings:Input={...fact,id:'BS',kind:'bank-savings',amount:20000};
+  const loan:Input={...fact,id:'BL',kind:'bank-loan',amount:10000};
+  const principal:Input={...fact,id:'BP',kind:'bank-principal',amount:4000};
+  const interest:Input={...fact,id:'BI',kind:'bank-interest',amount:1000};
+  const base=fresh(profile);
+  assert.throws(()=>post(base,loan),/INSUFFICIENT_BALANCE/);
+  assert.throws(()=>post(base,principal),/INSUFFICIENT_BALANCE/);
+  const funded=post(base,savings),lent=post(funded,loan);
+  assert.throws(()=>post(lent,{...principal,amount:10001}),/INSUFFICIENT_BALANCE/);
+  assert.throws(()=>post(lent,{...principal,party:other}),/INSUFFICIENT_BALANCE/);
+  assert.throws(()=>post(lent,{...interest,party:undefined}),/INVALID_PARTY/);
+  assert.throws(()=>post(lent,{...interest,verified:false}),/REVIEW_REQUIRED/);
+  const p=postBatch(lent,[principal,interest],true),b=balances(p),r=reports(p);
+  assert.equal(b.cash,100000);assert.equal(b.bank,15000);assert.equal(b.loans,6000);assert.equal(b.savings,20000);assert.equal(b.interest,1000);assert.equal(b.expenses,0);assert.equal(b.assets,121000);assert.equal(b.surplus,1000);
+  assert.equal(r.totals.externalReceipts,25000);assert.equal(r.totals.externalPayments,10000);
+  assert.equal(partyLedger(p,party,'loan').closing,6000);assert.equal(partyLedger(p,party,'savings').closing,-20000);
+  assert.deepEqual(p.entries.map(e=>e.lines),[
+   [{account:'bank',debit:20000,credit:0},{account:'savings',debit:0,credit:20000,party}],
+   [{account:'loan',debit:10000,credit:0,party},{account:'bank',debit:0,credit:10000}],
+   [{account:'bank',debit:4000,credit:0},{account:'loan',debit:0,credit:4000,party}],
+   [{account:'bank',debit:1000,credit:0},{account:'interest',debit:0,credit:1000}]
+  ]);
+  assert.deepEqual(depositTimingCandidates(p,sample.date),[]);
+  assert.deepEqual(bankTimingCandidates(p,sample.date).map(e=>[e.entryId,e.direction]),[['BS','deposit'],['BL','payment'],['BP','deposit'],['BI','deposit']]);
+  const timing=bankTimingReconciliation(p,sample.date,10000,[{entryId:'BS',evidence:'Partial credit',outstanding:8000},{entryId:'BL',evidence:'Partial debit',outstanding:3000}]);
+  assert.equal(timing.adjustedStatement,15000);assert.equal(timing.matched,true);
+  assert.deepEqual(restoreBackup(serializeBackup(p)),p);
+  const q=reverse(p,{id:'RI',date:sample.date,originalId:'BI',reference:'RI',reason:'Training correction',verified:true});
+  assert.equal(balances(q).interest,0);assert.equal(balances(q).loans,6000);assert.equal(balances(q).bank,14000);
+  const closed=closePeriod(p,{date:p.end,cash:100000,bank:15000,evidence:'Synthetic statement',verified:true,recordsReviewed:true,partiesReviewed:true});
+  assert.equal(carryForward(closed).opening.loans[party],6000);
+  assert.equal(carryForward(closed).opening.savings[party],20000);
+ }
+});
+test('bank party OCR kinds are explicit and require a valid party',()=>{
+ const config=compileBookConfig(read('../config/cash-book.json'));
+ for(const [label,kind] of [['Savings received through bank','bank-savings'],['Loan principal recovered through bank','bank-principal'],['Interest received through bank','bank-interest'],['Loan disbursed through bank','bank-loan']]){
+  const draft='Date: 2025-04-05\nType: '+label+'\nAmount: 20\nVoucher: V1';
+  assert.equal(mapOcrDraft(config,draft+'\nMember ID: M01','SHG').kind,kind);
+  assert.throws(()=>mapOcrDraft(config,draft,'SHG'),/OCR_MAPPING_PARTY/);
+ }
+});
