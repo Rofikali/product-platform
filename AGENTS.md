@@ -533,3 +533,6 @@ Provisional training only: `savings-refund` debits party savings and credits cas
 
 ### ACC-04/05/06/09 bank party channels
 Provisional training only: explicit bank savings receipt (Dr bank/Cr savings liability), bank loan disbursement (Dr loan/Cr bank), bank principal recovery (Dr bank/Cr loan), bank interest receipt (Dr bank/Cr interest). Require reviewed party, evidence, amount, chronological posting and sufficient balances. Principal and interest remain separate; no implicit channel choice or automatic schedules. Active bank receipts/payments qualify for evidence-based timing; deposit-only selector remains restricted to cash deposits. Old readers reject new kind IDs.
+
+### ACC-02 durable four-product development pin
+`migration/accounting-workspace-verified/pin.json` records exact independently verified Accounting candidate lock/policy, original root lock/policy, Accounting manifest Git blob, pinned toolchain and successful portfolio/Accounting CI provenance. Before isolated install require `scripts/accounting-workspace-pin.mjs` exact bytes/counts and strict additive comparison; fail closed on registry regeneration or manifest drift. Any dependency change needs a separately reviewed pin transition and full compatibility checks. Do not overwrite historical three-product profile/pin or infer root cutover/publication.

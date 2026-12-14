@@ -29,6 +29,7 @@ NODE
  node scripts/accounting-admission-delta.mjs --preserve "$root/pnpm-lock.yaml" "$tmp/generated-candidate-lock.yaml" "$root/pnpm-workspace.yaml" pnpm-workspace.yaml "$tmp/preserved-candidate-lock.yaml" | tee "$tmp/preserved-admission.log"
  cp -- "$tmp/preserved-candidate-lock.yaml" pnpm-lock.yaml
  node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml
+ node scripts/accounting-workspace-pin.mjs "$root" "$tmp" "$(pnpm --version)"
  lock_before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
