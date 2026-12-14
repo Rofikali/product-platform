@@ -26,6 +26,11 @@
       "status": "pending",
       "claim": "Successor domain and browser acceptance",
       "evidence": "Applicable exact-head CI required"
+    },
+    {
+      "status": "failed",
+      "claim": "Initial full browser integration",
+      "evidence": "Run 49201769410 job 151360748881: cutoff marker passed; legacy annual trial balance selector matched two tables (4 vs 2 cells). Exact-name selector correction; unchanged assertion and new cutoff coverage; corrected full CI pending."
     }
   ],
   "risks": [

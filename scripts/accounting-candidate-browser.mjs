@@ -407,7 +407,7 @@ try{
  const april=page.getByRole('region',{name:'Monthly summary'}).getByRole('row').filter({hasText:'2026-04'});
  assert.equal(await april.getByRole('cell',{name:'1,500.00',exact:true}).count(),1);
  assert.equal(await page.getByLabel('Opening cash (₹)').isDisabled(),true);
- assert.equal(await page.getByRole('table',{name:'Trial balance'}).getByRole('cell',{name:'7,000.00',exact:true}).count(),2);
+ assert.equal(await page.getByRole('table',{name:'Trial balance',exact:true}).getByRole('cell',{name:'7,000.00',exact:true}).count(),2);
  await page.getByLabel('Original posting').selectOption('T1');
  await page.getByLabel('Reversal date').fill('2026-04-02');
  await page.getByLabel('Correction voucher').fill('V3');
