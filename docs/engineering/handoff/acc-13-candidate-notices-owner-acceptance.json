@@ -1,0 +1,44 @@
+{
+  "id": "acc-13-candidate-notices-owner-acceptance",
+  "date": "2026-12-14",
+  "status": "in-progress",
+  "scope": "Candidate notices and release acceptance",
+  "baseline": "3be4e3cd5737a3c7feecf9d7d99cfa6c3ea4c5ce",
+  "objective": "Factual candidate limitations and independent acceptance gates",
+  "changes": [
+    "English training/privacy/support and provisional Assamese summary",
+    "Browser notice interaction/link validation",
+    "Acceptance matrix for limited preview versus production"
+  ],
+  "decisions": [
+    {
+      "decision": "No invented operator or support identity; synthetic-only public reports",
+      "reason": "Owner verification and private data protection"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent portable candidate",
+      "evidence": "49211238402 job 151391199472; six exact-head workflows; merge 3be4e3cd5737a3c7feecf9d7d99cfa6c3ea4c5ce zero file delta"
+    },
+    {
+      "status": "pending",
+      "claim": "Notice browser and owner acceptance",
+      "evidence": "Exact-head CI and independent review required"
+    }
+  ],
+  "risks": [
+    "Assamese summary not full legal translation",
+    "Provider, rights, domain and operator gates remain"
+  ],
+  "rollback": "Revert scoped PR; no provider or data mutation",
+  "next": [
+    {
+      "task": "Verify and integrate, collect actual acceptance evidence",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Applicable CI and reviewed merge"
+    }
+  ]
+}
