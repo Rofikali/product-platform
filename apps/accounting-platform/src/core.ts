@@ -403,6 +403,37 @@ export function csvReport(rows:readonly (readonly CsvCell[])[]):string{
 }
 
 const backupMaxBytes=2*1024*1024,backupMaxEntries=JOURNAL_ENTRY_LIMIT
+// Native syntax validation followed by a bounded structural scan. Decode
+// object key escapes before comparison; do not inspect string value contents.
+function parseBackupJson(text:string):unknown{
+ let raw:unknown
+ try{raw=JSON.parse(text)}catch{return reject('BACKUP_JSON')}
+ const scopes:(Set<string>|null)[]=[]
+ for(let i=0;i<text.length;i++){
+   const c=text[i]
+   if(c==='{'||c==='['){
+     if(scopes.length>=16)return reject('BACKUP_JSON_DEPTH')
+     scopes.push(c==='{'?new Set<string>():null)
+   }else if(c==='}'||c===']'){
+     scopes.pop()
+   }else if(c==='"'){
+     const start=i
+     for(i++;i<text.length;i++){
+       if(text[i]==='\\')i++
+       else if(text[i]==='"')break
+     }
+     let next=i+1
+     while(next<text.length&&' \t\r\n'.includes(text[next]!))next++
+     if(text[next]!==':')continue
+     const keys=scopes.at(-1)
+     if(!keys)return reject('BACKUP_JSON')
+     const key=JSON.parse(text.slice(start,i+1)) as string
+     if(keys.has(key))return reject('BACKUP_DUPLICATE_KEY')
+     keys.add(key)
+   }
+ }
+ return raw
+}
 function backupObject(value:unknown,required:readonly string[],optional:readonly string[]=[]):Record<string,unknown>{
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.getPrototypeOf(value)!==Object.prototype)return reject('BACKUP_SCHEMA')
  const r=value as Record<string,unknown>,keys=Object.keys(r)
@@ -430,9 +461,7 @@ export function serializeBackup(project:Project):string{
 // Callers must obtain explicit human approval before replacing their current project.
 export function restoreBackup(text:string):Project{
  if(typeof text!=='string'||text.length>backupMaxBytes||new TextEncoder().encode(text).length>backupMaxBytes)return reject('BACKUP_LIMIT')
- let raw:unknown
- try{raw=JSON.parse(text)}catch{return reject('BACKUP_JSON')}
- const p=backupObject(raw,['format','version','profile','organisationId','start','end','opening','entries'],['closure'])
+ const p=backupObject(parseBackupJson(text),['format','version','profile','organisationId','start','end','opening','entries'],['closure'])
  if(p.format!=='accounting-training-backup'||p.version!==1||(p.profile!=='SHG'&&p.profile!=='VO'))return reject('BACKUP_VERSION')
  const o=backupObject(p.opening,['cash','bank','fund','loans','savings'])
  const start=backupString(p.start),end=backupString(p.end)
@@ -517,9 +546,7 @@ export function serializeYearEndPackage(closed:Project):string{
 }
 export function restoreYearEndPackage(text:string):Readonly<{closed:Project;opening:Project}>{
  if(typeof text!=='string'||text.length>YEAR_END_PACKAGE_BYTES||new TextEncoder().encode(text).length>YEAR_END_PACKAGE_BYTES)return reject('YEAR_END_PACKAGE_LIMIT')
- let raw:unknown
- try{raw=JSON.parse(text)}catch{return reject('BACKUP_JSON')}
- const p=backupObject(raw,['format','version','closedBackup','openingBackup'])
+ const p=backupObject(parseBackupJson(text),['format','version','closedBackup','openingBackup'])
  if(p.format!=='accounting-training-year-end'||p.version!==1)return reject('YEAR_END_PACKAGE_VERSION')
  const closed=restoreBackup(backupString(p.closedBackup)),opening=restoreBackup(backupString(p.openingBackup))
  const expected=carryForward(closed)

@@ -495,3 +495,7 @@ Bank party-channel regression: verify SHG/VO debit-credit pairs, party isolation
 Verify Accounting development pin against exact base/candidate bytes, manifest Git blob, pinned Node/pnpm, additive record counts and non-publication status. Test mutation refusal. Verify candidate archive checksum against Actions metadata and receipt before recording a new pin. Pin evidence is not the archived lock bytes; regeneration may fail closed after registry changes and requires review, not a guard bypass.
 
 Verify retained lock/policy SHA-256 and exact Git blob identities against accepted CI artifact before committing; use committed bytes in isolated build, not registry re-resolution. Test actual retained files and preserve immutable original root, manifest and toolchain checks. Dependency upgrades require coordinated reviewed pin and byte replacement with full parity. Do not treat reproducible dependency resolution as offline installation or production approval.
+
+
+### ACC-11/12 strict backup JSON — 2026-12-14
+Backup import rejects repeated JSON object keys (including escaped-equivalent keys) before replay, for ordinary backups and both the outer and embedded year-end package records. A 16-level JSON nesting ceiling rejects excessive structures; existing valid version-1 backups are unchanged. Native JSON syntax validation, size limits and financial replay remain mandatory. This does not authenticate backup contents.

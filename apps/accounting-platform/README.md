@@ -96,3 +96,6 @@ Provisional bank party channels support explicit savings received, loan disburse
 Dependency candidate pin: exact accepted lock/policy hashes, Accounting manifest and toolchain are verified before frozen install. Registry regeneration drift fails closed and requires reviewed dependency transition. This is an isolated development pin, not canonical root adoption, release approval or a permanent copy of the artifact.
 
 The exact verified four-product candidate lock and policy are permanently retained under `migration/accounting-workspace-verified/`. The candidate build uses those files after strict pin and additive verification, without registry resolution regeneration. This does not make package installation offline or change canonical root membership; approved dependency updates still require full parity.
+
+
+Backup import rejects repeated JSON object keys (including escaped-equivalent keys) before replay, for ordinary backups and both the outer and embedded year-end package records. A 16-level JSON nesting ceiling rejects excessive structures; existing valid version-1 backups are unchanged. Native JSON syntax validation, size limits and financial replay remain mandatory. This does not authenticate backup contents.

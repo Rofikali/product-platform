@@ -733,3 +733,29 @@ test('bank party OCR kinds are explicit and require a valid party',()=>{
   assert.throws(()=>mapOcrDraft(config,draft,'SHG'),/OCR_MAPPING_PARTY/);
  }
 });
+
+test('backup JSON rejects duplicate decoded keys before replay, including nested entries and packages',()=>{
+ const p=post(fresh(),sample)
+ const valid=serializeBackup(p)
+ assert.deepEqual(restoreBackup(valid),p)
+ for(const bad of [
+   valid.replace('"version": 1','"version": 1, "version": 1'),
+   valid.replace('"cash": 100000','"cash": 0, "\\u0063ash": 100000'),
+   valid.replace('"amount": 10000','"amount": 1, "amount": 10000'),
+   valid.replace('"loans": {}','"loans": {"M01": 0, "M01": 0}'),
+ ]) {
+   assert.notEqual(bad,valid)
+   assert.throws(()=>restoreBackup(bad),/BACKUP_DUPLICATE_KEY/)
+ }
+ const withNotes=post(fresh(),{...sample,reference:'quoted "amount": 1, braces { } and brackets [ ]'})
+ assert.deepEqual(restoreBackup(serializeBackup(withNotes)),withNotes)
+ const closed=closePeriod(p,{date:p.end,cash:90000,bank:0,evidence:'Training count',verified:true,recordsReviewed:true,partiesReviewed:true})
+ const pkg=serializeYearEndPackage(closed)
+ assert.deepEqual(restoreYearEndPackage(pkg).closed,closed)
+ const parsed=JSON.parse(pkg)
+ const innerBad=JSON.stringify({...parsed,closedBackup:parsed.closedBackup.replace('"amount": 10000','"amount": 1, "amount": 10000')})
+ assert.throws(()=>restoreYearEndPackage(innerBad),/BACKUP_DUPLICATE_KEY/)
+ assert.throws(()=>restoreYearEndPackage(pkg.replace('"version":1','"version":1,"version":1')),/BACKUP_DUPLICATE_KEY/)
+ assert.throws(()=>restoreBackup('['.repeat(17)+'0'+']'.repeat(17)),/BACKUP_JSON_DEPTH/)
+ assert.throws(()=>restoreBackup('{'),/BACKUP_JSON/)
+})

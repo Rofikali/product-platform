@@ -149,3 +149,7 @@ Successor to #149 exact-label correction adds cash/bank savings liability repaym
 
 ### ACC-02 permanent exact development lock retention — 2026-12-14
 Successor to #152 retains exact artifact lock and policy in Git, fetched-back blob IDs bd490b25b2466a4fd029be55a57baa216d8e689d and 991512441a08bf2b9625b5975090fbd8db6d3bc7 match independently verified archive bytes. Isolated builds use retained files rather than regenerate resolutions, retaining strict pin/additive checks, frozen install, audit and actual browser/portfolio acceptance. Exact-head full CI pending. Canonical root adoption and independent release gates remain separate.
+
+
+### ACC-11/12 strict backup JSON — 2026-12-14
+Backup import rejects repeated JSON object keys (including escaped-equivalent keys) before replay, for ordinary backups and both the outer and embedded year-end package records. A 16-level JSON nesting ceiling rejects excessive structures; existing valid version-1 backups are unchanged. Native JSON syntax validation, size limits and financial replay remain mandatory. This does not authenticate backup contents. Exact-head domain and browser CI pending; no deployment.
