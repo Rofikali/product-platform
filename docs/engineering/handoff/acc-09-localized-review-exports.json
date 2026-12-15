@@ -1,0 +1,55 @@
+{
+  "id": "acc-09-localized-review-exports",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "ASRLM field language and visible review/export controls",
+  "baseline": "bf5f25da974829cc2d6613f85525dfe2f635493c",
+  "objective": "Resolve owner language round-trip and hidden source-download actions without changing source facts or introducing new exporters.",
+  "changes": [
+    "Presentation-only bilingual column and generated summary labels",
+    "Visible review-gated per-page save/download CSV, Excel, print PDF and visible combined controls",
+    "Browser regression for language round-trip, source cell/recognition preservation, direct retained CSV, existing combined and generated reports"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep source CSV/XLSX/print original form labels and cells; generated basic reports use selected field language",
+      "reason": "Source fidelity differs from journal presentation"
+    },
+    {
+      "decision": "No ChatGPT/Gemini network calls or API keys",
+      "reason": "Static privacy boundary, finite free quotas and no accuracy guarantee"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head accounting and continuity CI",
+      "evidence": "Browser regression authored; execution not yet observed"
+    },
+    {
+      "status": "not-run",
+      "claim": "Owner Codespaces language and downloads",
+      "evidence": "Owner screenshots are baseline observations only"
+    }
+  ],
+  "risks": [
+    "English display does not translate raw handwritten content",
+    "PDF is existing browser print flow; actual print fidelity needs owner verification",
+    "OCR accuracy remains unverified for all handwriting"
+  ],
+  "rollback": "Revert scoped PR; no journal schema, deployment, provider or lock changes.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass; browser assertions and existing source controls preserved"
+    },
+    {
+      "task": "Assess bounded local paste of structured AI transcription for synthetic images",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "No external calls; strict source identity, review and format validation"
+    }
+  ]
+}
