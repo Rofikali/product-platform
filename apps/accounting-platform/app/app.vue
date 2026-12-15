@@ -1095,7 +1095,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <ol><li v-for="(issue,k) in draftIssues(item)" :key="k">
                 <strong>Row {{issue.row+1}} · {{physicalColumns[issue.column]?.label}}</strong>: {{issue.message}}
                 <button v-if="issue.suggestion" type="button" :disabled="uploadBusy" @click="applyReviewSuggestion(item,issue)">Confirm {{issue.suggestion}} from source</button>
-                <label v-if="issue.column===1&&issue.message.startsWith('Check whether')&&item.side">Printed summary label <select :disabled="uploadBusy" value="" @change="applySummaryLabel(item,issue.row,$event)"><option value="">Choose only after comparing</option><option v-for="role in asrlm.sides[item.side].summary" :key="role" :value="asrlm.roles[role]">{{asrlm.roles[role]}}</option></select></label>
+                <label v-if="issue.column===1&&issue.message.startsWith('Check whether')&&item.side">Printed summary label <select :disabled="uploadBusy" aria-label="Printed summary label" value="" @change="applySummaryLabel(item,issue.row,$event)"><option value="">Choose only after comparing</option><option v-for="role in asrlm.sides[item.side].summary" :key="role" :value="asrlm.roles[role]">{{asrlm.roles[role]}}</option></select></label>
               </li></ol>
             </div>
             <button type="button" :disabled="uploadBusy" @click="checkUploadDraft(item)">Check source totals</button>
