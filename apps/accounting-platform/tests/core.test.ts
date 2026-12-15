@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1123,4 +1123,35 @@ test('ASRLM occupied-cell accuracy excludes mutual blanks and measures omissions
  assert.throws(()=>measureAsrlmCellAccuracy(f,[],expected),/BENCHMARK_REFERENCE/)
  expected[0]![1]='[unclear]'
  assert.throws(()=>measureAsrlmCellAccuracy(f,observed,expected),/BENCHMARK_REFERENCE/)
+})
+
+
+test('ASRLM composite layout is bounded and same-parent regions remain distinct sources',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ assert.equal(planAsrlmSplit(1443,2048),null)
+ assert.deepEqual(planAsrlmSplit(2887,2048),{layout:'horizontal',regions:[{x:0,y:0,width:1443,height:2048},{x:1443,y:0,width:1444,height:2048}]})
+ assert.deepEqual(planAsrlmSplit(1443,4096),{layout:'vertical',regions:[{x:0,y:0,width:1443,height:2048},{x:0,y:2048,width:1443,height:2048}]})
+ assert.throws(()=>planAsrlmSplit(1000,1000),/SPLIT_LAYOUT/)
+ assert.throws(()=>planAsrlmSplit(4096,4096),/SPLIT_DIMENSIONS/)
+ const left:AsrlmSplitSource={parentSha256:'a'.repeat(64),layout:'horizontal',index:0,width:2886,height:2048}
+ const right:AsrlmSplitSource={...left,index:1}
+ const receipt=Array.from({length:19},()=>Array<string>(9).fill('')),payment=receipt.map(r=>[...r])
+ receipt[0]=['01/12/26','আগৰ জমা','','','100','00','','','100']
+ receipt[1]=['','মুঠ জমা','','','100','00','','','100']
+ payment[0]=['','মুঠ খৰচ','','','0','00','','','0']
+ payment[1]=['10/12/26','হাতত থকা জমা','','','100','00','','','100']
+ payment[2]=['','সৰ্বমুঠ','','','100','00','','','100']
+ const r=captureAsrlmPage(f,'receipt',receipt,'b'.repeat(64),'c'.repeat(64),true,left)
+ const p=captureAsrlmPage(f,'payment',payment,'d'.repeat(64),'e'.repeat(64),true,right)
+ assert.deepEqual(r.split,left);assert.ok(Object.isFrozen(r.split))
+ assert.equal(asrlmSourceConflicts(r,p),false)
+ assert.equal(reconcileAsrlmSourcePair(f,r,p).overall.total,10000)
+ assert.ok(asrlmSourceCsvRows(f,r)[4]![0]!.includes(left.parentSha256))
+ assert.equal(asrlmSourceConflicts(r,{originalSha256:left.parentSha256}),true)
+ assert.equal(asrlmSourceConflicts(r,{originalSha256:'f'.repeat(64),split:left}),true)
+ assert.equal(asrlmSourceConflicts(r,{originalSha256:'f'.repeat(64),split:{...right,width:2888}}),true)
+ assert.throws(()=>reconcileAsrlmSourcePair(f,r,{...p,split:left}),/PAIR_IDENTITY/)
+ assert.throws(()=>reconcileAsrlmSourcePair(f,r,{...p,originalSha256:r.originalSha256}),/PAIR_IDENTITY/)
+ assert.throws(()=>captureAsrlmPage(f,'receipt',receipt,'b'.repeat(64),'c'.repeat(64),true,{...left,layout:'vertical'}),/SPLIT_IDENTITY/)
+ assert.throws(()=>captureAsrlmPage(f,'receipt',receipt,left.parentSha256,'c'.repeat(64),true,left),/SPLIT_IDENTITY/)
 })
