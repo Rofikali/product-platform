@@ -1,0 +1,54 @@
+{
+  "id": "acc-09-codespaces-browser-preflight",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Private Accounting Codespaces launcher prerequisites",
+  "baseline": "a89d10b8e1deef4fa6ed888af19772efd15ad070",
+  "objective": "Detect missing ATK before expensive build and allow explicit pinned Chromium dependency setup.",
+  "changes": [
+    "Targeted ATK preflight and optional Playwright catalog-pinned system dependency installer",
+    "Update root and Accounting documentation and add structured handoff"
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve full CI routing and verified browser/export gates",
+      "reason": "Launcher is outside explicitly admitted Accounting fast-lane paths; no bypass or automatic privilege escalation"
+    }
+  ],
+  "verification": [
+    {
+      "status": "failed",
+      "claim": "Original PR #179 engineering continuity",
+      "evidence": "Run 49532917212 job 152501630861: implementation PR must update AGENTS.md"
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected exact-head workflows",
+      "evidence": "Root docs and new record added; no passing results claimed yet"
+    },
+    {
+      "status": "not-run",
+      "claim": "Owner Codespace dependency install and private browser acceptance",
+      "evidence": "No remote terminal access"
+    }
+  ],
+  "risks": [
+    "ATK preflight is targeted, not exhaustive",
+    "Codespaces package-manager setup requires permissions and may consume allowance"
+  ],
+  "rollback": "Revert scoped PR; no deployment, source data or lock change.",
+  "next": [
+    {
+      "task": "Verify corrected exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass without bypass"
+    },
+    {
+      "task": "Run private preview",
+      "status": "eligible",
+      "owner": "Owner",
+      "acceptance": "Browser test completes and private port 4173 opens with synthetic data"
+    }
+  ]
+}

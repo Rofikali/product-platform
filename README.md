@@ -1,5 +1,9 @@
 # Product Platform
 
+### Accounting Codespaces recovery — 2026-12-15
+
+Private Accounting preview: see [Codespaces setup and recovery](docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md). The candidate launcher supports explicit browser dependency installation and private port 4173; no public deployment.
+
 ### Cloudflare static hosting preparation · 2026-12-15
 
 [Cloudflare Workers Free quick start](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md) covers the three static web tools and portal. Run `node scripts/prepare-four-site-review.mjs --workers-dev ACCOUNT_SUBDOMAIN` from a clean, provisioned Linux checkout to prepare four independent targets without publishing. Accounting remains separate.
