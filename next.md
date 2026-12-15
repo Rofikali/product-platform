@@ -755,3 +755,8 @@ PR #182 merged at afa0d2abc909ec751ecf99f0a6d6d7b0f830b82f after six exact-head 
 ### Summary-order recovery — 2026-12-15
 
 PR #183 merged at 7801b0446aaa9120a24b4aee735cfdbd4ef6e6ae with six successful checks. Owner screenshot now reports Row 12: ASRLM_SUMMARY_ORDER. Verify summary-sequence diagnostic candidate and owner source comparison. Handwritten OCR accuracy remains a separate measurable milestone.
+
+
+### Automatic grid preprocessing — 2026-12-15
+
+PR #184 merged at 081381c168701143c99762a9ac312376de760919 with six successful checks. Next candidate adds conservative automatic grid preprocessing, with unchanged source review image and existing review/export gates. Verify exact-head CI and owner dummy samples; next assess cell-level numeric/Assamese recognition with actual ground truth.
