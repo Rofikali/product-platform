@@ -48,3 +48,8 @@ Keep page-specific recovery state in memory. Do not rerun OCR when confirming a 
 ### Summary-order recovery — 2026-12-15
 
 Summary progress is advisory and derives from the exact configured source label recognition. Missing earlier labels can cause later recognized rows to fail; never automatically replace or relocate a correct row. Direct row focus and review hints do not authorize posting or export.
+
+
+### Automatic grid preprocessing — 2026-12-15
+
+Grid suppression is experimental OCR-only processing. Never mutate original source or relabel text/amounts. Bound pixel arrays and output bytes; require thin long runs on both axes near existing calibrated geometry; preserve nearby off-grid ink. No claim that all touching strokes survive; compare against original. Existing source retention and review remain authoritative.
