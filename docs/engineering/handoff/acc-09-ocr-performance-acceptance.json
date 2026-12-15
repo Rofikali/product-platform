@@ -1,0 +1,73 @@
+{
+  "id": "acc-09-ocr-performance-acceptance",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "OCR stage timing, full printed-grid benchmark, stacked input acceptance and release evidence",
+  "baseline": "003e7893a40723af90676d28577dca428f494587",
+  "objective": "Expand measurable local extraction evidence and document concrete remaining release gates without changing dependencies or accounting review.",
+  "changes": [
+    "Cumulative active extraction stage timing with separate shared layout measurement and existing aggregate-only report",
+    "Reuse one projection for both targeted OCR planners",
+    "Chromium regression for both composite orientations and all occupied physical cells against independent printed fixture reference, with separate-file regression retained",
+    "Exact-main static inventory and notice evidence; corrected current app README and documented PDF input admission plan"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep PDF renderer and vision-model runtime out of this candidate",
+      "reason": "New packages need independent isolated lock, notices, security, CSP, asset and provenance admission; actual handwriting evidence remains missing"
+    },
+    {
+      "decision": "Do not double-count shared layout inspection in composite measurements",
+      "reason": "Each child report repeats the same parent preparation/split work; page work is independent and cumulative"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #189 and exact-main CI",
+      "evidence": "Merged 003e7893a40723af90676d28577dca428f494587; six PR and six push checks successful; Accounting run 49548815220 job 152557173527 verified local export, offline OCR, enforced CSP, 30 assets 25357277 bytes and max asset 3905767 bytes."
+    },
+    {
+      "status": "passed",
+      "claim": "Predecessor narrow printed field smoke",
+      "evidence": "ACCOUNTING_SYNTHETIC_PRINTED_FIELDS logged exact 4/4 for each side in the same main job; not a full-grid or handwriting accuracy claim."
+    },
+    {
+      "status": "pending",
+      "claim": "Current exact-head CI",
+      "evidence": "Stacked layout, whole-grid printed reference and timing regression authored, execution not yet observed."
+    },
+    {
+      "status": "not-run",
+      "claim": "Representative handwriting, physical device and PDF input acceptance",
+      "evidence": "No verified dummy handwritten corpus or renderer runtime admitted; owner-side acceptance pending."
+    }
+  ],
+  "risks": [
+    "Printed fixture is sparse and unrepresentative of handwriting",
+    "Stage timing depends on device and excludes idle interaction; shared layout repeated per child",
+    "Two language-data upstream notice leads unresolved; wrapper license declarations alone do not establish model redistribution rights",
+    "PDF input and vision model require separate admission and actual runtime tests"
+  ],
+  "rollback": "Revert scoped candidate; no source schema, dependency lock, provider, journal or deployment changes.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six applicable workflows pass; stacked and horizontal OCR, whole-grid benchmark and timing checks pass"
+    },
+    {
+      "task": "Independently review dummy handwritten scans and physical devices",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Frozen reference grids, full cell accuracy, numerical/particulars scores and latency on representative devices, source exports/print verified"
+    },
+    {
+      "task": "Resolve release rights and notices and PDF input admission",
+      "status": "pending",
+      "owner": "Engineering/Owner",
+      "acceptance": "Exact shipped artifact notice evidence, legal/policy review, independently accepted lock and security/asset/runtime tests before expanding scope or publication"
+    }
+  ]
+}
