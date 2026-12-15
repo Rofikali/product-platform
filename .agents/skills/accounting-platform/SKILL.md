@@ -52,3 +52,8 @@ Use the OCR correction checklist to compare source and explicitly confirm candid
 ### Local extraction recovery — 2026-12-15
 
 For simple uploader failures inspect per-page worker asset diagnostics and retry the existing image only on explicit user action. Confirm cached heading or open an empty manual grid without another OCR run. Existing source totals, review and exports remain mandatory.
+
+
+### Summary-order recovery — 2026-12-15
+
+For summary-order errors inspect the required sequence and previous source rows; verify diagnostic and focus navigation. Keep the original OCR/source data and all validation gates. Do not infer missing amounts or relabel a correct closing row.

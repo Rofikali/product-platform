@@ -659,3 +659,8 @@ OCR correction diagnostics are advisory only. Never silently replace monetary se
 ### Local extraction recovery — 2026-12-15
 
 Simple Accounting upload recovery must keep errors and worker diagnostics bound to the affected page. Heading confirmation uses cached geometry only. Explicit retry clears stale preview, identity and AI input; manual fallback requires a successfully prepared eligible source. No review bypass, inferred values, provider API or deployment.
+
+
+### Summary-order recovery — 2026-12-15
+
+When ASRLM summary validation fails, show configured required order and recognized rows. An out-of-order later label is not proof that it is wrong; inspect earlier source rows. Never reorder, fabricate or auto-relabel source data. Keep all retention and reconciliation gates.

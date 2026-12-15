@@ -750,3 +750,8 @@ Verify actionable OCR review candidate in exact-head CI; then use synthetic owne
 ### Local extraction recovery — 2026-12-15
 
 PR #182 merged at afa0d2abc909ec751ecf99f0a6d6d7b0f830b82f after six exact-head workflows passed. Verify local extraction recovery candidate and owner browser on stable private port 4173. Actual worker failure root cause and handwriting accuracy remain unconfirmed; no automatic external AI or paid services.
+
+
+### Summary-order recovery — 2026-12-15
+
+PR #183 merged at 7801b0446aaa9120a24b4aee735cfdbd4ef6e6ae with six successful checks. Owner screenshot now reports Row 12: ASRLM_SUMMARY_ORDER. Verify summary-sequence diagnostic candidate and owner source comparison. Handwritten OCR accuracy remains a separate measurable milestone.

@@ -649,3 +649,8 @@ The Accounting review grid now proposes bounded separator corrections and highli
 ### Local extraction recovery — 2026-12-15
 
 Accounting extraction recovery: if local preparation fails, read the page-specific diagnostic and use Retry local extraction. If the image was prepared but OCR is unusable, manual entry can open the existing empty grid without rerunning OCR. Normal successful extraction remains automatic.
+
+
+### Summary-order recovery — 2026-12-15
+
+Accounting review now displays required summary sequence, missing/unmatched labels and direct navigation to affected cells. For a payment page, compare মুঠ খৰচ, হাতত থকা জমা and সৰ্বমুঠ in that order. Verified downloads remain gated by source review.

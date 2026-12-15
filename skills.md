@@ -615,3 +615,8 @@ Test OCR review diagnostics with dot-separated thousands, legitimate decimals, m
 ### Local extraction recovery — 2026-12-15
 
 Check simple uploader against an injected same-origin worker asset 404, then remove the fault and retry the same file. Verify per-page diagnostic, no false heading confirmation, one successful OCR run, empty fallback and disabled retention. No actual owner worker cause claimed.
+
+
+### Summary-order recovery — 2026-12-15
+
+Exercise ASRLM_SUMMARY_ORDER with an absent earlier summary and a correctly recognized later row; verify diagnostic identifies the prerequisite, direct row navigation focuses particulars, values remain unchanged and export stays disabled until review. Check exact-head CI.

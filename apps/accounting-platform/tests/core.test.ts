@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -994,4 +994,27 @@ test('ASRLM OCR review diagnostics never modify cells or invent amounts',()=>{
  rows[0]![5]='';rows[0]![8]='450.01'
  assert.ok(asrlmReviewIssues(f,'payment',rows).some(i=>i.row===0&&i.column===5))
  assert.ok(!asrlmReviewIssues(f,'payment',rows).some(i=>i.suggestion))
+})
+
+
+test('ASRLM missing earlier summary explains later recognized row without rewriting it',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const rows=Array.from({length:19},()=>Array<string>(9).fill(''))
+ rows[0]=['02/12/26','Expense','8','V01','450','00','','','450']
+ rows[10]=['','I খৰচ','','','450','00','','','450']
+ rows[11]=['10/12/26','হাতত থকা জমা','','','100','00','','','100']
+ rows[12]=['','সৰ্বমুঠ','','','550','00','','','550']
+ const snapshot=JSON.stringify(rows)
+ const progress=asrlmSummaryProgress(f,'payment',rows)
+ assert.deepEqual(progress.missing,['paymentTotal','closing','overall'])
+ assert.deepEqual(progress.outOfOrder[0],{role:'closing',row:11,expected:'paymentTotal'})
+ assert.ok(asrlmReviewIssues(f,'payment',rows).some(i=>i.row===11&&i.column===1&&i.message.includes('মুঠ খৰচ')))
+ assert.equal(JSON.stringify(rows),snapshot)
+ // Correct only the earlier source label after comparison, never the valid closing label.
+ rows[10]![1]='মুঠ খৰচ'
+ assert.deepEqual(asrlmSummaryProgress(f,'payment',rows),{matched:[{role:'paymentTotal',row:10},{role:'closing',row:11},{role:'overall',row:12}],outOfOrder:[],missing:[]})
+ assert.equal(reviewAsrlmBody(f,'payment',rows).overall.total,55000)
+ rows[10]!.fill('')
+ assert.throws(()=>reviewAsrlmBody(f,'payment',rows),/Row 12: ASRLM_SUMMARY_ORDER/)
+ assert.equal(asrlmSummaryProgress(f,'payment',rows).outOfOrder[0]?.row,11)
 })
