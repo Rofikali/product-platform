@@ -5,7 +5,8 @@ import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {verifyStaticCandidate} from './accounting-candidate-static-verify.mjs';
-import {probeLocalCandidate} from './accounting-candidate-local-serve.mjs';
+import {probeLocalCandidate,createLocalAcceptanceServer,listenLocal,codespaceName} from './accounting-candidate-local-serve.mjs';
+import {request} from 'node:http';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const commit='a'.repeat(40);
 const template={name:'accounting-platform-candidate',compatibility_date:'2026-12-14',workers_dev:false,preview_urls:false,assets:{directory:'./public',not_found_handling:'none'}};
@@ -50,3 +51,25 @@ test('serve only verified assets with generated security headers on loopback',as
  assert.equal(report.servedAssetCount,5);assert.equal(report.loopbackOnly,true);assert.equal(report.publicationAuthorized,false);
  x.put('index.html','changed');await assert.rejects(()=>probeLocalCandidate(x.dir,commit,x.meta.inventorySha256));
 })
+
+test('Codespaces opt-in exact forwarded host, no listener widening or metadata exposure',async t=>{
+ const x=fixture(t),name='synthetic-codespace',env={CODESPACES:'true',CODESPACE_NAME:name,GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'app.github.dev'};
+ assert.equal(codespaceName(env),name);
+ for(const bad of [{...env,CODESPACES:'false'},{...env,CODESPACE_NAME:'a.b'},{...env,GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'example.org'}])assert.throws(()=>codespaceName(bad));
+ for(const enabled of [false,true]){
+   const {server}=createLocalAcceptanceServer(x.dir,commit,x.meta.inventorySha256,enabled?{forwardedName:name}:{});
+   await listenLocal(server,0);assert.equal(server.address().address,'127.0.0.1');
+   const port=server.address().port,host=name+'-'+port+'.app.github.dev';
+   const send=(hostname,path='/',method='GET',extra={})=>new Promise((ok,fail)=>{
+     const req=request({hostname:'127.0.0.1',port,path,method,headers:{Host:hostname,...extra}},res=>{
+       const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>ok({status:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}));
+     });req.on('error',fail);req.end();
+   });
+   try{
+     assert.equal((await send('127.0.0.1:'+port)).status,200);
+     const r=await send(host);assert.equal(r.status,enabled?200:421);
+     if(enabled){assert.equal(r.headers['x-frame-options'],'DENY');assert.equal(hash(r.body),hash(readFileSync(join(x.pub,'index.html'))));assert.equal((await send(host,'/_headers')).status,404);assert.equal((await send(host,'/static-inventory.json')).status,404);assert.equal((await send(host,'/','POST')).status,405);}
+     for(const invalid of ['evil.example',name+'-'+(port+1)+'.app.github.dev',host+'.evil.example'])assert.equal((await send(invalid,'/','GET',{'X-Forwarded-Host':host})).status,421);
+   }finally{await new Promise((ok,fail)=>server.close(e=>e?fail(e):ok()));}
+ }
+});

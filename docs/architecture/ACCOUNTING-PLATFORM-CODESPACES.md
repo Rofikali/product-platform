@@ -1,0 +1,60 @@
+# Accounting Platform — private GitHub Codespaces preview
+
+Training candidate only; synthetic documents, no public port, no Cloudflare deployment. Codespaces compute/storage may incur charges if allowance is exhausted. Stop when done and check your usage. This path builds only Accounting, not the three-product unified export.
+
+## Recovery from observed errors (2026-12-15)
+
+The terminal showed Node 24.22.2 versus required 24.23.0, correct pnpm 12.26.0, and an untracked apps/accounting-platform/pnpm-lock.yaml. The canonical source guard intentionally rejects nested untracked app source. Do not stage it, ignore it globally or edit the source guard. Inspect with git status; if the file is untracked, move it to a fresh private directory outside the checkout, preserving bytes. Never use git clean -fd, git reset --hard, or --force. Pull only fast-forward after preserving local work. The missing dist/unified-products was a downstream error because the unified build stopped; do not try verifying non-existent output.
+
+```bash
+cd /workspaces/product-platform
+git status --short
+git ls-files -- apps/accounting-platform/pnpm-lock.yaml
+# Only if the preceding command returns no path, and this is the unwanted local lock:
+if [ -f apps/accounting-platform/pnpm-lock.yaml ] && [ -z "$(git ls-files -- apps/accounting-platform/pnpm-lock.yaml)" ]; then
+  recovery="$(mktemp -d "$HOME/pp-lock-recovery.XXXXXXXX")"
+  mv -- apps/accounting-platform/pnpm-lock.yaml "$recovery/"
+  echo "Preserved extra lock: $recovery"
+fi
+git status --short
+git pull --ff-only origin main
+```
+
+If there are other local edits or pull conflicts, stop and preserve/review them. Do not overwrite. Use the exact Node pin from engineering/dependencies/dev-targets.json. Codespaces normally includes nvm; initialize it if necessary. Install the pinned pnpm in a fresh user-owned temporary tool directory, not into the repository.
+
+```bash
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+[ ! -s "$NVM_DIR/nvm.sh" ] || . "$NVM_DIR/nvm.sh"
+nvm install 24.23.0
+nvm use 24.23.0
+tool="$(mktemp -d "$HOME/pp-pnpm.XXXXXXXX")"
+npm install --prefix "$tool" --ignore-scripts --no-audit --no-fund pnpm@12.26.0
+export PATH="$tool/node_modules/.bin:$PATH"
+node --version
+pnpm --version
+```
+
+If nvm is absent, use the official nvm install instructions (https://github.com/nvm-sh/nvm), then repeat. No toolchain version drift. Ensure jq, curl, git, unzip and browser runtime dependencies are installed in the Codespace (not the host). For missing browser system libraries, install the approved prerequisites in the Codespace; the candidate harness installs the pinned Chromium browser. For the full three-product unified build, also use the exact scanner and Office/PDF requirements in FOUR-SITE-PUBLICATION-RUNBOOK.md. Do not assume a full portfolio build is necessary for Accounting.
+
+## Run Accounting only
+
+After this PR merges and its exact-head checks pass:
+
+```bash
+bash scripts/accounting-candidate-codespaces.sh
+```
+
+This refuses untracked Accounting source, dirty tracked files, mismatched toolchain and non-Codespaces environments. It builds using existing isolated frozen lock, exports outside repository to a fresh private home directory, independently checks the exact digest from separate local build evidence and serves verified bytes on 127.0.0.1:4173. Default server remains loopback only; explicit Codespaces mode additionally admits the one exact derived app.github.dev Host. No trust in X-Forwarded-Host and no wider listener. Actual GitHub port privacy is not verified by the app. In Codespaces Ports panel, forward 4173 if necessary, confirm visibility Private, open the Forwarded Address in a separate browser tab (not an embedded frame). Use synthetic PNG/JPEG only. Stop Ctrl+C, remove the forward, stop Codespace when finished. Retain exact evidence locally. Do not publish port or use real member data. Actual remote proxy behaviour and user acceptance need observation; automated tests simulate Host only. GitHub guide: https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace
+
+## Three-product verification (optional, separate)
+
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run product:root:verify &&
+node scripts/current-app-source.mjs --delta &&
+node scripts/historical-source-snapshot.mjs &&
+pnpm run product:unified &&
+pnpm run product:unified:verify
+```
+
+Run only with full prerequisites and no existing output. Preserve previous dist/unified-products outside checkout before rebuilding if present; no overwrite. Unified output contains IMGENGINE Free, Language Platform and Design Platform only; existing portal links are loopback and require local forwarding, not a four/five-site public launch. No release approval implied. Accounting remains separate.
