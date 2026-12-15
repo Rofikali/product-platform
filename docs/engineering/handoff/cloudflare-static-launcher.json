@@ -1,0 +1,42 @@
+{
+  "id": "cloudflare-static-launcher",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Four existing Workers Static Assets targets",
+  "baseline": "bf6d0017287fd7e75877d4e4507a5f23047e1bf8",
+  "objective": "Prepare a zero-domain-cost static release candidate with a usable portal and exact browser navigation.",
+  "changes": [
+    "Add a workers.dev account shortcut alongside explicit JSON origins and report four static configurations and digests.",
+    "Render visitor copy for workers.dev and replay the selected four packaged sites during desktop Chromium verification."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep external provider operations manual and retain noindex.",
+      "reason": "An offline build cannot establish ownership, actual account pricing or release acceptance."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "27 focused Node tests passed on Node 24.24.0 using the relevant source subset.",
+      "evidence": "Portal, hosted origin and portal review, preparation, Cloudflare preflight, Worker targets, exact local preview and release plan tests."
+    },
+    {
+      "status": "pending",
+      "claim": "Pinned build, full CI and intercepted exact browser navigation",
+      "evidence": "Review the pull request and subsequent main workflow for the selected commit."
+    }
+  ],
+  "risks": [
+    "Existing names can collide. A change to portal bytes requires fresh review. Provider settings and legal, rights and physical acceptance remain open."
+  ],
+  "next": [
+    {
+      "task": "Review selected release outputs under issue #88",
+      "status": "pending",
+      "owner": "Operator and reviewers",
+      "acceptance": "Exact main CI, target digests, independent approvals, actual account checks and authorized publication decision."
+    }
+  ],
+  "rollback": "Revert this change through review and prepare new outputs in a fresh checkout. No provider state changes."
+}

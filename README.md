@@ -1,5 +1,9 @@
 # Product Platform
 
+### Cloudflare static hosting preparation · 2026-12-15
+
+[Cloudflare Workers Free quick start](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md) covers the three static web tools and portal. Run `node scripts/prepare-four-site-review.mjs --workers-dev ACCOUNT_SUBDOMAIN` from a clean, provisioned Linux checkout to prepare four independent targets without publishing. Accounting remains separate.
+
 ### Accounting-local CI
 
 [Product-local CI decision](docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md): accounting-only changes use accounting runtime tests and lightweight portfolio/source checks; shared/root/unknown/routing changes retain full coverage. Existing named matrix checks may acknowledge unaffected scope without running legacy tests. No release authorization or branch-rule changes.

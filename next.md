@@ -1,5 +1,9 @@
 # Product Platform task registry
 
+### Cloudflare static hosting preparation · 2026-12-15
+
+Follow the [Cloudflare Workers Free quick start](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md). Check main CI and the exact four-site navigation result. Confirm the real account and names, prepare the operator build and review its hashes, rights, device and provider evidence under #88. Never substitute CI fixture results for live acceptance.
+
 ### ACC-02 product-local CI routing (2026-12-12)
 
 PR #113 merged at bddd0d80ee3d5c632dc3f8dfe16137c2d91be6af; all six PR workflows succeeded. Owner requests no legacy product runtime testing on accounting-only changes. New exact-diff routing policy, regression tests, dedicated scan and scoped workflows proposed. [Decision](docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md) / [handoff](docs/engineering/handoff/acc-02-product-local-ci.json). Next: verify this policy's full CI, then prove fast lane in an actual accounting-only feature PR. Continue ACC-03–06 initial implementation and full canonical workspace admission as separately required; existing release boundaries unchanged.

@@ -1,5 +1,9 @@
 # Engineering skills and verification
 
+### Cloudflare static hosting preparation · 2026-12-15
+
+See the [Cloudflare Workers Free quick start](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md). Test with `node --test scripts/{product-portal,hosted-portal-review,hosted-origin-browser,prepare-four-site-review,workers-dev-review,workers-dev-local-preview}.test.mjs` in Bash. Verify the exact Chromium replay navigates all four selected sites via loopback and the receipt matches.
+
 ### Product-local CI execution
 
 Use `node --test scripts/ci-product-scope.test.mjs` and inspect the exact diff and workflow step evidence. Accounting-only changes still execute real accounting scan, tests and browser candidate; legacy builds/replays are not affected. Full routing-policy and shared changes remain tested. Never claim saved time before observed evidence. See docs/architecture/ACCOUNTING-PLATFORM-CI-SCOPE.md.

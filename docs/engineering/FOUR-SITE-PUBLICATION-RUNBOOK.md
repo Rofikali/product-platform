@@ -2,6 +2,36 @@
 
 Status: review-only. Active gate: [issue #88](https://github.com/Rofikali/product-platform/issues/88). This document is not authorization to publish, acquire services, modify a provider account, or remove candidate noindex controls. The original repositories remain intact; the active monorepo is public.
 
+## Cloudflare Workers Free quick start
+
+Use a clean checkout in Ubuntu 24.04 inside Docker Desktop, with the prerequisites in section 3. Check the actual Free plan, the account's workers.dev subdomain and all four name assignments before choosing targets. No Cloudflare login or API key is needed to build. Run from the repository root, replacing `ACCOUNT_SUBDOMAIN` with the single label shown in Workers & Pages.
+
+```sh
+node scripts/prepare-four-site-review.mjs --workers-dev ACCOUNT_SUBDOMAIN
+```
+
+This invokes the existing build, audit, scan, packaging, local HTTP checks and independent release proposals. The build bootstraps the pinned pnpm in a temporary directory. It needs network access for dependencies and browser setup. It makes no Cloudflare changes. The same shortcut works with `pnpm run product:release:prepare -- --workers-dev ACCOUNT_SUBDOMAIN`. If a name is taken, use the explicit four-origin file in section 3 instead. Never replace another site implicitly.
+
+| Site | Default Worker name | Assets directory under dist/workers-dev-review |
+| --- | --- | --- |
+| Image tools | imgengine-free | imgengine-free/public |
+| Writing tools | language-platform | language-platform/public |
+| Design editor | design-platform | design-platform/public |
+| Portal, last | product-portal | product-portal/public |
+
+Each origin is `https://WORKER.ACCOUNT_SUBDOMAIN.workers.dev`. Keep each generated `wrangler.json` next to its own public directory. Do not upload the repository, enclosing dist tree or receipts. The portal contains visitor-facing copy for workers.dev, local CSS and three direct links. The local and generic review labels remain for other previews. Noindex remains on all four sites. Accounting is a separate candidate.
+
+The command prints four STATIC_SITE records and a REVIEW_RECEIPT with the checkout and SHA-256. Preserve these privately. After independent comparison with the selected target receipt, run these commands using the selected account and digest in place of both placeholders.
+
+```sh
+node scripts/workers-dev-local-preview.mjs check ACCOUNT_SUBDOMAIN RECEIPT_SHA256
+node scripts/actual-unified-workspace.mjs --exact-target-replay=desktop-chromium --account=ACCOUNT_SUBDOMAIN --receipt-sha256=RECEIPT_SHA256
+```
+
+Look for `EXACT_FOUR_SITE_NAVIGATION_PASS` and the successful IMGENGINE replay for the same hash. Chromium opens the packaged portal at a narrow viewport, follows all three links through intercepted requests to loopback, and checks the destinations, storage isolation, referrer and security headers. CI uses a reserved fixture account. Neither run verifies DNS, live edge behavior or ownership. Keep section 2 and issue #88 open until the actual evidence is available.
+
+[Static asset requests and storage](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) are free under the published terms. The [Free plan limits](https://developers.cloudflare.com/workers/platform/limits/) are 20,000 files per Worker version and 25 MiB per file. Existing inventory checks count even the header file conservatively. Keep configurations assets-only, with no Worker script, paid bindings, preview URLs or domain purchase. Cloudflare describes [workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) as intended for personal or hobby sites. Reassess domain and availability needs before business-critical usage.
+
 ## 1. Integrated verification and evidence
 
 The Actual single-lock workspace candidate workflow also runs after pushes to main, including merge commits, with the existing exact checkout, frozen lock, full candidate and three replay lanes. Require the push run for the intended exact main SHA to succeed; a green PR merge-ref run is not a substitute. If main advances, choose and verify the exact new candidate; do not conflate old metadata with new bytes. Manual dispatch remains available. Store bounded metadata only in CI (three-day retention); preserve required evidence privately before expiry. No deployable artifact upload, provider credential or automatic deployment is introduced. Standard public GitHub-hosted Linux runners are intended; verify actual account entitlement, avoid larger runners/paid services, and do not assume future pricing.
@@ -13,7 +43,7 @@ The Actual single-lock workspace candidate workflow also runs after pushes to ma
 - Confirm operator identity, applicable legal/privacy obligations, notices and support contact. Confirm actual account access, Free entitlement, MFA/recovery and spending controls.
 - Confirm four distinct new or explicitly approved existing Worker names, common account subdomain, no conflicting routes or paid bindings, and the exact target account. Do not overwrite unrelated Workers. No provider account/availability confirmation is implied here.
 - Complete physical-device tests, actual print and PDF dimensions/opening, keyboard/assistive technology, Language offline/export and Design autosave/recovery against the exact release candidate. Use synthetic test content.
-- Obtain explicit owner approval bound to the exact source, lock, four target origins, configuration and static tree digests, rights evidence, and publication scope. Existing candidate files contain noindex and review-only notices. A production/indexable variant, including changes to these notices or headers, needs separately reviewed rebuilt bytes and approval. Noindex does not restrict access.
+- Obtain explicit owner approval bound to the exact source, lock, four target origins, configuration and static tree digests, rights evidence, and publication scope. All candidates retain noindex. Review product notices and visitor-facing workers.dev portal copy on the selected build. A production/indexable variant, including changes to these notices or headers, needs separately reviewed rebuilt bytes and approval. Noindex does not restrict access.
 
 ## 3. Local preparation (not deployment)
 

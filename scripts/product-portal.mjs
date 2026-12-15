@@ -29,9 +29,21 @@ export function validateHostedOrigins(origins){
 export function renderPortal(origins=null){
  const hosted=origins!==null;
  if(hosted)validateHostedOrigins(origins);
- const cards=products.map(p=>`<article class="pp-card pp-stack"><h2>${p.name}</h2><p>${p.description}</p><p class="pp-muted">${p.dataBehavior}</p><a class="pp-link" href="${hosted?origins[p.id]:`http://127.0.0.1:${p.port}`}/" rel="noreferrer">Open ${p.name}</a></article>`).join('\n');
+ // Only the four Workers Static Assets targets use the visitor-facing launcher.
+ const workers=hosted&&Object.values(origins).every(url=>new URL(url).hostname.endsWith('.workers.dev'));
+ const cards=products.map(p=>`<article class="pp-card pp-stack"><h2>${p.name}</h2><p>${p.description}</p><p class="pp-muted">${p.dataBehavior}</p><a class="pp-link pp-button" href="${hosted?origins[p.id]:`http://127.0.0.1:${p.port}`}/" rel="noreferrer">Open ${p.name}</a></article>`).join('\n');
+ const title=workers?'Free tools for images, writing and design':hosted?'hosted review':'local review';
+ const label=workers?'Free browser tools':hosted?'HOSTED CANDIDATE · NOT AUTHORIZED':'LOCAL REVIEW · NOT PUBLISHED';
+ const intro=workers?'Choose a tool to work with files on this device. No sign-in required.':
+  hosted?'Review configuration only. Confirm the destinations before publication.':'Start the corresponding local product preview before opening it.';
  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Product Platform — ${hosted?'hosted review':'local review'}</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./portal.css"></head><body class="pp-ui"><main class="pp-container pp-stack"><header><p class="pp-muted">${hosted?'HOSTED CANDIDATE · NOT AUTHORIZED':'LOCAL REVIEW · NOT PUBLISHED'}</p><h1>Product Platform</h1><p>Three independent, browser-local products.</p></header><p>${hosted?'Review configuration only; product destinations must be independently authorized before publication.':'Start the corresponding local product preview before opening it.'} Each product has a separate origin; this directory does not embed or share document or image data.</p><nav class="pp-grid" aria-label="Products">${cards}</nav><footer class="pp-muted">Development candidate. No account, analytics or shared storage in this launcher.</footer></main></body></html>\n`;
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Product Platform — ${title}</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./portal.css"></head><body class="pp-ui"><main class="pp-container pp-stack"><header class="pp-stack">
+<p class="pp-muted eyebrow">${label}</p>
+<h1>Product Platform</h1>
+<p>${intro}</p>
+</header>
+<nav class="pp-grid" aria-label="Products">${cards}</nav>
+<footer class="pp-muted">Each tool opens on its own site. This page does not collect or share your files.</footer></main></body></html>\n`;
 }
 export function buildPortal(out,source=root,origins=null){
  assert.ok(!existsSync(out),'portal output already exists');
@@ -44,7 +56,18 @@ export function buildPortal(out,source=root,origins=null){
    write(name,readFileSync(path));
   }
   write('index.html',renderPortal(origins));write('_headers',headers);
-  write('portal.css','body{margin:0;min-height:100vh}main{padding-block:2rem}h1,h2,p{margin:0}h1{font-size:clamp(2rem,5vw,3rem)}nav a{display:inline-flex;align-items:center;min-height:44px}footer{padding-block:1rem}\n');
+  write('portal.css',`body{margin:0;min-height:100vh}
+main{padding-block:clamp(1.5rem,7vw,5rem);gap:2rem}
+header{gap:.5rem}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,6vw,3.75rem);letter-spacing:-.04em;line-height:1.1}
+h2{font-size:1.3rem;line-height:1.3}
+.eyebrow{font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--pp-accent)}
+article{grid-template-rows:auto auto 1fr auto;border-top:4px solid var(--pp-accent);padding:1.25rem}
+article .pp-muted,footer{font-size:var(--pp-text-sm)}
+nav a{min-height:44px;text-decoration:none}
+footer{padding-block:1rem;border-top:1px solid var(--pp-border)}
+`);
   const summary=inventory(pending);assert.equal(summary.files,5);
   assert.ok(!existsSync(out));renameSync(pending,out);assert.deepEqual(inventory(out),summary);return summary;
  }finally{if(existsSync(pending))rmSync(pending,{recursive:true,force:true});}
