@@ -1510,7 +1510,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
             <tbody><tr v-for="(row,i) in page.rows" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody>
           </table>
-          <p>Reviewed source transcription — not an actual account record or journal posting.</p>
+          <p>Reviewed source transcription — not an actual account record or journal posting.</p><p v-if="page.split">Composite {{page.split.layout}} region {{page.split.index+1}}/2 · Parent SHA-256 {{page.split.parentSha256}} · Crop SHA-256 {{page.originalSha256}}</p>
         </div>
       </div>
     </section>
