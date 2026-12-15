@@ -654,3 +654,8 @@ Accounting extraction recovery: if local preparation fails, read the page-specif
 ### Summary-order recovery — 2026-12-15
 
 Accounting review now displays required summary sequence, missing/unmatched labels and direct navigation to affected cells. For a payment page, compare মুঠ খৰচ, হাতত থকা জমা and সৰ্বমুঠ in that order. Verified downloads remain gated by source review.
+
+
+### Automatic grid preprocessing — 2026-12-15
+
+Accounting now has experimental automatic table-line suppression before local OCR for calibrated upright ASRLM pages. It leaves the original review image unchanged, displays whether suppression ran, and allows comparison of the recognition-only image. No extra API, paid dependency or guaranteed handwritten accuracy.
