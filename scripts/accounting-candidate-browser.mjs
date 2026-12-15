@@ -367,9 +367,8 @@ try{
  await page.getByLabel('Select document image').setInputFiles({name:'printed-table.png',mimeType:'image/png',buffer:Buffer.from(tableImage)});
  await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
  await page.getByLabel('OCR language').selectOption('eng');
- await page.getByRole('button',{name:'Recognize text locally'}).click();
+ await page.getByRole('button',{name:'Extract image into accounting fields'}).click();
  await draft.waitFor({timeout:70000});
- await page.getByRole('button',{name:'Extract configured table from image'}).click();
  const imageRegion=page.getByRole('region',{name:'Image preparation'});
  const geometryResult=imageRegion.getByRole('status').filter({hasText:/Extracted \d+ candidate rows/}).or(imageRegion.getByRole('alert'));
  await geometryResult.waitFor();
@@ -378,6 +377,21 @@ try{
  const extracted=await draft.inputValue();
  assert.match(extracted,/2025-04-05\tSavings\t1000\tM01\tR101/);
  assert.match(extracted,/2025-04-06\tExpense\t20\t\tV102/);
+ const grid=page.getByRole('region',{name:'Extracted accounting fields',exact:true});
+ await grid.waitFor();
+ assert.equal(await grid.getByLabel('Extracted row 1 Date',{exact:true}).inputValue(),'2025-04-05');
+ assert.equal(await grid.getByLabel('Extracted row 1 Member / SHG ID',{exact:true}).inputValue(),'M01');
+ assert.equal(await grid.getByLabel('Extracted row 2 Receipt / voucher',{exact:true}).inputValue(),'V102');
+ const amountField=grid.getByLabel('Extracted row 1 Amount',{exact:true});
+ assert.equal(await amountField.inputValue(),'1000');
+ await page.getByText('I checked this text against the source image').click();
+ await amountField.fill('1001');
+ assert.match(await draft.inputValue(),/Savings\t1001\tM01/);
+ assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
+ await amountField.fill('1000');
+ assert.equal(await page.getByRole('button',{name:'Map reviewed table'}).isDisabled(),true);
+ await page.getByText('No posted transactions.').waitFor();
+ console.log('ACCOUNTING_IMAGE_FIELDS_PASS — actual image to editable fields; edits revoke review, no automatic posting');
  assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
  await page.getByText('I checked this text against the source image').click();
  await page.getByRole('button',{name:'Map reviewed table'}).click();
@@ -387,6 +401,28 @@ try{
  await page.getByRole('button',{name:'Post reviewed batch'}).click();
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:/V102 · OCR source/}).waitFor();
  assert.ok(await page.getByRole('cell',{name:'980.00',exact:true}).count()>=1);
+ const basic=page.getByRole('region',{name:'Basic Assamese cash book',exact:true});
+ await basic.getByRole('button',{name:'Open basic cash book'}).click();
+ const receiptPage=basic.getByRole('region',{name:'Basic receipt page 1',exact:true});
+ await receiptPage.getByRole('columnheader',{name:'তাৰিখ',exact:true}).waitFor();
+ assert.equal(await receiptPage.locator('tbody tr').count(),19);
+ const receiptRow=receiptPage.locator('tbody tr').filter({hasText:'R101'});
+ assert.deepEqual(await receiptRow.locator('td').allTextContents(),['2025-04-05','Savings · M01','','R101','1,000.00','0.00','1,000.00']);
+ await basic.getByRole('button',{name:'খৰচ — Payments',exact:true}).click();
+ const paymentPage=basic.getByRole('region',{name:'Basic payment page 1',exact:true});
+ const paymentRow=paymentPage.locator('tbody tr').filter({hasText:'V102'});
+ assert.deepEqual(await paymentRow.locator('td').allTextContents(),['2025-04-06','Expense','','V102','20.00','0.00','20.00']);
+ assert.equal(await paymentPage.locator('tbody tr').count(),19);
+ // Actual CSV export for the payment page; let Chromium download burst counter reset.
+ await page.waitForTimeout(1100);
+ const basicDownload=page.waitForEvent('download');
+ await basic.getByRole('button',{name:'Download selected basic register CSV',exact:true}).click();
+ const basicFile=await basicDownload;
+ const basicCsv=await readFile(await basicFile.path(),'utf8');
+ assert.match(basicCsv,/"তাৰিখ","বিৱৰণ","সাধাৰণ খতিয়ান পৃষ্ঠা নং","ৰচিদ নং","নগদ","বেংক","মুঠ"/);
+ assert.match(basicCsv,/"2025-04-06","Expense","","V102",20\.00,0\.00,20\.00/);
+ await basic.getByRole('button',{name:'Hide basic cash book'}).click();
+ console.log('ACCOUNTING_BASIC_ASSAMESE_REGISTER_PASS — actual reviewed image postings to respective receipt/payment pages and CSV');
  console.log('ACCOUNTING_IMAGE_TABLE_PASS — actual image to reviewed two-row journal');
 
 
