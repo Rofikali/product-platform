@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -165,7 +165,7 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
@@ -235,13 +235,13 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
        item.preprocessStatus='Grid preprocessing applied — '+variant.horizontalLines+' horizontal, '+variant.verticalLines+' vertical line groups; '+variant.removedPixels+' dark pixels suppressed.'
      }
      item.ocrRuns++
-     await recognizeImage(undefined,true,variant??undefined)
+     await recognizeImage(undefined,true,variant??undefined,item)
      if(epoch!==uploadEpoch)return
      const sourceCurrent=()=>generation===expected&&previewDigest.value===item.digest&&sourceDigest.value===item.original
      if(variant&&sourceCurrent()&&!ocrBusy.value&&(ocrError.value||ocrSource.value!==item.ocrDigest||!ocrGeometry.value)){
        URL.revokeObjectURL(item.ocrPreview);item.ocrPreview='';item.ocrDigest=item.digest
        item.preprocessStatus='Enhanced recognition failed; retried original prepared image.'
-       item.ocrRuns++;await recognizeImage(undefined,true)
+       item.ocrRuns++;await recognizeImage(undefined,true,undefined,item)
        if(epoch!==uploadEpoch)return
      }
      if(!sourceCurrent()||ocrError.value||ocrSource.value!==item.ocrDigest||!ocrGeometry.value)throw Error(ocrError.value||'No usable OCR geometry. Retry or use Advanced tools.')
@@ -267,7 +267,7 @@ async function selectAsrlmImage(event:Event){
    for(const file of files){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:''})
+     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:''})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item)
@@ -287,7 +287,7 @@ async function retryUploadExtraction(item:UploadDraft){
  uploadRecognition.delete(item.id);item.recognitionCached=false
  if(item.preview)URL.revokeObjectURL(item.preview)
  if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview)
- item.ocrPreview='';item.ocrDigest='';item.preprocessStatus='';item.preview='';item.original='';item.digest='';item.aiEligible=false;item.aiSide='';item.aiText='';item.aiReplace=false;item.aiError=''
+ item.ocrPreview='';item.ocrDigest='';item.preprocessStatus='';item.numericAttempts=0;item.numericCandidates=[];item.numericStatus='';item.preview='';item.original='';item.digest='';item.aiEligible=false;item.aiSide='';item.aiText='';item.aiReplace=false;item.aiError=''
  uploadStatus.value='Retrying local extraction…'
  try{await processUploadDraft(item)}finally{uploadBusy.value=false;if(epoch===uploadEpoch)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
 }
@@ -306,13 +306,20 @@ function applyAiTranscription(item:UploadDraft){
    if(!side)throw Error('Choose the page type.')
    const rows=parseAsrlmAiDraft(asrlm,item.aiText,side,item.original)
    if(uploadDrafts.value.some(x=>x.id!==item.id&&(x.side===side||x.original===item.original))||sides.some(s=>asrlmPages.value[s]?.originalSha256===item.original)||asrlmPages.value[side])throw Error('Remove the existing source image or saved page first.')
-   item.side=side;item.rows=rows;item.unplaced=[];item.aiImported=true;item.manualFallback=false
+   item.side=side;item.rows=rows;item.unplaced=[];item.aiImported=true;item.manualFallback=false;item.numericCandidates=[];item.numericStatus=''
    editUploadDraft(item);uploadRecognition.delete(item.id);item.recognitionCached=false
    item.aiText='';item.aiReplace=false
  }catch(e){item.aiError=e instanceof Error?e.message:'ASRLM_AI_IMPORT_FAILED'}
 }
 const uploadIssues=computed(()=>new Map(uploadDrafts.value.map(item=>[item.id,item.side?asrlmReviewIssues(asrlm,item.side,item.rows):[]])))
 function draftIssues(item:UploadDraft){return uploadIssues.value.get(item.id)??[]}
+function activeNumericCandidates(item:UploadDraft){return item.numericCandidates.filter(candidate=>item.rows[candidate.row]?.[candidate.column]===candidate.previous)}
+function applyNumericCandidate(item:UploadDraft,candidate:AsrlmNumericCandidate){
+ if(uploadBusy.value||!activeNumericCandidates(item).includes(candidate))return
+ item.rows[candidate.row]![candidate.column]=candidate.value
+ item.numericCandidates=item.numericCandidates.filter(c=>c!==candidate)
+ editUploadDraft(item)
+}
 const uploadSummaryProgress=computed(()=>new Map(uploadDrafts.value.flatMap(item=>item.side?[[item.id,asrlmSummaryProgress(asrlm,item.side,item.rows)] as const]:[])))
 function summaryProgress(item:UploadDraft){return uploadSummaryProgress.value.get(item.id)}
 function focusSourceCell(item:UploadDraft,row:number,column:number){
@@ -621,7 +628,7 @@ function clearRecognition(){
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
  ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft='';retryRaw.value='';rawOcr.value=null;qualityReference.value='';qualityResult.value=null;qualityError.value=''
 }
-async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob:Blob;digest:string}){
+async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob:Blob;digest:string},asrlmDraftItem?:UploadDraft){
  if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
  if(retry){ocrReviewed.value=false;invalidateMapping();ocrError.value='';retryRaw.value=''}else clearRecognition()
  const ticket=++ocrGeneration,blob=asrlmInput?.blob??preparedBlob,digest=asrlmInput?.digest??previewDigest.value
@@ -670,6 +677,34 @@ async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob
    ocrGeometry.value=typeof result.data.tsv==='string'&&result.data.tsv.length<=1000000?result.data.tsv:''
    rawOcr.value=result.data.text;ocrText.value=result.data.text;ocrSource.value=digest
    ocrStatus.value='Recognition complete — verify against the image'
+   // Keep the completed page OCR intact, even if an optional cell pass fails.
+   // Reuse the same local worker and the same 60-second recognition deadline.
+   if(asrlmDraftItem&&asrlmMode&&!retry&&ocrGeometry.value){
+     const item=asrlmDraftItem,epoch=uploadEpoch
+     item.numericCandidates=[];item.numericStatus=''
+     try{
+       const projection=projectAsrlmFullPage(asrlm,ocrGeometry.value,previewWidth.value,previewHeight.value)
+       if(projection.side){
+         const targets=asrlmNumericTargets(asrlm,projection.side,projection.rows,previewWidth.value,previewHeight.value)
+         if(targets.length){
+           ocrStatus.value='Re-reading malformed numerical fields locally'
+           await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,tessedit_char_whitelist:'0123456789০১২৩৪৫৬৭৮৯/.,'}),deadline])
+           for(const target of targets){
+             if(ticket!==ocrGeneration||epoch!==uploadEpoch||expired)break
+             item.numericAttempts++
+             const cell=await Promise.race([ready.recognize(blob,{rectangle:target.rectangle},{text:true}),deadline])
+             if(ticket!==ocrGeneration||epoch!==uploadEpoch||expired)break
+             const candidate=asrlmNumericCandidate(asrlm,target,cell.data.text)
+             if(candidate)item.numericCandidates.push(candidate)
+           }
+           if(ticket===ocrGeneration&&epoch===uploadEpoch)item.numericStatus='Targeted numeric reread complete. Compare any alternatives with the source.'
+         }
+       }
+     }catch{
+       if(ticket===ocrGeneration&&epoch===uploadEpoch)item.numericStatus='Targeted numeric reread stopped; original page transcription retained.'
+     }
+     if(ticket===ocrGeneration&&epoch===uploadEpoch)ocrStatus.value='Recognition complete — verify against the image'
+   }
  }catch(e){
    if(ticket===ocrGeneration){ocrError.value=e instanceof Error&&['OCR_TIMEOUT','OCR_RESULT_LIMIT','OCR_RETRY_STALE','OCR_RETRY_INVALID'].includes(e.message)?e.message:'OCR_PROCESS_FAILED';ocrStatus.value=''}
  }finally{
@@ -1131,6 +1166,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <h3>{{item.side?asrlmSideLabel(item.side):'Page type not confirmed'}}</h3>
           <p>{{item.file.name}} · <span data-testid="asrlm-ocr-runs">OCR runs: {{item.ocrRuns}}</span></p>
           <p v-if="item.preprocessStatus" role="status" data-testid="asrlm-grid-preprocessing">{{item.preprocessStatus}}</p>
+          <p v-if="item.numericAttempts" data-testid="asrlm-numeric-attempts">Targeted numeric rereads: {{item.numericAttempts}}</p>
+          <p v-if="item.numericStatus" role="status">{{item.numericStatus}}</p>
           <details v-if="item.ocrPreview"><summary>Compare OCR-only grid-suppressed image</summary><p>Experimental recognition input only. Verify against the unchanged source image; some handwriting touching grid lines may be affected.</p><img :src="item.ocrPreview" alt="Grid-suppressed recognition input" class="document-preview"><p>OCR input SHA-256: <code data-testid="asrlm-ocr-input-digest">{{item.ocrDigest}}</code></p></details>
           <p v-if="item.error" role="alert">{{item.error}} <span v-if="item.error.includes('ASRLM_AMOUNT')">— Compare the indicated row’s rupees and paise with the source image. Do not guess a missing amount.</span></p>
           <template v-if="!item.rows.length&&!uploadBusy">
@@ -1163,6 +1200,15 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <tbody><tr v-for="(row,i) in item.rows" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input :id="'source-cell-'+item.id+'-'+i+'-'+j" v-model="row[j]" :disabled="uploadBusy" :aria-invalid="draftIssues(item).some(issue=>issue.row===i&&issue.column===j)||undefined" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120" @input="editUploadDraft(item)"></td></tr></tbody>
             </table></div></div>
             <p v-if="item.unplaced.length" role="alert">Unplaced OCR words: {{item.unplaced.join(' · ')}}. Compare with the source and correct the cells.</p>
+            <div v-if="activeNumericCandidates(item).length" class="asrlm-correction-panel" role="region" aria-label="Targeted numeric OCR alternatives">
+              <h4>Targeted numeric OCR alternatives</h4>
+              <p>These values were re-read locally from individual cells, not calculated from totals. Compare with the original image before accepting. The original transcription is unchanged until you confirm.</p>
+              <ol><li v-for="candidate in activeNumericCandidates(item)" :key="candidate.row+'-'+candidate.column">
+                Row {{candidate.row+1}} · {{physicalColumns[candidate.column]?.label}}: {{candidate.previous}} → {{candidate.value}}
+                <button type="button" :disabled="uploadBusy" @click="focusSourceCell(item,candidate.row,candidate.column)">Go to numeric cell</button>
+                <button type="button" :disabled="uploadBusy" @click="applyNumericCandidate(item,candidate)">Confirm {{candidate.value}} from image</button>
+              </li></ol>
+            </div>
             <div v-if="item.side&&summaryProgress(item)?.missing.length" class="asrlm-correction-panel" role="region" aria-label="Required summary sequence">
               <h4>Required summary sequence</h4>
               <p>Compare the printed summary labels with your source. A later summary can fail when an earlier label is missing or misread. Do not change a correct later row to fix a missing earlier one.</p>

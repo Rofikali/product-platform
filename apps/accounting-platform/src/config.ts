@@ -787,3 +787,47 @@ export function suppressAsrlmGridLines(format:AsrlmFormat,source:Uint8ClampedArr
  for(const x of vertical)for(let y=y0;y<y1;y++)erase(x,y)
  return {pixels:removedPixels?output:source,horizontalLines:hCount,verticalLines:vCount,removedPixels}
 }
+
+
+// Second-pass recognition is deliberately limited to existing, nonblank
+// malformed date/amount cells. Do not infer values for absent cells or select
+// a candidate based on whether it happens to balance the books.
+export const ASRLM_NUMERIC_RETRY_LIMIT=4
+export type AsrlmNumericTarget=Readonly<{row:number;column:number;previous:string;rectangle:Readonly<{left:number;top:number;width:number;height:number}>}>
+export type AsrlmNumericCandidate=Readonly<{row:number;column:number;previous:string;value:string}>
+function asrlmNumericValid(format:AsrlmFormat,column:number,value:string){
+ if(!value.trim())return false
+ try{
+   if(column===0)asrlmDate(format,value)
+   else if(column===4||column===6)asrlmUnsigned(value)
+   else if(column===5||column===7){if(!/^\d{2}$/.test(digits(value.trim())))return false}
+   else if(column===8)asrlmTotal(value)
+   else return false
+   return true
+ }catch{return false}
+}
+export function asrlmNumericTargets(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],width:number,height:number):AsrlmNumericTarget[]{
+ const crop=asrlmPageCrop(format,side,width,height)
+ if(rows.length!==format.rowsPerPage||rows.some(row=>row.length!==9||row.some(v=>typeof v!=='string'||v.length>120)))throw Error('ASRLM_NUMERIC_ROWS')
+ const ends=[0];for(const col of asrlmPhysicalColumns(format))ends.push(ends[ends.length-1]!+col.width)
+ const result:AsrlmNumericTarget[]=[]
+ // Totals and monetary subdivisions first, dates last; stable physical order.
+ for(const column of [8,4,6,5,7,0])for(const [row,cells] of rows.entries()){
+   const previous=cells[column]!
+   if(!previous.trim()||asrlmNumericValid(format,column,previous))continue
+   const x0=crop.x+Math.round(crop.width*ends[column]!/1000),x1=crop.x+Math.round(crop.width*ends[column+1]!/1000)
+   const y0=crop.y+Math.round(crop.height*row/format.rowsPerPage),y1=crop.y+Math.round(crop.height*(row+1)/format.rowsPerPage)
+   const inset=Math.min(2,Math.floor(Math.min(x1-x0,y1-y0)/8))
+   const rectangle={left:x0+inset,top:y0+inset,width:x1-x0-2*inset,height:y1-y0-2*inset}
+   if(rectangle.width<8||rectangle.height<8)continue
+   result.push({row,column,previous,rectangle})
+   if(result.length>=ASRLM_NUMERIC_RETRY_LIMIT)return result
+ }
+ return result
+}
+export function asrlmNumericCandidate(format:AsrlmFormat,target:AsrlmNumericTarget,raw:string):AsrlmNumericCandidate|null{
+ if(typeof raw!=='string'||raw.length>120)return null
+ const value=raw.trim()
+ if(!value||value===target.previous.trim()||/[\u0000-\u001f\u007f]/.test(value)||!asrlmNumericValid(format,target.column,value))return null
+ return {row:target.row,column:target.column,previous:target.previous,value}
+}

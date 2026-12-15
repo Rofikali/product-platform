@@ -659,3 +659,8 @@ Accounting review now displays required summary sequence, missing/unmatched labe
 ### Automatic grid preprocessing — 2026-12-15
 
 Accounting now has experimental automatic table-line suppression before local OCR for calibrated upright ASRLM pages. It leaves the original review image unchanged, displays whether suppression ran, and allows comparison of the recognition-only image. No extra API, paid dependency or guaranteed handwritten accuracy.
+
+
+### Targeted numeric OCR — 2026-12-15
+
+Accounting now attempts bounded targeted rereads for malformed numeric/date cells after full-page OCR. Candidate readings are displayed separately and require explicit comparison with the source. No extra API or paid service.

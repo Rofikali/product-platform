@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1050,4 +1050,30 @@ test('ASRLM grid suppression requires both axes, preserves nearby writing and ne
  assert.equal(value(result.pixels,10,10),0)
  assert.equal(result.pixels.length,source.length)
  assert.throws(()=>suppressAsrlmGridLines(f,source,100,100),/GRID_PIXELS/)
+})
+
+
+test('ASRLM targeted numeric recognition is bounded, cell-local and never fills blanks or edits source',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json')),width=1443,height=2048
+ const rows=Array.from({length:19},()=>Array<string>(9).fill(''))
+ rows[0]=['32/12/26','Expense','1','V01','45x','0','','','22.350']
+ rows[1]=['10/12/26','Expense','2','V02','450','00','17.050','00','450.00']
+ const snapshot=JSON.stringify(rows)
+ const targets=asrlmNumericTargets(f,'payment',rows,width,height)
+ assert.equal(targets.length,ASRLM_NUMERIC_RETRY_LIMIT)
+ assert.deepEqual(targets.map(t=>[t.row,t.column]),[[0,8],[0,4],[1,6],[0,5]])
+ for(const t of targets){
+   const c=asrlmPageCrop(f,'payment',width,height)
+   assert.ok(t.rectangle.left>=c.x&&t.rectangle.top>=c.y&&t.rectangle.left+t.rectangle.width<=c.x+c.width&&t.rectangle.top+t.rectangle.height<=c.y+c.height)
+ }
+ const target=targets[0]!
+ assert.deepEqual(asrlmNumericCandidate(f,target,'22,350\n'),{row:0,column:8,previous:'22.350',value:'22,350'})
+ for(const bad of ['22.350','', '22x350','22\n350','[unclear]','9'.repeat(121)])assert.equal(asrlmNumericCandidate(f,target,bad),null)
+ assert.equal(asrlmNumericCandidate(f,targets[3]!,'0'),null)
+ assert.equal(JSON.stringify(rows),snapshot)
+ const onlyDate=Array.from({length:19},()=>Array<string>(9).fill(''));onlyDate[2]![0]='32/12/26'
+ const date=asrlmNumericTargets(f,'receipt',onlyDate,width,height)[0]!
+ assert.equal(date.column,0);assert.equal(asrlmNumericCandidate(f,date,'31/12/26')?.value,'31/12/26')
+ assert.equal(asrlmNumericCandidate(f,date,'31/02/26'),null)
+ assert.deepEqual(asrlmNumericTargets(f,'receipt',Array.from({length:19},()=>Array(9).fill('')),width,height),[])
 })

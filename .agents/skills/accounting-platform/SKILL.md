@@ -62,3 +62,8 @@ For summary-order errors inspect the required sequence and previous source rows;
 ### Automatic grid preprocessing — 2026-12-15
 
 Use the original prepared review image to verify all extracted fields. The optional displayed recognition-only image may remove grid pixels and has its own transient digest. Verify controlled ruled/unruled browser recognition and pure geometry tests; never claim measured real handwriting accuracy from synthetic data.
+
+
+### Targeted numeric OCR — 2026-12-15
+
+Numeric rereads target existing malformed nonblank fields only, in physical cell regions with small inset; maximum four per page pass. Use source comparison for alternatives, not arithmetic as a truth oracle. Initial transcription survives optional reread failures; review and existing exports remain required.

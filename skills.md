@@ -625,3 +625,8 @@ Exercise ASRLM_SUMMARY_ORDER with an absent earlier summary and a correctly reco
 ### Automatic grid preprocessing — 2026-12-15
 
 Test grid preprocessing with blank, single-axis and calibrated ruled synthetic images; validate dimension limits, preserved source pixels and crossing strokes, no change to geometry, actual browser OCR output and original fallback when no confident grid. Measure real handwritten accuracy separately; do not treat synthetic regression as an accuracy benchmark.
+
+
+### Targeted numeric OCR — 2026-12-15
+
+Verify numeric target planning, cell bounds, nonblank invalid syntax only, four-cell limit, candidate filtering and source immutability. Chromium regression must demonstrate an actual numeric reread while the first-pass value and review gate remain intact. Real handwriting accuracy is not measured by synthetic tests.

@@ -377,6 +377,8 @@ try{
    ctx.font='25px Arial, sans-serif';
    ctx.fillText(side==='payment'?'V101':'R101',710,549);
    ctx.fillText('450',794,549);ctx.fillText('00',912,549);ctx.fillText('450',1183,549);
+   // A printed malformed rupees value, with known source evidence for reread.
+   if(side==='payment')ctx.fillText('450.00',794,620);
    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
    return Array.from(new Uint8Array(await blob.arrayBuffer()));
  },side));
@@ -419,6 +421,13 @@ try{
      const action=grid.getByRole('button',{name,exact:true});assert.equal(await action.isVisible(),true);assert.equal(await action.isDisabled(),true);
    }
  }
+ const malformed=paymentDraft.locator('tbody tr').nth(1).locator('input').nth(4);
+ assert.equal(await malformed.inputValue(),'450.00');
+ await paymentDraft.getByTestId('asrlm-numeric-attempts').filter({hasText:'Targeted numeric rereads: 1'}).waitFor();
+ assert.equal(await malformed.inputValue(),'450.00');
+ assert.equal(await paymentDraft.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ assert.equal(await paymentDraft.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
+ console.log('ACCOUNTING_TARGETED_NUMERIC_PASS — actual cell reread, unchanged first-pass value and existing review gate');
  await receiptDraft.getByTestId('asrlm-grid-preprocessing').filter({hasText:'Grid preprocessing applied'}).waitFor();
  await paymentDraft.getByTestId('asrlm-grid-preprocessing').filter({hasText:'Original prepared image used'}).waitFor();
  await receiptDraft.getByText('Compare OCR-only grid-suppressed image',{exact:true}).click();

@@ -278,3 +278,8 @@ Summary-order recovery: explain missing earlier summary, preserve later correct 
 ### Automatic grid preprocessing — 2026-12-15
 
 Recognition quality milestone: conservative automatic OCR-only grid suppression for calibrated upright pages, preserved source review, no-grid and failed-variant fallback, synthetic pixel and Chromium regressions. Pending exact-head checks and owner ground-truth comparison; next measure handwritten cell-level accuracy and evaluate dedicated numeric recognition before expanding scope.
+
+
+### Targeted numeric OCR — 2026-12-15
+
+Targeted numeric recognition milestone: at most four automatic cell-level rereads using existing worker/deadline, advisory validated alternatives only, unchanged original source and first-pass text. Pending exact-head CI and actual ground-truth accuracy. Dedicated Assamese text recognition and combined-page images remain separate.
