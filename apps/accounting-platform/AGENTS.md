@@ -78,3 +78,8 @@ For composite images, midpoint split is a bounded layout hypothesis, not free-fo
 ### OCR performance and release evidence — 2026-12-15
 
 Maintain aggregate-only stage timings with shared layout inspection separate from per-page active work; include retries but exclude idle time between actions. Do not double-count composite layout. Reuse projected geometry for targeted passes. Printed fixtures are synthetic, not independent handwriting evidence. Keep existing isolated lock and review guards.
+
+
+### OCR upstream provenance — 2026-12-15
+
+OCR source notice links refer only to staged same-origin immutable build assets. Preserve exact upstream license bytes and source model identities; release notice evidence remains review-only. No external OCR calls, new runtime model, dependency or production authorization.
