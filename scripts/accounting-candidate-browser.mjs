@@ -389,8 +389,67 @@ try{
  assert.equal(await page.getByLabel('Crop X').isVisible(),false);
  assert.equal(await page.getByRole('heading',{name:'Record verified transaction'}).isVisible(),false);
  assert.equal(await page.locator('input[type=file][accept="image/png,image/jpeg"]').count(),1);
- await paymentDraft.getByRole('button',{name:'Remove draft'}).click();
- await receiptDraft.getByRole('button',{name:'Remove draft'}).click();
+ // The synthetic full-page OCR fixture intentionally contains only four
+ // body tokens. Complete its known test transcription in the same editable
+ // grids, not by mutating the journal or injecting a retained source object.
+ const completePairDraft=async(grid,rows)=>{
+   const cells=grid.locator('tbody tr');
+   for(const [i,row] of rows.entries())for(const [j,value] of row.entries()){
+     const cell=cells.nth(i).locator('input').nth(j);
+     if(await cell.inputValue()!==value)await cell.fill(value);
+   }
+   const consent=grid.getByLabel('I checked every source cell against the image',{exact:true});
+   const save=grid.getByRole('button',{name:'Retain reviewed ASRLM source page'});
+   await grid.getByRole('button',{name:'Check source totals'}).click();
+   await grid.getByText('Arithmetic matched. Confirm every cell against the source.',{exact:true}).waitFor();
+   await consent.check();
+   const amount=cells.first().locator('input').nth(4),old=await amount.inputValue();
+   await amount.fill('999');assert.equal(await consent.isChecked(),false);assert.equal(await save.isDisabled(),true);
+   await amount.fill(old);await grid.getByRole('button',{name:'Check source totals'}).click();await consent.check();await save.click();
+   await grid.waitFor({state:'detached'});
+ };
+ await completePairDraft(paymentDraft,[
+   ['02/04/25','Expense','8','V101','450','00','','','450'],
+   ['','মুঠ খৰচ','','','450','00','','','450'],
+   ['03/04/25','হাতত থকা জমা','','','100','00','','','100'],
+   ['','সৰ্বমুঠ','','','550','00','','','550']
+ ]);
+ await completePairDraft(receiptDraft,[
+   ['01/04/25','আগৰ জমা','','','100','00','','','100'],
+   ['02/04/25','Savings','2','R101','450','00','','','450'],
+   ['','মুঠ জমা','','','550','00','','','550']
+ ]);
+ const reviewedPair=page.getByRole('region',{name:'Reviewed ASRLM source pages',exact:true});
+ await reviewedPair.getByText(/Paired source arithmetic matched/).waitFor();
+ await page.waitForTimeout(1100);
+ const combinedCsvPending=page.waitForEvent('download');
+ await reviewedPair.getByRole('button',{name:'Download both pages CSV',exact:true}).click();
+ const combinedCsv=await combinedCsvPending;
+ assert.equal(combinedCsv.suggestedFilename(),'training-asrlm-source-both.csv');
+ const pairCsvText=await readFile(await combinedCsv.path(),'utf8');
+ assert.ok(pairCsvText.includes('"02/04/25","Savings","2","R101","450","00","","","450"'));
+ assert.ok(pairCsvText.includes('"02/04/25","Expense","8","V101","450","00","","","450"'));
+ assert.ok(pairCsvText.includes('"03/04/25","হাতত থকা জমা","","","100","00","","","100"'));
+ const pairCsvLines=pairCsvText.replace(/^\uFEFF/,'').trimEnd().split('\r\n');
+ assert.equal(pairCsvLines.length,51);
+ assert.ok(pairCsvText.indexOf('"R101"')<pairCsvText.indexOf('"V101"'));
+ const combinedExcelPending=page.waitForEvent('download');
+ await reviewedPair.getByRole('button',{name:'Download both pages Excel',exact:true}).click();
+ const combinedExcel=await combinedExcelPending;assert.equal(combinedExcel.suggestedFilename(),'training-asrlm-source-both.xlsx');
+ const combinedExcelPath=await combinedExcel.path();
+ execFileSync('unzip',['-tq',combinedExcelPath],{stdio:'pipe'});
+ const combinedMembers=execFileSync('unzip',['-Z1',combinedExcelPath],{encoding:'utf8'}).split('\n');
+ const combinedSheet=execFileSync('unzip',['-p',combinedExcelPath,'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
+ const combinedStrings=combinedMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',combinedExcelPath,'xl/sharedStrings.xml'],{encoding:'utf8'}):'';
+ assert.ok(!/<f(?:\s|>)/.test(combinedSheet));assert.ok(!combinedMembers.some(n=>n.includes('externalLinks')));
+ for(const value of ['R101','V101','আগৰ জমা','হাতত থকা জমা'])assert.ok((combinedSheet+combinedStrings).includes(value),'missing source cell '+value);
+ // Print selects both original source sheets. Do not claim physical page
+ // fidelity from this DOM check; retain the separate actual PDF regression.
+ await page.evaluate(()=>{window.__pairPrintOriginal=window.print;window.print=()=>{window.__pairPrintText=Array.from(document.querySelectorAll('.asrlm-print-sheet')).map(e=>e.textContent);};});
+ await reviewedPair.getByRole('button',{name:'Print both reviewed source pages / Save as PDF'}).click();
+ const pairPrint=await page.evaluate(()=>{const v=window.__pairPrintText;window.print=window.__pairPrintOriginal;delete window.__pairPrintOriginal;delete window.__pairPrintText;return v;});
+ assert.equal(pairPrint.length,2);assert.ok(pairPrint[0].includes('R101'));assert.ok(pairPrint[1].includes('V101'));
+ console.log('ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS — actual paired OCR, corrected reviewed drafts, combined CSV and XLSX, two-sheet print selection');
  await advanced.check();
  await page.getByText('No posted transactions.').waitFor();
  console.log('ACCOUNTING_ASRLM_SIMPLE_WORKSPACE_PASS — one picker, default automatic extraction, advanced tools opt-in');
