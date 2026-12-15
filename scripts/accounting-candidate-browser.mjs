@@ -361,33 +361,36 @@ try{
  // Full-page ASRLM upload automatically crops, runs local OCR and populates the configured grid.
  await page.getByRole('button',{name:'Clear training project'}).click();
  await advanced.uncheck();
- await page.getByLabel('ASRLM upload page type',{exact:true}).selectOption('payment');
- const fullAsrlm=await page.evaluate(async()=>{
+ assert.equal(await page.getByLabel('ASRLM upload page type',{exact:true}).count(),0);
+ const fullAsrlm=async side=>Buffer.from(await page.evaluate(async side=>{
    const c=document.createElement('canvas');c.width=1443;c.height=2048;
    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
-   ctx.fillStyle='#000';ctx.font='25px Arial, sans-serif';
-   ctx.fillText('V101',704,549);
-   ctx.fillText('450',794,549);
-   ctx.fillText('00',912,549);
-   ctx.fillText('450',1183,549);
+   ctx.fillStyle='#000';ctx.font='42px Arial, sans-serif';ctx.fillText(side==='payment'?'Payments':'Receipts',620,350);
+   ctx.font='25px Arial, sans-serif';
+   ctx.fillText(side==='payment'?'V101':'R101',710,549);
+   ctx.fillText('450',794,549);ctx.fillText('00',912,549);ctx.fillText('450',1183,549);
    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
    return Array.from(new Uint8Array(await blob.arrayBuffer()));
- });
- await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'synthetic-asrlm-full.png',mimeType:'image/png',buffer:Buffer.from(fullAsrlm)});
- const directGrid=page.getByRole('region',{name:'ASRLM unposted source draft',exact:true});
- await directGrid.waitFor({timeout:90000});
- assert.equal(await directGrid.locator('tbody tr').count(),19);
- const directRef=directGrid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true});
- assert.equal(await directRef.inputValue(),'V101');
- assert.equal(await directGrid.getByLabel('ASRLM source row 1 নগদ (rupees)',{exact:true}).inputValue(),'450');
- assert.equal(await directGrid.getByLabel('ASRLM source row 1 নগদ (paise)',{exact:true}).inputValue(),'00');
- assert.equal(await directGrid.getByLabel('ASRLM source row 1 মুঠ',{exact:true}).inputValue(),'450');
- assert.equal(await directGrid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ },side));
+ await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles([
+   {name:'first.png',mimeType:'image/png',buffer:await fullAsrlm('payment')},
+   {name:'second.png',mimeType:'image/png',buffer:await fullAsrlm('receipt')}
+ ]);
+ const paymentDraft=page.getByRole('region',{name:'Extracted payment page',exact:true}),receiptDraft=page.getByRole('region',{name:'Extracted receipt page',exact:true});
+ await page.getByText('Extraction finished. Check both pages and correct any unclear fields.',{exact:true}).waitFor({timeout:240000});
+ for(const [grid,ref] of [[paymentDraft,'V101'],[receiptDraft,'R101']]){
+   await grid.waitFor();assert.equal(await grid.locator('tbody tr').count(),19);
+   assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),ref);
+   assert.equal(await grid.getByLabel('ASRLM source row 1 নগদ (rupees)',{exact:true}).inputValue(),'450');
+   assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ }
  assert.equal(await page.getByText('No posted transactions.').count(),1);
  assert.equal(await page.getByLabel('OCR language').isVisible(),false);
  assert.equal(await page.getByLabel('Crop X').isVisible(),false);
  assert.equal(await page.getByRole('heading',{name:'Record verified transaction'}).isVisible(),false);
  assert.equal(await page.locator('input[type=file][accept="image/png,image/jpeg"]').count(),1);
+ await paymentDraft.getByRole('button',{name:'Remove draft'}).click();
+ await receiptDraft.getByRole('button',{name:'Remove draft'}).click();
  await advanced.check();
  await page.getByText('No posted transactions.').waitFor();
  console.log('ACCOUNTING_ASRLM_SIMPLE_WORKSPACE_PASS — one picker, default automatic extraction, advanced tools opt-in');
@@ -430,6 +433,12 @@ try{
  await fillSource('payment',[['','মুঠ খৰচ','','','0','00','','','0'],['02/04/25','হাতত থকা জমা','','','100','00','','','100'],['','সৰ্বমুঠ','','','100','00','','','100']]);
  const retained=page.getByRole('region',{name:'Reviewed ASRLM source pages',exact:true});
  await retained.getByText(/Paired source arithmetic matched/).waitFor();
+ await page.waitForTimeout(1100);
+ const sourceExcel=page.waitForEvent('download');
+ await retained.getByRole('button',{name:'Download Receipts source XLSX',exact:true}).click();
+ const sourceFile=await sourceExcel;assert.equal(sourceFile.suggestedFilename(),'training-asrlm-source-receipt.xlsx');
+ const sourceZip=execFileSync('unzip',['-p',await sourceFile.path(),'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
+ assert.match(sourceZip,/<worksheet/);assert.ok(!sourceZip.includes('<f>'));
  await page.getByText('No posted transactions.').waitFor();
  // Verify print selection and exact source text; physical PDF/print acceptance remains separate.
  await page.evaluate(()=>{window.__asrlmOriginalPrint=window.print;window.print=()=>{

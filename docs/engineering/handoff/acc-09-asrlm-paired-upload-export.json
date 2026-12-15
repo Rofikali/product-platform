@@ -1,0 +1,46 @@
+{
+  "id": "acc-09-asrlm-paired-upload-export",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Owner requested one selection for receipts and payments with existing exports below",
+  "baseline": "81cf255d5231560ddc08019ed6f68e54b87a48a0",
+  "objective": "Recognize two page images in any order and review/export source pages without preselecting side",
+  "changes": [
+    "Bounded one/two-file input and title-band OCR exact configured labels",
+    "Separate editable drafts and explicit fallback on ambiguous heading",
+    "Reuse source review, CSV, A4 print/PDF, existing XLSX writer",
+    "Actual synthetic paired OCR and source XLSX regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Use exact title-band text, no filename/order inference",
+      "reason": "Misclassification could place money on wrong side; ask only when uncertain"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#175 merged after six PR checks",
+      "evidence": "81cf255d5231560ddc08019ed6f68e54b87a48a0"
+    },
+    {
+      "status": "pending",
+      "claim": "New paired browser and export tests",
+      "evidence": "Exact-head CI and owner acceptance required"
+    }
+  ],
+  "risks": [
+    "Actual Assamese handwriting/header accuracy and sample geometry remain limited",
+    "Combined two-page image not supported",
+    "No automatic posting or deployment"
+  ],
+  "rollback": "Revert scoped PR; all source drafts memory-only",
+  "next": [
+    {
+      "task": "Verify CI and owner two-image upload/export",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Both pages classified or explicit fallback; independent source review; correct exports"
+    }
+  ]
+}
