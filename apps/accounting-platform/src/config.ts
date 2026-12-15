@@ -659,15 +659,36 @@ export function asrlmAiHasUnclear(rows:readonly AsrlmCells[]){
 // Advisory diagnostics only: no source edits, inferred amounts, or relaxed
 // review. An offered grouping correction preserves all original digits.
 export type AsrlmReviewIssue=Readonly<{row:number;column:number;message:string;suggestion?:string}>
+
+// Mirror the existing review's ordered summary recognition, without changing
+// the transcription or treating a missing label as proof of a missing amount.
+export function asrlmSummaryProgress(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[]){
+ const expected=format.sides[side].summary
+ const matched:Array<{role:AsrlmRole;row:number}>=[]
+ const outOfOrder:Array<{role:AsrlmRole;row:number;expected:AsrlmRole|undefined}>=[]
+ for(const [row,cells] of rows.entries()){
+   if(typeof cells[1]!=='string')continue
+   const role=asrlmRoles.find(id=>aliasKey(format.roles[id])===aliasKey(cells[1]!))
+   if(!role||role==='opening')continue
+   const next=expected[matched.length]
+   if(role===next)matched.push({role,row})
+   else outOfOrder.push({role,row,expected:next})
+ }
+ return {matched,outOfOrder,missing:expected.slice(matched.length)}
+}
+
 export function asrlmReviewIssues(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[]):AsrlmReviewIssue[]{
  const issues:AsrlmReviewIssue[]=[]
  if(rows.length!==format.rowsPerPage||!['receipt','payment'].includes(side))return issues
+ const summary=asrlmSummaryProgress(format,side,rows)
  for(const [rowIndex,row] of rows.entries()){
    if(row.length!==9||row.some(v=>typeof v!=='string')||row.every(v=>!v.trim()))continue
    const add=(column:number,message:string,suggestion?:string)=>issues.push({row:rowIndex,column,message,...(suggestion===undefined?{}:{suggestion})})
    const [date,particulars,folio,reference,cr,cp,br,bp,total]=row as readonly [string,string,string,string,string,string,string,string,string]
    for(const [column,cell] of row.entries())if(cell.toLowerCase().includes(ASRLM_AI_UNCLEAR))add(column,'Compare the unreadable cell with the image.')
    const role=asrlmRoles.find(id=>aliasKey(format.roles[id])===aliasKey(particulars))
+   const order=summary.outOfOrder.find(issue=>issue.row===rowIndex)
+   if(order)add(1,order.expected?'Summary out of order: expected '+format.roles[order.expected]+' before '+format.roles[order.role]+'. Check the earlier source rows; do not relabel a correct row.':'Unexpected extra summary '+format.roles[order.role]+'. Compare with the source.')
    if(!particulars.trim())add(1,'Particulars are missing.')
    else if(!role&&!date.trim()&&!folio.trim()&&!reference.trim())add(1,'Check whether this is a summary row. Select the exact printed summary label below.')
    if(role==='opening'||role==='closing'||!role&&date.trim())try{asrlmDate(format,date)}catch{add(0,'Check the date against the source (DD/MM/YY).')}
