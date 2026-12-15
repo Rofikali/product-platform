@@ -644,3 +644,8 @@ Optional synthetic cash-book transcription: upload the same dummy image, expand 
 ### Actionable OCR review — 2026-12-15
 
 The Accounting review grid now proposes bounded separator corrections and highlights invalid or suspicious fields; compare against the source, explicitly confirm each suggestion, check totals and review before downloading.
+
+
+### Local extraction recovery — 2026-12-15
+
+Accounting extraction recovery: if local preparation fails, read the page-specific diagnostic and use Retry local extraction. If the image was prepared but OCR is unusable, manual entry can open the existing empty grid without rerunning OCR. Normal successful extraction remains automatic.
