@@ -76,6 +76,20 @@
     "geometry": "cropped-body-nine-columns",
     "maxWords": 1000,
     "classification": "exact-labels-manual-side",
-    "posting": "review-required-no-direct-post"
+    "posting": "review-required-no-direct-post",
+    "pageCrop": {
+      "receipt": {
+        "left": 116,
+        "top": 249,
+        "right": 883,
+        "bottom": 908
+      },
+      "payment": {
+        "left": 111,
+        "top": 248,
+        "right": 883,
+        "bottom": 908
+      }
+    }
   }
 }

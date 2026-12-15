@@ -362,7 +362,8 @@ const asrlmRoles=['opening','receiptTotal','paymentTotal','closing','overall'] a
 export type AsrlmRole=typeof asrlmRoles[number]
 export type AsrlmSide='receipt'|'payment'
 type AsrlmColumn=Readonly<{id:typeof asrlmIds[number];label:string;end:number;split?:number}>
-export type AsrlmFormat=Readonly<{version:1;id:'asrlm-basic';status:'owner-sample-training-only';notice:string;organisationTitle:string;bookTitle:string;rowsPerPage:19;dateFormat:'DD/MM/YY';century:2000;columns:readonly AsrlmColumn[];sides:Readonly<Record<AsrlmSide,Readonly<{title:string;english:string;summary:readonly AsrlmRole[]}>>>;roles:Readonly<Record<AsrlmRole,string>>;ocr:Readonly<{geometry:'cropped-body-nine-columns';maxWords:1000;classification:'exact-labels-manual-side';posting:'review-required-no-direct-post'}>}>
+type AsrlmCrop=Readonly<{left:number;top:number;right:number;bottom:number}>
+export type AsrlmFormat=Readonly<{version:1;id:'asrlm-basic';status:'owner-sample-training-only';notice:string;organisationTitle:string;bookTitle:string;rowsPerPage:19;dateFormat:'DD/MM/YY';century:2000;columns:readonly AsrlmColumn[];sides:Readonly<Record<AsrlmSide,Readonly<{title:string;english:string;summary:readonly AsrlmRole[]}>>>;roles:Readonly<Record<AsrlmRole,string>>;ocr:Readonly<{geometry:'cropped-body-nine-columns';maxWords:1000;classification:'exact-labels-manual-side';posting:'review-required-no-direct-post';pageCrop:Readonly<Record<AsrlmSide,AsrlmCrop>>}>}>
 export function compileAsrlmFormat(input:unknown):AsrlmFormat{
  const r=obj(input,['version','id','status','notice','organisationTitle','bookTitle','rowsPerPage','dateFormat','century','columns','sides','roles','ocr'])
  if(r.version!==1||r.id!=='asrlm-basic'||r.status!=='owner-sample-training-only'||r.rowsPerPage!==19||r.dateFormat!=='DD/MM/YY'||r.century!==2000||!Array.isArray(r.columns)||r.columns.length!==7)return fail()
@@ -388,9 +389,24 @@ export function compileAsrlmFormat(input:unknown):AsrlmFormat{
  }
  const sides=Object.freeze({receipt:compileSide('receipt',['receiptTotal']),payment:compileSide('payment',['paymentTotal','closing','overall'])})
  if(aliasKey(sides.receipt.title)===aliasKey(sides.payment.title))return fail()
- const o=obj(r.ocr,['geometry','maxWords','classification','posting'])
+ const o=obj(r.ocr,['geometry','maxWords','classification','posting','pageCrop'])
+ const crops=obj(o.pageCrop,['receipt','payment'])
+ const compileCrop=(side:AsrlmSide):AsrlmCrop=>{
+   const bounds=obj(crops[side],['left','top','right','bottom'])
+   const {left,top,right,bottom}=bounds
+   if(typeof left!=='number'||typeof top!=='number'||typeof right!=='number'||typeof bottom!=='number'||![left,top,right,bottom].every(Number.isInteger)||left<0||top<0||right>1000||bottom>1000||right-left<300||bottom-top<300)return fail()
+   return Object.freeze({left,top,right,bottom})
+ }
+ const pageCrop=Object.freeze({receipt:compileCrop('receipt'),payment:compileCrop('payment')})
  if(o.geometry!=='cropped-body-nine-columns'||o.maxWords!==1000||o.classification!=='exact-labels-manual-side'||o.posting!=='review-required-no-direct-post')return fail()
- return Object.freeze({version:1,id:'asrlm-basic',status:'owner-sample-training-only',notice:label(r.notice),organisationTitle:label(r.organisationTitle),bookTitle:label(r.bookTitle),rowsPerPage:19,dateFormat:'DD/MM/YY',century:2000,columns:Object.freeze(columns),sides,roles:Object.freeze(roles),ocr:Object.freeze({geometry:'cropped-body-nine-columns',maxWords:1000,classification:'exact-labels-manual-side',posting:'review-required-no-direct-post'})})
+ return Object.freeze({version:1,id:'asrlm-basic',status:'owner-sample-training-only',notice:label(r.notice),organisationTitle:label(r.organisationTitle),bookTitle:label(r.bookTitle),rowsPerPage:19,dateFormat:'DD/MM/YY',century:2000,columns:Object.freeze(columns),sides,roles:Object.freeze(roles),ocr:Object.freeze({geometry:'cropped-body-nine-columns',maxWords:1000,classification:'exact-labels-manual-side',posting:'review-required-no-direct-post',pageCrop})})
+}
+// Approximate full-page scan crop from owner sample proportions; not detection.
+export function asrlmPageCrop(format:AsrlmFormat,side:AsrlmSide,width:number,height:number){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<100||height<100||width>4096||height>4096||height/width<1.3||height/width>1.6)throw Error('ASRLM_PAGE_ASPECT — crop body manually')
+ const {left,top,right,bottom}=format.ocr.pageCrop[side]
+ const x=Math.round(width*left/1000),y=Math.round(height*top/1000)
+ return {x,y,width:Math.round(width*right/1000)-x,height:Math.round(height*bottom/1000)-y}
 }
 export function asrlmPhysicalColumns(format:AsrlmFormat){
  let start=0
@@ -404,7 +420,7 @@ export function asrlmDisplayDate(iso:string):string{
  return m?m[3]+'/'+m[2]+'/'+m[1]:iso
 }
 export type AsrlmCells=readonly string[]
-export function extractAsrlmBody(format:AsrlmFormat,tsv:string,width:number,height:number):string[][]{
+export function extractAsrlmBody(format:AsrlmFormat,tsv:string,width:number,height:number,onUnplaced?:(word:string)=>void):string[][]{
  if(typeof tsv!=='string'||tsv.length>1000000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)throw Error('ASRLM_GEOMETRY_LIMIT')
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
@@ -420,7 +436,10 @@ export function extractAsrlmBody(format:AsrlmFormat,tsv:string,width:number,heig
    const [left,top,w,h,confidence]=p.slice(6,11).map(Number),text=p[11]!.trim()
    if(left===undefined||top===undefined||w===undefined||h===undefined||confidence===undefined||!Number.isSafeInteger(left)||!Number.isSafeInteger(top)||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||left<0||top<0||w<1||h<1||left+w>width||top+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!text||text.length>120||/[\u0000-\u001f\u007f]/.test(text)||++words>format.ocr.maxWords)throw Error('ASRLM_GEOMETRY_WORD')
    const row=Math.floor(top*format.rowsPerPage/height),column=ends.findIndex((e,i)=>left*1000>=(i===0?0:ends[i-1]!)*width&&(left+w)*1000<=e*width)
-   if(row>=format.rowsPerPage||(top+h)*format.rowsPerPage>(row+1)*height||column<0)throw Error('ASRLM_GEOMETRY_BOUNDARY')
+   if(row>=format.rowsPerPage||(top+h)*format.rowsPerPage>(row+1)*height||column<0){
+     if(!onUnplaced)throw Error('ASRLM_GEOMETRY_BOUNDARY')
+     onUnplaced(text);continue
+   }
    cells[row]![column]!.push({left,text})
  }
  if(!words)throw Error('ASRLM_GEOMETRY_EMPTY')

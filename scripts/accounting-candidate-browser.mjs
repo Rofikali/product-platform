@@ -352,6 +352,32 @@ try{
  assert.equal(pdf.subarray(0,4).toString(),'%PDF');
  await page.emulateMedia({media:'screen'});
  console.log('ACCOUNTING_BATCH_EXPORT_PASS — atomic posting, CSV totals, browser print PDF');
+ // Full-page ASRLM upload automatically crops, runs local OCR and populates the configured grid.
+ await page.getByRole('button',{name:'Clear training project'}).click();
+ await page.getByLabel('ASRLM upload page type',{exact:true}).selectOption('payment');
+ const fullAsrlm=await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=1443;c.height=2048;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   ctx.fillStyle='#000';ctx.font='25px Arial, sans-serif';
+   ctx.fillText('V101',704,549);
+   ctx.fillText('450',794,549);
+   ctx.fillText('00',912,549);
+   ctx.fillText('450',1183,549);
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ });
+ await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'synthetic-asrlm-full.png',mimeType:'image/png',buffer:Buffer.from(fullAsrlm)});
+ const directGrid=page.getByRole('region',{name:'ASRLM unposted source draft',exact:true});
+ await directGrid.waitFor({timeout:90000});
+ assert.equal(await directGrid.locator('tbody tr').count(),19);
+ const directRef=directGrid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true});
+ assert.equal(await directRef.inputValue(),'V101');
+ assert.equal(await directGrid.getByLabel('ASRLM source row 1 নগদ (rupees)',{exact:true}).inputValue(),'450');
+ assert.equal(await directGrid.getByLabel('ASRLM source row 1 নগদ (paise)',{exact:true}).inputValue(),'00');
+ assert.equal(await directGrid.getByLabel('ASRLM source row 1 মুঠ',{exact:true}).inputValue(),'450');
+ assert.equal(await directGrid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ await page.getByText('No posted transactions.').waitFor();
+ console.log('ACCOUNTING_ASRLM_DIRECT_UPLOAD_PASS — actual synthetic full-page OCR into configured cells, no automatic posting');
  // Manual source-copy fallback works without OCR and does not mutate journal.
  await page.getByRole('button',{name:'Clear training project'}).click();
  const sourceImage=async(side)=>Buffer.from(await page.evaluate(async side=>{

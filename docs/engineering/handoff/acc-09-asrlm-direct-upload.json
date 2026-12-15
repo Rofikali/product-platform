@@ -1,0 +1,46 @@
+{
+  "id": "acc-09-asrlm-direct-upload",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Owner-reported upload without extraction",
+  "baseline": "2b3d27e8ac9798ee1d2345fcc45129cc203c2d41",
+  "objective": "One dedicated ASRLM upload action fills editable configured cells automatically",
+  "changes": [
+    "Config-driven full-page crop presets and sparse OCR",
+    "Prominent direct upload and prepared-image actions",
+    "Unplaced boundary words explicitly listed; no guessing",
+    "Synthetic actual browser OCR regression and domain negative tests"
+  ],
+  "decisions": [
+    {
+      "decision": "Explicit side and sample preset; no automatic posting",
+      "reason": "Actual page geometry and accounting identities require review"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#173 six PR workflows and owner image preview",
+      "evidence": "Merged 2b3d27e8ac9798ee1d2345fcc45129cc203c2d41; owner screenshot port 4173 source 1443×2048"
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head synthetic OCR and owner actual scan",
+      "evidence": "CI and owner browser observation required"
+    }
+  ],
+  "risks": [
+    "Sample crop not arbitrary table detection",
+    "Handwriting and actual sample OCR accuracy not verified",
+    "Source-to-journal classification remains separate"
+  ],
+  "rollback": "Revert scoped PR; no provider or financial data mutation",
+  "next": [
+    {
+      "task": "Verify CI and owner actual upload",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Observed source fields and reviewed arithmetic; no invented values"
+    }
+  ]
+}
