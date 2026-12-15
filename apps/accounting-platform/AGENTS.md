@@ -68,3 +68,8 @@ Keep text rereads advisory, reuse existing worker and deadline, target only nonb
 ### OCR accuracy comparison — 2026-12-15
 
 Keep first-pass OCR snapshot in memory and separate from editable rows. Show comparison only after existing checked/reviewed gates; aggregate download excludes source content and identifiers. Do not invent baseline for manual-only drafts. AI-assisted review is flagged; no automatic posting or provider calls.
+
+
+### Combined image admission — 2026-12-15
+
+For composite images, midpoint split is a bounded layout hypothesis, not free-form page detection. Preserve whole normalized composite preview while reviewing each crop and retain parent hash, layout, dimensions and region index; independently hash generated crop files. Reject duplicates and incompatible geometry. Do not infer roles from region order.
