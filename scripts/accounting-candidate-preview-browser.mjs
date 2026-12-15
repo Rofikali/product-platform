@@ -19,6 +19,7 @@ try{
  });
  await page.goto(origin);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
+ await page.getByRole('checkbox',{name:'Advanced tools',exact:true}).check();
  const input=page.getByLabel('Select document image');
  const image=async mime=>Buffer.from(await page.evaluate(async mime=>{
    const canvas=document.createElement('canvas');canvas.width=1043;canvas.height=1472;

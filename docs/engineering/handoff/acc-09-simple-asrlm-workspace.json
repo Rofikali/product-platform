@@ -1,0 +1,45 @@
+{
+  "id": "acc-09-simple-asrlm-workspace",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Owner-reported duplicate upload and complex UI",
+  "baseline": "56c8e14192fb1ad205c523f5f0edda8ebdd1735a",
+  "objective": "One default ASRLM upload-to-reviewed-source workflow; preserve advanced engineering tools",
+  "changes": [
+    "Single conditional-mode file input",
+    "Default three-step focused UI; advanced opt-in and preserved tests",
+    "Exact headings and wide review grid; retained page preview",
+    "Source-side draft invalidation and readable amount guidance"
+  ],
+  "decisions": [
+    {
+      "decision": "Hide journal and diagnostic tools by default; retain explicit advanced mode",
+      "reason": "Owner needs source-register transcription, not simultaneous engineering workflows"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#174 merged after six workflows",
+      "evidence": "56c8e14192fb1ad205c523f5f0edda8ebdd1735a"
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head simple and advanced browser acceptance",
+      "evidence": "Required CI"
+    }
+  ],
+  "risks": [
+    "OCR field accuracy not fixed by UI simplification; actual scan still needs correction",
+    "No automatic posting, physical print and owner acceptance pending"
+  ],
+  "rollback": "Revert scoped PR; no provider or data mutation",
+  "next": [
+    {
+      "task": "Verify exact-head CI, owner simple workflow and recognition accuracy",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Single picker, no default diagnostic clutter, reviewed source export and existing advanced regression"
+    }
+  ]
+}
