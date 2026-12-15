@@ -405,6 +405,31 @@ try{
  // grids, not by mutating the journal or injecting a retained source object.
  const completePairDraft=async(grid,rows)=>{
    const cells=grid.locator('tbody tr');
+   if(grid===receiptDraft){
+     await grid.getByText('Optional: paste ChatGPT / Gemini transcription',{exact:true}).click();
+     const prompt=await grid.getByLabel('Prompt to copy',{exact:true}).inputValue();
+     const digest=prompt.match(/[a-f0-9]{64}/)?.[0];assert.ok(digest);
+     const paste=grid.getByLabel('Paste AI JSON',{exact:true});
+     const confirm=grid.getByLabel('I matched this dummy source image and want to replace its editable draft',{exact:true});
+     const apply=grid.getByRole('button',{name:'Import into review table',exact:true});
+     const oldRef=await cells.first().locator('input').nth(3).inputValue();
+     await paste.fill('invalid JSON');assert.equal(await apply.isDisabled(),true);
+     await confirm.check();await apply.click();
+     await grid.getByText(/ASRLM_AI_JSON — existing cells were not replaced/).waitFor();
+     assert.equal(await cells.first().locator('input').nth(3).inputValue(),oldRef);
+     const aiRows=Array.from({length:19},(_,i)=>rows[i]?[...rows[i]]:Array(9).fill(''));
+     aiRows[1][1]='[unclear]';
+     await paste.fill(JSON.stringify(['asrlm-draft-v1','receipt',digest,aiRows]));assert.equal(await confirm.isChecked(),false);
+     await confirm.check();await apply.click();
+     await grid.getByText(/AI-assisted draft imported locally/).waitFor();
+     assert.equal(await grid.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
+     assert.equal(await cells.nth(1).locator('input').nth(1).inputValue(),'[unclear]');
+     await grid.getByRole('button',{name:'Check source totals'}).click();
+     await grid.getByText(/Resolve every \[unclear\] cell/).waitFor();
+     assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+     await grid.getByText('Optional: paste ChatGPT / Gemini transcription',{exact:true}).click();
+     console.log('ACCOUNTING_AI_MANUAL_IMPORT_PASS — local JSON, invalid input atomic, review reset, unclear blocks retention');
+   }
    for(const [i,row] of rows.entries())for(const [j,value] of row.entries()){
      const cell=cells.nth(i).locator('input').nth(j);
      if(await cell.inputValue()!==value)await cell.fill(value);
