@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -250,12 +250,27 @@ function applyAiTranscription(item:UploadDraft){
    item.aiText='';item.aiReplace=false
  }catch(e){item.aiError=e instanceof Error?e.message:'ASRLM_AI_IMPORT_FAILED'}
 }
+const uploadIssues=computed(()=>new Map(uploadDrafts.value.map(item=>[item.id,item.side?asrlmReviewIssues(asrlm,item.side,item.rows):[]])))
+function draftIssues(item:UploadDraft){return uploadIssues.value.get(item.id)??[]}
+function applyReviewSuggestion(item:UploadDraft,issue:AsrlmReviewIssue){
+ if(uploadBusy.value||!issue.suggestion||!draftIssues(item).some(i=>i.row===issue.row&&i.column===issue.column&&i.suggestion===issue.suggestion))return
+ item.rows[issue.row]![issue.column]=issue.suggestion
+ editUploadDraft(item)
+}
+function applySummaryLabel(item:UploadDraft,row:number,event:Event){
+ const label=(event.target as HTMLSelectElement).value
+ if(uploadBusy.value||!item.side||!item.rows[row]||!label||!asrlm.sides[item.side].summary.some(role=>asrlm.roles[role]===label))return
+ item.rows[row]![1]=label
+ editUploadDraft(item)
+}
 function checkUploadDraft(item:UploadDraft){
  item.checked=false;item.reviewed=false;item.error=''
  try{
    if(!item.side)throw Error('Choose the correct page type.')
    if(asrlmAiHasUnclear(item.rows))throw Error('Resolve every [unclear] cell against the source image before checking totals.')
    reviewAsrlmBody(asrlm,item.side,item.rows)
+   // Also validate source dates and identity before enabling retention/export.
+   captureAsrlmPage(asrlm,item.side,item.rows,item.original,item.digest,true)
    item.checked=true
  }catch(e){item.error=e instanceof Error?e.message:'Check the extracted fields.'}
 }
@@ -1070,10 +1085,21 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <div class="asrlm-draft"><div class="table-scroll"><table><caption>{{item.side?asrlmSideLabel(item.side):''}}</caption>
               <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
               <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{asrlmColumnLabel(col)}}</th></tr></thead>
-              <tbody><tr v-for="(row,i) in item.rows" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="uploadBusy" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120" @input="editUploadDraft(item)"></td></tr></tbody>
+              <tbody><tr v-for="(row,i) in item.rows" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="uploadBusy" :aria-invalid="draftIssues(item).some(issue=>issue.row===i&&issue.column===j)||undefined" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120" @input="editUploadDraft(item)"></td></tr></tbody>
             </table></div></div>
             <p v-if="item.unplaced.length" role="alert">Unplaced OCR words: {{item.unplaced.join(' · ')}}. Compare with the source and correct the cells.</p>
+            <div v-if="draftIssues(item).length" class="asrlm-correction-panel" role="region" aria-label="OCR correction checklist">
+              <h4>Review possible OCR errors ({{draftIssues(item).length}})</h4>
+              <p>Compare with the original image first. Suggestions do not change any digits and are never applied automatically. No suggestion proves that the source is correct.</p>
+              <details><summary>View source while correcting</summary><img :src="item.preview" alt="Source page for checking corrections" class="document-preview"></details>
+              <ol><li v-for="(issue,k) in draftIssues(item)" :key="k">
+                <strong>Row {{issue.row+1}} · {{physicalColumns[issue.column]?.label}}</strong>: {{issue.message}}
+                <button v-if="issue.suggestion" type="button" :disabled="uploadBusy" @click="applyReviewSuggestion(item,issue)">Confirm {{issue.suggestion}} from source</button>
+                <label v-if="issue.column===1&&issue.message.startsWith('Check whether')&&item.side">Printed summary label <select :disabled="uploadBusy" value="" @change="applySummaryLabel(item,issue.row,$event)"><option value="">Choose only after comparing</option><option v-for="role in asrlm.sides[item.side].summary" :key="role" :value="asrlm.roles[role]">{{asrlm.roles[role]}}</option></select></label>
+              </li></ol>
+            </div>
             <button type="button" :disabled="uploadBusy" @click="checkUploadDraft(item)">Check source totals</button>
+            <p v-if="item.error" role="status">Downloads locked: {{item.error}}. Correct the indicated row and check totals again.</p>
             <p v-if="item.checked" role="status">Arithmetic matched. Confirm every cell against the source.</p>
             <label class="check"><input type="checkbox" v-model="item.reviewed" :disabled="!item.checked||uploadBusy"> I checked every source cell against the image</label>
             <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy" @click="retainUploadDraft(item)">Retain reviewed ASRLM source page</button>
@@ -1452,4 +1478,5 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 @page asrlmSource{size:A4 portrait;margin:12mm}
 @media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
+@media screen{.asrlm-draft input[aria-invalid="true"]{outline:2px solid #b45309;outline-offset:-2px;background:#fff7ed;color:#17212b}.asrlm-correction-panel{border:1px solid #b45309;padding:12px;margin:12px 0}.asrlm-correction-panel li{margin:8px 0}.asrlm-correction-panel select{max-width:100%}}
 </style>
