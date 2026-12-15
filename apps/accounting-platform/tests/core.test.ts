@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1101,4 +1101,26 @@ test('ASRLM particulars rereads prioritize suspicious summaries without inferrin
  const empty=Array.from({length:19},()=>Array<string>(9).fill(''))
  assert.deepEqual(asrlmTextTargets(f,'payment',empty,1443,2048),[])
  assert.throws(()=>asrlmTextTargets(f,'payment',[],1443,2048),/TEXT_ROWS/)
+})
+
+
+test('ASRLM occupied-cell accuracy excludes mutual blanks and measures omissions and insertions',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const expected=Array.from({length:19},()=>Array<string>(9).fill(''))
+ expected[0]=['01/12/26','মুঠ খৰচ','','','450','00','','','450']
+ const observed=expected.map(r=>[...r])
+ observed[0]![1]='I খৰচ';observed[0]![4]='';observed[0]![8]='450.00';observed[1]![3]='V01'
+ const snapshot=JSON.stringify([observed,expected])
+ const m=measureAsrlmCellAccuracy(f,observed,expected)
+ assert.deepEqual(m.cells,{compared:6,exact:2,missing:1,unexpected:1,different:2,accuracy:2/6})
+ assert.deepEqual(m.numeric,{compared:4,exact:2,missing:1,unexpected:0,different:1,accuracy:.5})
+ assert.deepEqual(m.particulars,{compared:1,exact:0,missing:0,unexpected:0,different:1,accuracy:0})
+ assert.equal(JSON.stringify([observed,expected]),snapshot)
+ assert.equal(measureAsrlmCellAccuracy(f,expected,expected).cells.accuracy,1)
+ const empty=Array.from({length:19},()=>Array<string>(9).fill(''))
+ assert.equal(measureAsrlmCellAccuracy(f,empty,empty).cells.accuracy,null)
+ assert.equal(measureAsrlmCellAccuracy(f,empty,expected).cells.accuracy,0)
+ assert.throws(()=>measureAsrlmCellAccuracy(f,[],expected),/BENCHMARK_REFERENCE/)
+ expected[0]![1]='[unclear]'
+ assert.throws(()=>measureAsrlmCellAccuracy(f,observed,expected),/BENCHMARK_REFERENCE/)
 })
