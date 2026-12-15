@@ -308,3 +308,8 @@ Performance/acceptance candidate extends actual Chromium regression to both comp
 ### OCR upstream provenance — 2026-12-15
 
 OCR provenance candidate pins naptha/tessdata revision 806cd9adc8c6e8abc11c782db1818c990576bebc, two compressed model identities and verbatim Apache-2.0 license. Local manifest and notice downloads, build and static HTTP verification; existing upstream/wrapper notice-review flags unchanged. PR #190 printed regression results documented in ASRLM runbook. PDF.js admission deferred pending isolated lock/security evidence.
+
+
+### Accounting release evidence packet — 2026-12-15
+
+Release-evidence packet candidate consolidates actual build/local export, OCR source provenance, printed full-grid metrics and stage timings into a bounded aggregate artifact with independently cross-checked checkout, lock, static inventory and explicit unobserved owner gates. No new dependencies or hosting action. PR #191 exact upstream model byte matches and license included verified in CI.
