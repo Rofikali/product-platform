@@ -740,3 +740,8 @@ Owner approved one upload and no repeated recognition. Candidate uses one full-p
 ### Manual AI transcription exchange — 2026-12-15
 
 Manual synthetic AI transcription candidate: verify exact-head CI and owner flow before merge/acceptance. Continue local OCR and existing export engine; no provider API or new paid service. Actual dummy image transcription quality requires observed human comparison. Later evaluate paired image layouts and other templates separately.
+
+
+### Actionable OCR review — 2026-12-15
+
+Verify actionable OCR review candidate in exact-head CI; then use synthetic owner images to check the highlighted fields, summary selection, totals and exports. Actual handwritten recognition accuracy remains separate; manual AI paste is available from merged PR #181.
