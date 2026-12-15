@@ -1,5 +1,9 @@
 # Engineering skills and verification
 
+### Accounting language and export UX — 2026-12-15
+
+Browser regression: run the accounting candidate tests, verify English → Assamese → English on the same uploaded grid without OCR rerun or cell mutation, generated basic register follows language, direct reviewed CSV download uses retained source, and disabled gates remain intact. Do not describe unexecuted tests as passed.
+
 ### Accounting Codespaces recovery — 2026-12-15
 
 Use `bash -n scripts/accounting-candidate-codespaces.sh` for launcher syntax, inspect catalog pin, and verify actual Chromium launch using the existing candidate browser tests. Explicit `--install-browser-deps` is only for Codespaces; targeted ATK preflight is not full runtime verification.
