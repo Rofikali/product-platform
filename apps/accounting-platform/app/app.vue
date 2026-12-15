@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -103,7 +103,7 @@ function retainAsrlmPage(){
    if(!asrlmDraftResult.value||imageBusy.value||ocrBusy.value||mappingBusy.value)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
    const side=asrlmDraftSide.value,other=side==='receipt'?'payment':'receipt'
    const page=captureAsrlmPage(asrlm,side,asrlmDraft.value,sourceDigest.value,previewDigest.value,asrlmSourceReviewed.value)
-   if(asrlmPages.value[other]?.originalSha256===page.originalSha256)throw Error('ASRLM_PAIR_IDENTITY')
+   if(asrlmPages.value[other]&&asrlmSourceConflicts(asrlmPages.value[other]!,page))throw Error('ASRLM_PAIR_IDENTITY')
    if(asrlmPages.value[side])throw Error('ASRLM_REMOVE_EXISTING_PAGE_FIRST')
    asrlmPages.value=Object.freeze({...asrlmPages.value,[side]:page});asrlmSourceReviewed.value=false;asrlmPairError.value=''
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_SOURCE_REVIEW_FAILED'}
@@ -165,12 +165,12 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;extractionMs:number}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;extractionMs:number;split:AsrlmSplitSource|null;parentPreview:string}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
 function clearUploadDrafts(){
- uploadEpoch++;uploadRecognition.clear();for(const item of uploadDrafts.value){if(item.preview)URL.revokeObjectURL(item.preview);if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview)}
+ uploadEpoch++;uploadRecognition.clear();for(const item of uploadDrafts.value){if(item.preview)URL.revokeObjectURL(item.preview);if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview);if(item.parentPreview)URL.revokeObjectURL(item.parentPreview)}
  uploadDrafts.value=[];uploadStatus.value=''
 }
 watch(project,clearUploadDrafts,{flush:'sync'})
@@ -181,6 +181,7 @@ function removeUploadDraft(item:UploadDraft){
  uploadRecognition.delete(item.id)
  if(item.preview)URL.revokeObjectURL(item.preview)
  if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview)
+ if(item.parentPreview)URL.revokeObjectURL(item.parentPreview)
  uploadDrafts.value=uploadDrafts.value.filter(x=>x.id!==item.id)
 }
 // Generate a separate, transient OCR input. The original prepared source
@@ -202,14 +203,20 @@ async function createAsrlmOcrVariant(blob:Blob,width:number,height:number){
    return {blob:output,digest:await sha256(output),horizontalLines:result.horizontalLines,verticalLines:result.verticalLines,removedPixels:result.removedPixels}
  }finally{bitmap?.close();if(canvas){canvas.width=0;canvas.height=0}}
 }
-async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
+function draftSource(item:UploadDraft){return {originalSha256:item.original,...(item.split?{split:item.split}:{})}}
+function duplicateUploadSource(item:UploadDraft){
+ const source=draftSource(item)
+ return uploadDrafts.value.some(x=>x.id!==item.id&&!!x.original&&asrlmSourceConflicts(source,draftSource(x)))||
+   sides.some(side=>{const saved=asrlmPages.value[side];return !!saved&&asrlmSourceConflicts(source,saved)})
+}
+async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrepared=false){
  const epoch=uploadEpoch,started=performance.now()
  item.error='';item.preparationDiagnostic='';item.checked=false;item.reviewed=false
  try{
    let recognized=uploadRecognition.get(item.id)
    if(!recognized){
-     const expected=generation+2
-     await prepareImage(item.file,true)
+     const expected=alreadyPrepared?generation:generation+2
+     if(!alreadyPrepared)await prepareImage(item.file,true)
      if(epoch!==uploadEpoch)return
      if(generation!==expected||!previewDigest.value||!preparedBlob||imageError.value){
        item.preparationDiagnostic=imageWorkerDiagnostic.value
@@ -218,7 +225,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
      if(item.preview)URL.revokeObjectURL(item.preview)
      item.preview=URL.createObjectURL(preparedBlob)
      item.original=sourceDigest.value;item.digest=previewDigest.value
-     if(uploadDrafts.value.some(x=>x.id!==item.id&&x.original===item.original)||sides.some(side=>asrlmPages.value[side]?.originalSha256===item.original))throw Error('This exact source image is already present. Remove the existing page before replacing it.')
+     if(duplicateUploadSource(item))throw Error('This exact source image is already present. Remove the existing page before replacing it.')
      const width=previewWidth.value,height=previewHeight.value
      asrlmPageCrop(asrlm,'receipt',width,height)
      item.aiEligible=true
@@ -257,23 +264,67 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
    uploadRecognition.delete(item.id);item.recognitionCached=false
  }catch(e){if(epoch===uploadEpoch)item.error=e instanceof Error?e.message:'Image extraction failed.'}
 }
+type UploadInput={file:File;split:AsrlmSplitSource|null;parent?:Blob}
+async function splitPreparedAsrlm(blob:Blob,parentSha256:string,width:number,height:number,filename:string):Promise<UploadInput[]|null>{
+ const plan=planAsrlmSplit(width,height)
+ if(!plan)return null
+ let bitmap:ImageBitmap|undefined,canvas:HTMLCanvasElement|undefined
+ try{
+   bitmap=await createImageBitmap(blob)
+   if(bitmap.width!==width||bitmap.height!==height)throw Error('ASRLM_SPLIT_DIMENSIONS')
+   canvas=document.createElement('canvas')
+   const result:UploadInput[]=[]
+   for(const [i,region] of plan.regions.entries()){
+     canvas.width=region.width;canvas.height=region.height
+     const ctx=canvas.getContext('2d')
+     if(!ctx)throw Error('ASRLM_SPLIT_CANVAS')
+     ctx.drawImage(bitmap,region.x,region.y,region.width,region.height,0,0,region.width,region.height)
+     const crop=await new Promise<Blob|null>(resolve=>canvas!.toBlob(resolve,'image/png'))
+     if(!crop||!crop.size||crop.size>limits.maxInputBytes)throw Error('ASRLM_SPLIT_OUTPUT_LIMIT')
+     const index=i===0?0:1
+     result.push({file:new File([crop],filename+' — region '+(i+1)+'.png',{type:'image/png'}),split:{parentSha256,layout:plan.layout,index,width,height},parent:blob})
+   }
+   return result
+ }finally{bitmap?.close();if(canvas){canvas.width=0;canvas.height=0}}
+}
 async function selectAsrlmImage(event:Event){
  if(advancedTools.value){selectImage(event);return}
  const input=event.target as HTMLInputElement,files=Array.from(input.files??[]);input.value=''
  if(uploadBusy.value||!files.length)return
  if(files.length+uploadDrafts.value.length>2){uploadStatus.value='Select at most two images: one receipt and one payment page. Remove an old draft first.';return}
  uploadBusy.value=true
- const epoch=uploadEpoch
+ const epoch=uploadEpoch,started=performance.now()
+ let finished=false
  try{
-   for(const file of files){
+   let entries:UploadInput[]=files.map(file=>({file,split:null})),alreadyPrepared=false
+   if(files.length===1){
+     uploadStatus.value='Inspecting image layout…'
+     await prepareImage(files[0]!,true)
+     if(epoch!==uploadEpoch)return
+     alreadyPrepared=true
+     if(preparedBlob&&!imageError.value&&sourceDigest.value){
+       // Normalize with the existing bounded worker before examining geometry.
+       // Unsupported layouts are rejected; no guessed free-form split.
+       const split=await splitPreparedAsrlm(preparedBlob,sourceDigest.value,previewWidth.value,previewHeight.value,files[0]!.name)
+       if(epoch!==uploadEpoch)return
+       if(split){
+         if(uploadDrafts.value.length||sides.some(side=>asrlmPages.value[side]))throw Error('Remove existing drafts and saved pages before extracting a combined image.')
+         entries=split;alreadyPrepared=false
+       }
+     }
+   }
+   for(const entry of entries){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,extractionMs:0})
+     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,extractionMs:0,split:entry.split,parentPreview:entry.parent?URL.createObjectURL(entry.parent):''})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
-     await processUploadDraft(item)
+     await processUploadDraft(item,undefined,alreadyPrepared)
+     if(alreadyPrepared&&item.baselineRows)item.extractionMs=Math.round(performance.now()-started)
    }
- }finally{uploadBusy.value=false;if(epoch===uploadEpoch)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
+   finished=true
+ }catch(e){if(epoch===uploadEpoch)uploadStatus.value=e instanceof Error?e.message:'Image layout inspection failed.'}
+ finally{uploadBusy.value=false;if(epoch===uploadEpoch&&finished)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
 }
 async function chooseUploadSide(item:UploadDraft,side:AsrlmSide){
  if(uploadBusy.value||!uploadRecognition.has(item.id))return
@@ -294,7 +345,7 @@ async function retryUploadExtraction(item:UploadDraft){
 }
 function startUploadManualFallback(item:UploadDraft,side:AsrlmSide){
  if(uploadBusy.value||item.rows.length||!item.aiEligible||!item.preview||!uploadDrafts.value.some(x=>x.id===item.id))return
- if(uploadDrafts.value.some(x=>x.id!==item.id&&(x.side===side||x.original===item.original))||sides.some(s=>asrlmPages.value[s]?.originalSha256===item.original)||asrlmPages.value[side]){item.error='Remove the existing source image or saved page first.';return}
+ if(duplicateUploadSource(item)||uploadDrafts.value.some(x=>x.id!==item.id&&x.side===side)||asrlmPages.value[side]){item.error='Remove the existing source image or saved page first.';return}
  item.side=side;item.rows=Array.from({length:asrlm.rowsPerPage},()=>Array<string>(physicalColumns.length).fill(''));item.unplaced=[];item.manualFallback=true
  editUploadDraft(item);uploadRecognition.delete(item.id);item.recognitionCached=false
  item.aiSide='';item.aiText='';item.aiReplace=false;item.aiError=''
@@ -306,7 +357,7 @@ function applyAiTranscription(item:UploadDraft){
    const side=item.side||item.aiSide
    if(!side)throw Error('Choose the page type.')
    const rows=parseAsrlmAiDraft(asrlm,item.aiText,side,item.original)
-   if(uploadDrafts.value.some(x=>x.id!==item.id&&(x.side===side||x.original===item.original))||sides.some(s=>asrlmPages.value[s]?.originalSha256===item.original)||asrlmPages.value[side])throw Error('Remove the existing source image or saved page first.')
+   if(duplicateUploadSource(item)||uploadDrafts.value.some(x=>x.id!==item.id&&x.side===side)||asrlmPages.value[side])throw Error('Remove the existing source image or saved page first.')
    item.side=side;item.rows=rows;item.unplaced=[];item.aiImported=true;item.manualFallback=false;item.numericCandidates=[];item.numericStatus='';item.textCandidates=[];item.textStatus=''
    editUploadDraft(item);uploadRecognition.delete(item.id);item.recognitionCached=false
    item.aiText='';item.aiReplace=false
@@ -365,7 +416,7 @@ function checkUploadDraft(item:UploadDraft){
    if(asrlmAiHasUnclear(item.rows))throw Error('Resolve every [unclear] cell against the source image before checking totals.')
    reviewAsrlmBody(asrlm,item.side,item.rows)
    // Also validate source dates and identity before enabling retention/export.
-   captureAsrlmPage(asrlm,item.side,item.rows,item.original,item.digest,true)
+   captureAsrlmPage(asrlm,item.side,item.rows,item.original,item.digest,true,item.split??undefined)
    item.checked=true
  }catch(e){item.error=e instanceof Error?e.message:'Check the extracted fields.'}
 }
@@ -373,8 +424,8 @@ function retainUploadDraft(item:UploadDraft){
  try{
    if(uploadBusy.value||!item.side||!item.checked||!item.reviewed||asrlmAiHasUnclear(item.rows))throw Error('Check and review the source page first.')
    const side=item.side,other=side==='receipt'?'payment':'receipt'
-   const page=captureAsrlmPage(asrlm,side,item.rows,item.original,item.digest,true)
-   if(asrlmPages.value[other]?.originalSha256===page.originalSha256)throw Error('ASRLM_PAIR_IDENTITY')
+   const page=captureAsrlmPage(asrlm,side,item.rows,item.original,item.digest,true,item.split??undefined)
+   if(asrlmPages.value[other]&&asrlmSourceConflicts(asrlmPages.value[other]!,page))throw Error('ASRLM_PAIR_IDENTITY')
    if(asrlmPages.value[side])throw Error('Remove the existing saved page first.')
    asrlmPages.value=Object.freeze({...asrlmPages.value,[side]:page})
    removeUploadDraft(item)
@@ -1197,7 +1248,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
     <section class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <div class="asrlm-direct-upload" role="region" aria-label="Direct ASRLM image extraction">
-        <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Select both cash-book images together (PNG or JPEG), in any order. The app identifies the headings and extracts each page locally. You only need to choose a page type if its heading is unclear.'}}</p>
+        <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Select one or two upright cash-book images (PNG/JPEG), or a single image containing two equal-size upright pages side by side or stacked. The app splits supported composite layouts at the midpoint and identifies the headings locally. Check the crop and source before reviewing; unclear headings require confirmation.'}}</p>
         <label v-if="advancedTools" for="asrlm-upload-side">ASRLM upload page type</label><select v-if="advancedTools" id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlmSideLabel(side)}}</option></select>
         <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" accept="image/png,image/jpeg" :multiple="!advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
         <button v-if="previewUrl&&advancedTools" type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @click="runAsrlmExtraction(true)">Extract ASRLM fields from full page</button>
@@ -1209,6 +1260,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <div v-for="item in uploadDrafts" :key="item.id" class="upload-page" role="region" :aria-label="item.side?'Extracted '+item.side+' page':'Unidentified page '+item.id">
           <h3>{{item.side?asrlmSideLabel(item.side):'Page type not confirmed'}}</h3>
           <p>{{item.file.name}} · <span data-testid="asrlm-ocr-runs">OCR runs: {{item.ocrRuns}}</span></p>
+          <details v-if="item.split"><summary>Combined image source — region {{item.split.index+1}} of 2</summary><p>Layout: {{item.split.layout}} · midpoint split, not free-form page detection. Compare the whole composite and crop.</p><img :src="item.parentPreview" alt="Normalized combined source image" class="document-preview"><p>Parent SHA-256: <code data-testid="asrlm-composite-parent">{{item.split.parentSha256}}</code></p></details>
           <p v-if="item.preprocessStatus" role="status" data-testid="asrlm-grid-preprocessing">{{item.preprocessStatus}}</p>
           <p v-if="item.numericAttempts" data-testid="asrlm-numeric-attempts">Targeted numeric rereads: {{item.numericAttempts}}</p>
           <p v-if="item.numericStatus" role="status">{{item.numericStatus}}</p>
@@ -1435,6 +1487,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <button type="button" :disabled="!asrlmPages[side]||xlsxBusy" @click="exportAsrlmSourceXlsx(side)">Download {{asrlm.sides[side].english}} source XLSX</button>
           <button type="button" :disabled="!asrlmPages[side]" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page / Save as PDF</button>
          <template v-if="asrlmPages[side]">
+          <p v-if="asrlmPages[side]?.split" data-testid="asrlm-retained-composite">Combined source region {{(asrlmPages[side]?.split?.index??0)+1}} of 2 · {{asrlmPages[side]?.split?.layout}}</p>
           <button type="button" @click="removeAsrlmPage(side)">Remove {{asrlm.sides[side].english}} source page</button>
           <details><summary>View saved {{asrlm.sides[side].english}} page</summary><div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlmOrganisationLabel}}</h3><h3>{{asrlmBookLabel}}</h3></div>
             <div class="table-scroll"><table class="asrlm-saved-table"><caption>{{asrlmSideLabel(side)}}</caption><thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{asrlmColumnLabel(col)}}</th></tr></thead><tbody><tr v-for="(row,i) in asrlmPages[side]?.rows" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table></div></details>
