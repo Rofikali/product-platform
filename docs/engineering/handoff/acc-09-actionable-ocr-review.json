@@ -36,6 +36,11 @@
       "status": "failed",
       "claim": "Original PR #182 Chromium regression",
       "evidence": "Run 49538994716, job 152522816544: timeout selecting Printed summary label; explicit accessible name correction committed; fresh exact-head CI required."
+    },
+    {
+      "status": "failed",
+      "claim": "Second PR #182 Chromium run",
+      "evidence": "Run 49539896223, job 152525986058: ACCOUNTING_OCR_CORRECTION_PASS emitted; subsequent unclear-cell assertion matched both alert and download-lock status. Replaced ambiguous locator with two role-scoped assertions. Exact-head verification pending."
     }
   ],
   "risks": [
