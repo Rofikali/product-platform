@@ -53,3 +53,8 @@ Summary progress is advisory and derives from the exact configured source label 
 ### Automatic grid preprocessing — 2026-12-15
 
 Grid suppression is experimental OCR-only processing. Never mutate original source or relabel text/amounts. Bound pixel arrays and output bytes; require thin long runs on both axes near existing calibrated geometry; preserve nearby off-grid ink. No claim that all touching strokes survive; compare against original. Existing source retention and review remain authoritative.
+
+
+### Targeted numeric OCR — 2026-12-15
+
+Reuse the same local worker and 60-second deadline for bounded numeric/date cell rereads when the page side is automatically recognized. Never mutate the original OCR grid automatically, infer absent values or score a candidate by balanced totals. Alternative confirmation resets review; hide stale alternatives when the cell changes.
