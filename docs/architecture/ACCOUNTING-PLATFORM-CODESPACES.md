@@ -62,3 +62,17 @@ Run only with full prerequisites and no existing output. Preserve previous dist/
 
 ### Accounting image-worker preview diagnostics — 2026-12-15
 2026-12-15 owner screenshot shows loaded Accounting UI at 127.0.0.1:39257, image preparation `Worker job failed: WORKER_ERROR`, no OCR yet. Existing CI tested generated static output through a separate harness; actual local exported preview HTTP probe did not execute image worker. Add bounded same-origin HEAD diagnosis for trusted bundled worker URL only (HTTP status, JavaScript MIME, unreachable, or execution failure); no image bytes/filenames or raw browser errors sent or persisted. New actual exported-preview Chromium test loads document-sized synthetic PNG/JPEG, injects worker asset 404 and verifies diagnostic/retry without journal posting. Exact cause of owner's browser failure remains unconfirmed; use fresh verified port 4173, not transient/random test port, browser Console/Network sanitized worker request status and MIME if persistent. #172 merged c21d8b16c0f09860b7fc3ecb1bc29346d703f91a, six PR checks passed; main CI pending at observation. No CSP relaxation, shared worker changes, external requests, new dependencies or deployment. Actual owner browser and Codespaces transport still need verification.
+
+
+### Codespaces Chromium dependency recovery — 2026-12-15
+Owner terminal evidence: 59/59 tests, frozen install/audit, Nuxt typecheck and static generation passed on the then-current checkout. Chromium was downloaded but failed to start with missing libatk-1.0.so.0 (exit 127), so the verified export/port 4173 launcher did not reach serve. PR #178 has since merged with six exact-head workflows passed. New launcher candidate supports explicit --install-browser-deps (catalog-pinned Playwright install-deps chromium) and a targeted early ATK runtime diagnostic; no automatic privilege escalation, no CI bypass, no dependency-pin or lock changes. Run the current-main recovery command documented in ACCOUNTING-PLATFORM-CODESPACES.md; after the launcher fix merges, the optional flag combines setup and verified preview. Actual Codespace installation and browser acceptance remain owner-side and unverified; full CI applies to launcher changes under existing scope policy. No release or deployment.
+
+Recovery on current main (before or after the launcher improvement), inside Codespaces only:
+
+```bash
+cd /workspaces/product-platform
+nvm use 24.23.0
+pnpm dlx playwright@1.65.2 install-deps chromium && bash scripts/accounting-candidate-codespaces.sh
+```
+
+After the improved launcher merges, use `bash scripts/accounting-candidate-codespaces.sh --install-browser-deps` for first setup. This explicitly permits the Playwright system dependency installer to use the Codespace package manager and sudo if required; never run on the Windows host. Normal subsequent launch needs no option. The ATK diagnostic is targeted, not an exhaustive library test; the actual browser regressions remain mandatory. No automatic apt installation, no native application build, no production deployment. If setup fails, preserve the terminal error and do not skip browser acceptance.
