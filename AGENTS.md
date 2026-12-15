@@ -669,3 +669,8 @@ When ASRLM summary validation fails, show configured required order and recogniz
 ### Automatic grid preprocessing — 2026-12-15
 
 Default simple ASRLM OCR may use a bounded geometry-aware grid-suppressed input only on strong evidence of thin rulings on both axes. Preserve the original prepared review image and digest; show the experimental OCR variant and its digest separately. No accuracy claim, no automatic financial corrections or external calls. If variant recognition fails and the worker settles, retry original at most once.
+
+
+### Targeted numeric OCR — 2026-12-15
+
+Targeted numeric OCR is automatic but advisory. Reuse the local OCR worker and existing deadline for at most four nonblank malformed date/amount cells per successful page recognition. Never fill blanks or choose alternatives by balancing totals. Confirm against original source and retain all review/export gates.
