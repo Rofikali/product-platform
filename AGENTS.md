@@ -679,3 +679,8 @@ Targeted numeric OCR is automatic but advisory. Reuse the local OCR worker and e
 ### Targeted Assamese-aware particulars — 2026-12-15
 
 Assamese-aware particulars rereads are bounded, advisory and source-local. Reuse existing mixed Assamese/English models, cell geometry and shared OCR deadline; clear numeric whitelist before rereading text. Never infer summary labels or translate source text; explicit confirmation resets review.
+
+
+### OCR accuracy comparison — 2026-12-15
+
+OCR accuracy metrics compare a memory-only first-pass grid with explicitly user-reviewed transcription, not independent truth. Exclude mutual blanks; report exact, missing, unexpected and different occupied cells, with numeric/date and particulars subsets. No financial cells, source digest, filename or image in metric downloads; never use metrics to bypass validation.
