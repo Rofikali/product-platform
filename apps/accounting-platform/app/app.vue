@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -65,6 +65,7 @@ function basicCashBookExport(side:AsrlmSide):CsvCell[][]{
  return [[asrlm.organisationTitle,'','','','','',''],[asrlm.bookTitle,'','','','','',''],[asrlm.sides[side].title,'','','','','',''],[asrlm.notice,'','','','','',''],[...basicHeaders],...basicRows(side)]
 }
 const asrlmDraftSide=ref<AsrlmSide>('receipt'),asrlmDraft=ref<string[][]>([]),asrlmDraftError=ref('')
+const asrlmPipelineBusy=ref(false),asrlmReviewOpen=ref(false),asrlmUnplaced=ref<string[]>([]),asrlmPipelineStatus=ref('')
 const asrlmDraftResult=shallowRef<ReturnType<typeof reviewAsrlmBody>|null>(null)
 const asrlmSourceReviewed=ref(false)
 const asrlmPages=shallowRef<Readonly<Partial<Record<AsrlmSide,AsrlmSourcePage>>>>({})
@@ -116,10 +117,48 @@ async function printAsrlmSource(side:AsrlmSide|'both'){
  try{window.print()}finally{asrlmPrint.value=false}
 }
 function extractAsrlmDraft(){
- asrlmDraft.value=[];asrlmDraftError.value=''
+ asrlmDraft.value=[];asrlmDraftError.value='';asrlmUnplaced.value=[];asrlmReviewOpen.value=true
  if(ocrBusy.value||imageBusy.value||mappingBusy.value||!ocrSource.value||ocrSource.value!==previewDigest.value)return
- try{asrlmDraft.value=extractAsrlmBody(asrlm,ocrGeometry.value,previewWidth.value,previewHeight.value)}
+ try{
+   const unplaced:string[]=[]
+   asrlmDraft.value=extractAsrlmBody(asrlm,ocrGeometry.value,previewWidth.value,previewHeight.value,word=>unplaced.push(word))
+   asrlmUnplaced.value=unplaced
+ }
  catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_GEOMETRY_FAILED'}
+}
+async function runAsrlmExtraction(fullPage:boolean,file?:File){
+ if(asrlmPipelineBusy.value||imageBusy.value||ocrBusy.value||mappingBusy.value)return
+ asrlmPipelineBusy.value=true;asrlmPipelineStatus.value='Preparing ASRLM page';asrlmReviewOpen.value=true
+ const side=asrlmDraftSide.value
+ try{
+   if(file){
+     const expected=generation+2
+     await prepareImage(file,true)
+     if(generation!==expected||!previewDigest.value||imageError.value)return
+   }
+   if(!imageSource||!previewDigest.value)return
+   if(fullPage){
+     const crop=asrlmPageCrop(asrlm,side,imageWidth.value,imageHeight.value)
+     cropX.value=crop.x;cropY.value=crop.y;cropWidth.value=crop.width;cropHeight.value=crop.height
+     rotation.value=0;deskew.value=0;contrast.value=100;threshold.value=0;grayscale.value=false
+     const expected=generation+1,original=sourceDigest.value
+     await prepareImage(imageSource,false,{crop})
+     if(generation!==expected||sourceDigest.value!==original||imageError.value||previewWidth.value!==crop.width||previewHeight.value!==crop.height)return
+   }
+   if(asrlmDraftSide.value!==side)return
+   asrlmPipelineStatus.value='Recognizing and placing text in the configured fields'
+   const digest=previewDigest.value,original=sourceDigest.value
+   await recognizeImage(undefined,true)
+   if(asrlmDraftSide.value!==side||previewDigest.value!==digest||sourceDigest.value!==original||ocrSource.value!==digest||ocrError.value)return
+   extractAsrlmDraft()
+   if(asrlmDraft.value.length)asrlmPipelineStatus.value='ASRLM fields populated — review the crop, every cell and any unplaced words'
+   else asrlmPipelineStatus.value='No usable field draft — adjust the crop or use the manual fallback'
+ }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
+ finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
+}
+function selectAsrlmImage(event:Event){
+ const input=event.target as HTMLInputElement,file=input.files?.[0];input.value=''
+ if(file)void runAsrlmExtraction(true,file)
 }
 function checkAsrlmDraft(){
  asrlmDraftResult.value=null;asrlmDraftError.value=''
@@ -352,13 +391,13 @@ watch([ocrLanguage,ocrText,ocrReviewed],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText],()=>{ocrReviewed.value=false},{flush:'sync'})
 watch(ocrLanguage,()=>clearRecognition(),{flush:'sync'})
 function clearRecognition(){
- asrlmDraft.value=[];asrlmDraftError.value='';asrlmDraftResult.value=null;asrlmSourceReviewed.value=false
+ asrlmDraft.value=[];asrlmDraftError.value='';asrlmDraftResult.value=null;asrlmSourceReviewed.value=false;asrlmUnplaced.value=[]
  invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
  ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft='';retryRaw.value='';rawOcr.value=null;qualityReference.value='';qualityResult.value=null;qualityError.value=''
 }
-async function recognizeImage(retry?:CellRetry){
+async function recognizeImage(retry?:CellRetry,asrlmMode=false){
  if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
  if(retry){ocrReviewed.value=false;invalidateMapping();ocrError.value='';retryRaw.value=''}else clearRecognition()
  const ticket=++ocrGeneration,blob=preparedBlob,digest=previewDigest.value
@@ -387,6 +426,7 @@ async function recognizeImage(retry?:CellRetry){
    const ready=await Promise.race([pending,deadline])
    ocrStatus.value='Recognizing text locally'
    if(retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,...(retry.field==='date'?{tessedit_char_whitelist:'0123456789০১২৩৪৫৬৭৮৯-'}:{})}),deadline])
+   if(asrlmMode&&!retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SPARSE_TEXT}),deadline])
    const result=await Promise.race([ready.recognize(blob,retry?{rectangle:retry.rectangle}:{},{text:true,tsv:!retry}),deadline])
    if(ticket!==ocrGeneration||expired)return
    if(typeof result.data.text!=='string'||result.data.text.length>100000)throw Error('OCR_RESULT_LIMIT')
@@ -852,7 +892,15 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <h2>{{profileConfig[language]}} · FY {{activeYear}}</h2>
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
     <section aria-label="Image preparation"><h2>Prepare a cash book image</h2><p>One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
-      <label>Select document image <input type="file" accept="image/png,image/jpeg" :disabled="imageBusy" @change="selectImage"></label>
+      <div class="asrlm-direct-upload" role="region" aria-label="Direct ASRLM image extraction">
+        <h3>Upload ASRLM cash book and extract fields</h3>
+        <p>Choose জমা or খৰচ, then upload the full upright page. The sample-based crop preset and local OCR run automatically. Check the resulting crop and editable cells; this is not automatic table detection or journal posting.</p>
+        <label for="asrlm-upload-side">ASRLM upload page type</label><select id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
+        <label>Upload ASRLM page and extract <input type="file" accept="image/png,image/jpeg" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
+        <button v-if="previewUrl" type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @click="runAsrlmExtraction(true)">Extract ASRLM fields from full page</button>
+        <p v-if="asrlmPipelineStatus" role="status">{{asrlmPipelineStatus}}</p>
+      </div>
+      <label>Select document image <input type="file" accept="image/png,image/jpeg" :disabled="imageBusy||asrlmPipelineBusy" @change="selectImage"></label>
       <p v-if="imageBusy" role="status">Preparing image…</p>
       <p v-if="imageError" role="alert">{{imageError}}</p>
       <p v-if="imageWorkerDiagnostic" role="status" data-testid="image-worker-diagnostic">{{imageWorkerDiagnostic}}</p>
@@ -872,7 +920,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p>Adjust manually and compare with the source. Deskew expands the canvas with white margins; crop from the normalized source, not a previously enhanced preview. High contrast or threshold may erase faint writing. No automatic deskew or accuracy guarantee.</p>
           <button type="submit">Apply image preparation</button><button type="button" @click="resetImagePreparation">Reset image preparation</button>
         </div></fieldset></form>
-      </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage">Clear document image</button>
+      </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage();asrlmPipelineStatus=''">Clear document image</button>
       <div v-if="previewUrl" class="ocr-panel">
         <h3>Recognize document text</h3>
         <p>Experimental printed-text recognition. Check every extracted character and amount. This draft cannot post transactions.</p>
@@ -882,17 +930,19 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <p>For a supported printed table, extract the rows directly into editable fields below. Choose SHG or VO in project settings first. Review all cells before mapping and posting; unsupported layouts require manual review.</p>
         <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
-        <details><summary>ASRLM cash-book source review (cropped body)</summary>
+        <details :open="asrlmReviewOpen" @toggle="asrlmReviewOpen=($event.target as HTMLDetailsElement).open"><summary>ASRLM cash-book source review (cropped body)</summary>
             <p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
-            <label for="asrlm-source-side">ASRLM source side</label><select id="asrlm-source-side" v-model="asrlmDraftSide" aria-label="ASRLM source side"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
-            <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
+            <label for="asrlm-source-side">ASRLM source side</label><select id="asrlm-source-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy" aria-label="ASRLM source side"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
+            <button type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy||!previewDigest" @click="runAsrlmExtraction(false)">Recognize and extract current cropped body</button>
+            <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy||asrlmPipelineBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
             <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy||!previewDigest" @click="startAsrlmManualDraft">Start blank ASRLM source draft</button>
             <p>Manual fallback: compare every entry with the selected source image. Starting a new draft discards the current unretained draft.</p>
             <div v-if="asrlmDraft.length" class="table-scroll" role="region" aria-label="ASRLM unposted source draft" tabindex="0">
               <table><caption>{{asrlm.organisationTitle}} · {{asrlm.bookTitle}} · {{asrlm.sides[asrlmDraftSide].title}}</caption>
                 <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
-                <tbody><tr v-for="(row,i) in asrlmDraft" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120"></td></tr></tbody>
+                <tbody><tr v-for="(row,i) in asrlmDraft" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120"></td></tr></tbody>
               </table>
+              <p v-if="asrlmUnplaced.length" role="alert">{{asrlmUnplaced.length}} OCR word(s) crossed a configured cell boundary and were not placed. Compare with the source: {{asrlmUnplaced.join(" · ")}}. No missing value was inferred.</p>
               <button type="button" @click="checkAsrlmDraft">Check source totals</button>
               <p v-if="asrlmDraftResult" role="status">Arithmetic matched · {{asrlmDraftResult.transactions}} transaction rows · ₹{{money(asrlmDraftResult.overall.total)}}. Not posted. Classification, party IDs and opening/closing scope need separate review.</p>
               <label class="check"><input type="checkbox" v-model="asrlmSourceReviewed" :disabled="!asrlmDraftResult||ocrBusy||imageBusy"> I checked every source cell, including blanks, against the image</label>
