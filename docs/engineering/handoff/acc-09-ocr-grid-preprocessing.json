@@ -1,0 +1,60 @@
+{
+  "id": "acc-09-ocr-grid-preprocessing",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Experimental automatic grid suppression for local ASRLM OCR",
+  "baseline": "081381c168701143c99762a9ac312376de760919",
+  "objective": "Improve OCR input by removing confident straight printed ruling pixels while preserving original source for review.",
+  "changes": [
+    "Bounded geometry-aware grid suppression with both-axis evidence and nearby stroke protection",
+    "Automatic OCR-only variant with separate transient digest and original fallback",
+    "Synthetic pixel and actual Chromium OCR regressions, root continuity docs"
+  ],
+  "decisions": [
+    {
+      "decision": "Use a separate transient OCR input; retain original prepared source image and digest for review",
+      "reason": "Suppression may affect touching handwriting; preserve original evidence and all review gates"
+    },
+    {
+      "decision": "Only calibrated upright ASRLM geometry and no external providers",
+      "reason": "Bounded static browser implementation; no new service or dependency"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #184",
+      "evidence": "Merged 081381c168701143c99762a9ac312376de760919 after six successful PR workflows"
+    },
+    {
+      "status": "pending",
+      "claim": "Candidate exact-head CI",
+      "evidence": "Synthetic pixel and browser OCR tests authored; observed execution pending"
+    },
+    {
+      "status": "not-run",
+      "claim": "Real handwritten ground-truth accuracy and owner acceptance",
+      "evidence": "Original dummy source images not available in this turn; no actual accuracy measurement"
+    }
+  ],
+  "risks": [
+    "Grid detection may miss faint, skewed, thick or broken lines",
+    "Handwriting touching rulings may still be altered in variant; original unchanged",
+    "Browser canvas preprocessing has bounded but additional memory and runtime"
+  ],
+  "rollback": "Revert scoped PR; no source schema, journal, dependency lock, deployment or provider change.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows succeed; synthetic pixel and actual Chromium ruled/unruled recognition pass"
+    },
+    {
+      "task": "Measure original versus enhanced OCR on dummy ground-truth samples",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Compare cell and numeric accuracy, latency and visible stroke preservation before claiming improvement"
+    }
+  ]
+}
