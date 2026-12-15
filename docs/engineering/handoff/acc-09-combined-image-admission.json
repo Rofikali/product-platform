@@ -1,0 +1,68 @@
+{
+  "id": "acc-09-combined-image-admission",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Bounded combined cash-book image extraction, source lineage, and browser vision feasibility",
+  "baseline": "3063c7358956204dc85da7bb0afe55e5261c5454",
+  "objective": "Extract two supported cash-book page regions from one image locally without weakening source review and duplicate controls.",
+  "changes": [
+    "Geometry-based midpoint split for two equal-size upright side-by-side or stacked pages",
+    "Local crop pipeline reuse, parent/crop SHA-256 and region provenance in retention and exports",
+    "Duplicate and inconsistent region guards, pure layout/reconciliation tests and side-by-side Chromium regression",
+    "Documented browser vision model packaging feasibility and independent handwritten benchmark admission protocol"
+  ],
+  "decisions": [
+    {
+      "decision": "Reject arbitrary layouts rather than guess page boundaries",
+      "reason": "Known 19x9 geometry and source fidelity remain mandatory"
+    },
+    {
+      "decision": "Defer new vision runtime/model",
+      "reason": "Example ONNX weight files exceed Cloudflare 25 MiB asset cap; actual local execution and Assamese handwriting accuracy unverified"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #188",
+      "evidence": "Merged 3063c7358956204dc85da7bb0afe55e5261c5454 after six successful exact-head workflows"
+    },
+    {
+      "status": "pending",
+      "claim": "Current exact-head CI",
+      "evidence": "Unit and Chromium regressions authored; execution not yet observed"
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual owner composite images, stacked browser OCR, representative handwriting and model execution",
+      "evidence": "No verified live source or runtime results in this turn"
+    }
+  ],
+  "risks": [
+    "Midpoint assumptions fail unequal pages, gutters, skew, free-form layouts",
+    "Crops are derived PNGs; original parent hash and normalized dimensions retained separately",
+    "Two OCR runs consume additional time; browser memory/physical PDF layout not yet measured",
+    "Vision model listings are not deployment-ready verified assets"
+  ],
+  "rollback": "Revert candidate PR; no persisted source schema, journal, dependency lock, provider or deployment changes.",
+  "next": [
+    {
+      "task": "Verify exact-head workflows and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass; both layout tests, duplicate guard and actual one-file Chromium extraction pass"
+    },
+    {
+      "task": "Measure dummy handwritten samples, stacked layouts and source print fidelity",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Independent references, exact cell metrics and actual target devices"
+    },
+    {
+      "task": "Evaluate compliant local vision packaging and PDF input",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Pinned licensed artifacts, CSP, memory, no external submission, static limits and benchmark evidence before admission"
+    }
+  ]
+}
