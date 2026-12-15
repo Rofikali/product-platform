@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -274,6 +274,14 @@ function applyAiTranscription(item:UploadDraft){
 }
 const uploadIssues=computed(()=>new Map(uploadDrafts.value.map(item=>[item.id,item.side?asrlmReviewIssues(asrlm,item.side,item.rows):[]])))
 function draftIssues(item:UploadDraft){return uploadIssues.value.get(item.id)??[]}
+const uploadSummaryProgress=computed(()=>new Map(uploadDrafts.value.flatMap(item=>item.side?[[item.id,asrlmSummaryProgress(asrlm,item.side,item.rows)] as const]:[])))
+function summaryProgress(item:UploadDraft){return uploadSummaryProgress.value.get(item.id)}
+function focusSourceCell(item:UploadDraft,row:number,column:number){
+ if(uploadBusy.value||!item.rows[row]||column<0||column>=physicalColumns.length)return
+ const cell=document.getElementById('source-cell-'+item.id+'-'+row+'-'+column)
+ if(cell instanceof HTMLInputElement){cell.focus({preventScroll:true});cell.scrollIntoView({block:'center',inline:'nearest'})}
+}
+function validationRow(item:UploadDraft){const match=/^Row (\d+):/.exec(item.error);return match?Number(match[1])-1:-1}
 function applyReviewSuggestion(item:UploadDraft,issue:AsrlmReviewIssue){
  if(uploadBusy.value||!issue.suggestion||!draftIssues(item).some(i=>i.row===issue.row&&i.column===issue.column&&i.suggestion===issue.suggestion))return
  item.rows[issue.row]![issue.column]=issue.suggestion
@@ -1111,21 +1119,36 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <div class="asrlm-draft"><div class="table-scroll"><table><caption>{{item.side?asrlmSideLabel(item.side):''}}</caption>
               <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
               <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{asrlmColumnLabel(col)}}</th></tr></thead>
-              <tbody><tr v-for="(row,i) in item.rows" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="uploadBusy" :aria-invalid="draftIssues(item).some(issue=>issue.row===i&&issue.column===j)||undefined" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120" @input="editUploadDraft(item)"></td></tr></tbody>
+              <tbody><tr v-for="(row,i) in item.rows" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input :id="'source-cell-'+item.id+'-'+i+'-'+j" v-model="row[j]" :disabled="uploadBusy" :aria-invalid="draftIssues(item).some(issue=>issue.row===i&&issue.column===j)||undefined" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120" @input="editUploadDraft(item)"></td></tr></tbody>
             </table></div></div>
             <p v-if="item.unplaced.length" role="alert">Unplaced OCR words: {{item.unplaced.join(' · ')}}. Compare with the source and correct the cells.</p>
+            <div v-if="item.side&&summaryProgress(item)?.missing.length" class="asrlm-correction-panel" role="region" aria-label="Required summary sequence">
+              <h4>Required summary sequence</h4>
+              <p>Compare the printed summary labels with your source. A later summary can fail when an earlier label is missing or misread. Do not change a correct later row to fix a missing earlier one.</p>
+              <ol><li v-for="role in asrlm.sides[item.side].summary" :key="role">
+                <strong>{{asrlm.roles[role]}}</strong> — {{asrlmEnglishRoles[role]}}
+                <span v-if="summaryProgress(item)?.matched.some(entry=>entry.role===role)"> · matched in order</span>
+                <span v-else> · not yet matched in order</span>
+              </li></ol>
+              <div v-for="entry in summaryProgress(item)?.outOfOrder" :key="entry.row">
+                <p>Row {{entry.row+1}}: {{asrlm.roles[entry.role]}} appears {{entry.expected?'before required '+asrlm.roles[entry.expected]:'after the final expected summary'}}. Inspect earlier rows and the source image.</p>
+                <button type="button" @click="focusSourceCell(item,entry.row,1)">Go to summary row {{entry.row+1}}</button>
+              </div>
+            </div>
             <div v-if="draftIssues(item).length" class="asrlm-correction-panel" role="region" aria-label="OCR correction checklist">
               <h4>Review possible OCR errors ({{draftIssues(item).length}})</h4>
               <p>Compare with the original image first. Suggestions do not change any digits and are never applied automatically. No suggestion proves that the source is correct.</p>
               <details><summary>View source while correcting</summary><img :src="item.preview" alt="Source page for checking corrections" class="document-preview"></details>
               <ol><li v-for="(issue,k) in draftIssues(item)" :key="k">
                 <strong>Row {{issue.row+1}} · {{physicalColumns[issue.column]?.label}}</strong>: {{issue.message}}
+                <button type="button" :disabled="uploadBusy" @click="focusSourceCell(item,issue.row,issue.column)">Go to row {{issue.row+1}} field {{issue.column+1}}</button>
                 <button v-if="issue.suggestion" type="button" :disabled="uploadBusy" @click="applyReviewSuggestion(item,issue)">Confirm {{issue.suggestion}} from source</button>
                 <label v-if="issue.column===1&&issue.message.startsWith('Check whether')&&item.side">Printed summary label <select :disabled="uploadBusy" aria-label="Printed summary label" value="" @change="applySummaryLabel(item,issue.row,$event)"><option value="">Choose only after comparing</option><option v-for="role in asrlm.sides[item.side].summary" :key="role" :value="asrlm.roles[role]">{{asrlm.roles[role]}}</option></select></label>
               </li></ol>
             </div>
             <button type="button" :disabled="uploadBusy" @click="checkUploadDraft(item)">Check source totals</button>
-            <p v-if="item.error" role="status">Downloads locked: {{item.error}}. Correct the indicated row and check totals again.</p>
+            <p v-if="item.error" role="status">Downloads locked: {{item.error}}. {{item.error.includes('ASRLM_SUMMARY_ORDER')?'Check the required summary sequence and preceding rows against the source.':'Correct the indicated issue and check totals again.'}}</p>
+            <button v-if="validationRow(item)>=0" type="button" :disabled="uploadBusy" @click="focusSourceCell(item,validationRow(item),1)">Go to validation row {{validationRow(item)+1}}</button>
             <p v-if="item.checked" role="status">Arithmetic matched. Confirm every cell against the source.</p>
             <label class="check"><input type="checkbox" v-model="item.reviewed" :disabled="!item.checked||uploadBusy"> I checked every source cell against the image</label>
             <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy" @click="retainUploadDraft(item)">Retain reviewed ASRLM source page</button>
