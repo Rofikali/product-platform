@@ -610,3 +610,8 @@ Verify the strict array-only ASRLM AI exchange with unit tests and Chromium. Che
 ### Actionable OCR review — 2026-12-15
 
 Test OCR review diagnostics with dot-separated thousands, legitimate decimals, malformed paise, unrecognized summary labels and unchanged input. Browser checks require explicit confirmation, no automatic mutation and existing review/export gates.
+
+
+### Local extraction recovery — 2026-12-15
+
+Check simple uploader against an injected same-origin worker asset 404, then remove the fault and retry the same file. Verify per-page diagnostic, no false heading confirmation, one successful OCR run, empty fallback and disabled retention. No actual owner worker cause claimed.
