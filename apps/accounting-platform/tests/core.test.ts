@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -851,4 +851,59 @@ test('inclusive movement separates prior balances and interval reversals from la
    for(const [from,to] of [['','2025-04-06'],['2025-03-31','2025-04-06'],['2025-04-07','2025-04-06'],['2025-04-06','2026-04-01']])assert.throws(()=>periodMovement(q,from!,to!),/INVALID_REPORT_PERIOD/)
    assert.ok(Object.isFrozen(report.rows)&&report.rows.every(Object.isFrozen));assert.equal(q.entries.length,3)
  }
+})
+
+
+test('ASRLM exact owner-sample configuration, physical subdivisions and fail-closed validation',()=>{
+ const raw=read('../config/asrlm-basic.json'),f=compileAsrlmFormat(raw)
+ assert.equal(f.organisationTitle,'অসম ৰাজ্যিক গ্ৰামীণ জীৱিকা অভিযান (ASRLM)')
+ assert.equal(f.bookTitle,'কেচ বহী');assert.equal(f.notice,'SAMPLE / DUMMY DATA - NOT AN ACTUAL ACCOUNT RECORD')
+ assert.deepEqual(f.columns.map(c=>c.label),['তাৰিখ','বিৱৰণ','সাধাৰণ খতিয়ান পৃষ্ঠা নং','ৰচিদ নং','নগদ','বেংক','মুঠ'])
+ assert.equal(asrlmPhysicalColumns(f).length,9);assert.equal(asrlmPhysicalColumns(f).reduce((n,c)=>n+c.width,0),1000)
+ assert.equal(asrlmDisplayDate('2026-12-01'),'01/12/26')
+ assert.ok(Object.isFrozen(f.columns)&&Object.isFrozen(f.roles)&&Object.isFrozen(f.sides.payment.summary))
+ for(const bad of [{...raw,version:2},{...raw,rowsPerPage:20},{...raw,unexpected:1},{...raw,columns:raw.columns.map((c:any,i:number)=>i===4?{...c,split:900}:c)}])assert.throws(()=>compileAsrlmFormat(bad))
+})
+test('ASRLM supplied dummy sample transcription reconciles without inventing journal postings',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const fill=(r:string[][])=>{while(r.length<19)r.push(Array(9).fill(''));return r}
+ const receipt=fill([
+ ['01/12/26','আগৰ জমা','1','—','2,500','00','12,000','00','14,500'],
+ ['02/12/26','সদস্যৰ সঞ্চয়','2','R01','2,000','00','','','2,000'],
+ ['03/12/26','সদস্যৰ সঞ্চয়','2','R02','2,500','00','','','2,500'],
+ ['04/12/26','অনুদান','3','R03','','','15,000','00','15,000'],
+ ['05/12/26','ঋণ আদায়','4','R04','3,500','00','','','3,500'],
+ ['06/12/26','সদস্যৰ সঞ্চয়','2','R05','1,800','00','','','1,800'],
+ ['07/12/26','ঋণ আদায়','4','R06','','','5,000','00','5,000'],
+ ['08/12/26','বেংকৰ সুত','5','R07','','','150','00','150'],
+ ['09/12/26','দান','6','R08','500','00','','','500'],
+ ['10/12/26','অন্যান্য জমা','7','R09','250','00','','','250'],
+ ['','মুঠ জমা','','','13,050','00','32,150','00','45,200']])
+ const payment=fill([
+ ['02/12/26','লিখন সামগ্ৰী','8','V01','450','00','','','450'],
+ ['03/12/26','যাতায়াত খৰচ','9','V02','600','00','','','600'],
+ ['04/12/26','সভাৰ খৰচ','10','V03','350','00','','','350'],
+ ['05/12/26','ঋণ বিতৰণ','4','V04','','','10,000','00','10,000'],
+ ['06/12/26','ঋণ বিতৰণ','4','V05','4,000','00','','','4,000'],
+ ['07/12/26','বেংকৰ মাচুল','11','V06','','','100','00','100'],
+ ['08/12/26','প্ৰশিক্ষণ খৰচ','12','V07','1,200','00','','','1,200'],
+ ['09/12/26','চাহৰ খৰচ','10','V08','400','00','','','400'],
+ ['10/12/26','ঋণ বিতৰণ','4','V09','','','5,000','00','5,000'],
+ ['10/12/26','ছপা খৰচ','8','V10','250','00','','','250'],
+ ['','মুঠ খৰচ','','','7,250','00','15,100','00','22,350'],
+ ['10/12/26','হাতত থকা জমা','','','5,800','00','17,050','00','22,850'],
+ ['','সৰ্বমুঠ','','','13,050','00','32,150','00','45,200']])
+ const r=reviewAsrlmBody(f,'receipt',receipt),p=reviewAsrlmBody(f,'payment',payment)
+ assert.equal(r.transactions,9);assert.equal(p.transactions,10);assert.equal(r.opening.total,1450000)
+ assert.deepEqual(r.overall,{cash:1305000,bank:3215000,total:4520000})
+ assert.deepEqual(p.movement,{cash:725000,bank:1510000,total:2235000})
+ assert.deepEqual(p.closing,{cash:580000,bank:1705000,total:2285000})
+ assert.deepEqual(r.overall,p.overall);assert.equal(r.postingAuthorized,false);assert.equal(p.postingAuthorized,false)
+ const bad=receipt.map(row=>[...row]);bad[1]![5]='';assert.throws(()=>reviewAsrlmBody(f,'receipt',bad),/SUBDIVISION/)
+ bad[1]![5]='00';bad[10]![8]='45,201';assert.throws(()=>reviewAsrlmBody(f,'receipt',bad),/ROW_TOTAL/)
+ assert.throws(()=>reviewAsrlmBody(f,'payment',receipt),/OPENING_ORDER/)
+ // Geometry test uses synthetic word boxes, not an OCR run on the supplied scans.
+ const widths=asrlmPhysicalColumns(f);let x=0;const starts=widths.map(w=>{const left=x;x+=w.width;return left})
+ const tsv=receipt.flatMap((row,i)=>row.flatMap((text,j)=>text?[['5','1','1','1','1','1',String(starts[j]!+2),String(i*100+10),'10','10','95',text].join('\t')]:[])).join('\n')
+ assert.deepEqual(extractAsrlmBody(f,tsv,1000,1900),receipt)
 })
