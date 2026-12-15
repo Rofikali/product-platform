@@ -1,0 +1,39 @@
+{
+  "id": "acc-09-asrlm-unified-single-pass",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Single full-page OCR for side and body projection",
+  "baseline": "3058e5e818ad9b9d5dbb062ba3c30070bf07b647",
+  "objective": "Avoid repeated recognition and preserve review",
+  "changes": [
+    "Bounded full-page TSV projection",
+    "Memory-only unresolved draft cache",
+    "Unit and browser single-run assertions"
+  ],
+  "decisions": [
+    {
+      "decision": "Reuse OCR, validators and exporters; defer combined image/PDF",
+      "reason": "Source identity and financial integrity"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head CI and actual browser acceptance",
+      "evidence": "No results claimed"
+    }
+  ],
+  "risks": [
+    "Full-page OCR may reduce accuracy",
+    "Real owner scans and physical print unverified"
+  ],
+  "rollback": "Revert scoped PR; no provider or posted financial data changes",
+  "next": [
+    {
+      "task": "Verify CI and owner samples; add manual fallback browser check",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "One OCR run per supported page, manual confirmation reuses result, exports and source review pass"
+    }
+  ]
+}

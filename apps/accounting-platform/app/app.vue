@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -158,11 +158,12 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0
+const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
 function clearUploadDrafts(){
- uploadEpoch++;for(const item of uploadDrafts.value)if(item.preview)URL.revokeObjectURL(item.preview)
+ uploadEpoch++;uploadRecognition.clear();for(const item of uploadDrafts.value)if(item.preview)URL.revokeObjectURL(item.preview)
  uploadDrafts.value=[];uploadStatus.value=''
 }
 watch(project,clearUploadDrafts,{flush:'sync'})
@@ -170,6 +171,7 @@ onBeforeUnmount(clearUploadDrafts)
 function editUploadDraft(item:UploadDraft){item.checked=false;item.reviewed=false;item.error=''}
 function removeUploadDraft(item:UploadDraft){
  if(uploadBusy.value)return
+ uploadRecognition.delete(item.id)
  if(item.preview)URL.revokeObjectURL(item.preview)
  uploadDrafts.value=uploadDrafts.value.filter(x=>x.id!==item.id)
 }
@@ -177,31 +179,31 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
  const epoch=uploadEpoch
  item.error='';item.checked=false;item.reviewed=false
  try{
-   const expected=generation+2
-   await prepareImage(item.file,true)
-   if(epoch!==uploadEpoch||generation!==expected||!previewDigest.value||imageError.value)throw Error('Image preparation failed.')
-   if(item.preview)URL.revokeObjectURL(item.preview)
-   item.preview=URL.createObjectURL(preparedBlob!)
-   let side=chosen
-   if(!side){
-     const crop=asrlmTitleCrop(asrlm,imageWidth.value,imageHeight.value)
-     await prepareImage(imageSource!,false,{crop})
-     if(epoch!==uploadEpoch||imageError.value||previewWidth.value!==crop.width||previewHeight.value!==crop.height)throw Error('Title preparation failed.')
+   let recognized=uploadRecognition.get(item.id)
+   if(!recognized){
+     const expected=generation+2
+     await prepareImage(item.file,true)
+     if(epoch!==uploadEpoch||generation!==expected||!previewDigest.value||!preparedBlob||imageError.value)throw Error('Image preparation failed.')
+     if(item.preview)URL.revokeObjectURL(item.preview)
+     item.preview=URL.createObjectURL(preparedBlob)
+     item.original=sourceDigest.value;item.digest=previewDigest.value
+     if(uploadDrafts.value.some(x=>x.id!==item.id&&x.original===item.original)||sides.some(side=>asrlmPages.value[side]?.originalSha256===item.original))throw Error('This exact source image is already present. Remove the existing page before replacing it.')
+     const width=previewWidth.value,height=previewHeight.value
+     asrlmPageCrop(asrlm,'receipt',width,height)
      ocrLanguage.value='both'
+     item.ocrRuns++
      await recognizeImage(undefined,true)
      if(epoch!==uploadEpoch)return
-     side=ocrError.value?undefined:detectAsrlmSide(asrlm,ocrText.value)??undefined
+     if(generation!==expected||ocrError.value||ocrSource.value!==item.digest||previewDigest.value!==item.digest||sourceDigest.value!==item.original||!ocrGeometry.value)throw Error(ocrError.value||'No usable OCR geometry. Retry or use Advanced tools.')
+     recognized={tsv:ocrGeometry.value,width,height}
+     uploadRecognition.set(item.id,recognized)
    }
-   if(!side){item.error='Page heading could not be read confidently. Choose its type below to continue.';return}
+   const result=projectAsrlmFullPage(asrlm,recognized.tsv,recognized.width,recognized.height,chosen)
+   if(!result.side){item.error='Page heading could not be read confidently. Choose its type below to continue without running OCR again.';return}
+   const side=result.side
    if(uploadDrafts.value.some(x=>x.id!==item.id&&x.side===side)||asrlmPages.value[side]){item.error='A page of this type already exists. Remove the existing page before replacing it.';return}
-   item.side=side
-   asrlmDraftSide.value=side
-   await runAsrlmExtraction(true)
-   if(epoch!==uploadEpoch)return
-   if(!asrlmDraft.value.length||!preparedBlob||!sourceDigest.value||!previewDigest.value)throw Error(asrlmDraftError.value||ocrError.value||imageError.value||'No usable fields. Retry or use Advanced tools.')
-   if(item.preview)URL.revokeObjectURL(item.preview)
-   item.preview=URL.createObjectURL(preparedBlob);item.original=sourceDigest.value;item.digest=previewDigest.value
-   item.rows=asrlmDraft.value.map(row=>[...row]);item.unplaced=[...asrlmUnplaced.value]
+   item.side=side;item.rows=result.rows;item.unplaced=result.unplaced
+   uploadRecognition.delete(item.id)
  }catch(e){if(epoch===uploadEpoch)item.error=e instanceof Error?e.message:'Image extraction failed.'}
 }
 async function selectAsrlmImage(event:Event){
@@ -215,7 +217,7 @@ async function selectAsrlmImage(event:Event){
    for(const file of files){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false})
+     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item)
@@ -1013,14 +1015,14 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <h2>2. Review extracted pages</h2>
         <div v-for="item in uploadDrafts" :key="item.id" class="upload-page" role="region" :aria-label="item.side?'Extracted '+item.side+' page':'Unidentified page '+item.id">
           <h3>{{item.side?asrlm.sides[item.side].title+' — '+asrlm.sides[item.side].english:'Page type not confirmed'}}</h3>
-          <p>{{item.file.name}}</p>
+          <p>{{item.file.name}} · <span data-testid="asrlm-ocr-runs">OCR runs: {{item.ocrRuns}}</span></p>
           <p v-if="item.error" role="alert">{{item.error}} <span v-if="item.error.includes('ASRLM_AMOUNT')">— Compare the indicated row’s rupees and paise with the source image. Do not guess a missing amount.</span></p>
           <template v-if="!item.rows.length&&!uploadBusy">
             <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
             <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</button>
           </template>
           <template v-if="item.rows.length">
-            <details><summary>Compare source image</summary><img :src="item.preview" alt="Cropped source for review" class="document-preview"></details>
+            <details><summary>Compare source image</summary><img :src="item.preview" alt="Prepared full source page for review" class="document-preview"></details>
             <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
             <div class="asrlm-draft"><div class="table-scroll"><table><caption>{{item.side?asrlm.sides[item.side].title:''}}</caption>
               <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>

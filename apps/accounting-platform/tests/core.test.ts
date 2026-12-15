@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -923,4 +923,24 @@ test('ASRLM supplied dummy sample transcription reconciles without inventing jou
  const crossing=['5','1','1','1','1','1','110','10','20','10','95','ambiguous'].join('\t')
  assert.throws(()=>extractAsrlmBody(f,tsv+'\n'+crossing,1000,1900),/BOUNDARY/)
  const unplaced:string[]=[];assert.deepEqual(extractAsrlmBody(f,tsv+'\n'+crossing,1000,1900,w=>unplaced.push(w)),receipt);assert.deepEqual(unplaced,['ambiguous'])
+})
+
+
+test('ASRLM full-page geometry reuses one recognition for side and body',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json')),w=1443,h=2048
+ const title=asrlmTitleCrop(f,w,h),body=asrlmPageCrop(f,'receipt',w,h)
+ const word=(text:string,x:number,y:number,ww=30,hh=15,line=1)=>['5','1','1','1',String(line),'1',String(x),String(y),String(ww),String(hh),'95',text].join('\t')
+ const heading=word('Receipts',title.x+20,title.y+10,80,20)
+ const amount=word('450',body.x+Math.floor(body.width*.58),body.y+10,30,15,2)
+ const outside=word('Payments',10,10,70,15,3)
+ const boundary=word('unclear',body.x-10,body.y+10,20,15,4)
+ const result=projectAsrlmFullPage(f,[heading,amount,outside,boundary].join('\n'),w,h)
+ assert.equal(result.side,'receipt');assert.equal(result.rows.length,19);assert.equal(result.rows[0]![4],'450');assert.deepEqual(result.unplaced,['unclear'])
+ const unclear=[word('Unknown',title.x+20,title.y+10,80,20),amount].join('\n')
+ assert.equal(projectAsrlmFullPage(f,unclear,w,h).side,null)
+ assert.equal(projectAsrlmFullPage(f,unclear,w,h,'receipt').rows[0]![4],'450')
+ const conflicting=[heading,word('Payments',title.x+20,title.y+40,80,20,5),amount].join('\n')
+ assert.equal(projectAsrlmFullPage(f,conflicting,w,h).side,null)
+ assert.throws(()=>projectAsrlmFullPage(f,heading+'\n'+word('bad',w-1,10),w,h),/ASRLM_GEOMETRY_WORD/)
+ assert.throws(()=>projectAsrlmFullPage(f,heading,w,h),/ASRLM_GEOMETRY_EMPTY/)
 })

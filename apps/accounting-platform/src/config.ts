@@ -573,3 +573,47 @@ export function detectAsrlmSide(format:AsrlmFormat,text:string):AsrlmSide|null{
  const sides=(['receipt','payment'] as const).filter(side=>[format.sides[side].title,format.sides[side].english].some(title=>lines.has(aliasKey(title))))
  return sides.length===1?sides[0]!:null
 }
+
+
+/** Reuse one full-page TSV result for heading identification and body placement.
+ * Coordinates are relative to the exact prepared image; no crop OCR is run.
+ * The configured regions are sample-derived, not automatic table detection. */
+export function projectAsrlmFullPage(format:AsrlmFormat,tsv:string,width:number,height:number,chosen?:AsrlmSide){
+ const title=asrlmTitleCrop(format,width,height)
+ if(typeof tsv!=='string'||tsv.length>1000000)throw Error('ASRLM_GEOMETRY_LIMIT')
+ if(chosen!==undefined&&chosen!=='receipt'&&chosen!=='payment')throw Error('ASRLM_SIDE')
+ const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
+ if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
+ if(!lines.length||lines.length>5000)throw Error('ASRLM_GEOMETRY_FORMAT')
+ type Word={fields:string[];left:number;top:number;width:number;height:number;text:string}
+ const words:Word[]=[],heading=new Map<string,Word[]>()
+ const inside=(w:Word,r:{x:number;y:number;width:number;height:number})=>w.left>=r.x&&w.top>=r.y&&w.left+w.width<=r.x+r.width&&w.top+w.height<=r.y+r.height
+ for(const line of lines){
+   const fields=line.split('\t')
+   if(fields.length!==12||!['1','2','3','4','5'].includes(fields[0]??'')||fields[1]!=='1'||fields.slice(1,10).some(v=>!/^\d+$/.test(v)))throw Error('ASRLM_GEOMETRY_FORMAT')
+   if(fields[0]!=='5')continue
+   const left=Number(fields[6]),top=Number(fields[7]),w=Number(fields[8]),h=Number(fields[9]),confidence=Number(fields[10]),text=fields[11]!.trim()
+   if(![left,top,w,h].every(Number.isSafeInteger)||left<0||top<0||w<1||h<1||left+w>width||top+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!text||text.length>120||/[\u0000-\u001f\u007f]/.test(text)||words.length>=format.ocr.maxWords)throw Error('ASRLM_GEOMETRY_WORD')
+   const word={fields,left,top,width:w,height:h,text};words.push(word)
+   if(inside(word,title)){
+     const key=fields.slice(1,5).join(':')
+     const row=heading.get(key)??[];row.push(word);heading.set(key,row)
+   }
+ }
+ if(!words.length)throw Error('ASRLM_GEOMETRY_EMPTY')
+ const detected=detectAsrlmSide(format,[...heading.values()].map(row=>row.sort((a,b)=>a.left-b.left).map(w=>w.text).join(' ')).join('\n'))
+ const side=chosen??detected
+ if(!side)return {side:null,rows:[] as string[][],unplaced:[] as string[]}
+ const crop=asrlmPageCrop(format,side,width,height),body:string[]=[],unplaced:string[]=[]
+ for(const word of words){
+   if(inside(word,crop)){
+     const fields=[...word.fields];fields[6]=String(word.left-crop.x);fields[7]=String(word.top-crop.y)
+     body.push(fields.join('\t'))
+   }else if(word.left<crop.x+crop.width&&word.left+word.width>crop.x&&word.top<crop.y+crop.height&&word.top+word.height>crop.y){
+     unplaced.push(word.text)
+   }
+ }
+ if(!body.length)throw Error('ASRLM_GEOMETRY_EMPTY')
+ const rows=extractAsrlmBody(format,body.join('\n'),crop.width,crop.height,word=>unplaced.push(word))
+ return {side,rows,unplaced}
+}
