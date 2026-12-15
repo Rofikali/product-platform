@@ -72,3 +72,8 @@ Numeric rereads target existing malformed nonblank fields only, in physical cell
 ### Targeted Assamese-aware particulars — 2026-12-15
 
 Inspect suspicious summary and mixed-script particulars with the existing local mixed-language OCR models in single-line mode after clearing numeric whitelist. Limit to three cells; reject invalid candidates and side-incompatible summary labels. Real handwriting performance remains unverified.
+
+
+### OCR accuracy comparison — 2026-12-15
+
+Benchmark exact NFC/trimmed cell equality against reviewed transcription, excluding mutual blanks. Formatting differences count. Report missing/unexpected/different, numeric/date and particulars subsets; null denominator yields no accuracy. Separate printed synthetic fixtures from representative handwriting evidence.

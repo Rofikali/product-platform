@@ -635,3 +635,8 @@ Verify numeric target planning, cell bounds, nonblank invalid syntax only, four-
 ### Targeted Assamese-aware particulars — 2026-12-15
 
 Verify prioritized suspicious summary targets, mixed-script/noise targets, three-cell limit, shared rectangle geometry, numeric whitelist reset, unchanged initial transcription and existing review gates. Synthetic printed fixture tests execution only, not Assamese handwriting accuracy.
+
+
+### OCR accuracy comparison — 2026-12-15
+
+Test occupied-cell accuracy arithmetic, exclusions, missing/extra cells, invalid reference and null empty denominator. Chromium checks known printed fixture fields separately, then compares independent DOM counts with the aggregate reviewed metrics export. Do not confuse a scripted review fixture with real handwriting accuracy.

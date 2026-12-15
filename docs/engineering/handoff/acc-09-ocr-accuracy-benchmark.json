@@ -1,0 +1,62 @@
+{
+  "id": "acc-09-ocr-accuracy-benchmark",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "First-pass OCR versus reviewed source transcription accuracy measurement",
+  "baseline": "d874f5caaf3bdef263d736c8dde971db3e6e8c37",
+  "objective": "Measure recognition discrepancies without sparse blank cells inflating accuracy or implying independent verification.",
+  "changes": [
+    "Pure occupied-cell exact accuracy and missing/unexpected/different counts, numeric/date and particulars subsets",
+    "Memory-only OCR baseline snapshot and aggregate-only reviewed metric download",
+    "Unit and browser regressions including known printed fixture fields and independently calculated DOM counts",
+    "Root continuity documentation and handoff"
+  ],
+  "decisions": [
+    {
+      "decision": "Show metrics only after existing source checks and explicit review",
+      "reason": "Reviewed transcription is a user-supplied reference, not independent ground truth"
+    },
+    {
+      "decision": "Export aggregate counts only",
+      "reason": "Avoid source content or image identifiers in benchmark report; no provider or new dependency"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #187",
+      "evidence": "Merged d874f5caaf3bdef263d736c8dde971db3e6e8c37 with six successful workflows"
+    },
+    {
+      "status": "pending",
+      "claim": "Candidate exact-head CI",
+      "evidence": "Unit and browser regression authored; execution pending"
+    },
+    {
+      "status": "not-run",
+      "claim": "Independent representative Assamese handwriting benchmark",
+      "evidence": "No verified dummy handwritten reference grids measured during this turn"
+    }
+  ],
+  "risks": [
+    "User-reviewed reference may contain errors or AI assistance",
+    "Exact-cell scores count formatting differences and are not character error rate",
+    "Elapsed time measures final projection invocation, not full upload when heading confirmed from cache",
+    "Printed fixture smoke check is not representative of handwriting"
+  ],
+  "rollback": "Revert scoped PR; no source schema, lock, provider or deployment changes.",
+  "next": [
+    {
+      "task": "Verify all exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass, including metric export and preserved review gates"
+    },
+    {
+      "task": "Measure actual dummy handwritten samples against independently checked references",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Record occupied-cell, numeric and particulars accuracy across same samples, missing/extra errors and full elapsed time; no unverified claims"
+    }
+  ]
+}

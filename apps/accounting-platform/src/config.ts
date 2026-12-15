@@ -866,3 +866,31 @@ export function asrlmTextCandidate(format:AsrlmFormat,side:AsrlmSide,target:Asrl
  if(target.summaryLike&&!format.sides[side].summary.some(role=>aliasKey(format.roles[role])===aliasKey(value)))return null
  return {row:target.row,column:1,previous:target.previous,value}
 }
+
+
+// Ground-truth comparison uses physical cells, not accounting balances.
+// Exclude mutual blanks from the primary denominator so sparse forms cannot
+// inflate the accuracy score. Formatting differences count as differences.
+export function measureAsrlmCellAccuracy(format:AsrlmFormat,observed:readonly AsrlmCells[],reference:readonly AsrlmCells[]){
+ const valid=(rows:readonly AsrlmCells[])=>rows.length===format.rowsPerPage&&rows.every(row=>row.length===9&&row.every(v=>typeof v==='string'&&v.length<=120&&!/[\u0000-\u001f\u007f]/.test(v)))
+ if(!valid(observed)||!valid(reference)||asrlmAiHasUnclear(reference))throw Error('ASRLM_BENCHMARK_REFERENCE')
+ const normalize=(v:string)=>v.normalize('NFC').trim()
+ const tally=()=>({compared:0,exact:0,missing:0,unexpected:0,different:0})
+ const cells=tally(),numeric=tally(),particulars=tally()
+ const update=(t:ReturnType<typeof tally>,actual:string,expected:string)=>{
+   if(!actual&&!expected)return
+   t.compared++
+   if(actual===expected)t.exact++
+   else if(!actual)t.missing++
+   else if(!expected)t.unexpected++
+   else t.different++
+ }
+ for(const [row,values] of reference.entries())for(const [column,value] of values.entries()){
+   const expected=normalize(value),actual=normalize(observed[row]![column]!)
+   update(cells,actual,expected)
+   if([0,4,5,6,7,8].includes(column))update(numeric,actual,expected)
+   if(column===1)update(particulars,actual,expected)
+ }
+ const result=(t:ReturnType<typeof tally>)=>({...t,accuracy:t.compared?t.exact/t.compared:null})
+ return {cells:result(cells),numeric:result(numeric),particulars:result(particulars)}
+}

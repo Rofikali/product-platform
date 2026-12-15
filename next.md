@@ -770,3 +770,8 @@ PR #185 merged at 08b673eef46b30793dbed31699472939800e8964 after six successful 
 ### Targeted Assamese-aware particulars — 2026-12-15
 
 PR #186 merged at 8084d8d1aabbad4cc7a4daedf58950c1b7d788dd after all six checks passed. Verify Assamese-aware particulars reread candidate CI; next build a source-grounded accuracy benchmark and measure false alternatives before expanding recognition or deploying.
+
+
+### OCR accuracy comparison — 2026-12-15
+
+PR #187 merged at d874f5caaf3bdef263d736c8dde971db3e6e8c37 with six passing workflows. Verify OCR benchmark candidate CI; collect separately verified dummy handwritten samples and compare the same source grids across versions before further recognition heuristics. Metrics are user-reviewed comparisons, not independently verified ground truth.
