@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1017,4 +1017,37 @@ test('ASRLM missing earlier summary explains later recognized row without rewrit
  rows[10]!.fill('')
  assert.throws(()=>reviewAsrlmBody(f,'payment',rows),/Row 12: ASRLM_SUMMARY_ORDER/)
  assert.equal(asrlmSummaryProgress(f,'payment',rows).outOfOrder[0]?.row,11)
+})
+
+
+test('ASRLM grid suppression requires both axes, preserves nearby writing and never changes source',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json')),width=1000,height=1400
+ const source=new Uint8ClampedArray(width*height*4).fill(255)
+ const blank=suppressAsrlmGridLines(f,source,width,height)
+ assert.equal(blank.pixels,source);assert.equal(blank.removedPixels,0)
+ const crop=asrlmPageCrop(f,'receipt',width,height)
+ const black=(x:number,y:number)=>{const i=(y*width+x)*4;source[i]=source[i+1]=source[i+2]=0}
+ const value=(pixels:Uint8ClampedArray,x:number,y:number)=>pixels[(y*width+x)*4]
+ const horizontal=Array.from({length:19},(_,i)=>crop.y+Math.round(crop.height*i/19))
+ for(const y of horizontal)for(let x=crop.x;x<crop.x+crop.width;x++)black(x,y)
+ const horizontalOnly=suppressAsrlmGridLines(f,source,width,height)
+ assert.equal(horizontalOnly.pixels,source);assert.equal(horizontalOnly.removedPixels,0)
+ let sum=0
+ const vertical=asrlmPhysicalColumns(f).slice(0,-1).map(c=>{sum+=c.width;return crop.x+Math.round(crop.width*sum/1000)})
+ for(const x of vertical)for(let y=crop.y;y<crop.y+crop.height;y++)black(x,y)
+ const y=horizontal[3]!,x=crop.x+20
+ // A small handwritten stroke crosses a grid line, another sits away from it.
+ for(let dy=-8;dy<=8;dy++)black(x,y+dy)
+ black(x+20,y+12);black(10,10)
+ const result=suppressAsrlmGridLines(f,source,width,height)
+ assert.ok(result.horizontalLines>=4&&result.verticalLines>=3&&result.removedPixels>1000)
+ assert.notEqual(result.pixels,source)
+ assert.equal(value(source,x+30,y),0)
+ assert.equal(value(result.pixels,x+30,y),255)
+ assert.equal(value(result.pixels,x,y),0)
+ assert.equal(value(result.pixels,x,y+5),0)
+ assert.equal(value(result.pixels,x+20,y+12),0)
+ assert.equal(value(result.pixels,10,10),0)
+ assert.equal(result.pixels.length,source.length)
+ assert.throws(()=>suppressAsrlmGridLines(f,source,100,100),/GRID_PIXELS/)
 })
