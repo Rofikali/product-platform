@@ -288,3 +288,8 @@ Targeted numeric recognition milestone: at most four automatic cell-level reread
 ### Targeted Assamese-aware particulars — 2026-12-15
 
 Targeted Assamese-aware particulars reread candidate: three nonblank suspicious cells, shared existing mixed-model worker and deadline, explicit candidate confirmation; no new model or service. Pending exact-head CI and source-grounded handwriting benchmark. Combined-page detection and production release remain separate.
+
+
+### OCR accuracy comparison — 2026-12-15
+
+Add first-pass vs reviewed-transcription accuracy comparison with occupied-cell denominator, numeric/particulars subsets, aggregate-only export and printed fixture smoke measurement. Pending exact-head CI and independent handwritten ground-truth benchmark; do not claim improved accuracy until measured.
