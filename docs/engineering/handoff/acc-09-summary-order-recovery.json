@@ -1,0 +1,55 @@
+{
+  "id": "acc-09-summary-order-recovery",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Source summary sequence diagnostics and direct navigation",
+  "baseline": "7801b0446aaa9120a24b4aee735cfdbd4ef6e6ae",
+  "objective": "Explain Row 12 ASRLM_SUMMARY_ORDER without changing a correctly recognized later summary or bypassing review.",
+  "changes": [
+    "Advisory summary sequence progress and out-of-order diagnostics",
+    "Direct cell focus and required summary guide",
+    "Unit and browser regression for missing earlier summary, preserved later label and blocked export"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep existing exact source label recognition and validation",
+      "reason": "A missing earlier summary may cause a correct later label to fail; automatic relabeling could corrupt source facts"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #183",
+      "evidence": "All six exact-head workflows passed; merged 7801b0446aaa9120a24b4aee735cfdbd4ef6e6ae"
+    },
+    {
+      "status": "pending",
+      "claim": "New candidate exact-head CI",
+      "evidence": "Regression cases authored; execution not yet observed"
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual owner image and review",
+      "evidence": "Screenshot only identifies row 12 error; complete source not observed"
+    }
+  ],
+  "risks": [
+    "Advisory summary progress does not prove source completeness or arithmetic accuracy",
+    "Handwriting OCR remains imperfect"
+  ],
+  "rollback": "Revert scoped PR; no deployment, data schema, dependency lock or provider changes.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass without bypass"
+    },
+    {
+      "task": "Compare original payment summary rows and test export",
+      "status": "eligible",
+      "owner": "Owner",
+      "acceptance": "Source labels in order, totals validated, explicit review and verified export"
+    }
+  ]
+}
