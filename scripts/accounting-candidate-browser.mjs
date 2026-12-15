@@ -474,6 +474,20 @@ try{
      await summary.fill('I খৰচ');
      await corrections.getByLabel('Printed summary label',{exact:true}).selectOption('মুঠ খৰচ');
      assert.equal(await summary.inputValue(),'মুঠ খৰচ');
+     // Reproduce a missing earlier summary while keeping the correct later summary.
+     const earlier=await cells.nth(1).locator('input').evaluateAll(inputs=>inputs.map(input=>input.value));
+     for(const input of await cells.nth(1).locator('input').all())await input.fill('');
+     await grid.getByRole('button',{name:'Check source totals'}).click();
+     await grid.getByRole('status').filter({hasText:'Downloads locked: Row 3: ASRLM_SUMMARY_ORDER'}).waitFor();
+     const sequence=grid.getByRole('region',{name:'Required summary sequence',exact:true});
+     await sequence.getByText('Row 3: হাতত থকা জমা appears before required মুঠ খৰচ. Inspect earlier rows and the source image.',{exact:true}).waitFor();
+     await sequence.getByRole('button',{name:'Go to summary row 3',exact:true}).click();
+     assert.equal(await cells.nth(2).locator('input').nth(1).evaluate(el=>el===document.activeElement),true);
+     assert.equal(await cells.nth(2).locator('input').nth(1).inputValue(),'হাতত থকা জমা');
+     assert.equal(await grid.getByRole('button',{name:'Save & download CSV',exact:true}).isDisabled(),true);
+     for(const [j,value] of earlier.entries())await cells.nth(1).locator('input').nth(j).fill(value);
+     assert.equal(await sequence.count(),0);
+     console.log('ACCOUNTING_SUMMARY_ORDER_PASS — missing earlier label explained, focus navigates, verified export still gated');
      console.log('ACCOUNTING_OCR_CORRECTION_PASS — explicit separator and summary confirmation, no automatic mutation');
    }
    const consent=grid.getByLabel('I checked every source cell against the image',{exact:true});
