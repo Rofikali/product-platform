@@ -785,3 +785,8 @@ PR #188 merged at 3063c7358956204dc85da7bb0afe55e5261c5454 with six successful c
 ### OCR performance and release evidence — 2026-12-15
 
 PR #189 merged at 003e7893a40723af90676d28577dca428f494587; exact-head and main six checks passed. Main Accounting CI run 49548815220 verified 30 assets, 25,357,277 bytes, max asset 3,905,767 bytes; two upstream language-data notice leads remain. Verify performance/stacked-layout candidate. Next independent dummy handwriting and physical-device acceptance, PDF dependency admission, upstream notices and release gates; no automatic production deploy.
+
+
+### OCR upstream provenance — 2026-12-15
+
+PR #190 merged at d43e40a9c87279057121cb2be2c177ab372d04e1 after six passing checks. Its Accounting run 49550104911 verified 10/10 occupied printed cells per layout, 4/4 printed Assamese lines, horizontal 1846 ms, vertical 1828 ms on CI. Verify new source-provenance candidate before merge. Independent handwriting, owner physical/print acceptance, source/notice rights and private support details remain unresolved. PDF.js is not yet admitted.

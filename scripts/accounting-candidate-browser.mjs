@@ -70,6 +70,32 @@ try{
  await notices.getByText('অসমীয়া — প্ৰশিক্ষণ আৰু গোপনীয়তা',{exact:true}).click();
  await notices.getByText('Support and reporting issues',{exact:true}).click();
  await notices.getByText('Candidate privacy notice',{exact:true}).click();
+ await notices.getByText('OCR software and language-data notices',{exact:true}).click();
+ const upstreamLink=notices.getByRole('link',{name:'Upstream tessdata Apache-2.0 license',exact:true});
+ const manifestLink=notices.getByRole('link',{name:'OCR asset and provenance manifest',exact:true});
+ assert.equal(await upstreamLink.getAttribute('href'),'/ocr/tessdata-upstream-LICENSE.txt');
+ assert.equal(await manifestLink.getAttribute('href'),'/ocr/manifest.json');
+ const getOcrAsset=async name=>{
+   const response=await page.request.get(origin+'/ocr/'+name);assert.equal(response.status(),200);
+   return await response.body();
+ };
+ const manifest=JSON.parse((await getOcrAsset('manifest.json')).toString('utf8')),upstream=manifest.upstreamProvenance;
+ const gitBlobSha=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ assert.equal(upstream.status,'exact-upstream-byte-match-license-review-required');
+ assert.equal(upstream.revision,'806cd9adc8c6e8abc11c782db1818c990576bebc');
+ const license=await getOcrAsset('tessdata-upstream-LICENSE.txt');
+ assert.equal(gitBlobSha(license),'261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64');
+ assert.equal(createHash('sha256').update(license).digest('hex'),upstream.license.sha256);
+ const pinnedModels={'asm.traineddata.gz':'6a97cad7554249b02ffbbcb855863fae5517c006','eng.traineddata.gz':'730a6a59010b9440e38dd85f9fe6b6bf0637e6eb'};
+ assert.deepEqual(upstream.models.map(m=>m.path).sort(),Object.keys(pinnedModels).sort());
+ for(const m of upstream.models){
+   const model=await getOcrAsset(m.path);
+   assert.equal(gitBlobSha(model),pinnedModels[m.path]);
+   assert.equal(createHash('sha256').update(model).digest('hex'),m.sha256);
+   assert.equal(model.length,m.bytes);
+ }
+ await notices.getByText('OCR software and language-data notices',{exact:true}).click();
+ console.log('ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS — exact pinned license and both static model bytes served locally, legal clearance not asserted');
  console.log('ACCOUNTING_CANDIDATE_NOTICES_PASS — training, privacy, support and Assamese summary');
  const imageBytes=await page.evaluate(async()=>{
    const c=document.createElement('canvas');c.width=40;c.height=30;

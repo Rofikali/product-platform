@@ -87,3 +87,8 @@ Composite source handling: normalize under existing pixel/byte limits, accept on
 ### OCR performance and release evidence — 2026-12-15
 
 Compare complete first-pass physical grid with frozen synthetic printed reference before editing. Inspect both midpoint orientations and separate images, record aggregate missing/unexpected/different counts, stage timing, parent lineage and locked exports. User-reviewed comparison remains separate. PDF import and model admission require separate dependency/security review.
+
+
+### OCR upstream provenance — 2026-12-15
+
+Verify exact upstream tessdata license bytes and both traineddata compressed Git blob IDs at build and static HTTP, along with staged SHA-256. Distinguish model-source provenance from npm wrapper declarations and complete rights review. Inspect actual CI benchmark logs, not guessed OCR scores.

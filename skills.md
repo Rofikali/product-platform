@@ -650,3 +650,8 @@ Verify layout bounds, odd midpoint nonoverlap, both orientations, parent/crop id
 ### OCR performance and release evidence — 2026-12-15
 
 For OCR regression, compare every physical cell with known rendered fixture truth before user edits, excluding mutual blanks. Run both composite layouts and existing separate files. Assert stage timing shape and nonnegative cumulative values. Use actual exact-commit CI logs for static size and notices; no handwriting, device or release claims from printed fixtures.
+
+
+### OCR upstream provenance — 2026-12-15
+
+For the isolated Accounting candidate, compare staged compressed language-data bytes to pinned upstream Git blob identities and sizes; verify actual SHA-256 and verbatim license after build and over local HTTP. Maintain immutable upstream revision/source paths, frozen lock, offline inventory and no-publication flags. Never infer that wrapper MIT declarations cover all model rights.

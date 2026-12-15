@@ -1,0 +1,73 @@
+{
+  "id": "acc-09-ocr-source-provenance",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Pinned OCR data provenance, local notices and release-evidence review",
+  "baseline": "d43e40a9c87279057121cb2be2c177ab372d04e1",
+  "objective": "Bind existing shipped language models and upstream license to exact immutable source identities without admitting new dependencies or authorizing publication.",
+  "changes": [
+    "Verbatim upstream Apache-2.0 license retained at verified Git blob identity",
+    "Build checks compressed English and Assamese model sizes and pinned Git blob identities, records SHA-256 and copies upstream license",
+    "Same-origin notice downloads and static HTTP byte-verification regression",
+    "Document verified predecessor printed benchmark and current PDF dependency/advisory admission boundary"
+  ],
+  "decisions": [
+    {
+      "decision": "Fail closed on exact upstream byte mismatch; no model replacement or lock change",
+      "reason": "Source identity must match the admitted immutable upstream tree; Git SHA-1 is not a substitute for package integrity or SHA-256."
+    },
+    {
+      "decision": "Retain all redistribution review flags",
+      "reason": "Byte matching and upstream license text do not independently establish all wrapper, modification, source or redistribution rights."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #190 exact head",
+      "evidence": "Six workflows passed; merged d43e40a9c87279057121cb2be2c177ab372d04e1. Accounting run 49550104911: 10/10 occupied printed cells per layout, 4/4 printed Assamese numeric sequences, zero character and word edits."
+    },
+    {
+      "status": "passed",
+      "claim": "Immutable upstream source and license identity retrieved",
+      "evidence": "naptha/tessdata revision 806cd9adc8c6e8abc11c782db1818c990576bebc; copied license Git blob equals upstream 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64. Pinned model blobs and sizes verified against upstream tree metadata."
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head CI and actual staged model identity",
+      "evidence": "Build and local HTTP checks authored, not yet executed against exact candidate."
+    },
+    {
+      "status": "not-run",
+      "claim": "Representative handwritten corpus, physical devices, legal clearance and PDF runtime",
+      "evidence": "No independent verified representative source corpus, legal acceptance, actual device or new dependency runtime in this turn."
+    }
+  ],
+  "risks": [
+    "Installed compressed model bytes may differ from upstream pins; candidate must fail rather than weaken assertions",
+    "Full rights and notice obligations remain unresolved",
+    "Synthetic printed recognition cannot establish handwritten accuracy",
+    "PDF.js remains unadmitted"
+  ],
+  "rollback": "Revert scoped PR; no runtime dependency, lock, journal, source schema, external provider or deployment change.",
+  "next": [
+    {
+      "task": "Verify six exact-head workflows and merge only on success",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Both language-model identities, upstream license, static notice responses, existing OCR and accounting regressions pass."
+    },
+    {
+      "task": "Complete independent dummy handwriting and actual device/print acceptance",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Verified reference grids, exact cell rates, observed device timings and physical exports."
+    },
+    {
+      "task": "Complete rights/policy/support and PDF input admission",
+      "status": "pending",
+      "owner": "Owner/Engineering",
+      "acceptance": "Reviewed exact artifacts and notices, applicable operator/legal/privacy/support evidence, independently verified dependency/security tests before scope expansion or production."
+    }
+  ]
+}

@@ -684,3 +684,8 @@ One image can contain both upright cash-book pages side by side or stacked, with
 ### OCR performance and release evidence — 2026-12-15
 
 Accounting performance acceptance candidate: measure all occupied synthetic printed cells across separate, horizontal and stacked page inputs; report stage timings locally, reuse one projected OCR result for both targeted passes. Current main at 003e7893a40723af90676d28577dca428f494587 passed six checks and generated 30 assets / 25,357,277 bytes. Publication remains blocked by owner acceptance and unresolved notice/provenance review.
+
+
+### OCR upstream provenance — 2026-12-15
+
+Accounting OCR provenance candidate: exact pinned upstream language-model identity checks for English and Assamese, local Apache-2.0 license and downloadable model manifest, build/static HTTP regression. PR #190 merged with six passing workflows; its synthetic printed benchmark matched 10/10 occupied cells in each of three layouts and four printed Assamese lines exactly. No representative handwriting or release clearance inferred.

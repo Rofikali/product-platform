@@ -694,3 +694,8 @@ Combined ASRLM input is admitted only for two equal-size upright pages split at 
 ### OCR performance and release evidence — 2026-12-15
 
 ASRLM extraction performance evidence distinguishes shared layout inspection from cumulative active page processing, preparation, preprocessing and OCR. Never sum a composite's shared layout time twice or call printed-fixture scores real handwriting evidence. Preserve review and original source. PDF input and new model runtime require independent lock, security, asset and provenance admission; no production deployment from CI success alone.
+
+
+### OCR upstream provenance — 2026-12-15
+
+OCR language-data admission verifies both compressed staged files against immutable naptha/tessdata Git blob identities, retains the upstream Apache-2.0 license verbatim and records SHA-256 of actual delivered bytes. Git SHA-1 identity is not a substitute for frozen package integrity. Keep wrapper notices and original source-rights review separate; never mark production authorized solely from a byte match.
