@@ -1,0 +1,68 @@
+{
+  "id": "acc-09-release-evidence-packet",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Exact-artifact technical release evidence and private owner acceptance protocol",
+  "baseline": "b6013af8abb457457ddbec298435865cb25fa6dc",
+  "objective": "Consolidate actual technical evidence without conflating synthetic tests and owner approval.",
+  "changes": [
+    "Generate bounded aggregate release evidence packet from actual isolated build and selected browser markers",
+    "Bind source, lock, policy, static inventory and exact existing evidence file hashes; cross-check local HTTP and upstream models",
+    "Validate printed grid and Assamese aggregate metrics, composite timings and required success markers",
+    "Document private acceptance protocol and exact previous model evidence"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep owner gates explicitly not-observed",
+      "reason": "Automated tests cannot establish actual device, handwriting, legal, provider or owner acceptance."
+    },
+    {
+      "decision": "No PDF or vision dependency in this candidate",
+      "reason": "These are optional successors requiring separate verified dependency and security admission."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #191 exact-head CI and model provenance",
+      "evidence": "Six successful PR workflows; merged b6013af8abb457457ddbec298435865cb25fa6dc. Run 49551732872 job 152567513823 proves both upstream model-byte matches, exact license and local static HTTP, 31 assets and 25371607 bytes."
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head CI and generated packet",
+      "evidence": "Build assertions authored; execution and exact resulting packet pending."
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual owner acceptance and publication",
+      "evidence": "No independently verified representative handwriting, physical device/print, legal approval, private support, account or exact publication authorization collected this turn."
+    }
+  ],
+  "risks": [
+    "Packet is unsigned and must be compared against independently retained evidence",
+    "Printed samples are sparse and unrepresentative of handwriting",
+    "Wrapper/first-party rights and notice review still open",
+    "No production deployment authorized"
+  ],
+  "rollback": "Revert scoped PR; no dependency, journal, source schema or provider change.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and generated evidence packet",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass, actual build emits packet with matched source/lock/static evidence and unobserved owner gates."
+    },
+    {
+      "task": "Complete actual private owner acceptance",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Exact artifact-bound representative dummy handwriting, devices, print/export, rights, policies, support and account checks recorded privately."
+    },
+    {
+      "task": "Approve exact production artifact and rollout separately",
+      "status": "blocked",
+      "owner": "Owner",
+      "acceptance": "All applicable release gates reviewed, explicit exact artifact/origin approval; no inference from CI."
+    }
+  ]
+}
