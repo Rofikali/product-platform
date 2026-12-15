@@ -263,3 +263,8 @@ Manual AI transcription: implement bounded local paste adapter for synthetic ASR
 ### Actionable OCR review — 2026-12-15
 
 Actionable OCR review milestone: source-confirmed separator and summary suggestions, cell diagnostics, visible download-lock cause and early source capture validation. Existing manual AI import merged in #181. Exact-head verification and owner review pending; actual handwriting accuracy and broader layouts remain separate.
+
+
+### Local extraction recovery — 2026-12-15
+
+Following merged #182, local extraction recovery separates preparation failures, heading confirmation and explicit retry. Normal upload remains automatic; optional manual recovery and AI paste do not prove recognition accuracy. Verify exact-head CI and stable Codespaces owner acceptance.

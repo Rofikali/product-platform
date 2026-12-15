@@ -47,3 +47,8 @@ For AI-assisted draft testing use the source-bound asrlm-draft-v1 array exchange
 ### Actionable OCR review — 2026-12-15
 
 Use the OCR correction checklist to compare source and explicitly confirm candidates. The diagnostics do not certify text or replace review. Verify existing validated source capture, pair reconciliation and export paths.
+
+
+### Local extraction recovery — 2026-12-15
+
+For simple uploader failures inspect per-page worker asset diagnostics and retry the existing image only on explicit user action. Confirm cached heading or open an empty manual grid without another OCR run. Existing source totals, review and exports remain mandatory.

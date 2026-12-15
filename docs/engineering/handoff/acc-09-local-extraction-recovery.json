@@ -1,0 +1,56 @@
+{
+  "id": "acc-09-local-extraction-recovery",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Page-scoped simple uploader recovery",
+  "baseline": "afa0d2abc909ec751ecf99f0a6d6d7b0f830b82f",
+  "objective": "Separate preparation failures from heading confirmation and allow explicit local retry without requiring external AI or JSON.",
+  "changes": [
+    "Per-page safe preparation error and static worker diagnostic",
+    "Cached heading confirmation only; explicit retry and prepared-source manual fallback",
+    "Browser regression and root continuity documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep current worker and OCR validation boundaries",
+      "reason": "The owner screenshot does not establish the actual root cause; no speculative shared infrastructure or CSP changes"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #182 exact-head checks",
+      "evidence": "Six workflows succeeded and merged afa0d2abc909ec751ecf99f0a6d6d7b0f830b82f"
+    },
+    {
+      "status": "pending",
+      "claim": "Current candidate exact-head verification",
+      "evidence": "Regression authored, observed CI execution pending"
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual owner browser recovery",
+      "evidence": "No access to running Codespace/browser"
+    }
+  ],
+  "risks": [
+    "Actual owner worker failure cause is unconfirmed",
+    "Manual fallback is not recognition; no accuracy improvement claimed",
+    "Retry may still fail if worker assets or browser are unavailable"
+  ],
+  "rollback": "Revert scoped PR; no provider, lock, source schema or journal changes.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows succeed without bypass"
+    },
+    {
+      "task": "Run private Codespaces preview on stable port 4173",
+      "status": "eligible",
+      "owner": "Owner",
+      "acceptance": "Normal upload populates draft; error/retry if needed; verify dummy source before export"
+    }
+  ]
+}
