@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {compileAsrlmFormat,measureAsrlmCellAccuracy} from '../apps/accounting-platform/src/config.ts';
 const root=resolve('apps/accounting-platform/.output/public');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm','.gz':'application/octet-stream'};
 // Exercise the exact Cloudflare wildcard header file on loopback. It is
@@ -406,28 +407,55 @@ try{
  assert.equal(await manualRecovery.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
  await manualRecovery.getByRole('button',{name:'Remove draft',exact:true}).click();
  console.log('ACCOUNTING_SIMPLE_RECOVERY_PASS — per-page worker failure, explicit retry, blank fallback without repeated OCR');
- // A single composite file, reversed physical order, with exact parent lineage.
- const composite=Buffer.from(await page.evaluate(async inputs=>{
-   const c=document.createElement('canvas');c.width=2886;c.height=2048;
-   const ctx=c.getContext('2d');
-   for(const [i,bytes] of inputs.entries()){
-     const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}));
-     ctx.drawImage(bitmap,i*1443,0);bitmap.close();
+ // Compare all physical cells with independent fixture truth BEFORE
+ // correction or review. The fixture is printed, not handwriting.
+ const benchmarkFormat=compileAsrlmFormat(JSON.parse(await readFile(resolve('apps/accounting-platform/config/asrlm-basic.json'),'utf8')));
+ const printedReference=side=>{
+   const rows=Array.from({length:19},()=>Array(9).fill(''));
+   rows[0][3]=side==='payment'?'V101':'R101';rows[0][4]='450';rows[0][5]='00';rows[0][8]='450';
+   if(side==='payment'){rows[1][1]='Summary';rows[1][4]='450.00';}
+   return rows;
+ };
+ const benchmarkPage=async(grid,side,layout)=>{
+   const actual=await grid.locator('tbody tr').evaluateAll(trs=>trs.map(tr=>Array.from(tr.querySelectorAll('input'),input=>input.value)));
+   const metrics=measureAsrlmCellAccuracy(benchmarkFormat,actual,printedReference(side));
+   assert.equal(actual.length,19);
+   assert.ok(metrics.cells.compared>=4&&metrics.cells.exact>=2);
+   assert.equal(metrics.cells.exact+metrics.cells.missing+metrics.cells.unexpected+metrics.cells.different,metrics.cells.compared);
+   console.log('ACCOUNTING_PRINTED_FULL_GRID_METRICS '+JSON.stringify({fixture:'synthetic-printed-v1',layout,side,metrics}));
+   return metrics;
+ };
+ // Test both composite orientations, reversed physical order and exact parent lineage.
+ // Render the same known source pages, so layout scores are comparable.
+ const compositePages=[Array.from(await fullAsrlm('payment')),Array.from(await fullAsrlm('receipt'))];
+ for(const layout of ['horizontal','vertical']){
+   const composite=Buffer.from(await page.evaluate(async({inputs,layout})=>{
+     const c=document.createElement('canvas');c.width=layout==='horizontal'?2886:1443;c.height=layout==='horizontal'?2048:4096;
+     const ctx=c.getContext('2d');
+     for(const [i,bytes] of inputs.entries()){
+       const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}));
+       ctx.drawImage(bitmap,layout==='horizontal'?i*1443:0,layout==='vertical'?i*2048:0);bitmap.close();
+     }
+     return Array.from(new Uint8Array(await (await new Promise(resolve=>c.toBlob(resolve,'image/png'))).arrayBuffer()));
+   },{inputs:compositePages,layout}));
+   const started=performance.now();
+   await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'combined.png',mimeType:'image/png',buffer:composite});
+   await page.getByText('Extraction finished. Check both pages and correct any unclear fields.',{exact:true}).waitFor({timeout:240000});
+   const elapsedMs=Math.round(performance.now()-started);
+   for(const [side,ref,index] of [['payment','V101',1],['receipt','R101',2]]){
+     const grid=page.getByRole('region',{name:'Extracted '+side+' page',exact:true});
+     await grid.waitFor();
+     assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),ref);
+     await grid.getByText('Combined image source — region '+index+' of 2',{exact:true}).click();
+     assert.equal(await grid.getByTestId('asrlm-composite-parent').textContent(),createHash('sha256').update(composite).digest('hex'));
+     await grid.getByText('Layout: '+layout+' · midpoint split, not free-form page detection. Compare the whole composite and crop.',{exact:true}).waitFor();
+     assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+     await benchmarkPage(grid,side,layout);
+     await grid.getByRole('button',{name:'Remove draft',exact:true}).click();
    }
-   return Array.from(new Uint8Array(await (await new Promise(resolve=>c.toBlob(resolve,'image/png'))).arrayBuffer()));
- },[Array.from(await fullAsrlm('payment')),Array.from(await fullAsrlm('receipt'))]));
- await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'combined.png',mimeType:'image/png',buffer:composite});
- await page.getByText('Extraction finished. Check both pages and correct any unclear fields.',{exact:true}).waitFor({timeout:240000});
- for(const [side,ref,index] of [['payment','V101',1],['receipt','R101',2]]){
-   const grid=page.getByRole('region',{name:'Extracted '+side+' page',exact:true});
-   await grid.waitFor();
-   assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),ref);
-   await grid.getByText('Combined image source — region '+index+' of 2',{exact:true}).click();
-   assert.equal(await grid.getByTestId('asrlm-composite-parent').textContent(),createHash('sha256').update(composite).digest('hex'));
-   assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
-   await grid.getByRole('button',{name:'Remove draft',exact:true}).click();
+   console.log('ACCOUNTING_COMPOSITE_LAYOUT_PASS '+JSON.stringify({layout,elapsedMs,sourcePages:2,postingAuthorized:false}));
  }
- console.log('ACCOUNTING_COMPOSITE_PASS — one file, two crops, exact parent digest, heading-based side, review gated');
+ console.log('ACCOUNTING_COMPOSITE_PASS — both midpoint layouts, exact parent digest, heading-based side, review gated');
  await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles([
    {name:'first.png',mimeType:'image/png',buffer:await fullAsrlm('payment')},
    {name:'second.png',mimeType:'image/png',buffer:await fullAsrlm('receipt')}
@@ -443,6 +471,7 @@ try{
      const action=grid.getByRole('button',{name,exact:true});assert.equal(await action.isVisible(),true);assert.equal(await action.isDisabled(),true);
    }
  }
+ await benchmarkPage(paymentDraft,'payment','separate');await benchmarkPage(receiptDraft,'receipt','separate');
  const malformed=paymentDraft.locator('tbody tr').nth(1).locator('input').nth(4);
  assert.equal(await malformed.inputValue(),'450.00');
  await paymentDraft.getByTestId('asrlm-numeric-attempts').filter({hasText:'Targeted numeric rereads: 1'}).waitFor();
@@ -579,6 +608,11 @@ try{
      const raw=await readFile(await file.path(),'utf8'),report=JSON.parse(raw);
      assert.equal(report.reference,'user-reviewed-transcription');assert.equal(report.metrics.cells.compared,compared);assert.equal(report.metrics.cells.exact,exact);
      assert.equal(report.aiAssistedReview,false);assert.equal(report.pageOcrRuns,1);
+     assert.deepEqual(Object.keys(report.timing).sort(),['activePageMs','layoutMs','preparationMs','preprocessMs','recognitionMs']);
+     for(const ms of Object.values(report.timing))assert.ok(Number.isSafeInteger(ms)&&ms>=0);
+     assert.equal(report.timing.layoutMs,0);assert.ok(report.timing.recognitionMs>0&&report.timing.activePageMs>=report.timing.recognitionMs);
+     assert.ok(report.timing.activePageMs+3>=report.timing.preparationMs+report.timing.preprocessMs+report.timing.recognitionMs);
+     console.log('ACCOUNTING_EXTRACTION_TIMING_PASS '+JSON.stringify(report.timing));
      assert.ok(!raw.includes('V101')&&!raw.includes('first.png')&&!raw.includes('450.00'));
      console.log('ACCOUNTING_OCR_METRICS_PASS — aggregate-only reviewed comparison, independent DOM counts');
    }
