@@ -38,3 +38,8 @@ The optional AI paste imports only into an eligible prepared source draft in mem
 ### Actionable OCR review — 2026-12-15
 
 Advisory review diagnostics never mutate rows; source-confirmed separator candidates preserve digits. Summary label selection is explicit. Do not infer voucher numbers or missing money. Source capture validates date order and digests before enabling exports.
+
+
+### Local extraction recovery — 2026-12-15
+
+Keep page-specific recovery state in memory. Do not rerun OCR when confirming a cached heading. Explicit retry may reprepare the same file; manual fallback requires valid source digests and rejects duplicate side/source. Clear review before retention. Do not hide unresolved failures.
