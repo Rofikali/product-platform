@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -158,10 +158,115 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
-function selectAsrlmImage(event:Event){
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean}
+const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
+let uploadEpoch=0,nextUploadId=0
+function clearUploadDrafts(){
+ uploadEpoch++;for(const item of uploadDrafts.value)if(item.preview)URL.revokeObjectURL(item.preview)
+ uploadDrafts.value=[];uploadStatus.value=''
+}
+watch(project,clearUploadDrafts,{flush:'sync'})
+onBeforeUnmount(clearUploadDrafts)
+function editUploadDraft(item:UploadDraft){item.checked=false;item.reviewed=false;item.error=''}
+function removeUploadDraft(item:UploadDraft){
+ if(uploadBusy.value)return
+ if(item.preview)URL.revokeObjectURL(item.preview)
+ uploadDrafts.value=uploadDrafts.value.filter(x=>x.id!==item.id)
+}
+async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
+ const epoch=uploadEpoch
+ item.error='';item.checked=false;item.reviewed=false
+ try{
+   const expected=generation+2
+   await prepareImage(item.file,true)
+   if(epoch!==uploadEpoch||generation!==expected||!previewDigest.value||imageError.value)throw Error('Image preparation failed.')
+   if(item.preview)URL.revokeObjectURL(item.preview)
+   item.preview=URL.createObjectURL(preparedBlob!)
+   let side=chosen
+   if(!side){
+     const crop=asrlmTitleCrop(asrlm,imageWidth.value,imageHeight.value)
+     await prepareImage(imageSource!,false,{crop})
+     if(epoch!==uploadEpoch||imageError.value||previewWidth.value!==crop.width||previewHeight.value!==crop.height)throw Error('Title preparation failed.')
+     ocrLanguage.value='both'
+     await recognizeImage(undefined,true)
+     if(epoch!==uploadEpoch)return
+     side=ocrError.value?undefined:detectAsrlmSide(asrlm,ocrText.value)??undefined
+   }
+   if(!side){item.error='Page heading could not be read confidently. Choose its type below to continue.';return}
+   if(uploadDrafts.value.some(x=>x.id!==item.id&&x.side===side)||asrlmPages.value[side]){item.error='A page of this type already exists. Remove the existing page before replacing it.';return}
+   item.side=side
+   asrlmDraftSide.value=side
+   await runAsrlmExtraction(true)
+   if(epoch!==uploadEpoch)return
+   if(!asrlmDraft.value.length||!preparedBlob||!sourceDigest.value||!previewDigest.value)throw Error(asrlmDraftError.value||ocrError.value||imageError.value||'No usable fields. Retry or use Advanced tools.')
+   if(item.preview)URL.revokeObjectURL(item.preview)
+   item.preview=URL.createObjectURL(preparedBlob);item.original=sourceDigest.value;item.digest=previewDigest.value
+   item.rows=asrlmDraft.value.map(row=>[...row]);item.unplaced=[...asrlmUnplaced.value]
+ }catch(e){if(epoch===uploadEpoch)item.error=e instanceof Error?e.message:'Image extraction failed.'}
+}
+async function selectAsrlmImage(event:Event){
  if(advancedTools.value){selectImage(event);return}
- const input=event.target as HTMLInputElement,file=input.files?.[0];input.value=''
- if(file)void runAsrlmExtraction(true,file)
+ const input=event.target as HTMLInputElement,files=Array.from(input.files??[]);input.value=''
+ if(uploadBusy.value||!files.length)return
+ if(files.length+uploadDrafts.value.length>2){uploadStatus.value='Select at most two images: one receipt and one payment page. Remove an old draft first.';return}
+ uploadBusy.value=true
+ const epoch=uploadEpoch
+ try{
+   for(const file of files){
+     if(epoch!==uploadEpoch)return
+     const id=++nextUploadId
+     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false})
+     const item=uploadDrafts.value.find(x=>x.id===id)!
+     uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
+     await processUploadDraft(item)
+   }
+ }finally{uploadBusy.value=false;if(epoch===uploadEpoch)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
+}
+async function chooseUploadSide(item:UploadDraft,side:AsrlmSide){
+ if(uploadBusy.value)return
+ uploadBusy.value=true
+ try{await processUploadDraft(item,side)}finally{uploadBusy.value=false}
+}
+function checkUploadDraft(item:UploadDraft){
+ item.checked=false;item.reviewed=false;item.error=''
+ try{
+   if(!item.side)throw Error('Choose the correct page type.')
+   reviewAsrlmBody(asrlm,item.side,item.rows)
+   item.checked=true
+ }catch(e){item.error=e instanceof Error?e.message:'Check the extracted fields.'}
+}
+function retainUploadDraft(item:UploadDraft){
+ try{
+   if(uploadBusy.value||!item.side||!item.checked||!item.reviewed)throw Error('Check and review the source page first.')
+   const side=item.side,other=side==='receipt'?'payment':'receipt'
+   const page=captureAsrlmPage(asrlm,side,item.rows,item.original,item.digest,true)
+   if(asrlmPages.value[other]?.originalSha256===page.originalSha256)throw Error('ASRLM_PAIR_IDENTITY')
+   if(asrlmPages.value[side])throw Error('Remove the existing saved page first.')
+   asrlmPages.value=Object.freeze({...asrlmPages.value,[side]:page})
+   removeUploadDraft(item)
+ }catch(e){item.error=e instanceof Error?e.message:'Unable to save source page.'}
+}
+function pairedSourceRows(){
+ if(!asrlmPair.value?.report||!asrlmPages.value.receipt||!asrlmPages.value.payment)throw Error('ASRLM_PAIR_REVIEW_REQUIRED')
+ return [...asrlmSourceCsvRows(asrlm,asrlmPages.value.receipt),Array<string>(9).fill(''),...asrlmSourceCsvRows(asrlm,asrlmPages.value.payment)]
+}
+function exportAsrlmPairCsv(){
+ asrlmPairError.value=''
+ try{downloadReport(new Blob([csvReport(pairedSourceRows())],{type:'text/csv;charset=utf-8'}),'training-asrlm-source-both.csv')}
+ catch(e){asrlmPairError.value=e instanceof Error?e.message:'ASRLM_EXPORT_FAILED'}
+}
+async function exportAsrlmSourceXlsx(side:AsrlmSide|'both'){
+ if(xlsxBusy.value)return
+ asrlmPairError.value='';xlsxBusy.value=true
+ try{
+   const rows=side==='both'?pairedSourceRows():(()=>{const page=asrlmPages.value[side];if(!page)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED');return asrlmSourceCsvRows(asrlm,page)})()
+   const cells=spreadsheetCells(rows)
+   const {default:writeExcelFile}=await import('write-excel-file/universal-single-thread')
+   const blob=await writeExcelFile(cells,{sheet:side,stickyRowsCount:2}).toBlob()
+   if(blob.size<4||blob.size>8*1024*1024)throw Error('XLSX_SIZE_LIMIT')
+   downloadReport(blob,'training-asrlm-source-'+side+'.xlsx')
+ }catch(e){asrlmPairError.value=e instanceof Error?e.message:'XLSX_EXPORT_FAILED'}
+ finally{xlsxBusy.value=false}
 }
 function checkAsrlmDraft(){
  asrlmDraftResult.value=null;asrlmDraftError.value=''
@@ -868,9 +973,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
   <main :class="{'asrlm-source-print':asrlmPrint,'simple-asrlm':!advancedTools}">
     <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Unsaved records are discarded on reload. Optional device storage is manual.</p></header>
     <section aria-label="Project settings" class="settings">
-      <label>Organisation type <select v-model="profile" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
+      <label>Organisation type <select v-model="profile" :disabled="uploadBusy" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
-      <label class="check"><input type="checkbox" v-model="advancedTools" :disabled="asrlmPipelineBusy||imageBusy||ocrBusy||mappingBusy"> Advanced tools</label>
+      <label class="check"><input type="checkbox" v-model="advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||imageBusy||ocrBusy||mappingBusy"> Advanced tools</label>
       <button v-if="advancedTools" type="button" @click="reset">Clear training project</button>
     </section>
     <section aria-label="Opening balances"><h2>Financial year and opening balances</h2><p>Training opening assets must equal opening savings and own fund. Apply before posting; locked after the first transaction. Leave an absent loan or savings account blank; enter 0 only for an explicitly recorded zero. Maximum 1,000 keys per account and 2,000 distinct opening parties.</p>
@@ -897,16 +1002,43 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
     <section class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <div class="asrlm-direct-upload" role="region" aria-label="Direct ASRLM image extraction">
-        <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Choose জমা or খৰচ, then upload one upright PNG or JPEG. The app crops and extracts text locally. Review every field before saving the source page.'}}</p>
-        <label for="asrlm-upload-side">ASRLM upload page type</label><select id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
-        <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" accept="image/png,image/jpeg" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
+        <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Select both cash-book images together (PNG or JPEG), in any order. The app identifies the headings and extracts each page locally. You only need to choose a page type if its heading is unclear.'}}</p>
+        <label v-if="advancedTools" for="asrlm-upload-side">ASRLM upload page type</label><select v-if="advancedTools" id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
+        <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" accept="image/png,image/jpeg" :multiple="!advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
         <button v-if="previewUrl&&advancedTools" type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @click="runAsrlmExtraction(true)">Extract ASRLM fields from full page</button>
-        <p v-if="asrlmPipelineStatus" role="status">{{asrlmPipelineStatus}}</p>
+        <p v-if="advancedTools&&asrlmPipelineStatus" role="status">{{asrlmPipelineStatus}}</p><p v-if="!advancedTools&&uploadStatus" role="status">{{uploadStatus}}</p>
       </div>
       <p v-if="imageBusy" role="status">Preparing image…</p>
+      <div v-if="!advancedTools&&uploadDrafts.length" class="paired-upload" aria-label="Extracted cash-book pages" role="region">
+        <h2>2. Review extracted pages</h2>
+        <div v-for="item in uploadDrafts" :key="item.id" class="upload-page" role="region" :aria-label="item.side?'Extracted '+item.side+' page':'Unidentified page '+item.id">
+          <h3>{{item.side?asrlm.sides[item.side].title+' — '+asrlm.sides[item.side].english:'Page type not confirmed'}}</h3>
+          <p>{{item.file.name}}</p>
+          <p v-if="item.error" role="alert">{{item.error}}</p>
+          <template v-if="!item.rows.length&&!uploadBusy">
+            <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
+            <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</button>
+          </template>
+          <template v-if="item.rows.length">
+            <details><summary>Compare source image</summary><img :src="item.preview" alt="Cropped source for review" class="document-preview"></details>
+            <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
+            <div class="asrlm-draft"><div class="table-scroll"><table><caption>{{item.side?asrlm.sides[item.side].title:''}}</caption>
+              <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
+              <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
+              <tbody><tr v-for="(row,i) in item.rows" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="uploadBusy" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120" @input="editUploadDraft(item)"></td></tr></tbody>
+            </table></div></div>
+            <p v-if="item.unplaced.length" role="alert">Unplaced OCR words: {{item.unplaced.join(' · ')}}. Compare with the source and correct the cells.</p>
+            <button type="button" :disabled="uploadBusy" @click="checkUploadDraft(item)">Check source totals</button>
+            <p v-if="item.checked" role="status">Arithmetic matched. Confirm every cell against the source.</p>
+            <label class="check"><input type="checkbox" v-model="item.reviewed" :disabled="!item.checked||uploadBusy"> I checked every source cell against the image</label>
+            <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy" @click="retainUploadDraft(item)">Retain reviewed ASRLM source page</button>
+          </template>
+          <button type="button" :disabled="uploadBusy" @click="removeUploadDraft(item)">Remove draft</button>
+        </div>
+      </div>
       <p v-if="imageError" role="alert">{{imageError}}</p>
       <p v-if="imageWorkerDiagnostic" role="status" data-testid="image-worker-diagnostic">{{imageWorkerDiagnostic}}</p>
-      <div v-if="previewUrl" class="image-workspace">
+      <div v-if="previewUrl" v-show="advancedTools" class="image-workspace">
         <img :src="previewUrl" alt="Prepared document preview" class="document-preview">
         <p v-show="advancedTools">Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p><dl v-show="advancedTools" class="image-digests"><dt>Original SHA-256</dt><dd data-testid="source-digest">{{sourceDigest}}</dd><dt>Preview SHA-256</dt><dd data-testid="preview-digest">{{previewDigest}}</dd></dl>
         <form v-show="advancedTools" @submit.prevent="applyImage"><fieldset :disabled="imageBusy||ocrBusy||mappingBusy"><legend>Crop, rotate and improve legibility</legend><div class="opening-grid">
@@ -922,8 +1054,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p>Adjust manually and compare with the source. Deskew expands the canvas with white margins; crop from the normalized source, not a previously enhanced preview. High contrast or threshold may erase faint writing. No automatic deskew or accuracy guarantee.</p>
           <button type="submit">Apply image preparation</button><button type="button" @click="resetImagePreparation">Reset image preparation</button>
         </div></fieldset></form>
-      </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage();asrlmPipelineStatus=''">Clear document image</button>
-      <div v-if="previewUrl" class="ocr-panel">
+      </div><button v-if="advancedTools&&(previewUrl||imageBusy||imageError)" type="button" @click="clearImage();asrlmPipelineStatus=''">Clear document image</button>
+      <div v-if="previewUrl" v-show="advancedTools" class="ocr-panel">
         <div v-show="advancedTools"><h3>Recognize document text</h3>
         <p>Experimental printed-text recognition. Check every extracted character and amount. This draft cannot post transactions.</p>
         <label>OCR language <select v-model="ocrLanguage" :disabled="ocrBusy"><option value="eng">English</option><option value="asm">Assamese</option><option value="both">English and Assamese (English first)</option><option value="asm-first">Assamese and English (Assamese first)</option></select></label>
@@ -1025,6 +1157,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <p>{{asrlm.sides[side].title}} — {{asrlmPages[side]?'Source copy retained':'No retained source page'}}</p>
         <template v-if="asrlmPages[side]">
           <button type="button" @click="exportAsrlmSource(side)">Download {{asrlm.sides[side].english}} source CSV</button>
+          <button type="button" :disabled="xlsxBusy" @click="exportAsrlmSourceXlsx(side)">Download {{asrlm.sides[side].english}} source XLSX</button>
           <button type="button" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page</button>
           <button type="button" @click="removeAsrlmPage(side)">Remove {{asrlm.sides[side].english}} source page</button>
           <details><summary>View saved {{asrlm.sides[side].english}} page</summary><div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
@@ -1034,7 +1167,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <p v-if="asrlmPair?.error" role="alert">{{asrlmPair.error}} — source pages do not reconcile; compare against the original documents.</p>
       <div v-if="asrlmPair?.report" role="status">
         Paired source arithmetic matched · {{asrlmPair.report.from}} to {{asrlmPair.report.to}} · {{asrlmPair.report.transactions}} transaction rows · closing cash ₹{{money(asrlmPair.report.closing.cash)}} · bank ₹{{money(asrlmPair.report.closing.bank)}}. No journal postings.
-        <button type="button" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
+        <div class="opening-actions"><button type="button" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
+        <button type="button" @click="exportAsrlmPairCsv">Download both pages CSV</button>
+        <button type="button" :disabled="xlsxBusy" @click="exportAsrlmSourceXlsx('both')">Download both pages Excel</button></div>
       </div>
       <p v-if="asrlmPairError" role="alert">{{asrlmPairError}}</p>
       <div v-if="asrlmPrint" class="asrlm-print-content">
@@ -1261,6 +1396,7 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 .ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.asrlm-page-heading{text-align:center}.asrlm-page-heading h3{margin:3px 0}.asrlm-page-heading p{font-weight:700;color:#a02020}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 @media screen{main.simple-asrlm{max-width:1440px}main.simple-asrlm>section:not(.settings):not(.primary-asrlm):not(.asrlm-reviewed-source):not([aria-label="Candidate notices"]),main.simple-asrlm>.summary,main.simple-asrlm>.accounting-summary-heading{display:none}.simple-asrlm .document-preview{max-height:300px}.asrlm-direct-upload{display:grid;gap:10px;max-width:760px}.asrlm-direct-upload>select{width:max-content}.asrlm-draft .table-scroll{margin:12px 0}.asrlm-draft table{min-width:950px;table-layout:fixed;white-space:normal}.asrlm-draft th{overflow-wrap:anywhere}.asrlm-draft td{padding:3px}.asrlm-draft input{width:100%;min-width:0;padding:7px 4px;font-size:14px}.asrlm-draft caption,.asrlm-saved-table caption{text-align:center;font-size:18px}.asrlm-review>summary{font-size:20px;font-weight:700;cursor:pointer}.asrlm-reviewed-source button,.asrlm-draft button{margin:4px}.asrlm-saved-table{white-space:normal;min-width:760px}.asrlm-saved-table td{height:30px}button:disabled{opacity:.55;cursor:not-allowed}}
+@media screen{.upload-page{border-top:1px solid #ccd8de;margin-top:20px;padding-top:12px}.upload-page .check{justify-content:flex-start;gap:8px}.upload-page button{margin:5px 4px 5px 0}.upload-page .document-preview{max-height:650px}.upload-page .asrlm-draft table{min-width:950px}}
 @page asrlmSource{size:A4 portrait;margin:12mm}
 @media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}

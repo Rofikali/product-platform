@@ -554,3 +554,22 @@ export function asrlmSourceCsvRows(format:AsrlmFormat,page:AsrlmSourcePage):stri
  const headers=format.columns.flatMap(col=>col.split===undefined?[col.label]:[col.label,''])
  return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'),headers,...checked.rows.map(row=>[...row])]
 }
+
+
+// The title band is above the configured body, not a search of transaction
+// particulars. Exact configured title or English label only; uncertainty
+// is returned to the user rather than guessing from filename or order.
+export function asrlmTitleCrop(format:AsrlmFormat,width:number,height:number){
+ asrlmPageCrop(format,'receipt',width,height)
+ const top=Math.min(format.ocr.pageCrop.receipt.top,format.ocr.pageCrop.payment.top)
+ const left=Math.min(format.ocr.pageCrop.receipt.left,format.ocr.pageCrop.payment.left)
+ const right=Math.max(format.ocr.pageCrop.receipt.right,format.ocr.pageCrop.payment.right)
+ const x=Math.round(width*left/1000),y=Math.round(height*(top-105)/1000)
+ return {x,y,width:Math.round(width*right/1000)-x,height:Math.round(height*(top-48)/1000)-y}
+}
+export function detectAsrlmSide(format:AsrlmFormat,text:string):AsrlmSide|null{
+ if(typeof text!=='string'||text.length>100000)return null
+ const lines=new Set(text.split(/\r?\n/).map(aliasKey))
+ const sides=(['receipt','payment'] as const).filter(side=>[format.sides[side].title,format.sides[side].english].some(title=>lines.has(aliasKey(title))))
+ return sides.length===1?sides[0]!:null
+}

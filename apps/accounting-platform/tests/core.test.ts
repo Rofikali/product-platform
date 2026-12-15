@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -861,6 +861,10 @@ test('ASRLM exact owner-sample configuration, physical subdivisions and fail-clo
  assert.deepEqual(f.columns.map(c=>c.label),['তাৰিখ','বিৱৰণ','সাধাৰণ খতিয়ান পৃষ্ঠা নং','ৰচিদ নং','নগদ','বেংক','মুঠ'])
  assert.equal(asrlmPhysicalColumns(f).length,9);assert.equal(asrlmPhysicalColumns(f).reduce((n,c)=>n+c.width,0),1000)
  assert.equal(asrlmDisplayDate('2026-12-01'),'01/12/26')
+ assert.equal(detectAsrlmSide(f,'জমা'),'receipt');assert.equal(detectAsrlmSide(f,'খৰচ'),'payment')
+ assert.equal(detectAsrlmSide(f,'Payments'),'payment');assert.equal(detectAsrlmSide(f,'মুঠ খৰচ'),null)
+ assert.equal(detectAsrlmSide(f,'জমা\nখৰচ'),null);assert.equal(detectAsrlmSide(f,'unclear'),null)
+ assert.ok(asrlmTitleCrop(f,1443,2048).height>0)
  assert.deepEqual(asrlmPageCrop(f,'payment',1443,2048),{x:160,y:508,width:1114,height:1352})
  assert.throws(()=>asrlmPageCrop(f,'receipt',1000,950),/ASPECT/)
  assert.throws(()=>compileAsrlmFormat({...raw,ocr:{...raw.ocr,pageCrop:{...raw.ocr.pageCrop,payment:{left:900,top:248,right:883,bottom:908}}}}))
