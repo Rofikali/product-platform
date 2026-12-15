@@ -425,7 +425,8 @@ try{
      assert.equal(await grid.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
      assert.equal(await cells.nth(1).locator('input').nth(1).inputValue(),'[unclear]');
      await grid.getByRole('button',{name:'Check source totals'}).click();
-     await grid.getByText(/Resolve every \[unclear\] cell/).waitFor();
+     await grid.getByRole('alert').filter({hasText:'Resolve every [unclear] cell against the source image before checking totals.'}).waitFor();
+     await grid.getByRole('status').filter({hasText:'Downloads locked: Resolve every [unclear] cell'}).waitFor();
      assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
      await grid.getByText('Optional: paste ChatGPT / Gemini transcription',{exact:true}).click();
      console.log('ACCOUNTING_AI_MANUAL_IMPORT_PASS — local JSON, invalid input atomic, review reset, unclear blocks retention');
