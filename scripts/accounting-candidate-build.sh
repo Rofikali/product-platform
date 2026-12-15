@@ -213,7 +213,7 @@ NODE
 NODE
 
  pnpm exec playwright install chromium
- node scripts/accounting-candidate-browser.mjs
+ node scripts/accounting-candidate-browser.mjs | tee "$tmp/accounting-browser.log"
  node --test scripts/accounting-candidate-static-verify.test.mjs
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  printf 'ACCOUNTING_CANDIDATE_LOCK %s\n' "$(sha256sum pnpm-lock.yaml)"
@@ -282,24 +282,81 @@ NODE
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
    cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$tmp/preview-browser.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
+   # Keep only synthetic aggregate browser measurements in the evidence packet.
+   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
 if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
- node --input-type=module - "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR" "$(git rev-parse HEAD)" "$(pnpm --version)" <<'NODE'
+ node --input-type=module - "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR" "$(git rev-parse HEAD)" "$(pnpm --version)" "$tmp/accounting-selected-browser.log" <<'NODE'
  import assert from 'node:assert/strict';
- import {readFileSync,writeFileSync} from 'node:fs';
+ import {readFileSync,writeFileSync,lstatSync} from 'node:fs';
  import {join} from 'node:path';
  import {createHash} from 'node:crypto';
  import {readAccountingCandidate,candidatePaths} from './scripts/accounting-candidate-source.mjs';
  import {compareAdmission} from './scripts/accounting-admission-delta.mjs';
- const [dir,checkoutCommit,pnpm]=process.argv.slice(2);
+ const [dir,checkoutCommit,pnpm,browserLog]=process.argv.slice(2);
  const lock=readFileSync(join(dir,'pnpm-lock.yaml')),policy=readFileSync(join(dir,'pnpm-workspace.yaml'));
  const result=compareAdmission(readFileSync('pnpm-lock.yaml'),lock,readFileSync('pnpm-workspace.yaml'),policy);
  const rows=readAccountingCandidate();assert.equal(rows.length,candidatePaths.length);
  const accountingSourceSha256=createHash('sha256').update(JSON.stringify(rows.map(({content,...row})=>row))).digest('hex');
  const receipt={schema:1,status:'isolated-accounting-not-canonical-admission',checkoutCommit,node:process.version,pnpm,lockSha256:result.candidateLockSha256,policySha256:result.candidatePolicySha256,accountingSourceSha256,publicationAuthorized:false};
  writeFileSync(join(dir,'receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
+ // This is a local execution receipt, not independent attestation or approval.
+ // Bind exact evidence bytes; never collect private source images or user data.
+ const hash=b=>createHash('sha256').update(b).digest('hex');
+ const bounded=(path,limit=1024*1024)=>{const st=lstatSync(path);assert.ok(st.isFile()&&!st.isSymbolicLink()&&st.size>0&&st.size<=limit);const b=readFileSync(path);assert.equal(b.length,st.size);return b;};
+ const names=['receipt.json','static-inventory.json','wrangler.candidate.json','accounting-notice-evidence.json','portable-verification.log','local-acceptance-server.log','preview-browser.log','preserved-admission.log','pnpm-lock.yaml','pnpm-workspace.yaml'];
+ const evidence=Object.fromEntries(names.map(name=>[name,hash(bounded(join(dir,name),2*1024*1024))]));
+ const json=name=>JSON.parse(bounded(join(dir,name)).toString('utf8'));
+ const inventory=json('static-inventory.json'),notices=json('accounting-notice-evidence.json');
+ const lines=bounded(browserLog,65536).toString('utf8').trim().split('\n');
+ const matching=(items,prefix)=>items.filter(line=>line===prefix||line.startsWith(prefix+' '));
+ const one=(items,prefix)=>{const found=matching(items,prefix);assert.equal(found.length,1,'missing or repeated evidence marker '+prefix);return found[0];};
+ const payload=(items,prefix)=>JSON.parse(one(items,prefix).slice(prefix.length+1));
+ const log=name=>bounded(join(dir,name)).toString('utf8').trim().split('\n');
+ const portable=payload(log('portable-verification.log'),'ACCOUNTING_PORTABLE_CANDIDATE_PASS');
+ const server=payload(log('local-acceptance-server.log'),'ACCOUNTING_LOCAL_ACCEPTANCE_SERVER_PASS');
+ one(log('preview-browser.log'),'ACCOUNTING_EXPORTED_PREVIEW_WORKER_PASS');
+ for(const x of [inventory,portable,server]){assert.equal(x.checkoutCommit,checkoutCommit);assert.equal(x.inventorySha256,inventory.inventorySha256);assert.equal(x.publicationAuthorized,false);assert.equal(x.assetCount,inventory.assetCount);assert.equal(x.totalBytes,inventory.totalBytes);}
+ assert.equal(portable.templateSha256,evidence['wrangler.candidate.json']);assert.equal(server.templateSha256,portable.templateSha256);
+ assert.equal(notices.lockSha256,receipt.lockSha256);assert.equal(notices.publicationAuthorized,false);
+ assert.equal(notices.copiedOcr.upstreamProvenance.models.length,2);
+ assert.equal(notices.copiedOcr.upstreamProvenance.status,'exact-upstream-byte-match-license-review-required');
+ const modelProof=notices.copiedOcr.upstreamProvenance;
+ for(const asset of [...modelProof.models,modelProof.license]){
+   assert.ok(inventory.files.some(f=>f.path==='ocr/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256),'model/notice inventory mismatch');
+ }
+ assert.ok(inventory.files.some(f=>f.path==='ocr/manifest.json'&&f.sha256===notices.copiedOcr.manifestSha256));
+ const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
+ for(const marker of markers)one(lines,marker);
+ const grids=matching(lines,'ACCOUNTING_PRINTED_FULL_GRID_METRICS').map(x=>JSON.parse(x.slice('ACCOUNTING_PRINTED_FULL_GRID_METRICS '.length)));
+ assert.equal(grids.length,6);
+ const layouts=['horizontal','vertical','separate'],sides=['receipt','payment'];
+ for(const layout of layouts)for(const side of sides){
+   const matches=grids.filter(g=>g.layout===layout&&g.side===side);
+   assert.equal(matches.length,1);assert.equal(matches[0].fixture,'synthetic-printed-v1');
+   for(const t of Object.values(matches[0].metrics)){
+     for(const n of ['compared','exact','missing','unexpected','different'])assert.ok(Number.isSafeInteger(t[n])&&t[n]>=0);
+     assert.equal(t.compared,t.exact+t.missing+t.unexpected+t.different);assert.equal(t.accuracy,t.compared?t.exact/t.compared:null);
+   }
+ }
+ const composites=matching(lines,'ACCOUNTING_COMPOSITE_LAYOUT_PASS').map(x=>JSON.parse(x.slice('ACCOUNTING_COMPOSITE_LAYOUT_PASS '.length)));
+ assert.deepEqual(composites.map(c=>c.layout).sort(),['horizontal','vertical']);
+ for(const c of composites){assert.equal(c.sourcePages,2);assert.equal(c.postingAuthorized,false);assert.ok(Number.isSafeInteger(c.elapsedMs)&&c.elapsedMs>=0);}
+ const timing=payload(lines,'ACCOUNTING_EXTRACTION_TIMING_PASS');
+ for(const n of Object.values(timing))assert.ok(Number.isSafeInteger(n)&&n>=0);
+ const assamese=payload(lines,'ACCOUNTING_ASSAMESE_BENCHMARK');
+ assert.equal(assamese.samples.length,4);
+ const sum=k=>assamese.samples.reduce((n,x)=>{assert.ok(Number.isSafeInteger(x[k])&&x[k]>=0);return n+x[k];},0);
+ const printedAssamese={sampleCount:4,characterEdits:sum('characterEdits'),referenceCharacters:sum('referenceCharacters'),wordEdits:sum('wordEdits'),referenceWords:sum('referenceWords'),numericExactCount:assamese.numericExactCount,characterErrorRate:assamese.characterErrorRate,wordErrorRate:assamese.wordErrorRate,fontSha256:assamese.fontSha256};
+ assert.equal(printedAssamese.characterErrorRate,printedAssamese.characterEdits/printedAssamese.referenceCharacters);
+ assert.equal(printedAssamese.wordErrorRate,printedAssamese.wordEdits/printedAssamese.referenceWords);
+ assert.equal(printedAssamese.numericExactCount,assamese.samples.filter(s=>s.numericExact===true).length);
+ const packet={schema:1,status:'technical-candidate-evidence-not-release-approval',checkoutCommit,publicationAuthorized:false,inventorySha256:inventory.inventorySha256,accountingSourceSha256,lockSha256:receipt.lockSha256,policySha256:receipt.policySha256,node:process.version,pnpm,assetCount:inventory.assetCount,totalBytes:inventory.totalBytes,largestAsset:inventory.largestAsset,evidenceSha256:evidence,observations:{syntheticOnly:true,checks:markers,printedGrids:grids,composites,stageTiming:timing,printedAssamese,upstreamModelByteMatches:2,upstreamLicenseIncluded:true,noticeReviewStatus:notices.status},ownerAcceptance:Object.fromEntries(['representativeDummyHandwriting','actualPhysicalDevices','physicalPrintAndIndependentExportReview','sourceRightsAndRedistributionNotices','operatorPrivacyTermsAndPrivateSupport','providerAccountFreePlanMfaAndSpendingControls','exactArtifactPublicationApproval'].map(key=>[key,'not-observed'])),limitations:['Unsigned local execution record; verify exact CI and independently supplied artifact identities.','Printed synthetic tests are not representative handwriting or physical-device evidence.','No production deployment, provider verification or rights clearance.']};
+ const bytes=JSON.stringify(packet,null,2)+'\n';assert.ok(Buffer.byteLength(bytes)<=65536);
+ writeFileSync(join(dir,'accounting-release-evidence.json'),bytes,{flag:'wx',mode:0o600});
+ console.log('ACCOUNTING_RELEASE_EVIDENCE_PACKET_PASS '+JSON.stringify({checkoutCommit,inventorySha256:inventory.inventorySha256,sha256:hash(bytes),ownerAcceptance:'not-observed',publicationAuthorized:false}));
 NODE
 fi
 echo 'ACCOUNTING_CANDIDATE_BUILD_PASS — isolated lock and static browser smoke; no release approval'
