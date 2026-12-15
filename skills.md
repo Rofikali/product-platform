@@ -600,3 +600,8 @@ See docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md.
 
 ### Unified single-pass ASRLM OCR — 2026-12-15
 Owner approved one upload and no repeated recognition. Candidate uses one full-page local sparse-text OCR per upright page; project title and body from the same bounded TSV. Cache unresolved recognition in memory so manual side confirmation does not rerun OCR. Preserve source review, cash/bank reconciliation, distinct source hashes and existing PDF/CSV/XLSX; no posting, dependencies, storage or release changes. See docs/architecture/ACCOUNTING-PLATFORM-ASRLM-RUNBOOK.md for HLD/LLD, acceptance and risks. Exact-head CI and real scan acceptance pending; do not merge or claim accuracy before evidence.
+
+
+### Manual AI transcription exchange — 2026-12-15
+
+Verify the strict array-only ASRLM AI exchange with unit tests and Chromium. Check malformed/oversize/wrong-side/digest rejection, no cell mutation on rejection, confirmation reset on edits, exact 19x9 string shape, [unclear] blocked, retained-source and export gates unchanged. Provider execution is not part of CI; do not claim handwritten accuracy.
