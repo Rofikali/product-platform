@@ -29,6 +29,29 @@ watch([meetingDate,ledgerFolio],()=>{verified.value=false},{flush:'sync'})
 const views=computed(()=>projectViews(project.value))
 const register=computed(()=>views.value.register)
 const sides=['receipt','payment'] as const
+// User-supplied blank receipts/payments sample: seven logical columns.
+// Cash and bank each have two unlabeled physical subdivisions; do not guess their meaning.
+const basicHeaders=Object.freeze(['তাৰিখ','বিৱৰণ','সাধাৰণ খতিয়ান পৃষ্ঠা নং','ৰচিদ নং','নগদ','বেংক','মুঠ'])
+const basicShow=ref(false)
+const basicSide=ref<'receipt'|'payment'>('receipt')
+const basicPages=computed(()=>{
+ const rows=register.value[basicSide.value],pages:(RegisterRow|null)[][]=[]
+ for(let offset=0;offset<rows.length;offset+=19){
+   const page:(RegisterRow|null)[]=rows.slice(offset,offset+19)
+   while(page.length<19)page.push(null)
+   pages.push(page)
+ }
+ return pages
+})
+function basicCashBookRow(row:RegisterRow):CsvCell[]{
+ const particulars=row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+kindName(row.entry.kind)+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):row.particulars
+ return [row.actualDate,particulars,row.ledgerFolio,row.reference,row.cash,row.bank,row.total]
+}
+function basicDisplay(value:CsvCell){return typeof value==='number'?money(value):value}
+function basicCashBookExport(side:'receipt'|'payment'):CsvCell[][]{
+ const total=register.value.totals[side]
+ return [[...basicHeaders],...register.value[side].map(basicCashBookRow),['','মুঠ','','',total.cash,total.bank,total.total]]
+}
 const needsParty=computed(()=>['savings','principal','interest','loan','savings-refund','bank-savings-refund','bank-savings','bank-principal','bank-interest','bank-loan'].includes(kind.value))
 const summary=computed(()=>views.value.summary)
 const annual=computed(()=>views.value.annual)
@@ -229,7 +252,7 @@ const mappedEvidence=shallowRef<SourceEvidence|null>(null),mappingError=ref(''),
 const batch=shallowRef<readonly Input[]>([]),batchVerified=ref(false),batchError=ref('')
 const batchDuplicateReviewed=ref(false),batchDuplicates=computed(()=>possibleDuplicates(project.value,batch.value))
 watch([batch,project],()=>{batchDuplicateReviewed.value=false},{flush:'sync'})
-const exportType=ref<'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'as-of'|'movement'|'journal'|'ledger'|'subsidiary'|'reconciliation'|'bank-timing'>('receipt'),exportError=ref('')
+const exportType=ref<'basic-receipt'|'basic-payment'|'receipt'|'payment'|'monthly'|'trial'|'parties'|'income'|'position'|'as-of'|'movement'|'journal'|'ledger'|'subsidiary'|'reconciliation'|'bank-timing'>('receipt'),exportError=ref('')
 let mappingGeneration=0
 function invalidateMapping(){mappingGeneration++;mappedEvidence.value=null;mappingError.value='';verified.value=false;duplicateReviewed.value=false;batch.value=[];batchVerified.value=false;batchDuplicateReviewed.value=false;batchError.value=''}
 watch([kind,amount,date,party,reference,meetingDate,ledgerFolio,project],invalidateMapping,{flush:'sync'})
@@ -372,7 +395,9 @@ function submitBatch(){
 function reportExportData(){
    const p=project.value,r=views.value.annual,book=views.value.register,type=exportType.value
    let rows:CsvCell[][]
-   if(type==='receipt'||type==='payment'){
+   if(type==='basic-receipt'||type==='basic-payment'){
+     rows=basicCashBookExport(type==='basic-receipt'?'receipt':'payment')
+   }else if(type==='receipt'||type==='payment'){
      const fields=config.register.columns
      rows=[fields.map(c=>c.id==='reference'?config.register.sides[type].reference[language.value]:c[language.value]),
        ...book[type].map(row=>fields.map(c=>c.id==='cash'||c.id==='bank'||c.id==='total'?row[c.id]:registerCell(row,c.id))),
@@ -826,6 +851,32 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <tfoot><tr><td v-for="c in config.register.columns" :key="c.id">{{c.id==='cash'||c.id==='bank'||c.id==='total'?money(register.totals[side][c.id]):c.id==='particulars'?'Total':''}}</td></tr></tfoot></table>
       </div>
     </section>
+    <section class="basic-cashbook" aria-label="Basic Assamese cash book">
+      <h2>কেচ বহী — Basic cash book</h2>
+      <p>Training format based on the two blank Assamese cash-book samples supplied by the owner. Reviewed postings flow into the matching receipt or payment page. Original source images are not reproduced. Cash and bank are single logical amounts; the unlabelled physical subdivisions have not been interpreted.</p>
+      <button type="button" @click="basicShow=!basicShow">{{basicShow?'Hide basic cash book':'Open basic cash book'}}</button>
+      <div v-if="basicShow">
+        <div class="opening-actions">
+          <button type="button" :aria-pressed="basicSide==='receipt'" @click="basicSide='receipt'">জমা — Receipts</button>
+          <button type="button" :aria-pressed="basicSide==='payment'" @click="basicSide='payment'">খৰচ — Payments</button>
+        </div>
+        <p>Transaction date, not meeting date. Opening and closing balancing lines are not posted transactions. Blank reference fields remain blank. Ledger and transaction classifications use the existing reviewed journal.</p>
+        <div v-for="(page,i) in basicPages" :key="basicSide+i" class="basic-cashbook-page table-scroll" role="region" :aria-label="'Basic '+basicSide+' page '+(i+1)" tabindex="0">
+          <table>
+            <caption>কেচ বহী · {{basicSide==='receipt'?'জমা':'খৰচ'}} · {{i+1}} / {{basicPages.length}}</caption>
+            <colgroup><col style="width:12%"><col style="width:26%"><col style="width:11%"><col style="width:8%"><col style="width:16%"><col style="width:16%"><col style="width:11%"></colgroup>
+            <thead><tr><th v-for="heading in basicHeaders" :key="heading" scope="col">{{heading}}</th></tr></thead>
+            <tbody><tr v-for="(row,j) in page" :key="j">
+              <template v-if="row"><td v-for="(value,k) in basicCashBookRow(row)" :key="k">{{basicDisplay(value)}}</td></template>
+              <template v-else><td v-for="k in 7" :key="k"></td></template>
+            </tr></tbody>
+            <tfoot v-if="i===basicPages.length-1"><tr><td></td><th scope="row">মুঠ</th><td></td><td></td><td>{{money(register.totals[basicSide].cash)}}</td><td>{{money(register.totals[basicSide].bank)}}</td><td>{{money(register.totals[basicSide].total)}}</td></tr></tfoot>
+          </table>
+        </div>
+        <button type="button" @click="exportType=basicSide==='receipt'?'basic-receipt':'basic-payment';exportCsv()">Download selected basic register CSV</button>
+        <button type="button" :disabled="xlsxBusy" @click="exportType=basicSide==='receipt'?'basic-receipt':'basic-payment';exportXlsx()">Download selected basic register XLSX</button>
+      </div>
+    </section>
     <section aria-label="Corrections"><h2>Correct posted transaction</h2><p>Append a full reversing entry. Original journal records remain unchanged. If later transactions depend on the original, correction can be rejected; do not invent balances.</p>
       <form @submit.prevent="submitReversal"><fieldset :disabled="closed||!reversible.length"><legend>Reversal details</legend><div class="opening-grid">
         <label>Original posting <select v-model="reversalTarget" required><option value="" disabled>Select posting</option><option v-for="e in reversible" :key="e.id" :value="e.id">{{e.id}} — {{e.reference}} — {{kindName(e.kind)}}</option></select></label>
@@ -942,7 +993,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <dl><dt>Net period income</dt><dd>₹{{money(movement.income)}}</dd><dt>Net period expense</dt><dd>₹{{money(movement.expense)}}</dd><dt>Period surplus / deficit</dt><dd>₹{{money(movement.surplus)}}</dd></dl></div>
     </section>
     <section aria-label="Report exports"><h2>Export and print reports</h2><p>Export posted records only as UTF-8 CSV or native Excel XLSX, or print reports using the browser (Save as PDF where supported). These are training reports, not official books or a recoverable backup.</p>
-      <label>Report to export <select v-model="exportType"><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="reconciliation">Reviewed interim reconciliation</option><option value="bank-timing">Reviewed bank timing worksheet</option><option value="journal">General journal — posted lines</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option><option value="as-of">Financial statements as of date</option><option value="movement">Period movement report</option></select></label>
+      <label>Report to export <select v-model="exportType"><option value="basic-receipt">Basic Assamese cash book — জমা</option><option value="basic-payment">Basic Assamese cash book — খৰচ</option><option value="receipt">Receipt register</option><option value="payment">Payment register</option><option value="monthly">Monthly summary</option><option value="trial">Trial balance</option><option value="reconciliation">Reviewed interim reconciliation</option><option value="bank-timing">Reviewed bank timing worksheet</option><option value="journal">General journal — posted lines</option><option value="ledger">General ledger — selected account</option><option value="subsidiary">Subsidiary ledger — selected party/account</option><option value="parties">Party balances</option><option value="income">Income and expenditure</option><option value="position">Financial position</option><option value="as-of">Financial statements as of date</option><option value="movement">Period movement report</option></select></label>
       <button type="button" @click="exportCsv">Download report CSV</button> <button type="button" :disabled="xlsxBusy" @click="exportXlsx">Download report XLSX</button> <button type="button" @click="printReports">Print reports / Save as PDF</button><p v-if="exportError" role="alert">{{exportError}}</p>
     </section>
     <section aria-label="Project backup"><h2>Local project backup and restore</h2><p>Download an unencrypted JSON backup of posted records and opening/closing facts. It contains financial data and source fingerprints, not images or raw OCR text. Keep it private. Reload discards unsaved changes. Save a portable backup or explicitly save a local snapshot.</p>
@@ -1009,6 +1060,6 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
-.ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+.ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 </style>

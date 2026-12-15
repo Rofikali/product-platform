@@ -1,0 +1,42 @@
+{
+  "id": "acc-09-basic-assamese-cashbook",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "First owner-selected receipts and payments destination format",
+  "baseline": "77f5b79d32757a6eed581714c4ece87429da76b3",
+  "objective": "Populate the two basic Assamese cash-book pages from reviewed posted accounting facts",
+  "changes": [
+    "Seven logical Assamese headers, separate receipt/payment views, actual posting date, 19-row pages and typed CSV/XLSX export",
+    "Browser regression using actual synthetic OCR posting to both respective destination pages and CSV"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not reproduce uploaded blank scans or infer unlabeled monetary subdivisions; retain one logical amount",
+      "reason": "Source meaning and redistribution rights not established"
+    },
+    {
+      "decision": "No arbitrary source layout or handwriting claim",
+      "reason": "Blank destination pages provide no filled source OCR evidence"
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head browser and export acceptance",
+      "evidence": "Parent #166 corrected documentation CI and successor CI required"
+    }
+  ],
+  "risks": [
+    "Filled source register images, physical printing, unlabeled subdivisions and official format review still need confirmation",
+    "No publication authorization"
+  ],
+  "rollback": "Revert scoped PR; no financial data or provider mutation",
+  "next": [
+    {
+      "task": "Verify both PRs in order; validate filled redacted source examples",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Exact-head checks, reviewed merge, actual format evidence"
+    }
+  ]
+}
