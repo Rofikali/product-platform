@@ -73,3 +73,8 @@ Keep first-pass OCR snapshot in memory and separate from editable rows. Show com
 ### Combined image admission — 2026-12-15
 
 For composite images, midpoint split is a bounded layout hypothesis, not free-form page detection. Preserve whole normalized composite preview while reviewing each crop and retain parent hash, layout, dimensions and region index; independently hash generated crop files. Reject duplicates and incompatible geometry. Do not infer roles from region order.
+
+
+### OCR performance and release evidence — 2026-12-15
+
+Maintain aggregate-only stage timings with shared layout inspection separate from per-page active work; include retries but exclude idle time between actions. Do not double-count composite layout. Reuse projected geometry for targeted passes. Printed fixtures are synthetic, not independent handwriting evidence. Keep existing isolated lock and review guards.

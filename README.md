@@ -679,3 +679,8 @@ After checking totals and confirming the source, the OCR review panel can displa
 ### Combined image admission — 2026-12-15
 
 One image can contain both upright cash-book pages side by side or stacked, with equal page sizes. The app splits the normalized image at its midpoint and recognizes each region; inspect both crops and full source. Unsupported layouts require separate images. Existing source exports include composite lineage. No provider integration or paid service.
+
+
+### OCR performance and release evidence — 2026-12-15
+
+Accounting performance acceptance candidate: measure all occupied synthetic printed cells across separate, horizontal and stacked page inputs; report stage timings locally, reuse one projected OCR result for both targeted passes. Current main at 003e7893a40723af90676d28577dca428f494587 passed six checks and generated 30 assets / 25,357,277 bytes. Publication remains blocked by owner acceptance and unresolved notice/provenance review.

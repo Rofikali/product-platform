@@ -298,3 +298,8 @@ Add first-pass vs reviewed-transcription accuracy comparison with occupied-cell 
 ### Combined image admission — 2026-12-15
 
 Combined-image candidate covers bounded equal-size midpoint layouts, source lineage, duplicate-region rejection, existing OCR/review/export reuse and synthetic regressions. Desktop/mobile actual acceptance and arbitrary layouts not established. Browser-local vision feasibility assessment recorded separately; no model admission until compatible packaging and comparative handwriting evidence exist. Multi-page PDF remains pending.
+
+
+### OCR performance and release evidence — 2026-12-15
+
+Performance/acceptance candidate extends actual Chromium regression to both composite orientations and complete known printed grid metrics, with existing separate-file regressions. Add local cumulative stage timings and reuse secondary target projection. Main #189 release evidence confirms 30 assets (25,357,277 bytes), max asset 3,905,767 bytes, local static export, no redistribution clearance. PDF.js input feasibility and upstream notice leads documented in ASRLM runbook; no dependency addition or public release. Independent handwriting and actual device acceptance pending.

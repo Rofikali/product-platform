@@ -166,7 +166,8 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;extractionMs:number;split:AsrlmSplitSource|null;parentPreview:string}
+type ExtractionTiming={layoutMs:number;preparationMs:number;preprocessMs:number;recognitionMs:number;activePageMs:number}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;extractionMs:number;split:AsrlmSplitSource|null;parentPreview:string;timing:ExtractionTiming}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
@@ -217,7 +218,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
    let recognized=uploadRecognition.get(item.id)
    if(!recognized){
      const expected=alreadyPrepared?generation:generation+2
-     if(!alreadyPrepared)await prepareImage(item.file,true)
+     if(!alreadyPrepared){const t=performance.now();try{await prepareImage(item.file,true)}finally{item.timing.preparationMs+=Math.round(performance.now()-t)}}
      if(epoch!==uploadEpoch)return
      if(generation!==expected||!previewDigest.value||!preparedBlob||imageError.value){
        item.preparationDiagnostic=imageWorkerDiagnostic.value
@@ -234,8 +235,10 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
      item.ocrDigest=item.digest
      item.preprocessStatus='Original prepared image used — no confident grid suppression.'
      let variant:Awaited<ReturnType<typeof createAsrlmOcrVariant>>=null
+     const preprocessingStarted=performance.now()
      try{variant=await createAsrlmOcrVariant(preparedBlob,width,height)}
      catch{item.preprocessStatus='Grid preprocessing unavailable; using original prepared image.'}
+     finally{item.timing.preprocessMs+=Math.round(performance.now()-preprocessingStarted)}
      if(epoch!==uploadEpoch||generation!==expected||previewDigest.value!==item.digest||sourceDigest.value!==item.original)return
      if(variant){
        if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview)
@@ -243,13 +246,15 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
        item.preprocessStatus='Grid preprocessing applied — '+variant.horizontalLines+' horizontal, '+variant.verticalLines+' vertical line groups; '+variant.removedPixels+' dark pixels suppressed.'
      }
      item.ocrRuns++
-     await recognizeImage(undefined,true,variant??undefined,item)
+     const recognitionStarted=performance.now()
+     try{await recognizeImage(undefined,true,variant??undefined,item)}finally{item.timing.recognitionMs+=Math.round(performance.now()-recognitionStarted)}
      if(epoch!==uploadEpoch)return
      const sourceCurrent=()=>generation===expected&&previewDigest.value===item.digest&&sourceDigest.value===item.original
      if(variant&&sourceCurrent()&&!ocrBusy.value&&(ocrError.value||ocrSource.value!==item.ocrDigest||!ocrGeometry.value)){
        URL.revokeObjectURL(item.ocrPreview);item.ocrPreview='';item.ocrDigest=item.digest
        item.preprocessStatus='Enhanced recognition failed; retried original prepared image.'
-       item.ocrRuns++;await recognizeImage(undefined,true,undefined,item)
+       item.ocrRuns++;const fallbackStarted=performance.now()
+       try{await recognizeImage(undefined,true,undefined,item)}finally{item.timing.recognitionMs+=Math.round(performance.now()-fallbackStarted)}
        if(epoch!==uploadEpoch)return
      }
      if(!sourceCurrent()||ocrError.value||ocrSource.value!==item.ocrDigest||!ocrGeometry.value)throw Error(ocrError.value||'No usable OCR geometry. Retry or use Advanced tools.')
@@ -264,6 +269,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
    item.baselineRows=result.rows.map(row=>[...row]);item.extractionMs=Math.round(performance.now()-started)
    uploadRecognition.delete(item.id);item.recognitionCached=false
  }catch(e){if(epoch===uploadEpoch)item.error=e instanceof Error?e.message:'Image extraction failed.'}
+ finally{if(epoch===uploadEpoch)item.timing.activePageMs+=Math.round(performance.now()-started)}
 }
 type UploadInput={file:File;split:AsrlmSplitSource|null;parent?:Blob}
 async function splitPreparedAsrlm(blob:Blob,parentSha256:string,width:number,height:number,filename:string):Promise<UploadInput[]|null>{
@@ -297,7 +303,7 @@ async function selectAsrlmImage(event:Event){
  const epoch=uploadEpoch,started=performance.now()
  let finished=false
  try{
-   let entries:UploadInput[]=files.map(file=>({file,split:null})),alreadyPrepared=false
+   let entries:UploadInput[]=files.map(file=>({file,split:null})),alreadyPrepared=false,layoutMs=0
    if(files.length===1){
      uploadStatus.value='Inspecting image layout…'
      await prepareImage(files[0]!,true)
@@ -314,10 +320,11 @@ async function selectAsrlmImage(event:Event){
        }
      }
    }
+   if(files.length===1)layoutMs=Math.round(performance.now()-started)
    for(const entry of entries){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,extractionMs:0,split:entry.split,parentPreview:entry.parent?URL.createObjectURL(entry.parent):''})
+     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,extractionMs:0,split:entry.split,parentPreview:entry.parent?URL.createObjectURL(entry.parent):'',timing:{layoutMs,preparationMs:0,preprocessMs:0,recognitionMs:0,activePageMs:0}})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item,undefined,alreadyPrepared)
@@ -407,7 +414,7 @@ function downloadOcrMetrics(item:UploadDraft){
  const metrics=reviewedOcrMetrics(item)
  if(uploadBusy.value||!metrics||!item.side)return
  // Aggregate counts only: no image, filename, digest or cell text exported.
- const report={version:1,reference:'user-reviewed-transcription',side:item.side,metrics,pageOcrRuns:item.ocrRuns,numericRereads:item.numericAttempts,textRereads:item.textAttempts,projectionElapsedMs:item.extractionMs,aiAssistedReview:item.aiImported,limitations:'Not independently verified ground truth; elapsed time covers final projection invocation, including preparation and OCR when not cached.'}
+ const report={version:1,reference:'user-reviewed-transcription',side:item.side,metrics,pageOcrRuns:item.ocrRuns,numericRereads:item.numericAttempts,textRereads:item.textAttempts,projectionElapsedMs:item.extractionMs,timing:{...item.timing},aiAssistedReview:item.aiImported,limitations:'Not independently verified ground truth. Timing is cumulative active page work (including retries, excluding time between actions) plus shared layout inspection, which is repeated in each composite report and must not be summed twice. Legacy projection elapsed covers the final projection invocation; stage totals are rounded.'}
  downloadReport(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}),'training-asrlm-ocr-metrics-'+item.side+'.json')
 }
 function checkUploadDraft(item:UploadDraft){
@@ -753,8 +760,9 @@ async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob
    if(asrlmDraftItem&&asrlmMode&&!retry&&ocrGeometry.value){
      const item=asrlmDraftItem,epoch=uploadEpoch
      item.numericCandidates=[];item.numericStatus='';item.textCandidates=[];item.textStatus=''
+     let projection:ReturnType<typeof projectAsrlmFullPage>|undefined
      try{
-       const projection=projectAsrlmFullPage(asrlm,ocrGeometry.value,previewWidth.value,previewHeight.value)
+       projection=projectAsrlmFullPage(asrlm,ocrGeometry.value,previewWidth.value,previewHeight.value)
        if(projection.side){
          const targets=asrlmNumericTargets(asrlm,projection.side,projection.rows,previewWidth.value,previewHeight.value)
          if(targets.length){
@@ -778,8 +786,7 @@ async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob
      // recognition. Existing mixed Assamese/English models remain in use.
      if(ticket===ocrGeneration&&epoch===uploadEpoch&&!expired){
        try{
-         const projection=projectAsrlmFullPage(asrlm,ocrGeometry.value,previewWidth.value,previewHeight.value)
-         if(projection.side){
+         if(projection?.side){
            const targets=asrlmTextTargets(asrlm,projection.side,projection.rows,previewWidth.value,previewHeight.value)
            if(targets.length){
              ocrStatus.value='Re-reading suspicious particulars locally'
@@ -1349,6 +1356,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <div v-if="reviewedOcrMetrics(item)" role="region" aria-label="Reviewed OCR accuracy">
               <h4>OCR accuracy against your reviewed transcription</h4>
               <p>Mutually blank cells are excluded. This is a comparison against your own reviewed values, not independent proof of accuracy.</p>
+              <p>Active page extraction: {{item.timing.activePageMs}} ms · Shared layout inspection: {{item.timing.layoutMs}} ms · OCR: {{item.timing.recognitionMs}} ms. These are local elapsed measurements, not device benchmarks.</p>
               <p data-testid="asrlm-reviewed-accuracy">Exact occupied cells: {{reviewedOcrMetrics(item)?.cells.exact}} / {{reviewedOcrMetrics(item)?.cells.compared}}</p>
               <p>Numeric/date cells: {{reviewedOcrMetrics(item)?.numeric.exact}} / {{reviewedOcrMetrics(item)?.numeric.compared}} · Particulars: {{reviewedOcrMetrics(item)?.particulars.exact}} / {{reviewedOcrMetrics(item)?.particulars.compared}}</p>
               <p>Missing: {{reviewedOcrMetrics(item)?.cells.missing}} · Unexpected: {{reviewedOcrMetrics(item)?.cells.unexpected}} · Different: {{reviewedOcrMetrics(item)?.cells.different}}</p>

@@ -82,3 +82,8 @@ Benchmark exact NFC/trimmed cell equality against reviewed transcription, exclud
 ### Combined image admission — 2026-12-15
 
 Composite source handling: normalize under existing pixel/byte limits, accept only two upright midpoint regions, use existing OCR/validation path per crop, compare parent and crop, reject same-region or incompatible parent lineage, export source lineage. No automatic postings, API calls, or newly admitted vision model.
+
+
+### OCR performance and release evidence — 2026-12-15
+
+Compare complete first-pass physical grid with frozen synthetic printed reference before editing. Inspect both midpoint orientations and separate images, record aggregate missing/unexpected/different counts, stage timing, parent lineage and locked exports. User-reviewed comparison remains separate. PDF import and model admission require separate dependency/security review.

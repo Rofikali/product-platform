@@ -689,3 +689,8 @@ OCR accuracy metrics compare a memory-only first-pass grid with explicitly user-
 ### Combined image admission — 2026-12-15
 
 Combined ASRLM input is admitted only for two equal-size upright pages split at a midpoint by calibrated aspect ratios. Maintain parent-file SHA-256 and crop SHA-256 plus normalized layout/dimensions/index. Never accept duplicate crop, same parent region, conflicting parent geometry or parent-as-child. Original review and reconciliation remain mandatory. No new vision model until licensing, packaging, privacy and comparative accuracy are verified.
+
+
+### OCR performance and release evidence — 2026-12-15
+
+ASRLM extraction performance evidence distinguishes shared layout inspection from cumulative active page processing, preparation, preprocessing and OCR. Never sum a composite's shared layout time twice or call printed-fixture scores real handwriting evidence. Preserve review and original source. PDF input and new model runtime require independent lock, security, asset and provenance admission; no production deployment from CI success alone.
