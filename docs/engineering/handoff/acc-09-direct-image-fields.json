@@ -26,6 +26,16 @@
       "status": "pending",
       "claim": "Actual source image to fields and journal regression",
       "evidence": "Exact-head candidate CI required"
+    },
+    {
+      "status": "failed",
+      "claim": "Initial PR engineering continuity documentation gate",
+      "evidence": "49217662336 job 151411749736: implementation PR must update README.md. Accounting candidate workflow 49217662374 passed; no source change required."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected documentation and exact-head CI",
+      "evidence": "Successor commit adds required root README; no test bypass."
     }
   ],
   "risks": [
