@@ -42,3 +42,8 @@ Owner terminal evidence: 59/59 tests, frozen install/audit, Nuxt typecheck and s
 ### Manual AI transcription exchange — 2026-12-15
 
 For AI-assisted draft testing use the source-bound asrlm-draft-v1 array exchange, exact 19x9 string rows, 65,536 UTF-16 code unit input ceiling, 120-unit cells, explicit replacement and review. Validate local import on synthetic images and reuse capture/export; [unclear] blocks review. No automatic provider call or sensitive source use.
+
+
+### Actionable OCR review — 2026-12-15
+
+Use the OCR correction checklist to compare source and explicitly confirm candidates. The diagnostics do not certify text or replace review. Verify existing validated source capture, pair reconciliation and export paths.
