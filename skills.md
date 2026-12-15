@@ -630,3 +630,8 @@ Test grid preprocessing with blank, single-axis and calibrated ruled synthetic i
 ### Targeted numeric OCR — 2026-12-15
 
 Verify numeric target planning, cell bounds, nonblank invalid syntax only, four-cell limit, candidate filtering and source immutability. Chromium regression must demonstrate an actual numeric reread while the first-pass value and review gate remain intact. Real handwriting accuracy is not measured by synthetic tests.
+
+
+### Targeted Assamese-aware particulars — 2026-12-15
+
+Verify prioritized suspicious summary targets, mixed-script/noise targets, three-cell limit, shared rectangle geometry, numeric whitelist reset, unchanged initial transcription and existing review gates. Synthetic printed fixture tests execution only, not Assamese handwriting accuracy.
