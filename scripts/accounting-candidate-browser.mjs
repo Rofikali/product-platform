@@ -49,6 +49,12 @@ try{
  assert.equal(navigation.headers()['x-content-type-options'],'nosniff');
  assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
+ const advanced=page.getByRole('checkbox',{name:'Advanced tools',exact:true});
+ assert.equal(await page.locator('input[type=file][accept="image/png,image/jpeg"]').count(),1);
+ assert.equal(await page.getByLabel('Upload ASRLM page and extract',{exact:true}).isVisible(),true);
+ assert.equal(await page.getByRole('heading',{name:'Financial year and opening balances'}).isVisible(),false);
+ await advanced.check();
+ assert.equal(await page.locator('input[type=file][accept="image/png,image/jpeg"]').count(),1);
  const notices=page.getByRole('region',{name:'Candidate notices',exact:true});
  await notices.getByRole('heading',{name:'Training use, privacy and support'}).waitFor();
  await notices.getByText('Candidate privacy notice',{exact:true}).click();
@@ -354,6 +360,7 @@ try{
  console.log('ACCOUNTING_BATCH_EXPORT_PASS — atomic posting, CSV totals, browser print PDF');
  // Full-page ASRLM upload automatically crops, runs local OCR and populates the configured grid.
  await page.getByRole('button',{name:'Clear training project'}).click();
+ await advanced.uncheck();
  await page.getByLabel('ASRLM upload page type',{exact:true}).selectOption('payment');
  const fullAsrlm=await page.evaluate(async()=>{
    const c=document.createElement('canvas');c.width=1443;c.height=2048;
@@ -376,7 +383,14 @@ try{
  assert.equal(await directGrid.getByLabel('ASRLM source row 1 নগদ (paise)',{exact:true}).inputValue(),'00');
  assert.equal(await directGrid.getByLabel('ASRLM source row 1 মুঠ',{exact:true}).inputValue(),'450');
  assert.equal(await directGrid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ assert.equal(await page.getByText('No posted transactions.').count(),1);
+ assert.equal(await page.getByLabel('OCR language').isVisible(),false);
+ assert.equal(await page.getByLabel('Crop X').isVisible(),false);
+ assert.equal(await page.getByRole('heading',{name:'Record verified transaction'}).isVisible(),false);
+ assert.equal(await page.locator('input[type=file][accept="image/png,image/jpeg"]').count(),1);
+ await advanced.check();
  await page.getByText('No posted transactions.').waitFor();
+ console.log('ACCOUNTING_ASRLM_SIMPLE_WORKSPACE_PASS — one picker, default automatic extraction, advanced tools opt-in');
  console.log('ACCOUNTING_ASRLM_DIRECT_UPLOAD_PASS — actual synthetic full-page OCR into configured cells, no automatic posting');
  // Manual source-copy fallback works without OCR and does not mutate journal.
  await page.getByRole('button',{name:'Clear training project'}).click();
@@ -729,6 +743,7 @@ try{
  second.on('pageerror',e=>errors.push(e.message));
  await second.goto(origin);
  await second.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
+ await second.getByRole('checkbox',{name:'Advanced tools',exact:true}).check();
  await inspect(second);
  await second.getByRole('status').filter({hasText:'No saved project on this browser'}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Save current project locally'}).isDisabled(),true);
@@ -739,7 +754,7 @@ try{
  await second.getByRole('button',{name:'Save current project locally'}).click();
  await second.getByRole('region',{name:'Browser local storage'}).getByRole('alert').filter({hasText:'CONFLICT'}).waitFor();
  await second.close();
- await page.reload();
+ await page.reload();await advanced.check();
  await page.getByText('No posted transactions.').waitFor();
  assert.equal(await page.getByRole('button',{name:'Inspect saved project'}).isDisabled(),true);
  await inspect(page);
@@ -788,7 +803,7 @@ try{
  assert.ok(cacheInventory.keys.includes(origin+'/ocr/asm.traineddata.gz'));
  assert.ok(cacheInventory.keys.every(x=>{const u=new URL(x);return u.origin===origin&&!u.search&&!u.hash;}));
  await page.context().setOffline(true);
- await page.reload({waitUntil:'load'});
+ await page.reload({waitUntil:'load'});await advanced.check();
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  await page.getByText('No posted transactions.').waitFor();
  assert.equal(await page.getByRole('button',{name:'Inspect saved project'}).isDisabled(),true);
@@ -808,7 +823,7 @@ try{
  assert.deepEqual(await page.evaluate(()=>caches.keys()),['test-unrelated-cache']);
  await page.evaluate(()=>caches.delete('test-unrelated-cache'));
  assert.equal(await page.evaluate(async()=> (await navigator.serviceWorker.getRegistrations()).length),0);
- await page.reload();
+ await page.reload();await advanced.check();
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  console.log('ACCOUNTING_OFFLINE_PASS — actual offline reload and OCR, explicit removal, unrelated cache preserved');
  // Test-only licensed font, loaded from the frozen candidate install. Not
@@ -869,7 +884,7 @@ try{
  console.log('ACCOUNTING_ASSAMESE_BENCHMARK_PASS — measured synthetic printed recognition; no handwriting or release acceptance claim');
  // Actual Assamese-header table: mixed-script identifiers remain explicit,
  // never guessed; all values must match ground truth before the test posts.
- await page.reload();
+ await page.reload();await advanced.check();
  await page.getByText('No posted transactions.').waitFor();
  await page.evaluate(async bytes=>{
    const face=new FontFace('AccountingBenchmark',new Uint8Array(bytes).buffer);
@@ -1104,7 +1119,7 @@ try{
 
  // Separate degraded printed fixture: faint text and known +6 degree skew.
  // Report both outcomes; no claim of representative photograph/handwriting accuracy.
- await page.reload();await page.getByText('No posted transactions.').waitFor();
+ await page.reload();await advanced.check();await page.getByText('No posted transactions.').waitFor();
  const degraded=await page.evaluate(async()=>{
    const c=document.createElement('canvas');c.width=1000;c.height=340;
    const ctx=c.getContext('2d');ctx.fillStyle='#d8d2c8';ctx.fillRect(0,0,c.width,c.height);

@@ -65,6 +65,7 @@ function basicCashBookExport(side:AsrlmSide):CsvCell[][]{
  return [[asrlm.organisationTitle,'','','','','',''],[asrlm.bookTitle,'','','','','',''],[asrlm.sides[side].title,'','','','','',''],[asrlm.notice,'','','','','',''],[...basicHeaders],...basicRows(side)]
 }
 const asrlmDraftSide=ref<AsrlmSide>('receipt'),asrlmDraft=ref<string[][]>([]),asrlmDraftError=ref('')
+const advancedTools=ref(false)
 const asrlmPipelineBusy=ref(false),asrlmReviewOpen=ref(false),asrlmUnplaced=ref<string[]>([]),asrlmPipelineStatus=ref('')
 const asrlmDraftResult=shallowRef<ReturnType<typeof reviewAsrlmBody>|null>(null)
 const asrlmSourceReviewed=ref(false)
@@ -84,6 +85,7 @@ const asrlmPrintPages=computed(()=>sides.flatMap(side=>{
 }))
 watch(project,()=>{asrlmPages.value={};asrlmPairError.value='';asrlmSourceReviewed.value=false},{flush:'sync'})
 watch([asrlmDraftSide,asrlmDraft],()=>{asrlmDraftResult.value=null;asrlmDraftError.value='';asrlmSourceReviewed.value=false},{deep:true,flush:'sync'})
+watch(asrlmDraftSide,()=>{asrlmDraft.value=[];asrlmUnplaced.value=[];asrlmPipelineStatus.value='';asrlmDraftError.value=''},{flush:'sync'})
 function startAsrlmManualDraft(){
  if(!sourceDigest.value||!previewDigest.value||imageBusy.value||ocrBusy.value||mappingBusy.value)return
  asrlmDraft.value=Array.from({length:asrlm.rowsPerPage},()=>Array<string>(physicalColumns.length).fill(''))
@@ -157,6 +159,7 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
 function selectAsrlmImage(event:Event){
+ if(advancedTools.value){selectImage(event);return}
  const input=event.target as HTMLInputElement,file=input.files?.[0];input.value=''
  if(file)void runAsrlmExtraction(true,file)
 }
@@ -862,12 +865,13 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 }
 </script>
 <template>
-  <main :class="{'asrlm-source-print':asrlmPrint}">
+  <main :class="{'asrlm-source-print':asrlmPrint,'simple-asrlm':!advancedTools}">
     <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Unsaved records are discarded on reload. Optional device storage is manual.</p></header>
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
-      <button type="button" @click="reset">Clear training project</button>
+      <label class="check"><input type="checkbox" v-model="advancedTools" :disabled="asrlmPipelineBusy||imageBusy||ocrBusy||mappingBusy"> Advanced tools</label>
+      <button v-if="advancedTools" type="button" @click="reset">Clear training project</button>
     </section>
     <section aria-label="Opening balances"><h2>Financial year and opening balances</h2><p>Training opening assets must equal opening savings and own fund. Apply before posting; locked after the first transaction. Leave an absent loan or savings account blank; enter 0 only for an explicitly recorded zero. Maximum 1,000 keys per account and 2,000 distinct opening parties.</p>
       <form @submit.prevent="applyOpening">
@@ -889,25 +893,23 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       </form>
       <p v-if="locked">Opening balances locked for posted transactions.</p><p v-if="setupError" role="alert">{{setupError}}</p>
     </section>
-    <h2>{{profileConfig[language]}} · FY {{activeYear}}</h2>
+    <h2 class="accounting-summary-heading">{{profileConfig[language]}} · FY {{activeYear}}</h2>
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
-    <section aria-label="Image preparation"><h2>Prepare a cash book image</h2><p>One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
+    <section class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <div class="asrlm-direct-upload" role="region" aria-label="Direct ASRLM image extraction">
-        <h3>Upload ASRLM cash book and extract fields</h3>
-        <p>Choose জমা or খৰচ, then upload the full upright page. The sample-based crop preset and local OCR run automatically. Check the resulting crop and editable cells; this is not automatic table detection or journal posting.</p>
+        <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Choose জমা or খৰচ, then upload one upright PNG or JPEG. The app crops and extracts text locally. Review every field before saving the source page.'}}</p>
         <label for="asrlm-upload-side">ASRLM upload page type</label><select id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
-        <label>Upload ASRLM page and extract <input type="file" accept="image/png,image/jpeg" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
-        <button v-if="previewUrl" type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @click="runAsrlmExtraction(true)">Extract ASRLM fields from full page</button>
+        <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" accept="image/png,image/jpeg" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
+        <button v-if="previewUrl&&advancedTools" type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @click="runAsrlmExtraction(true)">Extract ASRLM fields from full page</button>
         <p v-if="asrlmPipelineStatus" role="status">{{asrlmPipelineStatus}}</p>
       </div>
-      <label>Select document image <input type="file" accept="image/png,image/jpeg" :disabled="imageBusy||asrlmPipelineBusy" @change="selectImage"></label>
       <p v-if="imageBusy" role="status">Preparing image…</p>
       <p v-if="imageError" role="alert">{{imageError}}</p>
       <p v-if="imageWorkerDiagnostic" role="status" data-testid="image-worker-diagnostic">{{imageWorkerDiagnostic}}</p>
       <div v-if="previewUrl" class="image-workspace">
         <img :src="previewUrl" alt="Prepared document preview" class="document-preview">
-        <p>Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p><dl class="image-digests"><dt>Original SHA-256</dt><dd data-testid="source-digest">{{sourceDigest}}</dd><dt>Preview SHA-256</dt><dd data-testid="preview-digest">{{previewDigest}}</dd></dl>
-        <form @submit.prevent="applyImage"><fieldset :disabled="imageBusy||ocrBusy||mappingBusy"><legend>Crop, rotate and improve legibility</legend><div class="opening-grid">
+        <p v-show="advancedTools">Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p><dl v-show="advancedTools" class="image-digests"><dt>Original SHA-256</dt><dd data-testid="source-digest">{{sourceDigest}}</dd><dt>Preview SHA-256</dt><dd data-testid="preview-digest">{{previewDigest}}</dd></dl>
+        <form v-show="advancedTools" @submit.prevent="applyImage"><fieldset :disabled="imageBusy||ocrBusy||mappingBusy"><legend>Crop, rotate and improve legibility</legend><div class="opening-grid">
           <label>Crop X <input v-model.number="cropX" type="number" min="0" step="1" required></label>
           <label>Crop Y <input v-model.number="cropY" type="number" min="0" step="1" required></label>
           <label>Crop width <input v-model.number="cropWidth" type="number" min="1" step="1" required></label>
@@ -922,35 +924,37 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         </div></fieldset></form>
       </div><button v-if="previewUrl||imageBusy||imageError" type="button" @click="clearImage();asrlmPipelineStatus=''">Clear document image</button>
       <div v-if="previewUrl" class="ocr-panel">
-        <h3>Recognize document text</h3>
+        <div v-show="advancedTools"><h3>Recognize document text</h3>
         <p>Experimental printed-text recognition. Check every extracted character and amount. This draft cannot post transactions.</p>
         <label>OCR language <select v-model="ocrLanguage" :disabled="ocrBusy"><option value="eng">English</option><option value="asm">Assamese</option><option value="both">English and Assamese (English first)</option><option value="asm-first">Assamese and English (Assamese first)</option></select></label>
         <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy" @click="recognizeIntoFields">Extract image into accounting fields</button>
         <button type="button" :disabled="ocrBusy||imageBusy" @click="recognizeImage()">Recognize text locally</button>
         <p>For a supported printed table, extract the rows directly into editable fields below. Choose SHG or VO in project settings first. Review all cells before mapping and posting; unsupported layouts require manual review.</p>
-        <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
+        </div><button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
-        <details :open="asrlmReviewOpen" @toggle="asrlmReviewOpen=($event.target as HTMLDetailsElement).open"><summary>ASRLM cash-book source review (cropped body)</summary>
-            <p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
+        <details class="asrlm-review" :open="asrlmReviewOpen||!advancedTools" @toggle="asrlmReviewOpen=($event.target as HTMLDetailsElement).open"><summary>{{advancedTools?'ASRLM cash-book source review (cropped body)':'2. Review extracted fields'}}</summary>
+            <div v-show="advancedTools"><p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
             <label for="asrlm-source-side">ASRLM source side</label><select id="asrlm-source-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy" aria-label="ASRLM source side"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
             <button type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy||!previewDigest" @click="runAsrlmExtraction(false)">Recognize and extract current cropped body</button>
             <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy||asrlmPipelineBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
-            <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy||!previewDigest" @click="startAsrlmManualDraft">Start blank ASRLM source draft</button>
-            <p>Manual fallback: compare every entry with the selected source image. Starting a new draft discards the current unretained draft.</p>
-            <div v-if="asrlmDraft.length" class="table-scroll" role="region" aria-label="ASRLM unposted source draft" tabindex="0">
-              <table><caption>{{asrlm.organisationTitle}} · {{asrlm.bookTitle}} · {{asrlm.sides[asrlmDraftSide].title}}</caption>
+            </div><button v-if="advancedTools||(!asrlmDraft.length&&!asrlmPipelineBusy&&!ocrBusy)" type="button" :disabled="ocrBusy||imageBusy||mappingBusy||asrlmPipelineBusy||!previewDigest" @click="startAsrlmManualDraft">Start blank ASRLM source draft</button>
+            <p v-if="advancedTools">Manual fallback: compare every entry with the selected source image. Starting a new draft discards the current unretained draft.</p>
+            <div v-if="asrlmDraft.length" class="asrlm-draft" role="region" aria-label="ASRLM unposted source draft" tabindex="0">
+              <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
+              <div class="table-scroll"><table><caption>{{asrlm.sides[asrlmDraftSide].title}}</caption>
+                <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
                 <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
                 <tbody><tr v-for="(row,i) in asrlmDraft" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120"></td></tr></tbody>
-              </table>
+              </table></div>
               <p v-if="asrlmUnplaced.length" role="alert">{{asrlmUnplaced.length}} OCR word(s) crossed a configured cell boundary and were not placed. Compare with the source: {{asrlmUnplaced.join(" · ")}}. No missing value was inferred.</p>
               <button type="button" @click="checkAsrlmDraft">Check source totals</button>
               <p v-if="asrlmDraftResult" role="status">Arithmetic matched · {{asrlmDraftResult.transactions}} transaction rows · ₹{{money(asrlmDraftResult.overall.total)}}. Not posted. Classification, party IDs and opening/closing scope need separate review.</p>
               <label class="check"><input type="checkbox" v-model="asrlmSourceReviewed" :disabled="!asrlmDraftResult||ocrBusy||imageBusy"> I checked every source cell, including blanks, against the image</label>
               <button type="button" :disabled="!asrlmDraftResult||!asrlmSourceReviewed||ocrBusy||imageBusy||mappingBusy" @click="retainAsrlmPage">Retain reviewed ASRLM source page</button>
             </div>
-            <p v-if="asrlmDraftError" role="alert">{{asrlmDraftError}}</p>
+            <p v-if="asrlmDraftError" role="alert">{{asrlmDraftError}} <span v-if="asrlmDraftError.includes('ASRLM_AMOUNT')">— Check the indicated row's cash/bank rupees and paise. Remove stray OCR marks only after checking the image.</span></p>
           </details>
-        <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
+        <div v-if="ocrSource" v-show="advancedTools"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
           <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
           <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
           <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
@@ -1015,14 +1019,16 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       </div>
     </section>
     <section class="asrlm-reviewed-source" aria-label="Reviewed ASRLM source pages">
-      <h2>Reviewed ASRLM source pages</h2>
-      <p>Retained only in memory, separately from the journal. Replace a page by removing it first. Changing the accounting project clears retained pages. Exported source CSV preserves the nine physical text columns; no posting or official approval is implied.</p>
+      <h2>{{advancedTools?'Reviewed ASRLM source pages':'3. Saved receipt and payment pages'}}</h2>
+      <p>Pages are retained in memory only, not posted to the journal. Download or print before reloading. To replace a page, remove it first.</p>
       <div v-for="side in sides" :key="side">
         <p>{{asrlm.sides[side].title}} — {{asrlmPages[side]?'Source copy retained':'No retained source page'}}</p>
         <template v-if="asrlmPages[side]">
           <button type="button" @click="exportAsrlmSource(side)">Download {{asrlm.sides[side].english}} source CSV</button>
           <button type="button" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page</button>
           <button type="button" @click="removeAsrlmPage(side)">Remove {{asrlm.sides[side].english}} source page</button>
+          <details><summary>View saved {{asrlm.sides[side].english}} page</summary><div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
+            <div class="table-scroll"><table class="asrlm-saved-table"><caption>{{asrlm.sides[side].title}}</caption><thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead><tbody><tr v-for="(row,i) in asrlmPages[side]?.rows" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table></div></details>
         </template>
       </div>
       <p v-if="asrlmPair?.error" role="alert">{{asrlmPair.error}} — source pages do not reconcile; compare against the original documents.</p>
@@ -1254,6 +1260,7 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 .ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.asrlm-page-heading{text-align:center}.asrlm-page-heading h3{margin:3px 0}.asrlm-page-heading p{font-weight:700;color:#a02020}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+@media screen{main.simple-asrlm{max-width:1440px}main.simple-asrlm>section:not(.settings):not(.primary-asrlm):not(.asrlm-reviewed-source):not([aria-label="Candidate notices"]),main.simple-asrlm>.summary,main.simple-asrlm>.accounting-summary-heading{display:none}.simple-asrlm .document-preview{max-height:300px}.asrlm-direct-upload{display:grid;gap:10px;max-width:760px}.asrlm-direct-upload>select{width:max-content}.asrlm-draft .table-scroll{margin:12px 0}.asrlm-draft table{min-width:950px;table-layout:fixed;white-space:normal}.asrlm-draft th{overflow-wrap:anywhere}.asrlm-draft td{padding:3px}.asrlm-draft input{width:100%;min-width:0;padding:7px 4px;font-size:14px}.asrlm-draft caption,.asrlm-saved-table caption{text-align:center;font-size:18px}.asrlm-review>summary{font-size:20px;font-weight:700;cursor:pointer}.asrlm-reviewed-source button,.asrlm-draft button{margin:4px}.asrlm-saved-table{white-space:normal;min-width:760px}.asrlm-saved-table td{height:30px}button:disabled{opacity:.55;cursor:not-allowed}}
 @page asrlmSource{size:A4 portrait;margin:12mm}
 @media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
