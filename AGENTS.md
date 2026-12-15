@@ -1,5 +1,9 @@
 # Global engineering instructions
 
+### Accounting language and export UX — 2026-12-15
+
+Cash-book language is presentation-only for uploaded source: translate configured headings, not OCR cells or source identity. Generated basic registers follow the selected field language; source CSV/XLSX/print retain original Assamese source labels. Show export actions before review but keep disabled until checked and explicitly reviewed; combined output still requires reconciliation. Reuse existing export functions. No external AI calls or public credentials.
+
 ### Accounting Codespaces recovery — 2026-12-15
 
 For private Accounting Codespaces preview follow docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md. Missing Chromium ATK is a host prerequisite failure, not an accounting test failure. Use explicit pinned install-deps only in Codespaces, preserve all browser and export checks.
