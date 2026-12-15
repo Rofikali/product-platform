@@ -43,3 +43,8 @@ Advisory review diagnostics never mutate rows; source-confirmed separator candid
 ### Local extraction recovery — 2026-12-15
 
 Keep page-specific recovery state in memory. Do not rerun OCR when confirming a cached heading. Explicit retry may reprepare the same file; manual fallback requires valid source digests and rejects duplicate side/source. Clear review before retention. Do not hide unresolved failures.
+
+
+### Summary-order recovery — 2026-12-15
+
+Summary progress is advisory and derives from the exact configured source label recognition. Missing earlier labels can cause later recognized rows to fail; never automatically replace or relocate a correct row. Direct row focus and review hints do not authorize posting or export.
