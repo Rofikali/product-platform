@@ -1,0 +1,44 @@
+{
+  "id": "acc-13-preview-worker-diagnostics",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Owner-reported image-worker failure on preview",
+  "baseline": "c21d8b16c0f09860b7fc3ecb1bc29346d703f91a",
+  "objective": "Make worker asset failures diagnosable and test actual exported preview browser path",
+  "changes": [
+    "Bounded same-origin worker HEAD diagnostic; no document content sent",
+    "Actual portable preview PNG/JPEG browser regression with controlled worker failure and retry",
+    "Document correct stable preview port and sanitized diagnostic procedure"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not infer exact owner failure cause or weaken CSP/host admission",
+      "reason": "Screenshot contains generic WORKER_ERROR only; actual browser request evidence unavailable"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#172 six PR checks",
+      "evidence": "90c70938f654109536220e8e0f6c3aac96677593 merged c21d8b16c0f09860b7fc3ecb1bc29346d703f91a"
+    },
+    {
+      "status": "pending",
+      "claim": "Actual exported preview worker regression and owner reproduction",
+      "evidence": "Exact-head CI and actual owner browser required"
+    }
+  ],
+  "risks": [
+    "Owner error may be stale preview, MIME, blocked worker or other runtime issue; not established",
+    "Private forwarded transport not exercised"
+  ],
+  "rollback": "Revert scoped PR; no provider or record mutation",
+  "next": [
+    {
+      "task": "Verify CI and retry owner upload in fresh verified preview",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Actual PNG/JPEG preview, explicit diagnostics if failure, no financial data disclosure"
+    }
+  ]
+}
