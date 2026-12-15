@@ -1,5 +1,9 @@
 # Product Platform
 
+### Accounting language and export UX — 2026-12-15
+
+Accounting cash-book review: English/Assamese field language changes displayed headings and generated basic-register labels. Reviewed source text is preserved. Per-page CSV/Excel/print PDF actions are visible under the extracted table, enabled after totals and source review; combined exports require both pages to reconcile.
+
 ### Accounting Codespaces recovery — 2026-12-15
 
 Private Accounting preview: see [Codespaces setup and recovery](docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md). The candidate launcher supports explicit browser dependency installation and private port 4173; no public deployment.
