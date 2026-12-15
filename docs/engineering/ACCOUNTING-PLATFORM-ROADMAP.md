@@ -273,3 +273,8 @@ Following merged #182, local extraction recovery separates preparation failures,
 ### Summary-order recovery — 2026-12-15
 
 Summary-order recovery: explain missing earlier summary, preserve later correct row, navigate directly to source cells and retain review/export gates. Exact-head CI and owner validation pending; no handwriting accuracy improvement or provider integration claimed.
+
+
+### Automatic grid preprocessing — 2026-12-15
+
+Recognition quality milestone: conservative automatic OCR-only grid suppression for calibrated upright pages, preserved source review, no-grid and failed-variant fallback, synthetic pixel and Chromium regressions. Pending exact-head checks and owner ground-truth comparison; next measure handwritten cell-level accuracy and evaluate dedicated numeric recognition before expanding scope.
