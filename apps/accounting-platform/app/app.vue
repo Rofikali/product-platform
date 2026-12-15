@@ -1014,7 +1014,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <div v-for="item in uploadDrafts" :key="item.id" class="upload-page" role="region" :aria-label="item.side?'Extracted '+item.side+' page':'Unidentified page '+item.id">
           <h3>{{item.side?asrlm.sides[item.side].title+' — '+asrlm.sides[item.side].english:'Page type not confirmed'}}</h3>
           <p>{{item.file.name}}</p>
-          <p v-if="item.error" role="alert">{{item.error}}</p>
+          <p v-if="item.error" role="alert">{{item.error}} <span v-if="item.error.includes('ASRLM_AMOUNT')">— Compare the indicated row’s rupees and paise with the source image. Do not guess a missing amount.</span></p>
           <template v-if="!item.rows.length&&!uploadBusy">
             <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
             <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</button>
@@ -1032,6 +1032,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <p v-if="item.checked" role="status">Arithmetic matched. Confirm every cell against the source.</p>
             <label class="check"><input type="checkbox" v-model="item.reviewed" :disabled="!item.checked||uploadBusy"> I checked every source cell against the image</label>
             <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy" @click="retainUploadDraft(item)">Retain reviewed ASRLM source page</button>
+            <p>After retaining both pages and matching their totals, download PDF, CSV or Excel directly below.</p>
           </template>
           <button type="button" :disabled="uploadBusy" @click="removeUploadDraft(item)">Remove draft</button>
         </div>

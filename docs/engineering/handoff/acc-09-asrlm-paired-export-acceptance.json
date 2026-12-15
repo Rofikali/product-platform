@@ -1,0 +1,44 @@
+{
+  "id": "acc-09-asrlm-paired-export-acceptance",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Complete existing paired upload and export acceptance",
+  "baseline": "3cbd95fbbd0531dde10c42d295c49a140899501b",
+  "objective": "Exercise both OCR drafts through review and existing combined export paths",
+  "changes": [
+    "Extend synthetic paired OCR browser regression through corrected source review and retention",
+    "Check actual combined CSV and XLSX downloads and both-sheet print selection",
+    "Clarify amount errors and location of export controls"
+  ],
+  "decisions": [
+    {
+      "decision": "Use existing export libraries and user controls; no automatic posting or invented OCR success",
+      "reason": "Owner requested existing functionality and minimal interface"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#176 six exact-head workflows",
+      "evidence": "c01a2e683cb6e2c5de33150c6d29fa1603251bc9; merged 3cbd95fbbd0531dde10c42d295c49a140899501b"
+    },
+    {
+      "status": "pending",
+      "claim": "New combined export browser regression and actual owner acceptance",
+      "evidence": "Exact-head CI required"
+    }
+  ],
+  "risks": [
+    "Actual Assamese OCR accuracy and physical A4 print remain unverified",
+    "Synthetic fixture manual completions are not OCR results"
+  ],
+  "rollback": "Revert scoped PR; no provider or financial data changes",
+  "next": [
+    {
+      "task": "Verify exact-head CI and owner two-image export",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Both pages reviewed, downloads match source, no journal mutation"
+    }
+  ]
+}
