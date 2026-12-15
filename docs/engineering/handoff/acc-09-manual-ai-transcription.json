@@ -1,0 +1,61 @@
+{
+  "id": "acc-09-manual-ai-transcription",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Optional local AI-assisted ASRLM draft exchange for synthetic pages",
+  "baseline": "614528e6f9366b2201b9037f2f5867511a937caf",
+  "objective": "Reuse one local source grid and review/export pipeline with manual provider-neutral structured transcription.",
+  "changes": [
+    "Bounded strict array exchange and source-specific prompt",
+    "Optional per-draft local import with replacement confirmation, duplicate protection, review reset and unresolved marker gate",
+    "Unit and Chromium regressions, continuity documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "No external API, credentials or direct provider integration",
+      "reason": "Static browser-local zero-paid-service scope and privacy; external free quotas and handwriting accuracy are not guaranteed"
+    },
+    {
+      "decision": "Retain existing source capture and export formats",
+      "reason": "Source identity and human review remain authoritative; echoed digest is not AI provenance"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #180",
+      "evidence": "Merged 614528e6f9366b2201b9037f2f5867511a937caf; six exact PR workflows succeeded"
+    },
+    {
+      "status": "pending",
+      "claim": "Current candidate CI",
+      "evidence": "Unit and Chromium regression changes committed; execution not yet observed"
+    },
+    {
+      "status": "not-run",
+      "claim": "Live ChatGPT/Gemini transcription and actual owner acceptance",
+      "evidence": "No external provider calls; synthetic exchange fixtures only"
+    }
+  ],
+  "risks": [
+    "Model may misread or invent text or omit uncertainty",
+    "Echoed digest does not prove image provenance",
+    "External chat terms and usage caps vary; no real financial records",
+    "Only existing supported separate ASRLM page images, not combined spreads or PDFs"
+  ],
+  "rollback": "Revert scoped PR; no provider, deployment, journal or lock migration.",
+  "next": [
+    {
+      "task": "Verify exact-head workflows and review",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six applicable workflows pass without gate bypass"
+    },
+    {
+      "task": "Test private Codespaces with synthetic same-page AI output",
+      "status": "eligible",
+      "owner": "Owner",
+      "acceptance": "Prompt, local import, compare every cell, check totals, save and existing downloads; no actual data submission"
+    }
+  ]
+}
