@@ -268,3 +268,8 @@ Actionable OCR review milestone: source-confirmed separator and summary suggesti
 ### Local extraction recovery — 2026-12-15
 
 Following merged #182, local extraction recovery separates preparation failures, heading confirmation and explicit retry. Normal upload remains automatic; optional manual recovery and AI paste do not prove recognition accuracy. Verify exact-head CI and stable Codespaces owner acceptance.
+
+
+### Summary-order recovery — 2026-12-15
+
+Summary-order recovery: explain missing earlier summary, preserve later correct row, navigate directly to source cells and retain review/export gates. Exact-head CI and owner validation pending; no handwriting accuracy improvement or provider integration claimed.
