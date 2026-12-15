@@ -1,5 +1,9 @@
 # Product Platform task registry
 
+### Accounting Codespaces recovery — 2026-12-15
+
+PR #179: Engineering continuity failed on missing root AGENTS.md update (run 49532917212). Correct all four root continuity docs and add a new handoff without weakening CI. Verify the new exact head, then merge only after all six workflows pass. Owner must still run Codespaces dependency setup and private preview.
+
 ### Cloudflare static hosting preparation · 2026-12-15
 
 Follow the [Cloudflare Workers Free quick start](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md). Check main CI and the exact four-site navigation result. Confirm the real account and names, prepare the operator build and review its hashes, rights, device and provider evidence under #88. Never substitute CI fixture results for live acceptance.
