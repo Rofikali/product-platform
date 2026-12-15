@@ -63,3 +63,8 @@ Reuse the same local worker and 60-second deadline for bounded numeric/date cell
 ### Targeted Assamese-aware particulars — 2026-12-15
 
 Keep text rereads advisory, reuse existing worker and deadline, target only nonblank suspicious particulars. Summary-like geometry is a hint, not a role assignment. No automatic replacements or translation; candidate confirmation invalidates source review.
+
+
+### OCR accuracy comparison — 2026-12-15
+
+Keep first-pass OCR snapshot in memory and separate from editable rows. Show comparison only after existing checked/reviewed gates; aggregate download excludes source content and identifiers. Do not invent baseline for manual-only drafts. AI-assisted review is flagged; no automatic posting or provider calls.
