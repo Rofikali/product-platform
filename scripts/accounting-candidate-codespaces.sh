@@ -9,6 +9,26 @@ test "$(pnpm --version)" = "$(jq -er .versions.pnpm engineering/dependencies/tar
 # Refuse all unexpected source paths and dirty tracked files; never delete them.
 node scripts/accounting-candidate-source.mjs
 test -z "$(git status --porcelain --untracked-files=no)"
+# Optional explicit system setup; never request elevated privileges silently.
+# Use the exact reviewed Playwright catalog pin, not the registry's latest.
+playwright_version="$(sed -nE 's/^[[:space:]]*"playwright": "([0-9]+\.[0-9]+\.[0-9]+)",?[[:space:]]*$/\1/p' pnpm-workspace.yaml)"
+[[ "$playwright_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Cannot read exact Playwright catalog pin." >&2; exit 1; }
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --install-browser-deps ) ]]; then
+  echo "Usage: bash scripts/accounting-candidate-codespaces.sh [--install-browser-deps]" >&2
+  exit 2
+fi
+if [[ ${1:-} == --install-browser-deps ]]; then
+  pnpm dlx "playwright@$playwright_version" install-deps chromium
+fi
+# Catch the observed missing ATK runtime before the expensive verified build.
+# This is a targeted diagnostic, not a replacement for actual browser acceptance.
+if command -v ldconfig >/dev/null 2>&1; then
+  if libraries="$(ldconfig -p 2>/dev/null)" && [[ "$libraries" != *libatk-1.0.so.0* ]]; then
+    echo "Chromium system dependency missing: libatk-1.0.so.0." >&2
+    echo "Run: bash scripts/accounting-candidate-codespaces.sh --install-browser-deps" >&2
+    exit 1
+  fi
+fi
 work="$(mktemp -d "$HOME/accounting-codespaces.XXXXXXXX")"
 chmod 700 "$work"
 export ACCOUNTING_LOCAL_STATIC_EXPORT="$work/candidate"
