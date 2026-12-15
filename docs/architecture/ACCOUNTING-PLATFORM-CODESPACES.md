@@ -76,3 +76,8 @@ pnpm dlx playwright@1.65.2 install-deps chromium && bash scripts/accounting-cand
 ```
 
 After the improved launcher merges, use `bash scripts/accounting-candidate-codespaces.sh --install-browser-deps` for first setup. This explicitly permits the Playwright system dependency installer to use the Codespace package manager and sudo if required; never run on the Windows host. Normal subsequent launch needs no option. The ATK diagnostic is targeted, not an exhaustive library test; the actual browser regressions remain mandatory. No automatic apt installation, no native application build, no production deployment. If setup fails, preserve the terminal error and do not skip browser acceptance.
+
+
+### Private release evidence packet — 2026-12-15
+
+After the release-evidence candidate merges, the normal Accounting-only launcher writes accounting-release-evidence.json into the private evidence directory printed by the launcher (alongside receipt.json and static-inventory.json). Retain that exact directory outside the public repository. Use the SHA-256 printed by ACCOUNTING_RELEASE_EVIDENCE_PACKET_PASS to identify the packet. No owner acceptance or publication is granted by its creation; all owner gates are initially not-observed. Compare the exact candidate, independently reviewed commit/inventory and actual observations using the ASRLM runbook. Do not post the evidence directory publicly or paste credentials or real financial data. Existing private port 4173, toolchain and no-overwrite controls unchanged.
