@@ -605,3 +605,8 @@ Owner approved one upload and no repeated recognition. Candidate uses one full-p
 ### Manual AI transcription exchange — 2026-12-15
 
 Verify the strict array-only ASRLM AI exchange with unit tests and Chromium. Check malformed/oversize/wrong-side/digest rejection, no cell mutation on rejection, confirmation reset on edits, exact 19x9 string shape, [unclear] blocked, retained-source and export gates unchanged. Provider execution is not part of CI; do not claim handwritten accuracy.
+
+
+### Actionable OCR review — 2026-12-15
+
+Test OCR review diagnostics with dot-separated thousands, legitimate decimals, malformed paise, unrecognized summary labels and unchanged input. Browser checks require explicit confirmation, no automatic mutation and existing review/export gates.

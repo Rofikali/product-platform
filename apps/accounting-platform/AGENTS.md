@@ -33,3 +33,8 @@ Owner terminal evidence: 59/59 tests, frozen install/audit, Nuxt typecheck and s
 ### Manual AI transcription exchange — 2026-12-15
 
 The optional AI paste imports only into an eligible prepared source draft in memory. Same image and side must be confirmed; duplicate source/side and invalid payload rejected. Import resets review, keeps OCR invocation count and source digests, never posts. External chat use is manual and synthetic only. Do not claim provenance from an echoed digest or provide API integration.
+
+
+### Actionable OCR review — 2026-12-15
+
+Advisory review diagnostics never mutate rows; source-confirmed separator candidates preserve digits. Summary label selection is explicit. Do not infer voucher numbers or missing money. Source capture validates date order and digests before enabling exports.

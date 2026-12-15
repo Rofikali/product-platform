@@ -654,3 +654,46 @@ export function parseAsrlmAiDraft(format:AsrlmFormat,raw:string,side:AsrlmSide,o
 export function asrlmAiHasUnclear(rows:readonly AsrlmCells[]){
  return rows.some(row=>row.some(cell=>cell.toLowerCase().includes(ASRLM_AI_UNCLEAR)))
 }
+
+
+// Advisory diagnostics only: no source edits, inferred amounts, or relaxed
+// review. An offered grouping correction preserves all original digits.
+export type AsrlmReviewIssue=Readonly<{row:number;column:number;message:string;suggestion?:string}>
+export function asrlmReviewIssues(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[]):AsrlmReviewIssue[]{
+ const issues:AsrlmReviewIssue[]=[]
+ if(rows.length!==format.rowsPerPage||!['receipt','payment'].includes(side))return issues
+ for(const [rowIndex,row] of rows.entries()){
+   if(row.length!==9||row.some(v=>typeof v!=='string')||row.every(v=>!v.trim()))continue
+   const add=(column:number,message:string,suggestion?:string)=>issues.push({row:rowIndex,column,message,...(suggestion===undefined?{}:{suggestion})})
+   const [date,particulars,folio,reference,cr,cp,br,bp,total]=row as readonly [string,string,string,string,string,string,string,string,string]
+   for(const [column,cell] of row.entries())if(cell.toLowerCase().includes(ASRLM_AI_UNCLEAR))add(column,'Compare the unreadable cell with the image.')
+   const role=asrlmRoles.find(id=>aliasKey(format.roles[id])===aliasKey(particulars))
+   if(!particulars.trim())add(1,'Particulars are missing.')
+   else if(!role&&!date.trim()&&!folio.trim()&&!reference.trim())add(1,'Check whether this is a summary row. Select the exact printed summary label below.')
+   if(role==='opening'||role==='closing'||!role&&date.trim())try{asrlmDate(format,date)}catch{add(0,'Check the date against the source (DD/MM/YY).')}
+   if(!role&&date.trim()&&!reference.trim())add(3,'Check the missing transaction reference.')
+   if(!role&&reference.trim()&&!date.trim())add(0,'Check the missing transaction date.')
+   const monetary=(column:number,value:string,isTotal:boolean)=>{
+     if(!value.trim()&&!isTotal)return
+     try{if(isTotal)asrlmTotal(value);else asrlmUnsigned(value)}
+     catch{
+       // Exactly one dot and exactly three following digits: offer a
+       // grouping separator candidate, never reinterpret a two-digit decimal.
+       const candidate=/^\s*[0-9০-৯]{1,3}\.[0-9০-৯]{3}\s*$/.test(value)?value.replace('.',','):undefined
+       if(candidate!==undefined){
+         try{if(isTotal)asrlmTotal(candidate);else asrlmUnsigned(candidate);add(column,'Possible misread thousands separator. Confirm against the source.',candidate);return}catch{}
+       }
+       add(column,isTotal?'Check the written total.':'Check the written rupees.')
+     }
+   }
+   monetary(4,cr,false);monetary(6,br,false);monetary(8,total,true)
+   for(const [c,r,p] of [[5,cr,cp],[7,br,bp]] as const){
+     if(r.trim()||p.trim()){
+       if(!r.trim())add(c-1,'Rupees are missing; check the source.')
+       if(!/^\d{2}$/.test(digits(p.trim())))add(c,'Check the two written paise digits; do not assume zero.')
+     }
+   }
+   try{if(asrlmSplit(cr,cp)+asrlmSplit(br,bp)!==asrlmTotal(total))add(8,'Cash plus bank does not match the written total. Compare all three amounts.')}catch{}
+ }
+ return issues
+}

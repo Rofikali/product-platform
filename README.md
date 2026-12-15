@@ -639,3 +639,8 @@ Owner approved one upload and no repeated recognition. Candidate uses one full-p
 ### Manual AI transcription exchange — 2026-12-15
 
 Optional synthetic cash-book transcription: upload the same dummy image, expand Optional: paste ChatGPT / Gemini transcription, copy the source-specific prompt, manually attach the image to your chosen chat, and paste raw JSON. Confirm replacement and import, resolve unclear cells, check totals and review before existing CSV/Excel/print PDF actions. No provider request is made by this site.
+
+
+### Actionable OCR review — 2026-12-15
+
+The Accounting review grid now proposes bounded separator corrections and highlights invalid or suspicious fields; compare against the source, explicitly confirm each suggestion, check totals and review before downloading.

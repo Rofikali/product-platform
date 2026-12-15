@@ -258,3 +258,8 @@ Owner terminal evidence: 59/59 tests, frozen install/audit, Nuxt typecheck and s
 ### Manual AI transcription exchange — 2026-12-15
 
 Manual AI transcription: implement bounded local paste adapter for synthetic ASRLM images, source-specific prompt, explicit replacement, [unclear] gating, existing review/export reuse, no provider API. Pending exact-head checks and owner acceptance. Combined single-image spreads/PDF and broader handwriting accuracy remain separate milestones.
+
+
+### Actionable OCR review — 2026-12-15
+
+Actionable OCR review milestone: source-confirmed separator and summary suggestions, cell diagnostics, visible download-lock cause and early source capture validation. Existing manual AI import merged in #181. Exact-head verification and owner review pending; actual handwriting accuracy and broader layouts remain separate.

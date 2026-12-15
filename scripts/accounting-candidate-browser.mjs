@@ -425,7 +425,8 @@ try{
      assert.equal(await grid.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
      assert.equal(await cells.nth(1).locator('input').nth(1).inputValue(),'[unclear]');
      await grid.getByRole('button',{name:'Check source totals'}).click();
-     await grid.getByText(/Resolve every \[unclear\] cell/).waitFor();
+     await grid.getByRole('alert').filter({hasText:'Resolve every [unclear] cell against the source image before checking totals.'}).waitFor();
+     await grid.getByRole('status').filter({hasText:'Downloads locked: Resolve every [unclear] cell'}).waitFor();
      assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
      await grid.getByText('Optional: paste ChatGPT / Gemini transcription',{exact:true}).click();
      console.log('ACCOUNTING_AI_MANUAL_IMPORT_PASS — local JSON, invalid input atomic, review reset, unclear blocks retention');
@@ -433,6 +434,23 @@ try{
    for(const [i,row] of rows.entries())for(const [j,value] of row.entries()){
      const cell=cells.nth(i).locator('input').nth(j);
      if(await cell.inputValue()!==value)await cell.fill(value);
+   }
+   if(grid===paymentDraft){
+     const total=cells.first().locator('input').nth(8);
+     const original=await total.inputValue();
+     await total.fill('22.350');
+     const corrections=grid.getByRole('region',{name:'OCR correction checklist'});
+     await corrections.getByRole('button',{name:'Confirm 22,350 from source',exact:true}).waitFor();
+     assert.equal(await total.inputValue(),'22.350');
+     assert.equal(await total.getAttribute('aria-invalid'),'true');
+     await corrections.getByRole('button',{name:'Confirm 22,350 from source',exact:true}).click();
+     assert.equal(await total.inputValue(),'22,350');
+     await total.fill(original);
+     const summary=cells.nth(1).locator('input').nth(1);
+     await summary.fill('I খৰচ');
+     await corrections.getByLabel('Printed summary label',{exact:true}).selectOption('মুঠ খৰচ');
+     assert.equal(await summary.inputValue(),'মুঠ খৰচ');
+     console.log('ACCOUNTING_OCR_CORRECTION_PASS — explicit separator and summary confirmation, no automatic mutation');
    }
    const consent=grid.getByLabel('I checked every source cell against the image',{exact:true});
    const save=grid.getByRole('button',{name:'Retain reviewed ASRLM source page'});
