@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -899,6 +899,13 @@ test('ASRLM supplied dummy sample transcription reconciles without inventing jou
  assert.deepEqual(p.movement,{cash:725000,bank:1510000,total:2235000})
  assert.deepEqual(p.closing,{cash:580000,bank:1705000,total:2285000})
  assert.deepEqual(r.overall,p.overall);assert.equal(r.postingAuthorized,false);assert.equal(p.postingAuthorized,false)
+ const rp=captureAsrlmPage(f,'receipt',receipt,'a'.repeat(64),'b'.repeat(64),true),pp=captureAsrlmPage(f,'payment',payment,'c'.repeat(64),'d'.repeat(64),true)
+ const pair=reconcileAsrlmSourcePair(f,rp,pp);assert.equal(pair.transactions,19);assert.equal(pair.from,'2026-12-01');assert.equal(pair.to,'2026-12-10');assert.deepEqual(pair.closing,p.closing);assert.equal(pair.postingAuthorized,false)
+ assert.ok(Object.isFrozen(rp.rows)&&Object.isFrozen(rp.rows[0]));assert.deepEqual(asrlmSourceCsvRows(f,rp).slice(6),receipt)
+ assert.throws(()=>captureAsrlmPage(f,'receipt',receipt,'a'.repeat(64),'b'.repeat(64),false),/REVIEW_REQUIRED/)
+ assert.throws(()=>reconcileAsrlmSourcePair(f,rp,{...pp,originalSha256:rp.originalSha256}),/PAIR_IDENTITY/)
+ const dateMismatch=payment.map(row=>[...row]);dateMismatch[11]![0]='11/11/26';assert.throws(()=>captureAsrlmPage(f,'payment',dateMismatch,'c'.repeat(64),'d'.repeat(64),true),/DATE_ORDER/)
+ const totalMismatch=payment.map(row=>[...row]);totalMismatch[11]![4]='5,801';totalMismatch[11]![8]='22,851';totalMismatch[12]![4]='13,051';totalMismatch[12]![8]='45,201';const changed=captureAsrlmPage(f,'payment',totalMismatch,'c'.repeat(64),'d'.repeat(64),true);assert.throws(()=>reconcileAsrlmSourcePair(f,rp,changed),/PAIR_TOTAL_MISMATCH/)
  const bad=receipt.map(row=>[...row]);bad[1]![5]='';assert.throws(()=>reviewAsrlmBody(f,'receipt',bad),/SUBDIVISION/)
  bad[1]![5]='00';bad[10]![8]='45,201';assert.throws(()=>reviewAsrlmBody(f,'receipt',bad),/ROW_TOTAL/)
  assert.throws(()=>reviewAsrlmBody(f,'payment',receipt),/OPENING_ORDER/)
