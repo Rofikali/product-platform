@@ -664,3 +664,8 @@ Accounting now has experimental automatic table-line suppression before local OC
 ### Targeted numeric OCR — 2026-12-15
 
 Accounting now attempts bounded targeted rereads for malformed numeric/date cells after full-page OCR. Candidate readings are displayed separately and require explicit comparison with the source. No extra API or paid service.
+
+
+### Targeted Assamese-aware particulars — 2026-12-15
+
+After full-page and numeric OCR, Accounting can automatically reread up to three suspicious existing particulars cells. Alternatives require source comparison; no external AI, paid dependency or manual JSON in the normal path.
