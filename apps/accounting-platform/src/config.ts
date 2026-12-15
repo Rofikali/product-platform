@@ -493,3 +493,45 @@ export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly 
  if(side==='receipt'?!asrlmEqual(overall,summaries.receiptTotal!):!asrlmEqual(movement,summaries.paymentTotal!)||!asrlmEqual(overall,summaries.overall!))throw Error('ASRLM_SUMMARY_MISMATCH')
  return Object.freeze({side,transactions,opening,movement,overall,closing:summaries.closing??null,postingAuthorized:false as const})
 }
+
+
+// A reviewed source copy is deliberately not a journal posting, opening or
+// closure. Retain original text, blanks and row positions for the document.
+export function captureAsrlmPage(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],originalSha256:string,previewSha256:string,reviewed:boolean){
+ if(reviewed!==true)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
+ if(!/^[a-f0-9]{64}$/.test(originalSha256)||!/^[a-f0-9]{64}$/.test(previewSha256))throw Error('ASRLM_SOURCE_DIGEST')
+ const report=reviewAsrlmBody(format,side,rows)
+ let openingDate='',closingDate='',last='',firstTransaction='',lastTransaction=''
+ for(const row of rows){
+   if(row.every(v=>!v.trim()))continue
+   const role=asrlmRoles.find(id=>aliasKey(format.roles[id])===aliasKey(row[1]!))
+   if(role==='opening'){openingDate=asrlmDate(format,row[0]!);last=openingDate}
+   else if(role==='closing'){closingDate=asrlmDate(format,row[0]!);if(last&&closingDate<last)throw Error('ASRLM_SOURCE_DATE_ORDER')}
+   else if(!role){
+     const date=asrlmDate(format,row[0]!)
+     if(last&&date<last)throw Error('ASRLM_SOURCE_DATE_ORDER')
+     if(!firstTransaction)firstTransaction=date
+     lastTransaction=date;last=date
+   }
+ }
+ const snapshot=Object.freeze(rows.map(row=>Object.freeze([...row])))
+ return Object.freeze({formatId:format.id,formatVersion:format.version,side,originalSha256,previewSha256,rows:snapshot,openingDate,closingDate,firstTransaction,lastTransaction,report,postingAuthorized:false as const})
+}
+export type AsrlmSourcePage=ReturnType<typeof captureAsrlmPage>
+export function reconcileAsrlmSourcePair(format:AsrlmFormat,receipt:AsrlmSourcePage,payment:AsrlmSourcePage){
+ // Revalidate the snapshots instead of trusting a cached summary.
+ const r=captureAsrlmPage(format,'receipt',receipt.rows,receipt.originalSha256,receipt.previewSha256,true)
+ const p=captureAsrlmPage(format,'payment',payment.rows,payment.originalSha256,payment.previewSha256,true)
+ if(receipt.side!=='receipt'||payment.side!=='payment'||receipt.formatId!==format.id||payment.formatId!==format.id||receipt.formatVersion!==format.version||payment.formatVersion!==format.version||r.originalSha256===p.originalSha256)throw Error('ASRLM_PAIR_IDENTITY')
+ if(!r.openingDate||!p.closingDate||r.openingDate>p.closingDate)throw Error('ASRLM_PAIR_PERIOD')
+ for(const date of [r.firstTransaction,r.lastTransaction,p.firstTransaction,p.lastTransaction])if(date&&(date<r.openingDate||date>p.closingDate))throw Error('ASRLM_PAIR_PERIOD')
+ if(!asrlmEqual(r.report.overall,p.report.overall))throw Error('ASRLM_PAIR_TOTAL_MISMATCH')
+ return Object.freeze({from:r.openingDate,to:p.closingDate,receipts:r.report.movement,payments:p.report.movement,opening:r.report.opening,closing:p.report.closing!,overall:r.report.overall,transactions:r.report.transactions+p.report.transactions,postingAuthorized:false as const})
+}
+export function asrlmSourceCsvRows(format:AsrlmFormat,page:AsrlmSourcePage):string[][]{
+ const checked=captureAsrlmPage(format,page.side,page.rows,page.originalSha256,page.previewSha256,true)
+ if(page.formatId!==format.id||page.formatVersion!==format.version)throw Error('ASRLM_PAIR_IDENTITY')
+ const line=(text:string)=>[text,...Array<string>(8).fill('')]
+ const headers=format.columns.flatMap(col=>col.split===undefined?[col.label]:[col.label,''])
+ return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'),headers,...checked.rows.map(row=>[...row])]
+}

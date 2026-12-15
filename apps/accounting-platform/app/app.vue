@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, shallowRef, watch, onBeforeUnmount, nextTick } from 'vue'
 import {openBrowserStorage, type BrowserStorage} from '@product-platform/browser-storage'
 import type { ImageOptions } from '@product-platform/image-tools'
 import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -66,7 +66,55 @@ function basicCashBookExport(side:AsrlmSide):CsvCell[][]{
 }
 const asrlmDraftSide=ref<AsrlmSide>('receipt'),asrlmDraft=ref<string[][]>([]),asrlmDraftError=ref('')
 const asrlmDraftResult=shallowRef<ReturnType<typeof reviewAsrlmBody>|null>(null)
-watch([asrlmDraftSide,asrlmDraft],()=>{asrlmDraftResult.value=null;asrlmDraftError.value=''},{deep:true,flush:'sync'})
+const asrlmSourceReviewed=ref(false)
+const asrlmPages=shallowRef<Readonly<Partial<Record<AsrlmSide,AsrlmSourcePage>>>>({})
+const asrlmPairError=ref('')
+const asrlmPair=computed(()=>{
+ const {receipt,payment}=asrlmPages.value
+ if(!receipt||!payment)return null
+ try{return {report:reconcileAsrlmSourcePair(asrlm,receipt,payment),error:''}}
+ catch(e){return {report:null,error:e instanceof Error?e.message:'ASRLM_PAIR_FAILED'}}
+})
+const asrlmPrint=ref(false)
+const asrlmPrintSide=ref<AsrlmSide|'both'>('both')
+const asrlmPrintPages=computed(()=>sides.flatMap(side=>{
+ const page=asrlmPages.value[side]
+ return page&&(asrlmPrintSide.value==='both'||asrlmPrintSide.value===side)?[page]:[]
+}))
+watch(project,()=>{asrlmPages.value={};asrlmPairError.value='';asrlmSourceReviewed.value=false},{flush:'sync'})
+watch([asrlmDraftSide,asrlmDraft],()=>{asrlmDraftResult.value=null;asrlmDraftError.value='';asrlmSourceReviewed.value=false},{deep:true,flush:'sync'})
+function startAsrlmManualDraft(){
+ if(!sourceDigest.value||!previewDigest.value||imageBusy.value||ocrBusy.value||mappingBusy.value)return
+ asrlmDraft.value=Array.from({length:asrlm.rowsPerPage},()=>Array<string>(physicalColumns.length).fill(''))
+}
+function retainAsrlmPage(){
+ asrlmDraftError.value=''
+ try{
+   if(!asrlmDraftResult.value||imageBusy.value||ocrBusy.value||mappingBusy.value)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
+   const side=asrlmDraftSide.value,other=side==='receipt'?'payment':'receipt'
+   const page=captureAsrlmPage(asrlm,side,asrlmDraft.value,sourceDigest.value,previewDigest.value,asrlmSourceReviewed.value)
+   if(asrlmPages.value[other]?.originalSha256===page.originalSha256)throw Error('ASRLM_PAIR_IDENTITY')
+   if(asrlmPages.value[side])throw Error('ASRLM_REMOVE_EXISTING_PAGE_FIRST')
+   asrlmPages.value=Object.freeze({...asrlmPages.value,[side]:page});asrlmSourceReviewed.value=false;asrlmPairError.value=''
+ }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_SOURCE_REVIEW_FAILED'}
+}
+function removeAsrlmPage(side:AsrlmSide){
+ const next={...asrlmPages.value};delete next[side];asrlmPages.value=Object.freeze(next);asrlmPairError.value=''
+}
+function exportAsrlmSource(side:AsrlmSide){
+ asrlmPairError.value=''
+ try{
+   const page=asrlmPages.value[side];if(!page)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
+   downloadReport(new Blob([csvReport(asrlmSourceCsvRows(asrlm,page))],{type:'text/csv;charset=utf-8'}),'training-asrlm-source-'+side+'.csv')
+ }catch(e){asrlmPairError.value=e instanceof Error?e.message:'ASRLM_EXPORT_FAILED'}
+}
+async function printAsrlmSource(side:AsrlmSide|'both'){
+ if(side==='both'&&!asrlmPair.value?.report)return
+ if(side!=='both'&&!asrlmPages.value[side])return
+ asrlmPrintSide.value=side;asrlmPrint.value=true
+ await nextTick()
+ try{window.print()}finally{asrlmPrint.value=false}
+}
 function extractAsrlmDraft(){
  asrlmDraft.value=[];asrlmDraftError.value=''
  if(ocrBusy.value||imageBusy.value||mappingBusy.value||!ocrSource.value||ocrSource.value!==previewDigest.value)return
@@ -286,7 +334,7 @@ watch([ocrLanguage,ocrText,ocrReviewed],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText],()=>{ocrReviewed.value=false},{flush:'sync'})
 watch(ocrLanguage,()=>clearRecognition(),{flush:'sync'})
 function clearRecognition(){
- asrlmDraft.value=[];asrlmDraftError.value='';asrlmDraftResult.value=null
+ asrlmDraft.value=[];asrlmDraftError.value='';asrlmDraftResult.value=null;asrlmSourceReviewed.value=false
  invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
@@ -756,7 +804,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 }
 </script>
 <template>
-  <main>
+  <main :class="{'asrlm-source-print':asrlmPrint}">
     <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Unsaved records are discarded on reload. Optional device storage is manual.</p></header>
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
@@ -815,14 +863,12 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <p>For a supported printed table, extract the rows directly into editable fields below. Choose SHG or VO in project settings first. Review all cells before mapping and posting; unsupported layouts require manual review.</p>
         <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
-        <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
-          <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
-          <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
-          <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
-          <details><summary>ASRLM cash-book source review (cropped body)</summary>
+        <details><summary>ASRLM cash-book source review (cropped body)</summary>
             <p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
-            <label>ASRLM source side <select v-model="asrlmDraftSide"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select></label>
+            <label for="asrlm-source-side">ASRLM source side</label><select id="asrlm-source-side" v-model="asrlmDraftSide" aria-label="ASRLM source side"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
             <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
+            <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy||!previewDigest" @click="startAsrlmManualDraft">Start blank ASRLM source draft</button>
+            <p>Manual fallback: compare every entry with the selected source image. Starting a new draft discards the current unretained draft.</p>
             <div v-if="asrlmDraft.length" class="table-scroll" role="region" aria-label="ASRLM unposted source draft" tabindex="0">
               <table><caption>{{asrlm.organisationTitle}} · {{asrlm.bookTitle}} · {{asrlm.sides[asrlmDraftSide].title}}</caption>
                 <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
@@ -830,9 +876,16 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               </table>
               <button type="button" @click="checkAsrlmDraft">Check source totals</button>
               <p v-if="asrlmDraftResult" role="status">Arithmetic matched · {{asrlmDraftResult.transactions}} transaction rows · ₹{{money(asrlmDraftResult.overall.total)}}. Not posted. Classification, party IDs and opening/closing scope need separate review.</p>
+              <label class="check"><input type="checkbox" v-model="asrlmSourceReviewed" :disabled="!asrlmDraftResult||ocrBusy||imageBusy"> I checked every source cell, including blanks, against the image</label>
+              <button type="button" :disabled="!asrlmDraftResult||!asrlmSourceReviewed||ocrBusy||imageBusy||mappingBusy" @click="retainAsrlmPage">Retain reviewed ASRLM source page</button>
             </div>
             <p v-if="asrlmDraftError" role="alert">{{asrlmDraftError}}</p>
           </details>
+        <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
+          <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
+          <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
+          <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
+          
           <div v-if="fieldGrid" class="ocr-field-workspace" aria-label="Extracted accounting fields" role="region">
             <div><h3>Source image</h3><img :src="previewUrl" alt="Source for accounting field review" class="document-preview"></div>
             <div><h3>Extracted accounting fields — unposted</h3>
@@ -890,6 +943,35 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <table><caption>{{config.register.sides[side][language]}}</caption><thead><tr><th v-for="c in config.register.columns" :key="c.id" scope="col">{{c.id==='reference'?config.register.sides[side].reference[language]:c[language]}}</th></tr></thead>
         <tbody><tr v-for="row in register[side]" :key="row.type+row.id"><td v-for="c in config.register.columns" :key="c.id">{{registerCell(row,c.id)}}</td></tr></tbody>
         <tfoot><tr><td v-for="c in config.register.columns" :key="c.id">{{c.id==='cash'||c.id==='bank'||c.id==='total'?money(register.totals[side][c.id]):c.id==='particulars'?'Total':''}}</td></tr></tfoot></table>
+      </div>
+    </section>
+    <section class="asrlm-reviewed-source" aria-label="Reviewed ASRLM source pages">
+      <h2>Reviewed ASRLM source pages</h2>
+      <p>Retained only in memory, separately from the journal. Replace a page by removing it first. Changing the accounting project clears retained pages. Exported source CSV preserves the nine physical text columns; no posting or official approval is implied.</p>
+      <div v-for="side in sides" :key="side">
+        <p>{{asrlm.sides[side].title}} — {{asrlmPages[side]?'Source copy retained':'No retained source page'}}</p>
+        <template v-if="asrlmPages[side]">
+          <button type="button" @click="exportAsrlmSource(side)">Download {{asrlm.sides[side].english}} source CSV</button>
+          <button type="button" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page</button>
+          <button type="button" @click="removeAsrlmPage(side)">Remove {{asrlm.sides[side].english}} source page</button>
+        </template>
+      </div>
+      <p v-if="asrlmPair?.error" role="alert">{{asrlmPair.error}} — source pages do not reconcile; compare against the original documents.</p>
+      <div v-if="asrlmPair?.report" role="status">
+        Paired source arithmetic matched · {{asrlmPair.report.from}} to {{asrlmPair.report.to}} · {{asrlmPair.report.transactions}} transaction rows · closing cash ₹{{money(asrlmPair.report.closing.cash)}} · bank ₹{{money(asrlmPair.report.closing.bank)}}. No journal postings.
+        <button type="button" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
+      </div>
+      <p v-if="asrlmPairError" role="alert">{{asrlmPairError}}</p>
+      <div v-if="asrlmPrint" class="asrlm-print-content">
+        <div v-for="page in asrlmPrintPages" :key="page.side" class="asrlm-print-sheet">
+          <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
+          <table><caption>{{asrlm.sides[page.side].title}}</caption>
+            <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
+            <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
+            <tbody><tr v-for="(row,i) in page.rows" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody>
+          </table>
+          <p>Reviewed source transcription — not an actual account record or journal posting.</p>
+        </div>
       </div>
     </section>
     <section class="basic-cashbook" aria-label="Basic Assamese cash book">
@@ -1103,5 +1185,7 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 .ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.asrlm-page-heading{text-align:center}.asrlm-page-heading h3{margin:3px 0}.asrlm-page-heading p{font-weight:700;color:#a02020}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+@page asrlmSource{size:A4 portrait;margin:12mm}
+@media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 </style>
