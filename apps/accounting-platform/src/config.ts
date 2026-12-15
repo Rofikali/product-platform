@@ -806,6 +806,13 @@ function asrlmNumericValid(format:AsrlmFormat,column:number,value:string){
    return true
  }catch{return false}
 }
+function asrlmCellRectangle(crop:ReturnType<typeof asrlmPageCrop>,ends:readonly number[],rowCount:number,row:number,column:number){
+ const x0=crop.x+Math.round(crop.width*ends[column]!/1000),x1=crop.x+Math.round(crop.width*ends[column+1]!/1000)
+ const y0=crop.y+Math.round(crop.height*row/rowCount),y1=crop.y+Math.round(crop.height*(row+1)/rowCount)
+ const inset=Math.min(2,Math.floor(Math.min(x1-x0,y1-y0)/8))
+ const rectangle={left:x0+inset,top:y0+inset,width:x1-x0-2*inset,height:y1-y0-2*inset}
+ return rectangle.width>=8&&rectangle.height>=8?rectangle:null
+}
 export function asrlmNumericTargets(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],width:number,height:number):AsrlmNumericTarget[]{
  const crop=asrlmPageCrop(format,side,width,height)
  if(rows.length!==format.rowsPerPage||rows.some(row=>row.length!==9||row.some(v=>typeof v!=='string'||v.length>120)))throw Error('ASRLM_NUMERIC_ROWS')
@@ -815,11 +822,8 @@ export function asrlmNumericTargets(format:AsrlmFormat,side:AsrlmSide,rows:reado
  for(const column of [8,4,6,5,7,0])for(const [row,cells] of rows.entries()){
    const previous=cells[column]!
    if(!previous.trim()||asrlmNumericValid(format,column,previous))continue
-   const x0=crop.x+Math.round(crop.width*ends[column]!/1000),x1=crop.x+Math.round(crop.width*ends[column+1]!/1000)
-   const y0=crop.y+Math.round(crop.height*row/format.rowsPerPage),y1=crop.y+Math.round(crop.height*(row+1)/format.rowsPerPage)
-   const inset=Math.min(2,Math.floor(Math.min(x1-x0,y1-y0)/8))
-   const rectangle={left:x0+inset,top:y0+inset,width:x1-x0-2*inset,height:y1-y0-2*inset}
-   if(rectangle.width<8||rectangle.height<8)continue
+   const rectangle=asrlmCellRectangle(crop,ends,format.rowsPerPage,row,column)
+   if(!rectangle)continue
    result.push({row,column,previous,rectangle})
    if(result.length>=ASRLM_NUMERIC_RETRY_LIMIT)return result
  }
@@ -830,4 +834,35 @@ export function asrlmNumericCandidate(format:AsrlmFormat,target:AsrlmNumericTarg
  const value=raw.trim()
  if(!value||value===target.previous.trim()||/[\u0000-\u001f\u007f]/.test(value)||!asrlmNumericValid(format,target.column,value))return null
  return {row:target.row,column:target.column,previous:target.previous,value}
+}
+
+
+// Assamese-aware particulars pass: inspect suspicious existing cells only.
+// Summary-like geometry is a prioritization signal, never proof of a role.
+export const ASRLM_TEXT_RETRY_LIMIT=3
+export type AsrlmTextTarget=AsrlmNumericTarget&Readonly<{summaryLike:boolean}>
+export function asrlmTextTargets(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],width:number,height:number):AsrlmTextTarget[]{
+ const crop=asrlmPageCrop(format,side,width,height)
+ if(rows.length!==format.rowsPerPage||rows.some(row=>row.length!==9||row.some(v=>typeof v!=='string'||v.length>120)))throw Error('ASRLM_TEXT_ROWS')
+ const ends=[0];for(const col of asrlmPhysicalColumns(format))ends.push(ends[ends.length-1]!+col.width)
+ const summary:AsrlmTextTarget[]=[],other:AsrlmTextTarget[]=[]
+ for(const [row,cells] of rows.entries()){
+   const previous=cells[1]!
+   if(!previous.trim()||asrlmRoles.some(role=>aliasKey(format.roles[role])===aliasKey(previous)))continue
+   const summaryLike=!cells[0]!.trim()&&!cells[2]!.trim()&&!cells[3]!.trim()&&cells.slice(4).some(v=>v.trim())
+   const suspicious=previous.toLowerCase().includes(ASRLM_AI_UNCLEAR)||/[|¦�]/u.test(previous)||(/[\u0980-\u09ff]/u.test(previous)&&/[A-Za-z]/.test(previous))
+   if(!summaryLike&&!suspicious)continue
+   const rectangle=asrlmCellRectangle(crop,ends,format.rowsPerPage,row,1)
+   if(!rectangle)continue
+   ;(summaryLike?summary:other).push({row,column:1,previous,rectangle,summaryLike})
+ }
+ return [...summary,...other].slice(0,ASRLM_TEXT_RETRY_LIMIT)
+}
+export function asrlmTextCandidate(format:AsrlmFormat,side:AsrlmSide,target:AsrlmTextTarget,raw:string):AsrlmNumericCandidate|null{
+ if(typeof raw!=='string'||raw.length>120)return null
+ const value=raw.trim()
+ if(!value||aliasKey(value)===aliasKey(target.previous)||/[\u0000-\u001f\u007f|¦�]/u.test(value)||value.toLowerCase().includes(ASRLM_AI_UNCLEAR))return null
+ if(!/[\u0980-\u09ff]/u.test(value))return null
+ if(target.summaryLike&&!format.sides[side].summary.some(role=>aliasKey(format.roles[role])===aliasKey(value)))return null
+ return {row:target.row,column:1,previous:target.previous,value}
 }
