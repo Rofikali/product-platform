@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -972,4 +972,26 @@ test('ASRLM AI paste is bounded, source-bound and editable only',()=>{
  assert.throws(()=>parseAsrlmAiDraft(f,encode(Array.from({length:19},()=>Array(9).fill(''))),'receipt',digest),/EMPTY/)
  assert.throws(()=>parseAsrlmAiDraft(f,'not json','receipt',digest),/JSON/)
  assert.throws(()=>parseAsrlmAiDraft(f,' '.repeat(ASRLM_AI_DRAFT_LIMIT+1),'receipt',digest),/LIMIT/)
+})
+
+
+test('ASRLM OCR review diagnostics never modify cells or invent amounts',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const rows=Array.from({length:19},()=>Array<string>(9).fill(''))
+ rows[0]=['02/12/26','লিখন সামগ্ৰী','8','V01','450','00','','','450']
+ rows[1]=['','I খৰচ','','','450','00','','','450']
+ rows[2]=['10/12/26','হাতত থকা জমা','','','5,800','00','17.050','00','22.850']
+ rows[3]=['','সৰ্বমুঠ','','','6,250','00','17,050','00','23,300']
+ const before=JSON.stringify(rows)
+ const issues=asrlmReviewIssues(f,'payment',rows)
+ assert.equal(JSON.stringify(rows),before)
+ assert.ok(issues.some(i=>i.row===1&&i.column===1&&i.message.includes('summary')))
+ assert.deepEqual(issues.filter(i=>i.suggestion).map(i=>[i.row,i.column,i.suggestion]),[[2,6,'17,050'],[2,8,'22,850']])
+ assert.throws(()=>reviewAsrlmBody(f,'payment',rows))
+ rows[1]![1]='মুঠ খৰচ';rows[2]![6]='17,050';rows[2]![8]='22,850'
+ assert.deepEqual(asrlmReviewIssues(f,'payment',rows),[])
+ assert.equal(reviewAsrlmBody(f,'payment',rows).overall.total,2330000)
+ rows[0]![5]='';rows[0]![8]='450.01'
+ assert.ok(asrlmReviewIssues(f,'payment',rows).some(i=>i.row===0&&i.column===5))
+ assert.ok(!asrlmReviewIssues(f,'payment',rows).some(i=>i.suggestion))
 })
