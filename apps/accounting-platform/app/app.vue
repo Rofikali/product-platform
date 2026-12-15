@@ -77,6 +77,7 @@ const asrlmPipelineBusy=ref(false),asrlmReviewOpen=ref(false),asrlmUnplaced=ref<
 const asrlmDraftResult=shallowRef<ReturnType<typeof reviewAsrlmBody>|null>(null)
 const asrlmSourceReviewed=ref(false)
 const asrlmPages=shallowRef<Readonly<Partial<Record<AsrlmSide,AsrlmSourcePage>>>>({})
+let preparedSplit:AsrlmSplitSource|null=null
 const asrlmPairError=ref('')
 const asrlmPair=computed(()=>{
  const {receipt,payment}=asrlmPages.value
@@ -102,7 +103,7 @@ function retainAsrlmPage(){
  try{
    if(!asrlmDraftResult.value||imageBusy.value||ocrBusy.value||mappingBusy.value)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
    const side=asrlmDraftSide.value,other=side==='receipt'?'payment':'receipt'
-   const page=captureAsrlmPage(asrlm,side,asrlmDraft.value,sourceDigest.value,previewDigest.value,asrlmSourceReviewed.value)
+   const page=captureAsrlmPage(asrlm,side,asrlmDraft.value,sourceDigest.value,previewDigest.value,asrlmSourceReviewed.value,preparedSplit??undefined)
    if(asrlmPages.value[other]&&asrlmSourceConflicts(asrlmPages.value[other]!,page))throw Error('ASRLM_PAIR_IDENTITY')
    if(asrlmPages.value[side])throw Error('ASRLM_REMOVE_EXISTING_PAGE_FIRST')
    asrlmPages.value=Object.freeze({...asrlmPages.value,[side]:page});asrlmSourceReviewed.value=false;asrlmPairError.value=''
@@ -224,7 +225,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
      }
      if(item.preview)URL.revokeObjectURL(item.preview)
      item.preview=URL.createObjectURL(preparedBlob)
-     item.original=sourceDigest.value;item.digest=previewDigest.value
+     item.original=sourceDigest.value;item.digest=previewDigest.value;preparedSplit=item.split
      if(duplicateUploadSource(item))throw Error('This exact source image is already present. Remove the existing page before replacing it.')
      const width=previewWidth.value,height=previewHeight.value
      asrlmPageCrop(asrlm,'receipt',width,height)
@@ -564,7 +565,7 @@ let imageSource:Blob|null=null, preparedBlob:Blob|null=null, generation=0
 let activeWorker:ImageWorker|null=null, activeAbort:AbortController|null=null
 const limits={maxPixels:8_000_000,maxSide:4096,maxInputBytes:12*1024*1024,maxOutputBytes:12*1024*1024,format:'image/png' as const}
 function clearImage(){
- clearRecognition();preparedBlob=null;
+ clearRecognition();preparedBlob=null;preparedSplit=null;
  generation++;activeAbort?.abort();activeWorker?.close();activeAbort=null;activeWorker=null;imageBusy.value=false;imageSource=null;sourceDigest.value='';previewDigest.value=''
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
  previewUrl.value='';imageError.value='';imageWorkerDiagnostic.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
@@ -1728,7 +1729,7 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 @media screen{main.simple-asrlm{max-width:1440px}main.simple-asrlm>section:not(.settings):not(.primary-asrlm):not(.asrlm-reviewed-source):not([aria-label="Candidate notices"]),main.simple-asrlm>.summary,main.simple-asrlm>.accounting-summary-heading{display:none}.simple-asrlm .document-preview{max-height:300px}.asrlm-direct-upload{display:grid;gap:10px;max-width:760px}.asrlm-direct-upload>select{width:max-content}.asrlm-draft .table-scroll{margin:12px 0}.asrlm-draft table{min-width:950px;table-layout:fixed;white-space:normal}.asrlm-draft th{overflow-wrap:anywhere}.asrlm-draft td{padding:3px}.asrlm-draft input{width:100%;min-width:0;padding:7px 4px;font-size:14px}.asrlm-draft caption,.asrlm-saved-table caption{text-align:center;font-size:18px}.asrlm-review>summary{font-size:20px;font-weight:700;cursor:pointer}.asrlm-reviewed-source button,.asrlm-draft button{margin:4px}.asrlm-saved-table{white-space:normal;min-width:760px}.asrlm-saved-table td{height:30px}button:disabled{opacity:.55;cursor:not-allowed}}
 @media screen{.upload-page{border-top:1px solid #ccd8de;margin-top:20px;padding-top:12px}.upload-page .check{justify-content:flex-start;gap:8px}.upload-page button{margin:5px 4px 5px 0}.upload-page .document-preview{max-height:650px}.upload-page .asrlm-draft table{min-width:950px}}
 @page asrlmSource{size:A4 portrait;margin:12mm}
-@media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt}}
+@media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt;overflow-wrap:anywhere}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 @media screen{.asrlm-draft input[aria-invalid="true"]{outline:2px solid #b45309;outline-offset:-2px;background:#fff7ed;color:#17212b}.asrlm-correction-panel{border:1px solid #b45309;padding:12px;margin:12px 0}.asrlm-correction-panel li{margin:8px 0}.asrlm-correction-panel select{max-width:100%}}
 </style>
