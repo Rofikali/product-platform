@@ -1,5 +1,9 @@
 # Engineering skills and verification
 
+### Accounting Codespaces recovery — 2026-12-15
+
+Use `bash -n scripts/accounting-candidate-codespaces.sh` for launcher syntax, inspect catalog pin, and verify actual Chromium launch using the existing candidate browser tests. Explicit `--install-browser-deps` is only for Codespaces; targeted ATK preflight is not full runtime verification.
+
 ### Cloudflare static hosting preparation · 2026-12-15
 
 See the [Cloudflare Workers Free quick start](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md). Test with `node --test scripts/{product-portal,hosted-portal-review,hosted-origin-browser,prepare-four-site-review,workers-dev-review,workers-dev-local-preview}.test.mjs` in Bash. Verify the exact Chromium replay navigates all four selected sites via loopback and the receipt matches.
