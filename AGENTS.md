@@ -649,3 +649,8 @@ Owner approved one upload and no repeated recognition. Candidate uses one full-p
 ### Manual AI transcription exchange — 2026-12-15
 
 Optional AI transcription is provider-neutral local paste for synthetic documents only. Use the same existing source draft, review, reconciliation and export engine. Never connect external APIs, embed credentials, upload actual records, claim AI accuracy or bypass review. Echoed source SHA-256 guards mix-ups only, not authenticity; human comparison remains mandatory.
+
+
+### Actionable OCR review — 2026-12-15
+
+OCR correction diagnostics are advisory only. Never silently replace monetary separators, summary labels or reference numbers. Reuse source capture to validate dates and digests before enabling export; retain all review and reconciliation gates.
