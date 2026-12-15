@@ -654,3 +654,8 @@ Optional AI transcription is provider-neutral local paste for synthetic document
 ### Actionable OCR review — 2026-12-15
 
 OCR correction diagnostics are advisory only. Never silently replace monetary separators, summary labels or reference numbers. Reuse source capture to validate dates and digests before enabling export; retain all review and reconciliation gates.
+
+
+### Local extraction recovery — 2026-12-15
+
+Simple Accounting upload recovery must keep errors and worker diagnostics bound to the affected page. Heading confirmation uses cached geometry only. Explicit retry clears stale preview, identity and AI input; manual fallback requires a successfully prepared eligible source. No review bypass, inferred values, provider API or deployment.
