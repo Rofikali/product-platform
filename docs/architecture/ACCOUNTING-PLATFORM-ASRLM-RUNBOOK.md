@@ -1,5 +1,10 @@
 # ASRLM basic cash book — implementation and acceptance runbook
 
+### Accounting language and export UX — 2026-12-15
+
+### Field language and visible exports
+Presentation maps the fixed ASRLM column IDs and generated balancing roles to English or original Assamese. OCR source config, review role recognition, source rows and SHA-256 identities do not change. Generated basic-register export follows field language; reviewed source CSV/XLSX/print retain source labels and exact reviewed cell values. The draft toolbar saves through existing capture then calls existing CSV/XLSX/print. Disabled until checked and explicitly reviewed; saved controls are visible with disabled states, combined controls require a reconciled pair. PDF remains browser Print → Save as PDF, not a new renderer. Future synthetic-only AI-assisted JSON paste can be evaluated separately; free chat quotas do not imply API entitlement or accuracy; no network, keys, external submission or auto-post introduced.
+
 Scope: SHG/VO synthetic training preview only. Owner-supplied dummy receipts and payments dated 1–10 December 2026, not actual account records. No official format certification. Do not publish source images.
 
 ## Configuration and domain boundaries
