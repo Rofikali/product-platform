@@ -379,7 +379,7 @@ try{
  const paymentDraft=page.getByRole('region',{name:'Extracted payment page',exact:true}),receiptDraft=page.getByRole('region',{name:'Extracted receipt page',exact:true});
  await page.getByText('Extraction finished. Check both pages and correct any unclear fields.',{exact:true}).waitFor({timeout:240000});
  for(const [grid,ref] of [[paymentDraft,'V101'],[receiptDraft,'R101']]){
-   await grid.waitFor();assert.equal(await grid.locator('tbody tr').count(),19);
+   await grid.waitFor();assert.equal(await grid.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');assert.equal(await grid.locator('tbody tr').count(),19);
    assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),ref);
    assert.equal(await grid.getByLabel('ASRLM source row 1 নগদ (rupees)',{exact:true}).inputValue(),'450');
    assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
