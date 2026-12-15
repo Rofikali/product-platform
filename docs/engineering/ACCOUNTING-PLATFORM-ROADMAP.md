@@ -1,5 +1,9 @@
 # Accounting Platform — milestones, acceptance and agent handoff
 
+### Accounting language and export UX — 2026-12-15
+
+Owner screenshots showed Assamese form headings after returning to English and no visible download controls under the OCR grid. Scope: fix presentation mapping, keep source values unchanged, show disabled/enabled existing export controls and add browser regressions. Follow-up: structured local import of externally generated synthetic transcription only after schema and provenance review; no 100% recognition claim or provider integration.
+
 Admission owner direction 2026-12-12: develop within Product Platform, not independent repository. Documentation only now. Existing three product and portal release work remains independent. Start from current main, inspect root AGENTS.md, README.md, skills.md, next.md, engineering handoff and architecture documents. Do not assume historical CI is current.
 
 | ID | Scope / deliverable | Observable acceptance |

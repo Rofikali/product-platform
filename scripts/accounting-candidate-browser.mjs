@@ -383,7 +383,18 @@ try{
    assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),ref);
    assert.equal(await grid.getByLabel('ASRLM source row 1 নগদ (rupees)',{exact:true}).inputValue(),'450');
    assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+   for(const name of ['Save & download CSV','Save & download Excel','Save & print / PDF']){
+     const action=grid.getByRole('button',{name,exact:true});assert.equal(await action.isVisible(),true);assert.equal(await action.isDisabled(),true);
+   }
  }
+ const sourceCell=receiptDraft.locator('tbody tr').first().locator('input').nth(3);
+ const originalSourceCell=await sourceCell.inputValue();
+ await page.getByLabel('Field language').selectOption('as');
+ await receiptDraft.getByRole('columnheader',{name:'তাৰিখ',exact:true}).waitFor();
+ await page.getByLabel('Field language').selectOption('en');
+ await receiptDraft.getByRole('columnheader',{name:'Date',exact:true}).waitFor();
+ assert.equal(await sourceCell.inputValue(),originalSourceCell);
+ assert.equal(await receiptDraft.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
  assert.equal(await page.getByText('No posted transactions.').count(),1);
  assert.equal(await page.getByLabel('OCR language').isVisible(),false);
  assert.equal(await page.getByLabel('Crop X').isVisible(),false);
@@ -405,7 +416,10 @@ try{
    await consent.check();
    const amount=cells.first().locator('input').nth(4),old=await amount.inputValue();
    await amount.fill('999');assert.equal(await consent.isChecked(),false);assert.equal(await save.isDisabled(),true);
-   await amount.fill(old);await grid.getByRole('button',{name:'Check source totals'}).click();await consent.check();await save.click();
+   await amount.fill(old);await grid.getByRole('button',{name:'Check source totals'}).click();await consent.check();
+   const download=grid.getByRole('button',{name:'Save & download CSV',exact:true});assert.equal(await download.isEnabled(),true);
+   if(grid===receiptDraft){await page.waitForTimeout(1100);const pending=page.waitForEvent('download');await download.click();const file=await pending;assert.equal(file.suggestedFilename(),'training-asrlm-source-receipt.csv');assert.ok((await readFile(await file.path(),'utf8')).includes('R101'));}
+   else await save.click();
    await grid.waitFor({state:'detached'});
  };
  await completePairDraft(paymentDraft,[
@@ -486,7 +500,7 @@ try{
    const old=await field.inputValue();await field.fill(old+' ');assert.equal(await consent.isChecked(),false);
    await field.fill(old);await draftGrid.getByRole('button',{name:'Check source totals'}).click();await consent.check();
    await draftGrid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).click();
-   await page.getByRole('region',{name:'Reviewed ASRLM source pages'}).getByText(new RegExp(side==='receipt'?'জমা — Source copy retained':'খৰচ — Source copy retained')).waitFor();
+   await page.getByRole('region',{name:'Reviewed ASRLM source pages'}).getByText(new RegExp(side==='receipt'?'Receipts — Source copy retained':'Payments — Source copy retained')).waitFor();
  };
  await fillSource('receipt',[['01/04/25','আগৰ জমা','','','100','00','','','100'],['','মুঠ জমা','','','100','00','','','100']]);
  await fillSource('payment',[['','মুঠ খৰচ','','','0','00','','','0'],['02/04/25','হাতত থকা জমা','','','100','00','','','100'],['','সৰ্বমুঠ','','','100','00','','','100']]);
@@ -507,8 +521,8 @@ try{
  const printSnapshot=await page.evaluate(()=>{const v=window.__asrlmPrintSnapshot;window.print=window.__asrlmOriginalPrint;delete window.__asrlmOriginalPrint;delete window.__asrlmPrintSnapshot;return v;});
  assert.equal(printSnapshot.length,2);assert.ok(printSnapshot[0].includes('আগৰ জমা'));assert.ok(printSnapshot[1].includes('হাতত থকা জমা'));
  await page.getByRole('button',{name:'Clear training project'}).click();
- await retained.getByText('জমা — No retained source page',{exact:true}).waitFor();
- await retained.getByText('খৰচ — No retained source page',{exact:true}).waitFor();
+ await retained.getByText('Receipts — No retained source page',{exact:true}).waitFor();
+ await retained.getByText('Payments — No retained source page',{exact:true}).waitFor();
  console.log('ACCOUNTING_ASRLM_SOURCE_PAIR_PASS — manual fallback, explicit review, retained pair, print selection and project reset');
  // Actual printed table image, independent of manually edited TSV tests above.
  await page.getByRole('button',{name:'Clear training project'}).click();
@@ -562,25 +576,30 @@ try{
  const basic=page.getByRole('region',{name:'Basic Assamese cash book',exact:true});
  await basic.getByRole('button',{name:'Open basic cash book'}).click();
  const receiptPage=basic.getByRole('region',{name:'Basic receipt page 1',exact:true});
+ await receiptPage.getByRole('columnheader',{name:'Date',exact:true}).waitFor();
+ await receiptPage.getByRole('heading',{name:'Assam State Rural Livelihoods Mission (ASRLM)',exact:true}).waitFor();
+ await receiptPage.getByText('Total receipts',{exact:true}).waitFor();
+ await page.getByLabel('Field language').selectOption('as');
  await receiptPage.getByRole('columnheader',{name:'তাৰিখ',exact:true}).waitFor();
- await receiptPage.getByRole('heading',{name:'অসম ৰাজ্যিক গ্ৰামীণ জীৱিকা অভিযান (ASRLM)',exact:true}).waitFor();
  await receiptPage.getByText('মুঠ জমা',{exact:true}).waitFor();
+ await page.getByLabel('Field language').selectOption('en');
+ await receiptPage.getByRole('columnheader',{name:'Date',exact:true}).waitFor();
  assert.equal(await receiptPage.locator('tbody tr').count(),19);
  const receiptRow=receiptPage.locator('tbody tr').filter({hasText:'R101'});
  assert.deepEqual(await receiptRow.locator('td').allTextContents(),['05/04/25','Savings · M01','','R101','1,000','00','0','00','1,000.00']);
- await basic.getByRole('button',{name:'খৰচ — Payments',exact:true}).click();
+ await basic.getByRole('button',{name:'Payments',exact:true}).click();
  const paymentPage=basic.getByRole('region',{name:'Basic payment page 1',exact:true});
  const paymentRow=paymentPage.locator('tbody tr').filter({hasText:'V102'});
  assert.deepEqual(await paymentRow.locator('td').allTextContents(),['06/04/25','Expense','','V102','20','00','0','00','20.00']);
  assert.equal(await paymentPage.locator('tbody tr').count(),19);
- for(const label of ['মুঠ খৰচ','হাতত থকা জমা','সৰ্বমুঠ'])await paymentPage.getByText(label,{exact:true}).waitFor();
+ for(const label of ['Total payments','Closing balance','Grand total'])await paymentPage.getByText(label,{exact:true}).waitFor();
  // Actual CSV export for the payment page; let Chromium download burst counter reset.
  await page.waitForTimeout(1100);
  const basicDownload=page.waitForEvent('download');
  await basic.getByRole('button',{name:'Download selected basic register CSV',exact:true}).click();
  const basicFile=await basicDownload;
  const basicCsv=await readFile(await basicFile.path(),'utf8');
- assert.match(basicCsv,/"তাৰিখ","বিৱৰণ","সাধাৰণ খতিয়ান পৃষ্ঠা নং","ৰচিদ নং","নগদ","বেংক","মুঠ"/);
+ assert.match(basicCsv,/"Date","Particulars","General ledger folio no\.","Receipt no\.","Cash","Bank","Total"/);
  assert.match(basicCsv,/"06\/04\/25","Expense","","V102",20\.00,0\.00,20\.00/);
  await basic.getByRole('button',{name:'Hide basic cash book'}).click();
  console.log('ACCOUNTING_BASIC_ASSAMESE_REGISTER_PASS — actual reviewed image postings to respective receipt/payment pages and CSV');

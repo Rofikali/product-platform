@@ -31,18 +31,25 @@ watch([meetingDate,ledgerFolio],()=>{verified.value=false},{flush:'sync'})
 const views=computed(()=>projectViews(project.value))
 const register=computed(()=>views.value.register)
 const sides=['receipt','payment'] as const
-const asrlm=compileAsrlmFormat(asrlmSource),basicHeaders=asrlm.columns.map(c=>c.label),physicalColumns=asrlmPhysicalColumns(asrlm)
+const asrlm=compileAsrlmFormat(asrlmSource),physicalColumns=asrlmPhysicalColumns(asrlm)
+const asrlmEnglishColumns:Record<(typeof asrlm.columns)[number]['id'],string>={date:'Date',particulars:'Particulars',ledgerFolio:'General ledger folio no.',reference:'Receipt no.',cash:'Cash',bank:'Bank',total:'Total'}
+const asrlmEnglishRoles:Record<AsrlmRole,string>={opening:'Opening balance',receiptTotal:'Total receipts',paymentTotal:'Total payments',closing:'Closing balance',overall:'Grand total'}
+const asrlmOrganisationLabel=computed(()=>language.value==='en'?'Assam State Rural Livelihoods Mission (ASRLM)':asrlm.organisationTitle)
+const asrlmBookLabel=computed(()=>language.value==='en'?'Cash book':asrlm.bookTitle)
+function asrlmSideLabel(side:AsrlmSide){return language.value==='en'?asrlm.sides[side].english:asrlm.sides[side].title}
+function asrlmColumnLabel(col:(typeof asrlm.columns)[number]){return language.value==='en'?asrlmEnglishColumns[col.id]:col.label}
+function asrlmRoleLabel(role:AsrlmRole){return language.value==='en'?asrlmEnglishRoles[role]:asrlm.roles[role]}
 const basicShow=ref(false)
 const basicSide=ref<AsrlmSide>('receipt')
 function basicCashBookRow(row:RegisterRow):CsvCell[]{
- const particulars=row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+kindName(row.entry.kind)+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):asrlm.roles[row.type==='opening'?'opening':'closing']
+ const particulars=row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+kindName(row.entry.kind)+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):asrlmRoleLabel(row.type==='opening'?'opening':'closing')
  return [asrlmDisplayDate(row.actualDate),particulars,row.ledgerFolio,row.reference,row.cash,row.bank,row.total]
 }
 function basicSummaryRows(side:AsrlmSide):CsvCell[][]{
  const all=register.value,tot=all.totals[side]
  const closing=all.payment.find(row=>row.type==='closing')!
  const amounts:Record<AsrlmRole,readonly [number,number,number]>={opening:[0,0,0],receiptTotal:[tot.cash,tot.bank,tot.total],paymentTotal:[tot.cash-closing.cash,tot.bank-closing.bank,tot.total-closing.total],closing:[closing.cash,closing.bank,closing.total],overall:[tot.cash,tot.bank,tot.total]}
- return asrlm.sides[side].summary.map(role=>[role==='closing'?asrlmDisplayDate(closing.actualDate):'',asrlm.roles[role],'','',...amounts[role]])
+ return asrlm.sides[side].summary.map(role=>[role==='closing'?asrlmDisplayDate(closing.actualDate):'',asrlmRoleLabel(role),'','',...amounts[role]])
 }
 function basicRows(side:AsrlmSide){return [...register.value[side].filter(row=>row.type!=='closing').map(basicCashBookRow),...basicSummaryRows(side)]}
 const basicPages=computed(()=>{
@@ -62,7 +69,7 @@ function basicPhysicalRow(row:readonly CsvCell[]):string[]{
 }
 function basicCashBookExport(side:AsrlmSide):CsvCell[][]{
  // CSV/XLSX keep seven logical columns and typed exact decimal money.
- return [[asrlm.organisationTitle,'','','','','',''],[asrlm.bookTitle,'','','','','',''],[asrlm.sides[side].title,'','','','','',''],[asrlm.notice,'','','','','',''],[...basicHeaders],...basicRows(side)]
+ return [[asrlmOrganisationLabel.value,'','','','','',''],[asrlmBookLabel.value,'','','','','',''],[asrlmSideLabel(side),'','','','','',''],[asrlm.notice,'','','','','',''],asrlm.columns.map(asrlmColumnLabel),...basicRows(side)]
 }
 const asrlmDraftSide=ref<AsrlmSide>('receipt'),asrlmDraft=ref<string[][]>([]),asrlmDraftError=ref('')
 const advancedTools=ref(false)
@@ -246,7 +253,15 @@ function retainUploadDraft(item:UploadDraft){
    if(asrlmPages.value[side])throw Error('Remove the existing saved page first.')
    asrlmPages.value=Object.freeze({...asrlmPages.value,[side]:page})
    removeUploadDraft(item)
- }catch(e){item.error=e instanceof Error?e.message:'Unable to save source page.'}
+   return true
+ }catch(e){item.error=e instanceof Error?e.message:'Unable to save source page.';return false}
+}
+function saveAndExportUploadDraft(item:UploadDraft,format:'csv'|'xlsx'|'pdf'){
+ const side=item.side
+ if(!side||!retainUploadDraft(item))return
+ if(format==='csv')exportAsrlmSource(side)
+ else if(format==='xlsx')void exportAsrlmSourceXlsx(side)
+ else void printAsrlmSource(side)
 }
 function pairedSourceRows(){
  if(!asrlmPair.value?.report||!asrlmPages.value.receipt||!asrlmPages.value.payment)throw Error('ASRLM_PAIR_REVIEW_REQUIRED')
@@ -1005,7 +1020,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <div class="asrlm-direct-upload" role="region" aria-label="Direct ASRLM image extraction">
         <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Select both cash-book images together (PNG or JPEG), in any order. The app identifies the headings and extracts each page locally. You only need to choose a page type if its heading is unclear.'}}</p>
-        <label v-if="advancedTools" for="asrlm-upload-side">ASRLM upload page type</label><select v-if="advancedTools" id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
+        <label v-if="advancedTools" for="asrlm-upload-side">ASRLM upload page type</label><select v-if="advancedTools" id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlmSideLabel(side)}}</option></select>
         <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" accept="image/png,image/jpeg" :multiple="!advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
         <button v-if="previewUrl&&advancedTools" type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @click="runAsrlmExtraction(true)">Extract ASRLM fields from full page</button>
         <p v-if="advancedTools&&asrlmPipelineStatus" role="status">{{asrlmPipelineStatus}}</p><p v-if="!advancedTools&&uploadStatus" role="status">{{uploadStatus}}</p>
@@ -1014,19 +1029,19 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <div v-if="!advancedTools&&uploadDrafts.length" class="paired-upload" aria-label="Extracted cash-book pages" role="region">
         <h2>2. Review extracted pages</h2>
         <div v-for="item in uploadDrafts" :key="item.id" class="upload-page" role="region" :aria-label="item.side?'Extracted '+item.side+' page':'Unidentified page '+item.id">
-          <h3>{{item.side?asrlm.sides[item.side].title+' — '+asrlm.sides[item.side].english:'Page type not confirmed'}}</h3>
+          <h3>{{item.side?asrlmSideLabel(item.side):'Page type not confirmed'}}</h3>
           <p>{{item.file.name}} · <span data-testid="asrlm-ocr-runs">OCR runs: {{item.ocrRuns}}</span></p>
           <p v-if="item.error" role="alert">{{item.error}} <span v-if="item.error.includes('ASRLM_AMOUNT')">— Compare the indicated row’s rupees and paise with the source image. Do not guess a missing amount.</span></p>
           <template v-if="!item.rows.length&&!uploadBusy">
             <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
-            <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</button>
+            <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlmSideLabel(side)}}</button>
           </template>
           <template v-if="item.rows.length">
             <details><summary>Compare source image</summary><img :src="item.preview" alt="Prepared full source page for review" class="document-preview"></details>
-            <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
-            <div class="asrlm-draft"><div class="table-scroll"><table><caption>{{item.side?asrlm.sides[item.side].title:''}}</caption>
+            <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlmOrganisationLabel}}</h3><h3>{{asrlmBookLabel}}</h3></div>
+            <div class="asrlm-draft"><div class="table-scroll"><table><caption>{{item.side?asrlmSideLabel(item.side):''}}</caption>
               <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
-              <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
+              <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{asrlmColumnLabel(col)}}</th></tr></thead>
               <tbody><tr v-for="(row,i) in item.rows" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="uploadBusy" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120" @input="editUploadDraft(item)"></td></tr></tbody>
             </table></div></div>
             <p v-if="item.unplaced.length" role="alert">Unplaced OCR words: {{item.unplaced.join(' · ')}}. Compare with the source and correct the cells.</p>
@@ -1034,7 +1049,12 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <p v-if="item.checked" role="status">Arithmetic matched. Confirm every cell against the source.</p>
             <label class="check"><input type="checkbox" v-model="item.reviewed" :disabled="!item.checked||uploadBusy"> I checked every source cell against the image</label>
             <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy" @click="retainUploadDraft(item)">Retain reviewed ASRLM source page</button>
-            <p>After retaining both pages and matching their totals, download PDF, CSV or Excel directly below.</p>
+            <div class="opening-actions" role="group" aria-label="Reviewed page downloads">
+               <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'csv')">Save &amp; download CSV</button>
+               <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'xlsx')">Save &amp; download Excel</button>
+               <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'pdf')">Save &amp; print / PDF</button>
+             </div>
+             <p>Check totals and confirm every source cell to enable downloads. Saving retains this page below; the other formats remain available there. Source exports preserve the original Assamese labels and transcription.</p>
           </template>
           <button type="button" :disabled="uploadBusy" @click="removeUploadDraft(item)">Remove draft</button>
         </div>
@@ -1069,16 +1089,16 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
         <details class="asrlm-review" :open="asrlmReviewOpen||!advancedTools" @toggle="asrlmReviewOpen=($event.target as HTMLDetailsElement).open"><summary>{{advancedTools?'ASRLM cash-book source review (cropped body)':'2. Review extracted fields'}}</summary>
             <div v-show="advancedTools"><p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
-            <label for="asrlm-source-side">ASRLM source side</label><select id="asrlm-source-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy" aria-label="ASRLM source side"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
+            <label for="asrlm-source-side">ASRLM source side</label><select id="asrlm-source-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy" aria-label="ASRLM source side"><option v-for="side in sides" :key="side" :value="side">{{asrlmSideLabel(side)}}</option></select>
             <button type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy||!previewDigest" @click="runAsrlmExtraction(false)">Recognize and extract current cropped body</button>
             <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy||asrlmPipelineBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
             </div><button v-if="advancedTools||(!asrlmDraft.length&&!asrlmPipelineBusy&&!ocrBusy)" type="button" :disabled="ocrBusy||imageBusy||mappingBusy||asrlmPipelineBusy||!previewDigest" @click="startAsrlmManualDraft">Start blank ASRLM source draft</button>
             <p v-if="advancedTools">Manual fallback: compare every entry with the selected source image. Starting a new draft discards the current unretained draft.</p>
             <div v-if="asrlmDraft.length" class="asrlm-draft" role="region" aria-label="ASRLM unposted source draft" tabindex="0">
-              <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
-              <div class="table-scroll"><table><caption>{{asrlm.sides[asrlmDraftSide].title}}</caption>
+              <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlmOrganisationLabel}}</h3><h3>{{asrlmBookLabel}}</h3></div>
+              <div class="table-scroll"><table><caption>{{asrlmSideLabel(asrlmDraftSide)}}</caption>
                 <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
-                <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
+                <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{asrlmColumnLabel(col)}}</th></tr></thead>
                 <tbody><tr v-for="(row,i) in asrlmDraft" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120"></td></tr></tbody>
               </table></div>
               <p v-if="asrlmUnplaced.length" role="alert">{{asrlmUnplaced.length}} OCR word(s) crossed a configured cell boundary and were not placed. Compare with the source: {{asrlmUnplaced.join(" · ")}}. No missing value was inferred.</p>
@@ -1157,23 +1177,24 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <h2>{{advancedTools?'Reviewed ASRLM source pages':'3. Saved receipt and payment pages'}}</h2>
       <p>Pages are retained in memory only, not posted to the journal. Download or print before reloading. To replace a page, remove it first.</p>
       <div v-for="side in sides" :key="side">
-        <p>{{asrlm.sides[side].title}} — {{asrlmPages[side]?'Source copy retained':'No retained source page'}}</p>
-        <template v-if="asrlmPages[side]">
-          <button type="button" @click="exportAsrlmSource(side)">Download {{asrlm.sides[side].english}} source CSV</button>
-          <button type="button" :disabled="xlsxBusy" @click="exportAsrlmSourceXlsx(side)">Download {{asrlm.sides[side].english}} source XLSX</button>
-          <button type="button" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page</button>
+        <p>{{asrlmSideLabel(side)}} — {{asrlmPages[side]?'Source copy retained':'No retained source page'}}</p>
+        <button type="button" :disabled="!asrlmPages[side]" @click="exportAsrlmSource(side)">Download {{asrlm.sides[side].english}} source CSV</button>
+          <button type="button" :disabled="!asrlmPages[side]||xlsxBusy" @click="exportAsrlmSourceXlsx(side)">Download {{asrlm.sides[side].english}} source XLSX</button>
+          <button type="button" :disabled="!asrlmPages[side]" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page / Save as PDF</button>
+         <template v-if="asrlmPages[side]">
           <button type="button" @click="removeAsrlmPage(side)">Remove {{asrlm.sides[side].english}} source page</button>
-          <details><summary>View saved {{asrlm.sides[side].english}} page</summary><div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
-            <div class="table-scroll"><table class="asrlm-saved-table"><caption>{{asrlm.sides[side].title}}</caption><thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead><tbody><tr v-for="(row,i) in asrlmPages[side]?.rows" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table></div></details>
+          <details><summary>View saved {{asrlm.sides[side].english}} page</summary><div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlmOrganisationLabel}}</h3><h3>{{asrlmBookLabel}}</h3></div>
+            <div class="table-scroll"><table class="asrlm-saved-table"><caption>{{asrlmSideLabel(side)}}</caption><thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{asrlmColumnLabel(col)}}</th></tr></thead><tbody><tr v-for="(row,i) in asrlmPages[side]?.rows" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table></div></details>
         </template>
       </div>
       <p v-if="asrlmPair?.error" role="alert">{{asrlmPair.error}} — source pages do not reconcile; compare against the original documents.</p>
       <div v-if="asrlmPair?.report" role="status">
         Paired source arithmetic matched · {{asrlmPair.report.from}} to {{asrlmPair.report.to}} · {{asrlmPair.report.transactions}} transaction rows · closing cash ₹{{money(asrlmPair.report.closing.cash)}} · bank ₹{{money(asrlmPair.report.closing.bank)}}. No journal postings.
-        <div class="opening-actions"><button type="button" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
-        <button type="button" @click="exportAsrlmPairCsv">Download both pages CSV</button>
-        <button type="button" :disabled="xlsxBusy" @click="exportAsrlmSourceXlsx('both')">Download both pages Excel</button></div>
-      </div>
+       </div>
+       <p v-else>Combined downloads require both reviewed pages to be saved and reconciled.</p>
+       <div class="opening-actions"><button type="button" :disabled="!asrlmPair?.report" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
+        <button type="button" :disabled="!asrlmPair?.report" @click="exportAsrlmPairCsv">Download both pages CSV</button>
+        <button type="button" :disabled="!asrlmPair?.report||xlsxBusy" @click="exportAsrlmSourceXlsx('both')">Download both pages Excel</button></div>
       <p v-if="asrlmPairError" role="alert">{{asrlmPairError}}</p>
       <div v-if="asrlmPrint" class="asrlm-print-content">
         <div v-for="page in asrlmPrintPages" :key="page.side" class="asrlm-print-sheet">
@@ -1188,21 +1209,21 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       </div>
     </section>
     <section class="basic-cashbook" aria-label="Basic Assamese cash book">
-      <h2>কেচ বহী — Basic cash book</h2>
+      <h2>{{language==='en'?'Basic cash book':'কেচ বহী'}}</h2>
       <p>Owner-sample training format. Reviewed postings flow into the matching page. The filled samples indicate rupees and paise; this version renders those subdivisions. Original scans are not reproduced and official approval is not claimed.</p>
       <button type="button" @click="basicShow=!basicShow">{{basicShow?'Hide basic cash book':'Open basic cash book'}}</button>
       <div v-if="basicShow">
         <div class="opening-actions">
-          <button type="button" :aria-pressed="basicSide==='receipt'" @click="basicSide='receipt'">{{asrlm.sides.receipt.title}} — {{asrlm.sides.receipt.english}}</button>
-          <button type="button" :aria-pressed="basicSide==='payment'" @click="basicSide='payment'">{{asrlm.sides.payment.title}} — {{asrlm.sides.payment.english}}</button>
+          <button type="button" :aria-pressed="basicSide==='receipt'" @click="basicSide='receipt'">{{asrlmSideLabel('receipt')}}</button>
+          <button type="button" :aria-pressed="basicSide==='payment'" @click="basicSide='payment'">{{asrlmSideLabel('payment')}}</button>
         </div>
         <p>Transaction date, not meeting date. Opening and closing balancing lines are not posted transactions. Blank reference fields remain blank. Ledger and transaction classifications use the existing reviewed journal.</p>
         <div v-for="(page,i) in basicPages" :key="basicSide+i" class="basic-cashbook-page table-scroll" role="region" :aria-label="'Basic '+basicSide+' page '+(i+1)" tabindex="0">
-          <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
+          <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlmOrganisationLabel}}</h3><h3>{{asrlmBookLabel}}</h3></div>
           <table>
-            <caption>{{asrlm.sides[basicSide].title}}</caption>
+            <caption>{{asrlmSideLabel(basicSide)}}</caption>
             <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
-            <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2" scope="col">{{col.label}}</th></tr></thead>
+            <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2" scope="col">{{asrlmColumnLabel(col)}}</th></tr></thead>
             <tbody><tr v-for="(row,j) in page" :key="j">
               <template v-if="row"><td v-for="(value,k) in basicPhysicalRow(row)" :key="k">{{value}}</td></template>
               <template v-else><td v-for="k in physicalColumns.length" :key="k"></td></template>
