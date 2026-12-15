@@ -765,3 +765,8 @@ PR #184 merged at 081381c168701143c99762a9ac312376de760919 with six successful c
 ### Targeted numeric OCR — 2026-12-15
 
 PR #185 merged at 08b673eef46b30793dbed31699472939800e8964 after six successful checks. Verify targeted numeric OCR candidate exact-head CI; then compare actual dummy handwriting against ground truth, including valid-looking misreads, numeric precision and latency. Dedicated Assamese text recognition remains separate.
+
+
+### Targeted Assamese-aware particulars — 2026-12-15
+
+PR #186 merged at 8084d8d1aabbad4cc7a4daedf58950c1b7d788dd after all six checks passed. Verify Assamese-aware particulars reread candidate CI; next build a source-grounded accuracy benchmark and measure false alternatives before expanding recognition or deploying.

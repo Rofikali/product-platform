@@ -378,7 +378,7 @@ try{
    ctx.fillText(side==='payment'?'V101':'R101',710,549);
    ctx.fillText('450',794,549);ctx.fillText('00',912,549);ctx.fillText('450',1183,549);
    // A printed malformed rupees value, with known source evidence for reread.
-   if(side==='payment')ctx.fillText('450.00',794,620);
+   if(side==='payment'){ctx.fillText('450.00',794,620);ctx.fillText('Summary',330,620);}
    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
    return Array.from(new Uint8Array(await blob.arrayBuffer()));
  },side));
@@ -428,6 +428,13 @@ try{
  assert.equal(await paymentDraft.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
  assert.equal(await paymentDraft.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
  console.log('ACCOUNTING_TARGETED_NUMERIC_PASS — actual cell reread, unchanged first-pass value and existing review gate');
+ const suspectParticular=paymentDraft.locator('tbody tr').nth(1).locator('input').nth(1);
+ assert.equal(await suspectParticular.inputValue(),'Summary');
+ await paymentDraft.getByTestId('asrlm-text-attempts').filter({hasText:'Targeted particulars rereads: 1'}).waitFor();
+ assert.equal(await suspectParticular.inputValue(),'Summary');
+ assert.equal(await paymentDraft.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ console.log('ACCOUNTING_TARGETED_PARTICULARS_PASS — actual suspicious cell reread, original value retained');
+
  await receiptDraft.getByTestId('asrlm-grid-preprocessing').filter({hasText:'Grid preprocessing applied'}).waitFor();
  await paymentDraft.getByTestId('asrlm-grid-preprocessing').filter({hasText:'Original prepared image used'}).waitFor();
  await receiptDraft.getByText('Compare OCR-only grid-suppressed image',{exact:true}).click();
