@@ -283,3 +283,8 @@ Recognition quality milestone: conservative automatic OCR-only grid suppression 
 ### Targeted numeric OCR — 2026-12-15
 
 Targeted numeric recognition milestone: at most four automatic cell-level rereads using existing worker/deadline, advisory validated alternatives only, unchanged original source and first-pass text. Pending exact-head CI and actual ground-truth accuracy. Dedicated Assamese text recognition and combined-page images remain separate.
+
+
+### Targeted Assamese-aware particulars — 2026-12-15
+
+Targeted Assamese-aware particulars reread candidate: three nonblank suspicious cells, shared existing mixed-model worker and deadline, explicit candidate confirmation; no new model or service. Pending exact-head CI and source-grounded handwriting benchmark. Combined-page detection and production release remain separate.
