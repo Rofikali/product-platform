@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {planReviewSteps,preflight,readOrigins,withOriginSnapshot,validateOperatorOrigins,validateWorkersOperatorOrigins} from './prepare-four-site-review.mjs';
+import {standardWorkerOrigins,parsePreparation,planReviewSteps,preflight,readOrigins,withOriginSnapshot,validateOperatorOrigins,validateWorkersOperatorOrigins} from './prepare-four-site-review.mjs';
 import {buildPortal} from './product-portal.mjs';
 import {loadHostedPortalProduct,checkExactHttpAssets} from './provider-package-http.mjs';
 const origins={'product-portal':'https://portal.example.invalid','imgengine-free':'https://images.example.invalid','language-platform':'https://language.example.invalid','design-platform':'https://design.example.invalid'};
@@ -53,4 +53,21 @@ test('optional workers.dev plan is explicit and validates all four targets befor
  const fixture=Object.fromEntries(Object.keys(origins).map(id=>[id,'https://'+id+'.pp-offline-ci-fixture.workers.dev']));
  assert.throws(()=>validateWorkersOperatorOrigins(fixture,'pp-offline-ci-fixture'),/fixture/);
  assert.throws(()=>validateOperatorOrigins(fixture),/fixture/);
+});
+
+test('one account argument selects four distinct static sites and retains explicit overrides',()=>{
+ const account='demo-operator';
+ const standard=standardWorkerOrigins(account);
+ assert.ok(Object.isFrozen(standard));
+ assert.deepEqual(standard,{
+  'design-platform':'https://design-platform.demo-operator.workers.dev',
+  'imgengine-free':'https://imgengine-free.demo-operator.workers.dev',
+  'language-platform':'https://language-platform.demo-operator.workers.dev',
+  'product-portal':'https://product-portal.demo-operator.workers.dev'
+ });
+ assert.deepEqual(parsePreparation(['--workers-dev',account]),{originFile:null,subdomain:account});
+ assert.deepEqual(parsePreparation(['a.json','--workers-dev',account]),{originFile:'a.json',subdomain:account});
+ assert.deepEqual(parsePreparation(['a.json']),{originFile:'a.json',subdomain:undefined});
+ for(const value of [undefined,'','-bad','Bad','a.b','a/b','pp-offline-ci-fixture','x'.repeat(64)])assert.throws(()=>standardWorkerOrigins(value));
+ for(const args of [[],['--workers-dev'],['--workers-dev',account,'--deploy'],['--other'],['a.json','--workers-dev']])assert.throws(()=>parsePreparation(args));
 });

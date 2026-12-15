@@ -17,3 +17,14 @@ test('launcher clearly distinguishes local document persistence from application
  const html=renderPortal();
  for(const phrase of ['Selected images are processed in your browser','Documents and custom dictionaries are not automatically saved','Optional offline tools cache application files only','current design can remain in this browser','Export a copy before clearing site data'])assert.ok(html.includes(phrase));
 });
+
+test('workers.dev launcher contains only the three exact app links and browser-local disclosures',()=>{
+ const ids=['imgengine-free','language-platform','design-platform','product-portal'];
+ const origins=Object.fromEntries(ids.map(id=>[id,'https://my-'+id+'.pp-offline-ci-fixture.workers.dev']));
+ const html=renderPortal(origins);
+ assert.deepEqual([...html.matchAll(/href="(https:[^"]+)"/g)].map(x=>x[1]),ids.slice(0,3).map(id=>origins[id]+'/'));
+ assert.doesNotMatch(html,/CANDIDATE|review|localhost|127\.0\.0\.1|<(?:script|iframe|form)\b/i);
+ assert.match(html,/noindex,nofollow/);
+ assert.match(html,/Free browser tools/);
+ for(const disclosure of ['Selected images are processed in your browser','Documents and custom dictionaries are not automatically saved','current design can remain in this browser'])assert.ok(html.includes(disclosure));
+});

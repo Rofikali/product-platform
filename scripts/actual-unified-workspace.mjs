@@ -16,7 +16,8 @@ import {inventory} from './product-workspace.mjs';
 import {gitBlobId} from './scoped-transfer-lib.mjs';
 import {exportUnifiedProducts,parseUnifiedArgs} from './unified-product-export.mjs';
 import {verifyMixedNoticeLeads} from './mixed-notice-leads.mjs';
-import {verifyHostedOriginBrowser} from './hosted-origin-browser.mjs';
+import {loadExactTargets} from './workers-dev-local-preview.mjs';
+import {verifyHostedOriginBrowser,verifyPortalNavigation} from './hosted-origin-browser.mjs';
 import {verifyUnifiedNavigation} from './unified-preview-browser.mjs';
 import {writeBundleEvidence} from './bundled-notice-evidence.mjs';
 import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
@@ -150,6 +151,14 @@ try{
   checked('pnpm',browserInstallArgs(installProject),ws,{},false,browserInstallTimeoutMs);
   const entry="import {runFreeStaticBrowserMatrix} from './scripts/run-free-static-browser-matrix.mjs';process.exitCode=runFreeStaticBrowserMatrix(undefined,["+JSON.stringify(exactReplay.project)+"]);";
   checked(process.execPath,['--input-type=module','-e',entry],img,im,false,2400000);
+  if(exactReplay.project==='desktop-chromium'){
+   const {chromium}=await import(new URL('file://'+join(ws,'node_modules/playwright/index.mjs')));
+   const target=loadExactTargets(root,exactReplay.account,exactReplay.sha);
+   assert.deepEqual(target.receipt,exactTarget.receipt);
+   const origins=Object.fromEntries(Object.entries(target.receipt.products).map(([id,p])=>[id,p.origin]));
+   await verifyPortalNavigation(chromium,target.products,origins);
+   console.log('EXACT_FOUR_SITE_NAVIGATION_PASS '+JSON.stringify({targetReceiptSha256:exactReplay.sha,offlineFixture:exactReplay.offlineFixture,providerCallsMade:false,publicationAuthorized:false}));
+  }
   const staticSummary=verifyExactImgengineReplay(exactTarget,out);
   const after=loadExactImgengineReplay(root,exactReplay,exactCheckout.stdout.trim());
   assert.deepEqual(after.receipt,exactTarget.receipt);assert.deepEqual(after.product.files,exactTarget.product.files);

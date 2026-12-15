@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {verifyHostedPortal,offlineWorkersFixtureAccount} from './hosted-portal-review.mjs';
-import {workerNameForOrigin} from './workers-dev-review.mjs';
+import {digest} from './scoped-transfer-lib.mjs';
+import {workerNameForOrigin,verifyWorkersDevReview} from './workers-dev-review.mjs';
 import {validateHostedOrigins} from './product-portal.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 export function planReviewSteps(originFile,subdomain){
@@ -61,8 +62,25 @@ export function validateWorkersOperatorOrigins(origins,subdomain){
  assert.equal(new Set(names).size,4,'distinct Worker names required');
  return origins;
 }
+// An explicit account label is enough for the default names. Keep the JSON
+// interface for operators who need to avoid a collision or use other names.
+export function standardWorkerOrigins(subdomain){
+ assert.equal(typeof subdomain,'string');
+ const ids=['design-platform','imgengine-free','language-platform','product-portal'];
+ const origins=Object.fromEntries(ids.map(id=>[id,'https://'+id+'.'+subdomain+'.workers.dev']));
+ return Object.freeze(validateWorkersOperatorOrigins(origins,subdomain));
+}
+export function parsePreparation(args){
+ if(args[0]==='--workers-dev'){
+  assert.equal(args.length,2,'expected --workers-dev ACCOUNT_SUBDOMAIN');
+  return {originFile:null,subdomain:args[1]};
+ }
+ assert.ok((args.length===1||(args.length===3&&args[1]==='--workers-dev'))&&args[0]&&!args[0].startsWith('-'),
+  'expected --workers-dev ACCOUNT_SUBDOMAIN or ORIGINS.json [--workers-dev ACCOUNT_SUBDOMAIN]');
+ return {originFile:args[0],subdomain:args[2]};
+}
 export function preflight(base,originFile,subdomain){
- const origins=readOrigins(originFile);
+ const origins=originFile===null?standardWorkerOrigins(subdomain):readOrigins(originFile);
  assert.ok(!existsSync(join(base,'dist')),'fresh checkout with no dist required; existing review outputs will not be deleted');
  validateOperatorOrigins(origins);
  if(subdomain!==undefined)validateWorkersOperatorOrigins(origins,subdomain);
@@ -73,9 +91,8 @@ export function preflight(base,originFile,subdomain){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=process.argv.slice(2);if(args[0]==='--')args.shift();
- assert.ok(args.length===1||(args.length===3&&args[1]==='--workers-dev'),'usage: pnpm run product:release:prepare -- /absolute/path/to/origins.json [--workers-dev ACCOUNT_SUBDOMAIN] (inside Linux workspace)');
- const subdomain=args[2];
- const origins=preflight(root,args[0],subdomain);
+ const {originFile,subdomain}=parsePreparation(args);
+ const origins=preflight(root,originFile,subdomain);
  withOriginSnapshot(origins,file=>{
   for(const args of planReviewSteps(file,subdomain)){
    console.log('REVIEW_STEP '+args[0]);
@@ -83,5 +100,15 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   }
   assert.deepEqual(verifyHostedPortal(join(root,'dist')).origins,origins,'hosted origins changed after initial validation');
  });
+ if(subdomain!==undefined){
+  const target=verifyWorkersDevReview(root,subdomain);
+  const sha=digest(readFileSync(join(root,'dist/workers-dev-review/receipt.json')));
+  for(const [id,p] of Object.entries(target.products)){
+   assert.equal(p.origin,origins[id]);
+   console.log('STATIC_SITE '+JSON.stringify({id,origin:p.origin,files:p.static.files,bytes:p.static.bytes,
+    config:'dist/workers-dev-review/'+id+'/wrangler.json',configSha256:p.configSha256,staticSha256:p.static.sha256}));
+  }
+  console.log('REVIEW_RECEIPT '+JSON.stringify({checkout:target.checkoutCommit,sha256:sha,providerCallsMade:false,publicationAuthorized:false}));
+ }
  console.log('FOUR_SITE_REVIEW_PREPARED: local output only; full frozen browser CI, rights, owner and provider acceptance remain mandatory; publicationAuthorized=false');
 }
