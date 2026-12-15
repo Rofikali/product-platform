@@ -645,3 +645,8 @@ Test occupied-cell accuracy arithmetic, exclusions, missing/extra cells, invalid
 ### Combined image admission — 2026-12-15
 
 Verify layout bounds, odd midpoint nonoverlap, both orientations, parent/crop identity conflicts and actual single-file reverse-order OCR in Chromium. Retain the two-file regression. For a candidate vision model, inspect license, revision, weight sizes, CSP, local-only execution, static asset constraints and independently verified accuracy before admission.
+
+
+### OCR performance and release evidence — 2026-12-15
+
+For OCR regression, compare every physical cell with known rendered fixture truth before user edits, excluding mutual blanks. Run both composite layouts and existing separate files. Assert stage timing shape and nonnegative cumulative values. Use actual exact-commit CI logs for static size and notices; no handwriting, device or release claims from printed fixtures.
