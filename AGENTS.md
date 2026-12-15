@@ -664,3 +664,8 @@ Simple Accounting upload recovery must keep errors and worker diagnostics bound 
 ### Summary-order recovery — 2026-12-15
 
 When ASRLM summary validation fails, show configured required order and recognized rows. An out-of-order later label is not proof that it is wrong; inspect earlier source rows. Never reorder, fabricate or auto-relabel source data. Keep all retention and reconciliation gates.
+
+
+### Automatic grid preprocessing — 2026-12-15
+
+Default simple ASRLM OCR may use a bounded geometry-aware grid-suppressed input only on strong evidence of thin rulings on both axes. Preserve the original prepared review image and digest; show the experimental OCR variant and its digest separately. No accuracy claim, no automatic financial corrections or external calls. If variant recognition fails and the worker settles, retry original at most once.
