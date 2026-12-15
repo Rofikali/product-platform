@@ -165,7 +165,7 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
@@ -184,13 +184,17 @@ function removeUploadDraft(item:UploadDraft){
 }
 async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
  const epoch=uploadEpoch
- item.error='';item.checked=false;item.reviewed=false
+ item.error='';item.preparationDiagnostic='';item.checked=false;item.reviewed=false
  try{
    let recognized=uploadRecognition.get(item.id)
    if(!recognized){
      const expected=generation+2
      await prepareImage(item.file,true)
-     if(epoch!==uploadEpoch||generation!==expected||!previewDigest.value||!preparedBlob||imageError.value)throw Error('Image preparation failed.')
+     if(epoch!==uploadEpoch)return
+     if(generation!==expected||!previewDigest.value||!preparedBlob||imageError.value){
+       item.preparationDiagnostic=imageWorkerDiagnostic.value
+       throw Error(imageError.value?'Image preparation failed: '+imageError.value:'Image preparation did not complete.')
+     }
      if(item.preview)URL.revokeObjectURL(item.preview)
      item.preview=URL.createObjectURL(preparedBlob)
      item.original=sourceDigest.value;item.digest=previewDigest.value
@@ -204,14 +208,14 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
      if(epoch!==uploadEpoch)return
      if(generation!==expected||ocrError.value||ocrSource.value!==item.digest||previewDigest.value!==item.digest||sourceDigest.value!==item.original||!ocrGeometry.value)throw Error(ocrError.value||'No usable OCR geometry. Retry or use Advanced tools.')
      recognized={tsv:ocrGeometry.value,width,height}
-     uploadRecognition.set(item.id,recognized)
+     uploadRecognition.set(item.id,recognized);item.recognitionCached=true
    }
    const result=projectAsrlmFullPage(asrlm,recognized.tsv,recognized.width,recognized.height,chosen)
    if(!result.side){item.error='Page heading could not be read confidently. Choose its type below to continue without running OCR again.';return}
    const side=result.side
    if(uploadDrafts.value.some(x=>x.id!==item.id&&x.side===side)||asrlmPages.value[side]){item.error='A page of this type already exists. Remove the existing page before replacing it.';return}
    item.side=side;item.rows=result.rows;item.unplaced=result.unplaced
-   uploadRecognition.delete(item.id)
+   uploadRecognition.delete(item.id);item.recognitionCached=false
  }catch(e){if(epoch===uploadEpoch)item.error=e instanceof Error?e.message:'Image extraction failed.'}
 }
 async function selectAsrlmImage(event:Event){
@@ -225,7 +229,7 @@ async function selectAsrlmImage(event:Event){
    for(const file of files){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:''})
+     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item)
@@ -233,9 +237,27 @@ async function selectAsrlmImage(event:Event){
  }finally{uploadBusy.value=false;if(epoch===uploadEpoch)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
 }
 async function chooseUploadSide(item:UploadDraft,side:AsrlmSide){
- if(uploadBusy.value)return
+ if(uploadBusy.value||!uploadRecognition.has(item.id))return
  uploadBusy.value=true
  try{await processUploadDraft(item,side)}finally{uploadBusy.value=false}
+}
+async function retryUploadExtraction(item:UploadDraft){
+ if(uploadBusy.value||item.rows.length||!uploadDrafts.value.some(x=>x.id===item.id))return
+ uploadBusy.value=true
+ const epoch=uploadEpoch
+ // Explicit retry only: revoke stale preview and clear previous eligibility.
+ uploadRecognition.delete(item.id);item.recognitionCached=false
+ if(item.preview)URL.revokeObjectURL(item.preview)
+ item.preview='';item.original='';item.digest='';item.aiEligible=false;item.aiSide='';item.aiText='';item.aiReplace=false;item.aiError=''
+ uploadStatus.value='Retrying local extraction…'
+ try{await processUploadDraft(item)}finally{uploadBusy.value=false;if(epoch===uploadEpoch)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
+}
+function startUploadManualFallback(item:UploadDraft,side:AsrlmSide){
+ if(uploadBusy.value||item.rows.length||!item.aiEligible||!item.preview||!uploadDrafts.value.some(x=>x.id===item.id))return
+ if(uploadDrafts.value.some(x=>x.id!==item.id&&(x.side===side||x.original===item.original))||sides.some(s=>asrlmPages.value[s]?.originalSha256===item.original)||asrlmPages.value[side]){item.error='Remove the existing source image or saved page first.';return}
+ item.side=side;item.rows=Array.from({length:asrlm.rowsPerPage},()=>Array<string>(physicalColumns.length).fill(''));item.unplaced=[];item.manualFallback=true
+ editUploadDraft(item);uploadRecognition.delete(item.id);item.recognitionCached=false
+ item.aiSide='';item.aiText='';item.aiReplace=false;item.aiError=''
 }
 function applyAiTranscription(item:UploadDraft){
  item.aiError=''
@@ -245,8 +267,8 @@ function applyAiTranscription(item:UploadDraft){
    if(!side)throw Error('Choose the page type.')
    const rows=parseAsrlmAiDraft(asrlm,item.aiText,side,item.original)
    if(uploadDrafts.value.some(x=>x.id!==item.id&&(x.side===side||x.original===item.original))||sides.some(s=>asrlmPages.value[s]?.originalSha256===item.original)||asrlmPages.value[side])throw Error('Remove the existing source image or saved page first.')
-   item.side=side;item.rows=rows;item.unplaced=[];item.aiImported=true
-   editUploadDraft(item);uploadRecognition.delete(item.id)
+   item.side=side;item.rows=rows;item.unplaced=[];item.aiImported=true;item.manualFallback=false
+   editUploadDraft(item);uploadRecognition.delete(item.id);item.recognitionCached=false
    item.aiText='';item.aiReplace=false
  }catch(e){item.aiError=e instanceof Error?e.message:'ASRLM_AI_IMPORT_FAILED'}
 }
@@ -1064,7 +1086,10 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p v-if="item.error" role="alert">{{item.error}} <span v-if="item.error.includes('ASRLM_AMOUNT')">— Compare the indicated row’s rupees and paise with the source image. Do not guess a missing amount.</span></p>
           <template v-if="!item.rows.length&&!uploadBusy">
             <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
-            <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlmSideLabel(side)}}</button>
+            <p v-if="item.preparationDiagnostic" role="status">{{item.preparationDiagnostic}}</p>
+            <template v-if="item.recognitionCached"><button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlmSideLabel(side)}}</button></template>
+            <button type="button" :disabled="imageBusy||ocrBusy" @click="retryUploadExtraction(item)">Retry local extraction</button>
+            <details v-if="item.aiEligible"><summary>Manual entry if recognition is unavailable</summary><p>Starts an empty grid using the already prepared image. No OCR, AI or journal posting.</p><button v-for="side in sides" :key="side" type="button" @click="startUploadManualFallback(item,side)">Enter {{asrlmSideLabel(side)}} manually</button></details>
           </template>
           <details v-if="item.aiEligible&&!uploadBusy" class="asrlm-ai-import" :aria-label="'Optional AI transcription for page '+item.id">
              <summary>Optional: paste ChatGPT / Gemini transcription</summary>
@@ -1078,6 +1103,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
              </template>
              <p v-if="item.aiError" role="alert">{{item.aiError}} — existing cells were not replaced.</p>
            </details>
+           <p v-if="item.manualFallback" role="status">Manual draft opened without rerunning OCR. Enter values from the source image and verify before downloading.</p>
            <p v-if="item.aiImported" role="status">AI-assisted draft imported locally. Review every cell, resolve [unclear] markers and check totals again. No journal posting.</p>
            <template v-if="item.rows.length">
             <details><summary>Compare source image</summary><img :src="item.preview" alt="Prepared full source page for review" class="document-preview"></details>
@@ -1113,8 +1139,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <button type="button" :disabled="uploadBusy" @click="removeUploadDraft(item)">Remove draft</button>
         </div>
       </div>
-      <p v-if="imageError" role="alert">{{imageError}}</p>
-      <p v-if="imageWorkerDiagnostic" role="status" data-testid="image-worker-diagnostic">{{imageWorkerDiagnostic}}</p>
+      <p v-if="advancedTools&&imageError" role="alert">{{imageError}}</p>
+      <p v-if="advancedTools&&imageWorkerDiagnostic" role="status" data-testid="image-worker-diagnostic">{{imageWorkerDiagnostic}}</p>
       <div v-if="previewUrl" v-show="advancedTools" class="image-workspace">
         <img :src="previewUrl" alt="Prepared document preview" class="document-preview">
         <p v-show="advancedTools">Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p><dl v-show="advancedTools" class="image-digests"><dt>Original SHA-256</dt><dd data-testid="source-digest">{{sourceDigest}}</dd><dt>Preview SHA-256</dt><dd data-testid="preview-digest">{{previewDigest}}</dd></dl>
