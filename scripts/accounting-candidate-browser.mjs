@@ -460,6 +460,17 @@ try{
  // grids, not by mutating the journal or injecting a retained source object.
  const completePairDraft=async(grid,rows)=>{
    const cells=grid.locator('tbody tr');
+   const baseline=await cells.evaluateAll(trs=>trs.map(tr=>Array.from(tr.querySelectorAll('input'),input=>input.value)));
+   // The rendered fixture has independently known printed values. This is a
+   // narrow synthetic check, not a representative handwriting benchmark.
+   const printed=grid===paymentDraft
+     ? [[3,'V101'],[4,'450'],[5,'00'],[8,'450']]
+     : [[3,'R101'],[4,'450'],[5,'00'],[8,'450']];
+   const exactPrinted=printed.filter(([column,value])=>baseline[0][column]===value).length;
+   console.log('ACCOUNTING_SYNTHETIC_PRINTED_FIELDS '+JSON.stringify({side:grid===paymentDraft?'payment':'receipt',exact:exactPrinted,compared:printed.length}));
+   assert.equal(exactPrinted,printed.length);
+   assert.equal(await grid.getByRole('region',{name:'Reviewed OCR accuracy',exact:true}).count(),0);
+
    if(grid===receiptDraft){
      await grid.getByText('Optional: paste ChatGPT / Gemini transcription',{exact:true}).click();
      const prompt=await grid.getByLabel('Prompt to copy',{exact:true}).inputValue();
@@ -529,6 +540,26 @@ try{
    const amount=cells.first().locator('input').nth(4),old=await amount.inputValue();
    await amount.fill('999');assert.equal(await consent.isChecked(),false);assert.equal(await save.isDisabled(),true);
    await amount.fill(old);await grid.getByRole('button',{name:'Check source totals'}).click();await consent.check();
+   const metricRegion=grid.getByRole('region',{name:'Reviewed OCR accuracy',exact:true});
+   await metricRegion.waitFor();
+   const reviewed=await cells.evaluateAll(trs=>trs.map(tr=>Array.from(tr.querySelectorAll('input'),input=>input.value)));
+   let compared=0,exact=0;
+   for(let i=0;i<reviewed.length;i++)for(let j=0;j<reviewed[i].length;j++){
+     const a=baseline[i][j].normalize('NFC').trim(),b=reviewed[i][j].normalize('NFC').trim();
+     if(a||b){compared++;if(a===b)exact++;}
+   }
+   assert.equal(await metricRegion.getByTestId('asrlm-reviewed-accuracy').textContent(),'Exact occupied cells: '+exact+' / '+compared);
+   if(grid===paymentDraft){
+     await page.waitForTimeout(1100);
+     const pending=page.waitForEvent('download');
+     await metricRegion.getByRole('button',{name:'Download OCR metrics JSON',exact:true}).click();
+     const file=await pending;assert.equal(file.suggestedFilename(),'training-asrlm-ocr-metrics-payment.json');
+     const raw=await readFile(await file.path(),'utf8'),report=JSON.parse(raw);
+     assert.equal(report.reference,'user-reviewed-transcription');assert.equal(report.metrics.cells.compared,compared);assert.equal(report.metrics.cells.exact,exact);
+     assert.equal(report.aiAssistedReview,false);assert.equal(report.pageOcrRuns,1);
+     assert.ok(!raw.includes('V101')&&!raw.includes('first.png')&&!raw.includes('450.00'));
+     console.log('ACCOUNTING_OCR_METRICS_PASS — aggregate-only reviewed comparison, independent DOM counts');
+   }
    const download=grid.getByRole('button',{name:'Save & download CSV',exact:true});assert.equal(await download.isEnabled(),true);
    if(grid===receiptDraft){await page.waitForTimeout(1100);const pending=page.waitForEvent('download');await download.click();const file=await pending;assert.equal(file.suggestedFilename(),'training-asrlm-source-receipt.csv');assert.ok((await readFile(await file.path(),'utf8')).includes('R101'));}
    else await save.click();
