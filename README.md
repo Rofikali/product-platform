@@ -669,3 +669,8 @@ Accounting now attempts bounded targeted rereads for malformed numeric/date cell
 ### Targeted Assamese-aware particulars — 2026-12-15
 
 After full-page and numeric OCR, Accounting can automatically reread up to three suspicious existing particulars cells. Alternatives require source comparison; no external AI, paid dependency or manual JSON in the normal path.
+
+
+### OCR accuracy comparison — 2026-12-15
+
+After checking totals and confirming the source, the OCR review panel can display and download aggregate recognition metrics against your reviewed transcription. Mutual blanks are excluded. This is not independent handwriting ground truth; use dummy samples.
