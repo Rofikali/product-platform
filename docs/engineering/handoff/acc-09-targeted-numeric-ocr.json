@@ -1,0 +1,60 @@
+{
+  "id": "acc-09-targeted-numeric-ocr",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Automatic bounded numeric/date cell rereads after local OCR",
+  "baseline": "08b673eef46b30793dbed31699472939800e8964",
+  "objective": "Reread malformed numeric fields using their actual cell pixels rather than guessing financial amounts.",
+  "changes": [
+    "Pure target planner and valid-syntax candidate filter",
+    "Automatic targeted rereads with existing local worker and deadline; explicit candidate confirmation",
+    "Unit and Chromium regressions; root continuity documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "Only nonblank malformed numeric/date cells; at most four per page pass",
+      "reason": "Bound latency, avoid inventing missing cells and preserve valid first-pass values"
+    },
+    {
+      "decision": "Display alternative readings without replacing original cells automatically",
+      "reason": "Syntax or arithmetic cannot establish actual source truth"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #185",
+      "evidence": "Merged 08b673eef46b30793dbed31699472939800e8964; all six exact-head checks passed"
+    },
+    {
+      "status": "pending",
+      "claim": "Candidate exact-head CI",
+      "evidence": "Unit and browser regression authored; execution not yet observed"
+    },
+    {
+      "status": "not-run",
+      "claim": "Real handwritten accuracy and owner acceptance",
+      "evidence": "No actual dummy source images supplied in current turn"
+    }
+  ],
+  "risks": [
+    "Valid-looking incorrect digits and entirely missed cells not targeted",
+    "OCR alternatives may be wrong despite valid syntax",
+    "Shared deadline may stop optional rereads; first-pass transcription preserved"
+  ],
+  "rollback": "Revert scoped PR; no schema, lock, provider, journal or deployment change.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass, including actual targeted browser recognition and unchanged review gate"
+    },
+    {
+      "task": "Compare original and reread outputs against dummy source ground truth",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Measure exact numeric and cell accuracy, latency, false candidates and manual corrections; no unverified accuracy claims"
+    }
+  ]
+}
