@@ -578,7 +578,7 @@ export function asrlmSourceCsvRows(format:AsrlmFormat,page:AsrlmSourcePage):stri
  if(page.formatId!==format.id||page.formatVersion!==format.version)throw Error('ASRLM_PAIR_IDENTITY')
  const line=(text:string)=>[text,...Array<string>(8).fill('')]
  const headers=format.columns.flatMap(col=>col.split===undefined?[col.label]:[col.label,''])
- return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'),headers,...checked.rows.map(row=>[...row])]
+ return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'+(checked.split?' | Composite '+checked.split.layout+' region '+(checked.split.index+1)+'/2 | Parent SHA-256 '+checked.split.parentSha256+' | Crop SHA-256 '+checked.originalSha256:'')),headers,...checked.rows.map(row=>[...row])]
 }
 
 
