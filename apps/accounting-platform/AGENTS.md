@@ -28,3 +28,8 @@ Owner approved one upload and no repeated recognition. Candidate uses one full-p
 
 ### Codespaces Chromium dependency recovery — 2026-12-15
 Owner terminal evidence: 59/59 tests, frozen install/audit, Nuxt typecheck and static generation passed on the then-current checkout. Chromium was downloaded but failed to start with missing libatk-1.0.so.0 (exit 127), so the verified export/port 4173 launcher did not reach serve. PR #178 has since merged with six exact-head workflows passed. New launcher candidate supports explicit --install-browser-deps (catalog-pinned Playwright install-deps chromium) and a targeted early ATK runtime diagnostic; no automatic privilege escalation, no CI bypass, no dependency-pin or lock changes. Run the current-main recovery command documented in ACCOUNTING-PLATFORM-CODESPACES.md; after the launcher fix merges, the optional flag combines setup and verified preview. Actual Codespace installation and browser acceptance remain owner-side and unverified; full CI applies to launcher changes under existing scope policy. No release or deployment.
+
+
+### Manual AI transcription exchange — 2026-12-15
+
+The optional AI paste imports only into an eligible prepared source draft in memory. Same image and side must be confirmed; duplicate source/side and invalid payload rejected. Import resets review, keeps OCR invocation count and source digests, never posts. External chat use is manual and synthetic only. Do not claim provenance from an echoed digest or provide API integration.

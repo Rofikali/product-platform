@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -943,4 +943,33 @@ test('ASRLM full-page geometry reuses one recognition for side and body',()=>{
  assert.equal(projectAsrlmFullPage(f,conflicting,w,h).side,null)
  assert.throws(()=>projectAsrlmFullPage(f,heading+'\n'+word('bad',w-1,10),w,h),/ASRLM_GEOMETRY_WORD/)
  assert.throws(()=>projectAsrlmFullPage(f,heading,w,h),/ASRLM_GEOMETRY_EMPTY/)
+})
+
+
+test('ASRLM AI paste is bounded, source-bound and editable only',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json')),digest='a'.repeat(64)
+ const rows=Array.from({length:19},()=>Array<string>(9).fill(''))
+ rows[0]=['01/12/26','আগৰ জমা','','','100','00','','','100']
+ rows[1]=['','মুঠ জমা','','','100','00','','','100']
+ const encode=(v:unknown=rows,side='receipt',hash=digest)=>JSON.stringify(['asrlm-draft-v1',side,hash,v])
+ const prompt=asrlmAiPrompt(f,'receipt',digest)
+ assert.ok(prompt.includes(digest)&&prompt.includes('জমা')&&prompt.includes('[unclear]'))
+ const imported=parseAsrlmAiDraft(f,encode(),'receipt',digest)
+ assert.deepEqual(imported,rows);assert.notEqual(imported,rows);assert.notEqual(imported[0],rows[0])
+ assert.equal(asrlmAiHasUnclear(imported),false)
+ assert.equal(reviewAsrlmBody(f,'receipt',imported).overall.total,10000)
+ assert.throws(()=>captureAsrlmPage(f,'receipt',imported,digest,'b'.repeat(64),false),/REVIEW_REQUIRED/)
+ imported[0]![1]='[unclear]';assert.equal(asrlmAiHasUnclear(imported),true)
+ assert.equal(rows[0]![1],'আগৰ জমা')
+ for(const raw of [encode(rows,'payment'),encode(rows,'receipt','c'.repeat(64)),JSON.stringify({rows}),JSON.stringify(['asrlm-draft-v1','receipt',digest,rows,true])])assert.throws(()=>parseAsrlmAiDraft(f,raw,'receipt',digest),/IDENTITY/)
+ for(const bad of [rows.slice(0,18),[...rows,rows[0]]])assert.throws(()=>parseAsrlmAiDraft(f,encode(bad),'receipt',digest),/ROWS/)
+ for(const bad of [null,100,'x'.repeat(121),'bad\nvalue',{},['not text']]){
+   const copy:unknown[][]=rows.map(r=>[...r]);copy[0]![1]=bad
+   assert.throws(()=>parseAsrlmAiDraft(f,encode(copy),'receipt',digest),/CELL/)
+ }
+ const wrongWidth=rows.map(r=>[...r]);wrongWidth[0]!.pop()
+ assert.throws(()=>parseAsrlmAiDraft(f,encode(wrongWidth),'receipt',digest),/CELL/)
+ assert.throws(()=>parseAsrlmAiDraft(f,encode(Array.from({length:19},()=>Array(9).fill(''))),'receipt',digest),/EMPTY/)
+ assert.throws(()=>parseAsrlmAiDraft(f,'not json','receipt',digest),/JSON/)
+ assert.throws(()=>parseAsrlmAiDraft(f,' '.repeat(ASRLM_AI_DRAFT_LIMIT+1),'receipt',digest),/LIMIT/)
 })

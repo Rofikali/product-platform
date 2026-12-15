@@ -6,7 +6,7 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -165,7 +165,7 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_PIPELINE_FAILED'}
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
@@ -197,6 +197,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
      if(uploadDrafts.value.some(x=>x.id!==item.id&&x.original===item.original)||sides.some(side=>asrlmPages.value[side]?.originalSha256===item.original))throw Error('This exact source image is already present. Remove the existing page before replacing it.')
      const width=previewWidth.value,height=previewHeight.value
      asrlmPageCrop(asrlm,'receipt',width,height)
+     item.aiEligible=true
      ocrLanguage.value='both'
      item.ocrRuns++
      await recognizeImage(undefined,true)
@@ -224,7 +225,7 @@ async function selectAsrlmImage(event:Event){
    for(const file of files){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0})
+     uploadDrafts.value.push({id,side:null,file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:''})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item)
@@ -236,17 +237,31 @@ async function chooseUploadSide(item:UploadDraft,side:AsrlmSide){
  uploadBusy.value=true
  try{await processUploadDraft(item,side)}finally{uploadBusy.value=false}
 }
+function applyAiTranscription(item:UploadDraft){
+ item.aiError=''
+ try{
+   if(uploadBusy.value||!item.aiEligible||!item.preview||!item.aiReplace||!uploadDrafts.value.some(x=>x.id===item.id))throw Error('Confirm the source image and replacement first.')
+   const side=item.side||item.aiSide
+   if(!side)throw Error('Choose the page type.')
+   const rows=parseAsrlmAiDraft(asrlm,item.aiText,side,item.original)
+   if(uploadDrafts.value.some(x=>x.id!==item.id&&(x.side===side||x.original===item.original))||sides.some(s=>asrlmPages.value[s]?.originalSha256===item.original)||asrlmPages.value[side])throw Error('Remove the existing source image or saved page first.')
+   item.side=side;item.rows=rows;item.unplaced=[];item.aiImported=true
+   editUploadDraft(item);uploadRecognition.delete(item.id)
+   item.aiText='';item.aiReplace=false
+ }catch(e){item.aiError=e instanceof Error?e.message:'ASRLM_AI_IMPORT_FAILED'}
+}
 function checkUploadDraft(item:UploadDraft){
  item.checked=false;item.reviewed=false;item.error=''
  try{
    if(!item.side)throw Error('Choose the correct page type.')
+   if(asrlmAiHasUnclear(item.rows))throw Error('Resolve every [unclear] cell against the source image before checking totals.')
    reviewAsrlmBody(asrlm,item.side,item.rows)
    item.checked=true
  }catch(e){item.error=e instanceof Error?e.message:'Check the extracted fields.'}
 }
 function retainUploadDraft(item:UploadDraft){
  try{
-   if(uploadBusy.value||!item.side||!item.checked||!item.reviewed)throw Error('Check and review the source page first.')
+   if(uploadBusy.value||!item.side||!item.checked||!item.reviewed||asrlmAiHasUnclear(item.rows))throw Error('Check and review the source page first.')
    const side=item.side,other=side==='receipt'?'payment':'receipt'
    const page=captureAsrlmPage(asrlm,side,item.rows,item.original,item.digest,true)
    if(asrlmPages.value[other]?.originalSha256===page.originalSha256)throw Error('ASRLM_PAIR_IDENTITY')
@@ -1036,7 +1051,20 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
             <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlmSideLabel(side)}}</button>
           </template>
-          <template v-if="item.rows.length">
+          <details v-if="item.aiEligible&&!uploadBusy" class="asrlm-ai-import" :aria-label="'Optional AI transcription for page '+item.id">
+             <summary>Optional: paste ChatGPT / Gemini transcription</summary>
+             <p>For synthetic or dummy documents only. This app makes no AI requests. Copy the prompt, attach the same image yourself in your chosen chat, then paste its raw JSON. Free chat limits vary. AI can misread or invent values; compare every cell with the image.</p>
+             <label v-if="!item.side">Confirm source page type <select v-model="item.aiSide" @change="item.aiReplace=false;item.aiText='';item.aiError=''"><option value="">Choose page type</option><option v-for="side in sides" :key="side" :value="side">{{asrlmSideLabel(side)}}</option></select></label>
+             <template v-if="item.side||item.aiSide">
+               <label>Prompt to copy <textarea readonly :value="asrlmAiPrompt(asrlm,(item.side||item.aiSide) as AsrlmSide,item.original)" rows="6"></textarea></label>
+               <label>Paste AI JSON <textarea v-model="item.aiText" :maxlength="ASRLM_AI_DRAFT_LIMIT" rows="5" @input="item.aiReplace=false;item.aiError=''"></textarea></label>
+               <label class="check"><input type="checkbox" v-model="item.aiReplace"> I matched this dummy source image and want to replace its editable draft</label>
+               <button type="button" :disabled="!item.aiReplace||!item.aiText.trim()" @click="applyAiTranscription(item)">Import into review table</button>
+             </template>
+             <p v-if="item.aiError" role="alert">{{item.aiError}} — existing cells were not replaced.</p>
+           </details>
+           <p v-if="item.aiImported" role="status">AI-assisted draft imported locally. Review every cell, resolve [unclear] markers and check totals again. No journal posting.</p>
+           <template v-if="item.rows.length">
             <details><summary>Compare source image</summary><img :src="item.preview" alt="Prepared full source page for review" class="document-preview"></details>
             <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlmOrganisationLabel}}</h3><h3>{{asrlmBookLabel}}</h3></div>
             <div class="asrlm-draft"><div class="table-scroll"><table><caption>{{item.side?asrlmSideLabel(item.side):''}}</caption>

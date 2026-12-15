@@ -617,3 +617,40 @@ export function projectAsrlmFullPage(format:AsrlmFormat,tsv:string,width:number,
  const rows=extractAsrlmBody(format,body.join('\n'),crop.width,crop.height,word=>unplaced.push(word))
  return {side,rows,unplaced}
 }
+
+
+// Manual, provider-neutral transcription exchange. An array-only schema avoids
+// duplicate object keys and makes every row/cell position explicit. The echoed
+// digest is an accidental mix-up guard, not proof that an AI read the image.
+export const ASRLM_AI_DRAFT_LIMIT=65536
+export const ASRLM_AI_UNCLEAR='[unclear]'
+export function asrlmAiPrompt(format:AsrlmFormat,side:AsrlmSide,originalSha256:string){
+ if(!/^[a-f0-9]{64}$/.test(originalSha256)||!['receipt','payment'].includes(side))throw Error('ASRLM_AI_SOURCE')
+ return [
+   'Transcribe ONLY this synthetic/dummy ASRLM cash-book image. Do not translate or calculate, correct, infer, fill missing amounts, or invent rows.',
+   'Read the actual page heading and confirm it matches '+format.sides[side].title+' ('+side+'). If not, return no JSON and explain the mismatch.',
+   'Return raw JSON only, an array of exactly four elements: ["asrlm-draft-v1","'+side+'","'+originalSha256+'",ROWS].',
+   'ROWS must be exactly '+format.rowsPerPage+' arrays of exactly 9 strings in physical top-to-bottom row order, including blank rows.',
+   'Column order: date (DD/MM/YY as written), particulars, general ledger folio, receipt/voucher reference, cash rupees, cash paise, bank rupees, bank paise, total.',
+   'Keep original Assamese text and digits, exact punctuation, commas, references and amounts. Preserve summary labels as printed. Use "" for a genuinely blank cell; use "[unclear]" for an unreadable cell. Never guess.',
+   'No objects, numbers, nulls, Markdown fences, commentary or extra keys. Do not include headings in the body rows.'
+ ].join('\n')
+}
+export function parseAsrlmAiDraft(format:AsrlmFormat,raw:string,side:AsrlmSide,originalSha256:string):string[][]{
+ if(typeof raw!=='string'||raw.length>ASRLM_AI_DRAFT_LIMIT||!/^[a-f0-9]{64}$/.test(originalSha256)||!['receipt','payment'].includes(side))throw Error('ASRLM_AI_SOURCE_OR_LIMIT')
+ let parsed:unknown
+ try{parsed=JSON.parse(raw)}catch{throw Error('ASRLM_AI_JSON')}
+ if(!Array.isArray(parsed)||parsed.length!==4||parsed[0]!=='asrlm-draft-v1'||parsed[1]!==side||parsed[2]!==originalSha256)throw Error('ASRLM_AI_IDENTITY')
+ const rows:unknown=parsed[3]
+ if(!Array.isArray(rows)||rows.length!==format.rowsPerPage)throw Error('ASRLM_AI_ROWS')
+ const columns=asrlmPhysicalColumns(format).length
+ const result=rows.map((row:unknown)=>{
+   if(!Array.isArray(row)||row.length!==columns||row.some(cell=>typeof cell!=='string'||cell.length>120||/[\u0000-\u001f\u007f]/.test(cell)))throw Error('ASRLM_AI_CELL')
+   return [...row] as string[]
+ })
+ if(!result.some(row=>row.some(cell=>cell.trim())))throw Error('ASRLM_AI_EMPTY')
+ return result
+}
+export function asrlmAiHasUnclear(rows:readonly AsrlmCells[]){
+ return rows.some(row=>row.some(cell=>cell.toLowerCase().includes(ASRLM_AI_UNCLEAR)))
+}
