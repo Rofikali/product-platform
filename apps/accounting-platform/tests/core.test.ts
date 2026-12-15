@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1076,4 +1076,29 @@ test('ASRLM targeted numeric recognition is bounded, cell-local and never fills 
  assert.equal(date.column,0);assert.equal(asrlmNumericCandidate(f,date,'31/12/26')?.value,'31/12/26')
  assert.equal(asrlmNumericCandidate(f,date,'31/02/26'),null)
  assert.deepEqual(asrlmNumericTargets(f,'receipt',Array.from({length:19},()=>Array(9).fill('')),width,height),[])
+})
+
+
+test('ASRLM particulars rereads prioritize suspicious summaries without inferring labels',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const rows=Array.from({length:19},()=>Array<string>(9).fill(''))
+ rows[0]=['01/12/26','IBTR খৰচ','1','V01','400','00','','','400']
+ rows[1]=['02/12/26','সাধাৰণ খৰচ','2','V02','100','00','','','100']
+ rows[10]=['','I খৰচ','','','500','00','','','500']
+ rows[11]=['10/12/26','হাতত থকা জমা','','','100','00','','','100']
+ rows[12]=['','সৰ্বমুঠ','','','600','00','','','600']
+ rows[13]![1]='[unclear]'
+ rows[14]![1]='| খৰচ'
+ const before=JSON.stringify(rows)
+ const targets=asrlmTextTargets(f,'payment',rows,1443,2048)
+ assert.equal(targets.length,ASRLM_TEXT_RETRY_LIMIT)
+ assert.deepEqual(targets.map(t=>[t.row,t.column,t.summaryLike]),[[10,1,true],[0,1,false],[13,1,false]])
+ const first=targets[0]!
+ assert.deepEqual(asrlmTextCandidate(f,'payment',first,'মুঠ খৰচ\n'),{row:10,column:1,previous:'I খৰচ',value:'মুঠ খৰচ'})
+ for(const bad of ['I খৰচ','Total payments','মুঠ জমা','মুঠ\nখৰচ','| মুঠ খৰচ',''])assert.equal(asrlmTextCandidate(f,'payment',first,bad),null)
+ assert.equal(asrlmTextCandidate(f,'payment',targets[1]!,'IBTR ব্যয়')?.value,'IBTR ব্যয়')
+ assert.equal(JSON.stringify(rows),before)
+ const empty=Array.from({length:19},()=>Array<string>(9).fill(''))
+ assert.deepEqual(asrlmTextTargets(f,'payment',empty,1443,2048),[])
+ assert.throws(()=>asrlmTextTargets(f,'payment',[],1443,2048),/TEXT_ROWS/)
 })
