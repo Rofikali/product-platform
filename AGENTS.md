@@ -1,5 +1,9 @@
 # Global engineering instructions
 
+### Accounting Codespaces recovery — 2026-12-15
+
+For private Accounting Codespaces preview follow docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md. Missing Chromium ATK is a host prerequisite failure, not an accounting test failure. Use explicit pinned install-deps only in Codespaces, preserve all browser and export checks.
+
 ### Cloudflare static hosting preparation · 2026-12-15
 
 For Cloudflare preparation use the [Cloudflare Workers Free quick start](docs/engineering/FOUR-SITE-PUBLICATION-RUNBOOK.md). Preserve the exact four-site registry, assets-only configs, noindex and explicit authorization under #88. The workers.dev portal uses visitor copy. Review the new portal digest and exact browser evidence before publication.
