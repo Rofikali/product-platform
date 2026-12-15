@@ -57,3 +57,8 @@ For simple uploader failures inspect per-page worker asset diagnostics and retry
 ### Summary-order recovery — 2026-12-15
 
 For summary-order errors inspect the required sequence and previous source rows; verify diagnostic and focus navigation. Keep the original OCR/source data and all validation gates. Do not infer missing amounts or relabel a correct closing row.
+
+
+### Automatic grid preprocessing — 2026-12-15
+
+Use the original prepared review image to verify all extracted fields. The optional displayed recognition-only image may remove grid pixels and has its own transient digest. Verify controlled ruled/unruled browser recognition and pure geometry tests; never claim measured real handwriting accuracy from synthetic data.
