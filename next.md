@@ -1,5 +1,9 @@
 # Product Platform task registry
 
+### Accounting language and export UX — 2026-12-15
+
+Review localized ASRLM cash-book headings and visible download actions on the exact PR head. After green CI and merge, test both field languages and per-page/combined exports in private Codespaces. Consider a bounded, manually pasted JSON draft adapter for synthetic AI-assisted transcription as a separate milestone; no external services or API keys in the static app.
+
 ### Accounting Codespaces recovery — 2026-12-15
 
 PR #179: Engineering continuity failed on missing root AGENTS.md update (run 49532917212). Correct all four root continuity docs and add a new handoff without weakening CI. Verify the new exact head, then merge only after all six workflows pass. Owner must still run Codespaces dependency setup and private preview.
