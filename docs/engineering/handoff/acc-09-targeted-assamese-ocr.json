@@ -1,0 +1,61 @@
+{
+  "id": "acc-09-targeted-assamese-ocr",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Automatic bounded Assamese-aware particulars rereads",
+  "baseline": "8084d8d1aabbad4cc7a4daedf58950c1b7d788dd",
+  "objective": "Reread suspicious existing particulars and summary cells from their source pixels without guessing labels.",
+  "changes": [
+    "Shared cell geometry and prioritized text target planner",
+    "At most three local single-line text rereads using existing mixed-language worker, clearing numeric whitelist",
+    "Advisory alternatives with explicit confirmation, unit/browser regression and continuity documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep current Assamese/English models and shared deadline",
+      "reason": "Bounded browser-local scope; no new model or external service"
+    },
+    {
+      "decision": "No automatic replacement or inferred summary role",
+      "reason": "Source labels must be compared against the original image"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #186",
+      "evidence": "Merged 8084d8d1aabbad4cc7a4daedf58950c1b7d788dd; six exact-head workflows passed"
+    },
+    {
+      "status": "pending",
+      "claim": "Candidate exact-head CI",
+      "evidence": "Unit and Chromium regressions authored; execution pending"
+    },
+    {
+      "status": "not-run",
+      "claim": "Real Assamese handwriting accuracy",
+      "evidence": "No source-grounded benchmark or owner acceptance performed in this turn"
+    }
+  ],
+  "risks": [
+    "Mixed-script heuristics may flag legitimate abbreviations",
+    "Existing OCR models may fail to recognize handwriting",
+    "Blank or valid-looking incorrect particulars not targeted",
+    "Shared deadline can stop optional rereads"
+  ],
+  "rollback": "Revert scoped PR; no deployment, source schema, lock, journal or provider changes.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six workflows pass including actual cell reread and preserved review gate"
+    },
+    {
+      "task": "Measure OCR on source-grounded synthetic/dummy samples",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Record exact-cell and numeric accuracy, false alternatives and latency; do not infer real handwriting accuracy from printed fixtures"
+    }
+  ]
+}
