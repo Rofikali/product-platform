@@ -401,6 +401,28 @@ try{
  await page.getByRole('button',{name:'Post reviewed batch'}).click();
  await page.getByRole('region',{name:'Cash and bank book table'}).getByRole('cell',{name:/V102 · OCR source/}).waitFor();
  assert.ok(await page.getByRole('cell',{name:'980.00',exact:true}).count()>=1);
+ const basic=page.getByRole('region',{name:'Basic Assamese cash book',exact:true});
+ await basic.getByRole('button',{name:'Open basic cash book'}).click();
+ const receiptPage=basic.getByRole('region',{name:'Basic receipt page 1',exact:true});
+ await receiptPage.getByRole('columnheader',{name:'তাৰিখ',exact:true}).waitFor();
+ assert.equal(await receiptPage.locator('tbody tr').count(),19);
+ const receiptRow=receiptPage.locator('tbody tr').filter({hasText:'R101'});
+ assert.deepEqual(await receiptRow.locator('td').allTextContents(),['2025-04-05','Savings · M01','','R101','1,000.00','0.00','1,000.00']);
+ await basic.getByRole('button',{name:'খৰচ — Payments',exact:true}).click();
+ const paymentPage=basic.getByRole('region',{name:'Basic payment page 1',exact:true});
+ const paymentRow=paymentPage.locator('tbody tr').filter({hasText:'V102'});
+ assert.deepEqual(await paymentRow.locator('td').allTextContents(),['2025-04-06','Expense','','V102','20.00','0.00','20.00']);
+ assert.equal(await paymentPage.locator('tbody tr').count(),19);
+ // Actual CSV export for the payment page; let Chromium download burst counter reset.
+ await page.waitForTimeout(1100);
+ const basicDownload=page.waitForEvent('download');
+ await basic.getByRole('button',{name:'Download selected basic register CSV',exact:true}).click();
+ const basicFile=await basicDownload;
+ const basicCsv=await readFile(await basicFile.path(),'utf8');
+ assert.match(basicCsv,/"তাৰিখ","বিৱৰণ","সাধাৰণ খতিয়ান পৃষ্ঠা নং","ৰচিদ নং","নগদ","বেংক","মুঠ"/);
+ assert.match(basicCsv,/"2025-04-06","Expense","","V102",20\.00,0\.00,20\.00/);
+ await basic.getByRole('button',{name:'Hide basic cash book'}).click();
+ console.log('ACCOUNTING_BASIC_ASSAMESE_REGISTER_PASS — actual reviewed image postings to respective receipt/payment pages and CSV');
  console.log('ACCOUNTING_IMAGE_TABLE_PASS — actual image to reviewed two-row journal');
 
 
