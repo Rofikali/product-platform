@@ -689,3 +689,8 @@ Accounting performance acceptance candidate: measure all occupied synthetic prin
 ### OCR upstream provenance — 2026-12-15
 
 Accounting OCR provenance candidate: exact pinned upstream language-model identity checks for English and Assamese, local Apache-2.0 license and downloadable model manifest, build/static HTTP regression. PR #190 merged with six passing workflows; its synthetic printed benchmark matched 10/10 occupied cells in each of three layouts and four printed Assamese lines exactly. No representative handwriting or release clearance inferred.
+
+
+### Accounting release evidence packet — 2026-12-15
+
+Accounting release candidate now produces an aggregate accounting-release-evidence.json when the existing evidence directory is requested. It records exact artifact/lock/source hashes, synthetic OCR benchmark, local export/offline/security tests and unobserved owner acceptance gates; no raw document or financial records. PR #191 upstream-byte/notice tests passed; publication remains gated.

@@ -655,3 +655,8 @@ For OCR regression, compare every physical cell with known rendered fixture trut
 ### OCR upstream provenance — 2026-12-15
 
 For the isolated Accounting candidate, compare staged compressed language-data bytes to pinned upstream Git blob identities and sizes; verify actual SHA-256 and verbatim license after build and over local HTTP. Maintain immutable upstream revision/source paths, frozen lock, offline inventory and no-publication flags. Never infer that wrapper MIT declarations cover all model rights.
+
+
+### Accounting release evidence packet — 2026-12-15
+
+Inspect the release evidence packet against independently retained exact build/CI evidence; verify all bound files and non-publication flags. Printed grids, composite timings and printed Assamese aggregates must come from the actual successful browser run, not estimated results. Owner acceptance is always unobserved in generated packet.

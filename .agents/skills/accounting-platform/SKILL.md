@@ -92,3 +92,8 @@ Compare complete first-pass physical grid with frozen synthetic printed referenc
 ### OCR upstream provenance — 2026-12-15
 
 Verify exact upstream tessdata license bytes and both traineddata compressed Git blob IDs at build and static HTTP, along with staged SHA-256. Distinguish model-source provenance from npm wrapper declarations and complete rights review. Inspect actual CI benchmark logs, not guessed OCR scores.
+
+
+### Accounting release evidence packet — 2026-12-15
+
+For final preparation use accounting-release-evidence.json from an actual successful build and verify independently retained checkout, inventory and evidence hashes. Record owner observations privately; no synthetic benchmark, notice byte match or CI pass can waive actual acceptance and publication gates.

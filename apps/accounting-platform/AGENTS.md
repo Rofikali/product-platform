@@ -83,3 +83,8 @@ Maintain aggregate-only stage timings with shared layout inspection separate fro
 ### OCR upstream provenance — 2026-12-15
 
 OCR source notice links refer only to staged same-origin immutable build assets. Preserve exact upstream license bytes and source model identities; release notice evidence remains review-only. No external OCR calls, new runtime model, dependency or production authorization.
+
+
+### Accounting release evidence packet — 2026-12-15
+
+Use the root Accounting candidate harness for exact artifact-bound technical evidence. Generated packet records aggregate synthetic metrics only and does not certify actual user records or approval. No change to source review, journal posting, dependency lock or deployment.

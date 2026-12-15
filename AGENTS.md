@@ -699,3 +699,8 @@ ASRLM extraction performance evidence distinguishes shared layout inspection fro
 ### OCR upstream provenance — 2026-12-15
 
 OCR language-data admission verifies both compressed staged files against immutable naptha/tessdata Git blob identities, retains the upstream Apache-2.0 license verbatim and records SHA-256 of actual delivered bytes. Git SHA-1 identity is not a substitute for frozen package integrity. Keep wrapper notices and original source-rights review separate; never mark production authorized solely from a byte match.
+
+
+### Accounting release evidence packet — 2026-12-15
+
+Accounting release evidence packet is an unsigned technical execution record only. Bind exact checkout, isolated source/lock/policy, static inventory, verified local server/export, notice evidence and selected synthetic browser metrics. Never infer owner acceptance, legal clearance, provider account status or publication authority. Owner evidence is retained separately, privately, bound to exact artifact.

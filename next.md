@@ -790,3 +790,8 @@ PR #189 merged at 003e7893a40723af90676d28577dca428f494587; exact-head and main 
 ### OCR upstream provenance — 2026-12-15
 
 PR #190 merged at d43e40a9c87279057121cb2be2c177ab372d04e1 after six passing checks. Its Accounting run 49550104911 verified 10/10 occupied printed cells per layout, 4/4 printed Assamese lines, horizontal 1846 ms, vertical 1828 ms on CI. Verify new source-provenance candidate before merge. Independent handwriting, owner physical/print acceptance, source/notice rights and private support details remain unresolved. PDF.js is not yet admitted.
+
+
+### Accounting release evidence packet — 2026-12-15
+
+PR #191 merged b6013af8abb457457ddbec298435865cb25fa6dc after six passing PR checks. English/Assamese compressed model bytes matched pinned upstream Git blobs, and exact license served locally. Next verify release evidence packet candidate CI, then use exact packet with private owner handwriting/device/print/rights/policy/provider review. PDF input and vision model remain later admitted features; no production deployment.
