@@ -1,0 +1,49 @@
+{
+  "id": "acc-09-asrlm-versioned-format",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Exact owner-sample ASRLM cash book config and unposted source review",
+  "baseline": "9da7c34fd1d03258cf509e385ca1741655c3c2b3",
+  "objective": "One validated format drives headings, geometry, summary rows, rendering and logical exports; preserve financial review",
+  "changes": [
+    "Versioned JSON config and bounded compiler",
+    "Nine physical columns with rupee/paise display; exact titles and totals roles; 19 body rows",
+    "Explicit cropped-body OCR grid and arithmetic-only review",
+    "Owner dummy transcription and synthetic coordinate regression, actual browser destination checks"
+  ],
+  "decisions": [
+    {
+      "decision": "Treat brought-forward and summary rows as nontransactions; no direct source-grid posting",
+      "reason": "Opening scope, party IDs and some classifications absent; source is dummy evidence"
+    },
+    {
+      "decision": "Require manual crop and source side",
+      "reason": "Automatic arbitrary page detection and handwriting accuracy not established"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Parent PR #166 six exact-head workflows",
+      "evidence": "Merged 9da7c34fd1d03258cf509e385ca1741655c3c2b3; 13 concurrent shared/doc differences require exact-main verification"
+    },
+    {
+      "status": "pending",
+      "claim": "New config compiler, sample arithmetic and browser render/exports",
+      "evidence": "Exact-head CI and independent sample/device review required"
+    }
+  ],
+  "risks": [
+    "Actual supplied image OCR, exact print layout, original particulars preservation on journal posting and full accounting classification remain unverified",
+    "No public release authorization"
+  ],
+  "rollback": "Revert scoped PR; no financial data or provider mutation",
+  "next": [
+    {
+      "task": "Verify exact-head CI then validate actual supplied image OCR and source-to-post mapping",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Observed field accuracy, no assumed missing values, explicit posting review"
+    }
+  ]
+}

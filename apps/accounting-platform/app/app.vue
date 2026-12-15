@@ -5,6 +5,8 @@ import type { ImageOptions } from '@product-platform/image-tools'
 import { createImageWorker, type ImageWorker } from '@product-platform/image-tools/worker-client'
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
+import asrlmSource from '../config/asrlm-basic.json'
+import {compileAsrlmFormat,asrlmPhysicalColumns,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -29,28 +31,52 @@ watch([meetingDate,ledgerFolio],()=>{verified.value=false},{flush:'sync'})
 const views=computed(()=>projectViews(project.value))
 const register=computed(()=>views.value.register)
 const sides=['receipt','payment'] as const
-// User-supplied blank receipts/payments sample: seven logical columns.
-// Cash and bank each have two unlabeled physical subdivisions; do not guess their meaning.
-const basicHeaders=Object.freeze(['তাৰিখ','বিৱৰণ','সাধাৰণ খতিয়ান পৃষ্ঠা নং','ৰচিদ নং','নগদ','বেংক','মুঠ'])
+const asrlm=compileAsrlmFormat(asrlmSource),basicHeaders=asrlm.columns.map(c=>c.label),physicalColumns=asrlmPhysicalColumns(asrlm)
 const basicShow=ref(false)
-const basicSide=ref<'receipt'|'payment'>('receipt')
+const basicSide=ref<AsrlmSide>('receipt')
+function basicCashBookRow(row:RegisterRow):CsvCell[]{
+ const particulars=row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+kindName(row.entry.kind)+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):asrlm.roles[row.type==='opening'?'opening':'closing']
+ return [asrlmDisplayDate(row.actualDate),particulars,row.ledgerFolio,row.reference,row.cash,row.bank,row.total]
+}
+function basicSummaryRows(side:AsrlmSide):CsvCell[][]{
+ const all=register.value,tot=all.totals[side]
+ const closing=all.payment.find(row=>row.type==='closing')!
+ const amounts:Record<AsrlmRole,readonly [number,number,number]>={opening:[0,0,0],receiptTotal:[tot.cash,tot.bank,tot.total],paymentTotal:[tot.cash-closing.cash,tot.bank-closing.bank,tot.total-closing.total],closing:[closing.cash,closing.bank,closing.total],overall:[tot.cash,tot.bank,tot.total]}
+ return asrlm.sides[side].summary.map(role=>[role==='closing'?asrlmDisplayDate(closing.actualDate):'',asrlm.roles[role],'','',...amounts[role]])
+}
+function basicRows(side:AsrlmSide){return [...register.value[side].filter(row=>row.type!=='closing').map(basicCashBookRow),...basicSummaryRows(side)]}
 const basicPages=computed(()=>{
- const rows=register.value[basicSide.value],pages:(RegisterRow|null)[][]=[]
- for(let offset=0;offset<rows.length;offset+=19){
-   const page:(RegisterRow|null)[]=rows.slice(offset,offset+19)
-   while(page.length<19)page.push(null)
+ const rows=basicRows(basicSide.value),pages:(CsvCell[]|null)[][]=[]
+ for(let offset=0;offset<rows.length;offset+=asrlm.rowsPerPage){
+   const page:(CsvCell[]|null)[]=rows.slice(offset,offset+asrlm.rowsPerPage)
+   while(page.length<asrlm.rowsPerPage)page.push(null)
    pages.push(page)
  }
  return pages
 })
-function basicCashBookRow(row:RegisterRow):CsvCell[]{
- const particulars=row.entry?(row.entry.reversalOf?'Reversal of '+row.entry.reversalOf+': ':'')+kindName(row.entry.kind)+(row.entry.party?' · '+row.entry.party:'')+(row.entry.reason?' · '+row.entry.reason:''):row.particulars
- return [row.actualDate,particulars,row.ledgerFolio,row.reference,row.cash,row.bank,row.total]
+function basicPhysicalRow(row:readonly CsvCell[]):string[]{
+ return row.flatMap((value,i)=>{
+   if(i===4||i===5){if(typeof value!=='number')throw Error('ASRLM_AMOUNT');return [Math.floor(value/100).toLocaleString('en-IN'),String(value%100).padStart(2,'0')]}
+   return [typeof value==='number'?money(value):value]
+ })
 }
-function basicDisplay(value:CsvCell){return typeof value==='number'?money(value):value}
-function basicCashBookExport(side:'receipt'|'payment'):CsvCell[][]{
- const total=register.value.totals[side]
- return [[...basicHeaders],...register.value[side].map(basicCashBookRow),['','মুঠ','','',total.cash,total.bank,total.total]]
+function basicCashBookExport(side:AsrlmSide):CsvCell[][]{
+ // CSV/XLSX keep seven logical columns and typed exact decimal money.
+ return [[asrlm.organisationTitle,'','','','','',''],[asrlm.bookTitle,'','','','','',''],[asrlm.sides[side].title,'','','','','',''],[asrlm.notice,'','','','','',''],[...basicHeaders],...basicRows(side)]
+}
+const asrlmDraftSide=ref<AsrlmSide>('receipt'),asrlmDraft=ref<string[][]>([]),asrlmDraftError=ref('')
+const asrlmDraftResult=shallowRef<ReturnType<typeof reviewAsrlmBody>|null>(null)
+watch([asrlmDraftSide,asrlmDraft],()=>{asrlmDraftResult.value=null;asrlmDraftError.value=''},{deep:true,flush:'sync'})
+function extractAsrlmDraft(){
+ asrlmDraft.value=[];asrlmDraftError.value=''
+ if(ocrBusy.value||imageBusy.value||mappingBusy.value||!ocrSource.value||ocrSource.value!==previewDigest.value)return
+ try{asrlmDraft.value=extractAsrlmBody(asrlm,ocrGeometry.value,previewWidth.value,previewHeight.value)}
+ catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_GEOMETRY_FAILED'}
+}
+function checkAsrlmDraft(){
+ asrlmDraftResult.value=null;asrlmDraftError.value=''
+ try{asrlmDraftResult.value=reviewAsrlmBody(asrlm,asrlmDraftSide.value,asrlmDraft.value)}
+ catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_REVIEW_FAILED'}
 }
 const needsParty=computed(()=>['savings','principal','interest','loan','savings-refund','bank-savings-refund','bank-savings','bank-principal','bank-interest','bank-loan'].includes(kind.value))
 const summary=computed(()=>views.value.summary)
@@ -260,6 +286,7 @@ watch([ocrLanguage,ocrText,ocrReviewed],invalidateMapping,{flush:'sync'})
 watch([ocrLanguage,ocrText],()=>{ocrReviewed.value=false},{flush:'sync'})
 watch(ocrLanguage,()=>clearRecognition(),{flush:'sync'})
 function clearRecognition(){
+ asrlmDraft.value=[];asrlmDraftError.value='';asrlmDraftResult.value=null
  invalidateMapping();
  ocrGeneration++;ocrCancel?.();ocrCancel=null
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
@@ -792,6 +819,20 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
           <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
           <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
+          <details><summary>ASRLM cash-book source review (cropped body)</summary>
+            <p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
+            <label>ASRLM source side <select v-model="asrlmDraftSide"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select></label>
+            <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
+            <div v-if="asrlmDraft.length" class="table-scroll" role="region" aria-label="ASRLM unposted source draft" tabindex="0">
+              <table><caption>{{asrlm.organisationTitle}} · {{asrlm.bookTitle}} · {{asrlm.sides[asrlmDraftSide].title}}</caption>
+                <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
+                <tbody><tr v-for="(row,i) in asrlmDraft" :key="i"><td v-for="(col,j) in physicalColumns" :key="col.id"><input v-model="row[j]" :aria-label="'ASRLM source row '+(i+1)+' '+col.label" maxlength="120"></td></tr></tbody>
+              </table>
+              <button type="button" @click="checkAsrlmDraft">Check source totals</button>
+              <p v-if="asrlmDraftResult" role="status">Arithmetic matched · {{asrlmDraftResult.transactions}} transaction rows · ₹{{money(asrlmDraftResult.overall.total)}}. Not posted. Classification, party IDs and opening/closing scope need separate review.</p>
+            </div>
+            <p v-if="asrlmDraftError" role="alert">{{asrlmDraftError}}</p>
+          </details>
           <div v-if="fieldGrid" class="ocr-field-workspace" aria-label="Extracted accounting fields" role="region">
             <div><h3>Source image</h3><img :src="previewUrl" alt="Source for accounting field review" class="document-preview"></div>
             <div><h3>Extracted accounting fields — unposted</h3>
@@ -853,25 +894,26 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <section class="basic-cashbook" aria-label="Basic Assamese cash book">
       <h2>কেচ বহী — Basic cash book</h2>
-      <p>Training format based on the two blank Assamese cash-book samples supplied by the owner. Reviewed postings flow into the matching receipt or payment page. Original source images are not reproduced. Cash and bank are single logical amounts; the unlabelled physical subdivisions have not been interpreted.</p>
+      <p>Owner-sample training format. Reviewed postings flow into the matching page. The filled samples indicate rupees and paise; this version renders those subdivisions. Original scans are not reproduced and official approval is not claimed.</p>
       <button type="button" @click="basicShow=!basicShow">{{basicShow?'Hide basic cash book':'Open basic cash book'}}</button>
       <div v-if="basicShow">
         <div class="opening-actions">
-          <button type="button" :aria-pressed="basicSide==='receipt'" @click="basicSide='receipt'">জমা — Receipts</button>
-          <button type="button" :aria-pressed="basicSide==='payment'" @click="basicSide='payment'">খৰচ — Payments</button>
+          <button type="button" :aria-pressed="basicSide==='receipt'" @click="basicSide='receipt'">{{asrlm.sides.receipt.title}} — {{asrlm.sides.receipt.english}}</button>
+          <button type="button" :aria-pressed="basicSide==='payment'" @click="basicSide='payment'">{{asrlm.sides.payment.title}} — {{asrlm.sides.payment.english}}</button>
         </div>
         <p>Transaction date, not meeting date. Opening and closing balancing lines are not posted transactions. Blank reference fields remain blank. Ledger and transaction classifications use the existing reviewed journal.</p>
         <div v-for="(page,i) in basicPages" :key="basicSide+i" class="basic-cashbook-page table-scroll" role="region" :aria-label="'Basic '+basicSide+' page '+(i+1)" tabindex="0">
+          <div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlm.organisationTitle}}</h3><h3>{{asrlm.bookTitle}}</h3></div>
           <table>
-            <caption>কেচ বহী · {{basicSide==='receipt'?'জমা':'খৰচ'}} · {{i+1}} / {{basicPages.length}}</caption>
-            <colgroup><col style="width:12%"><col style="width:26%"><col style="width:11%"><col style="width:8%"><col style="width:16%"><col style="width:16%"><col style="width:11%"></colgroup>
-            <thead><tr><th v-for="heading in basicHeaders" :key="heading" scope="col">{{heading}}</th></tr></thead>
+            <caption>{{asrlm.sides[basicSide].title}}</caption>
+            <colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup>
+            <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2" scope="col">{{col.label}}</th></tr></thead>
             <tbody><tr v-for="(row,j) in page" :key="j">
-              <template v-if="row"><td v-for="(value,k) in basicCashBookRow(row)" :key="k">{{basicDisplay(value)}}</td></template>
-              <template v-else><td v-for="k in 7" :key="k"></td></template>
+              <template v-if="row"><td v-for="(value,k) in basicPhysicalRow(row)" :key="k">{{value}}</td></template>
+              <template v-else><td v-for="k in physicalColumns.length" :key="k"></td></template>
             </tr></tbody>
-            <tfoot v-if="i===basicPages.length-1"><tr><td></td><th scope="row">মুঠ</th><td></td><td></td><td>{{money(register.totals[basicSide].cash)}}</td><td>{{money(register.totals[basicSide].bank)}}</td><td>{{money(register.totals[basicSide].total)}}</td></tr></tfoot>
           </table>
+          <p>Page {{i+1}} / {{basicPages.length}} · Training sample format</p>
         </div>
         <button type="button" @click="exportType=basicSide==='receipt'?'basic-receipt':'basic-payment';exportCsv()">Download selected basic register CSV</button>
         <button type="button" :disabled="xlsxBusy" @click="exportType=basicSide==='receipt'?'basic-receipt':'basic-payment';exportXlsx()">Download selected basic register XLSX</button>
@@ -1060,6 +1102,6 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
 .document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
 .image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
-.ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+.ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.asrlm-page-heading{text-align:center}.asrlm-page-heading h3{margin:3px 0}.asrlm-page-heading p{font-weight:700;color:#a02020}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 </style>

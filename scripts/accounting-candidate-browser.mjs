@@ -405,14 +405,17 @@ try{
  await basic.getByRole('button',{name:'Open basic cash book'}).click();
  const receiptPage=basic.getByRole('region',{name:'Basic receipt page 1',exact:true});
  await receiptPage.getByRole('columnheader',{name:'তাৰিখ',exact:true}).waitFor();
+ await receiptPage.getByRole('heading',{name:'অসম ৰাজ্যিক গ্ৰামীণ জীৱিকা অভিযান (ASRLM)',exact:true}).waitFor();
+ await receiptPage.getByText('মুঠ জমা',{exact:true}).waitFor();
  assert.equal(await receiptPage.locator('tbody tr').count(),19);
  const receiptRow=receiptPage.locator('tbody tr').filter({hasText:'R101'});
- assert.deepEqual(await receiptRow.locator('td').allTextContents(),['2025-04-05','Savings · M01','','R101','1,000.00','0.00','1,000.00']);
+ assert.deepEqual(await receiptRow.locator('td').allTextContents(),['05/04/25','Savings · M01','','R101','1,000','00','0','00','1,000.00']);
  await basic.getByRole('button',{name:'খৰচ — Payments',exact:true}).click();
  const paymentPage=basic.getByRole('region',{name:'Basic payment page 1',exact:true});
  const paymentRow=paymentPage.locator('tbody tr').filter({hasText:'V102'});
- assert.deepEqual(await paymentRow.locator('td').allTextContents(),['2025-04-06','Expense','','V102','20.00','0.00','20.00']);
+ assert.deepEqual(await paymentRow.locator('td').allTextContents(),['06/04/25','Expense','','V102','20','00','0','00','20.00']);
  assert.equal(await paymentPage.locator('tbody tr').count(),19);
+ for(const label of ['মুঠ খৰচ','হাতত থকা জমা','সৰ্বমুঠ'])await paymentPage.getByText(label,{exact:true}).waitFor();
  // Actual CSV export for the payment page; let Chromium download burst counter reset.
  await page.waitForTimeout(1100);
  const basicDownload=page.waitForEvent('download');
@@ -420,7 +423,7 @@ try{
  const basicFile=await basicDownload;
  const basicCsv=await readFile(await basicFile.path(),'utf8');
  assert.match(basicCsv,/"তাৰিখ","বিৱৰণ","সাধাৰণ খতিয়ান পৃষ্ঠা নং","ৰচিদ নং","নগদ","বেংক","মুঠ"/);
- assert.match(basicCsv,/"2025-04-06","Expense","","V102",20\.00,0\.00,20\.00/);
+ assert.match(basicCsv,/"06\/04\/25","Expense","","V102",20\.00,0\.00,20\.00/);
  await basic.getByRole('button',{name:'Hide basic cash book'}).click();
  console.log('ACCOUNTING_BASIC_ASSAMESE_REGISTER_PASS — actual reviewed image postings to respective receipt/payment pages and CSV');
  console.log('ACCOUNTING_IMAGE_TABLE_PASS — actual image to reviewed two-row journal');

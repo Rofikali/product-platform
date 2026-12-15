@@ -352,3 +352,144 @@ export function measureOcrQuality(expected:string,recognized:string):OcrQuality{
  const p=digitRuns(reference),q=digitRuns(actual),characterEdits=distance(a,b),wordEdits=distance(x,y)
  return Object.freeze({characterEdits,referenceCharacters:a.length,wordEdits,referenceWords:x.length,referenceDigitRuns:p.length,recognizedDigitRuns:q.length,numericExact:p.length===q.length&&p.every((v,i)=>v===q[i]),characterErrorRate:characterEdits/a.length,wordErrorRate:wordEdits/x.length})
 }
+
+
+// ASRLM owner-sample format is independent of the journal schema.
+// Geometry describes a manually cropped body, excluding titles and headers.
+// This version accepts only the fixed nine physical columns, not arbitrary layouts.
+const asrlmIds=['date','particulars','ledgerFolio','reference','cash','bank','total'] as const
+const asrlmRoles=['opening','receiptTotal','paymentTotal','closing','overall'] as const
+export type AsrlmRole=typeof asrlmRoles[number]
+export type AsrlmSide='receipt'|'payment'
+type AsrlmColumn=Readonly<{id:typeof asrlmIds[number];label:string;end:number;split?:number}>
+export type AsrlmFormat=Readonly<{version:1;id:'asrlm-basic';status:'owner-sample-training-only';notice:string;organisationTitle:string;bookTitle:string;rowsPerPage:19;dateFormat:'DD/MM/YY';century:2000;columns:readonly AsrlmColumn[];sides:Readonly<Record<AsrlmSide,Readonly<{title:string;english:string;summary:readonly AsrlmRole[]}>>>;roles:Readonly<Record<AsrlmRole,string>>;ocr:Readonly<{geometry:'cropped-body-nine-columns';maxWords:1000;classification:'exact-labels-manual-side';posting:'review-required-no-direct-post'}>}>
+export function compileAsrlmFormat(input:unknown):AsrlmFormat{
+ const r=obj(input,['version','id','status','notice','organisationTitle','bookTitle','rowsPerPage','dateFormat','century','columns','sides','roles','ocr'])
+ if(r.version!==1||r.id!=='asrlm-basic'||r.status!=='owner-sample-training-only'||r.rowsPerPage!==19||r.dateFormat!=='DD/MM/YY'||r.century!==2000||!Array.isArray(r.columns)||r.columns.length!==7)return fail()
+ const columns:AsrlmColumn[]=[];let previous=0
+ for(const [i,id] of asrlmIds.entries()){
+   const monetary=id==='cash'||id==='bank',col=obj(r.columns[i],monetary?['id','label','end','split']:['id','label','end'])
+   const end=col.end
+   if(col.id!==id||typeof end!=='number'||!Number.isInteger(end)||end<=previous||end>1000||end-previous<20)return fail()
+   const split=col.split
+   if(monetary&&(typeof split!=='number'||!Number.isInteger(split)||split-previous<20||end-split<20))return fail()
+   columns.push(Object.freeze({id,label:label(col.label),end,...(monetary?{split:split as number}:{})}));previous=end
+ }
+ if(previous!==1000)return fail()
+ const roleValues=obj(r.roles,[...asrlmRoles]),roles={} as Record<AsrlmRole,string>
+ for(const id of asrlmRoles)roles[id]=label(roleValues[id])
+ if(new Set(Object.values(roles).map(aliasKey)).size!==asrlmRoles.length)return fail()
+ const s=obj(r.sides,['receipt','payment'])
+ const compileSide=(side:AsrlmSide,expected:AsrlmRole[])=>{
+   const x=obj(s[side],['title','english','summary'])
+   const summary=x.summary
+   if(!Array.isArray(summary)||summary.length!==expected.length||expected.some((id,i)=>summary[i]!==id))return fail()
+   return Object.freeze({title:label(x.title),english:label(x.english),summary:Object.freeze(expected)})
+ }
+ const sides=Object.freeze({receipt:compileSide('receipt',['receiptTotal']),payment:compileSide('payment',['paymentTotal','closing','overall'])})
+ if(aliasKey(sides.receipt.title)===aliasKey(sides.payment.title))return fail()
+ const o=obj(r.ocr,['geometry','maxWords','classification','posting'])
+ if(o.geometry!=='cropped-body-nine-columns'||o.maxWords!==1000||o.classification!=='exact-labels-manual-side'||o.posting!=='review-required-no-direct-post')return fail()
+ return Object.freeze({version:1,id:'asrlm-basic',status:'owner-sample-training-only',notice:label(r.notice),organisationTitle:label(r.organisationTitle),bookTitle:label(r.bookTitle),rowsPerPage:19,dateFormat:'DD/MM/YY',century:2000,columns:Object.freeze(columns),sides,roles:Object.freeze(roles),ocr:Object.freeze({geometry:'cropped-body-nine-columns',maxWords:1000,classification:'exact-labels-manual-side',posting:'review-required-no-direct-post'})})
+}
+export function asrlmPhysicalColumns(format:AsrlmFormat){
+ let start=0
+ return format.columns.flatMap(col=>{
+   const widths=col.split===undefined?[col.end-start]:[col.split-start,col.end-col.split];start=col.end
+   return widths.map((width,i)=>({id:col.id+(widths.length===2?(i===0?'-rupees':'-paise'):''),label:col.label+(widths.length===2?(i===0?' (rupees)':' (paise)'):''),width}))
+ })
+}
+export function asrlmDisplayDate(iso:string):string{
+ const m=/^20(\d{2})-(\d{2})-(\d{2})$/.exec(iso)
+ return m?m[3]+'/'+m[2]+'/'+m[1]:iso
+}
+export type AsrlmCells=readonly string[]
+export function extractAsrlmBody(format:AsrlmFormat,tsv:string,width:number,height:number):string[][]{
+ if(typeof tsv!=='string'||tsv.length>1000000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)throw Error('ASRLM_GEOMETRY_LIMIT')
+ const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
+ if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
+ if(!lines.length||lines.length>5000)throw Error('ASRLM_GEOMETRY_FORMAT')
+ const columns=asrlmPhysicalColumns(format),ends:number[]=[];let end=0
+ for(const col of columns){end+=col.width;ends.push(end)}
+ const cells:Array<Array<Array<{left:number;text:string}>>>=Array.from({length:format.rowsPerPage},()=>columns.map(()=>[]))
+ let words=0
+ for(const line of lines){
+   const p=line.split('\t')
+   if(p.length!==12||!['1','2','3','4','5'].includes(p[0]??'')||p[1]!=='1'||p.slice(1,10).some(v=>!/^\d+$/.test(v)))throw Error('ASRLM_GEOMETRY_FORMAT')
+   if(p[0]!=='5')continue
+   const [left,top,w,h,confidence]=p.slice(6,11).map(Number),text=p[11]!.trim()
+   if(left===undefined||top===undefined||w===undefined||h===undefined||confidence===undefined||!Number.isSafeInteger(left)||!Number.isSafeInteger(top)||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||left<0||top<0||w<1||h<1||left+w>width||top+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!text||text.length>120||/[\u0000-\u001f\u007f]/.test(text)||++words>format.ocr.maxWords)throw Error('ASRLM_GEOMETRY_WORD')
+   const row=Math.floor(top*format.rowsPerPage/height),column=ends.findIndex((e,i)=>left*1000>=(i===0?0:ends[i-1]!)*width&&(left+w)*1000<=e*width)
+   if(row>=format.rowsPerPage||(top+h)*format.rowsPerPage>(row+1)*height||column<0)throw Error('ASRLM_GEOMETRY_BOUNDARY')
+   cells[row]![column]!.push({left,text})
+ }
+ if(!words)throw Error('ASRLM_GEOMETRY_EMPTY')
+ return cells.map(row=>row.map(cell=>{const value=cell.sort((a,b)=>a.left-b.left).map(x=>x.text).join(' ');if(value.length>120)throw Error('ASRLM_CELL_LIMIT');return value}))
+}
+// Source text is not a journal posting. In particular, blank paired monetary
+// fields mean no amount shown, while one missing subdivision is unresolved.
+function asrlmUnsigned(value:string){
+ const v=digits(value.trim())
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})$/.test(v))throw Error('ASRLM_AMOUNT')
+ const n=Number(v.replace(/,/g,''));if(!Number.isSafeInteger(n)||n>10000000000)throw Error('ASRLM_AMOUNT')
+ return n
+}
+function asrlmSplit(rupees:string,paise:string){
+ if(!rupees.trim()&&!paise.trim())return 0
+ if(!rupees.trim()||!paise.trim()||!/^\d{2}$/.test(digits(paise.trim())))throw Error('ASRLM_AMOUNT_SUBDIVISION')
+ const n=asrlmUnsigned(rupees)*100+Number(digits(paise.trim()))
+ if(n>1e12)throw Error('ASRLM_AMOUNT');return n
+}
+function asrlmTotal(raw:string){
+ const m=/^(.+?)(?:\.(\d{2}))?$/.exec(digits(raw.trim()))
+ if(!m)throw Error('ASRLM_TOTAL')
+ const n=asrlmUnsigned(m[1]!)*100+Number(m[2]??'0');if(n>1e12)throw Error('ASRLM_TOTAL');return n
+}
+function asrlmDate(format:AsrlmFormat,raw:string){
+ const m=/^(\d{2})\/(\d{2})\/(\d{2})$/.exec(digits(raw.trim()))
+ if(!m)throw Error('ASRLM_DATE')
+ const iso=String(format.century+Number(m[3]))+'-'+m[2]+'-'+m[1]
+ if(!Number.isFinite(Date.parse(iso+'T00:00:00Z'))||new Date(iso+'T00:00:00Z').toISOString().slice(0,10)!==iso)throw Error('ASRLM_DATE')
+ return iso
+}
+type AsrlmAmount=Readonly<{cash:number;bank:number;total:number}>
+const asrlmZero=():AsrlmAmount=>({cash:0,bank:0,total:0})
+function asrlmAdd(a:AsrlmAmount,b:AsrlmAmount):AsrlmAmount{
+ const result={cash:a.cash+b.cash,bank:a.bank+b.bank,total:a.total+b.total}
+ if(Object.values(result).some(n=>!Number.isSafeInteger(n)||n>1e12))throw Error('ASRLM_TOTAL_LIMIT');return result
+}
+const asrlmEqual=(a:AsrlmAmount,b:AsrlmAmount)=>a.cash===b.cash&&a.bank===b.bank&&a.total===b.total
+export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[]){
+ if(rows.length!==format.rowsPerPage||!['receipt','payment'].includes(side))throw Error('ASRLM_ROWS')
+ let transactions=0,opening=asrlmZero(),movement=asrlmZero(),openingSeen=false,summaryIndex=0
+ const summaries:Partial<Record<AsrlmRole,AsrlmAmount>>={}
+ for(const [i,row] of rows.entries()){
+   try{
+     if(row.length!==9||row.some(x=>typeof x!=='string'||x.length>120||/[\u0000-\u001f\u007f]/.test(x)))throw Error('ASRLM_CELL')
+     if(row.every(x=>!x.trim()))continue
+     const [date,particulars,folio,reference,cr,cp,br,bp,total]=row as readonly [string,string,string,string,string,string,string,string,string]
+     if(!particulars.trim())throw Error('ASRLM_PARTICULARS')
+     const cash=asrlmSplit(cr,cp),bank=asrlmSplit(br,bp),amount={cash,bank,total:asrlmTotal(total)}
+     if(cash+bank!==amount.total)throw Error('ASRLM_ROW_TOTAL')
+     const role=asrlmRoles.find(id=>aliasKey(format.roles[id])===aliasKey(particulars))
+     if(role==='opening'){
+       if(side!=='receipt'||openingSeen||transactions||summaryIndex)throw Error('ASRLM_OPENING_ORDER')
+       asrlmDate(format,date);opening=amount;openingSeen=true
+     }else if(role){
+       if(format.sides[side].summary[summaryIndex]!==role)throw Error('ASRLM_SUMMARY_ORDER')
+       if(role==='closing')asrlmDate(format,date)
+       else if(date.trim())throw Error('ASRLM_SUMMARY_DATE')
+       if(folio.trim()||reference.trim())throw Error('ASRLM_SUMMARY_REFERENCE')
+       summaries[role]=amount;summaryIndex++
+     }else{
+       if(summaryIndex)throw Error('ASRLM_TRANSACTION_AFTER_SUMMARY')
+       asrlmDate(format,date);if(!reference.trim()||reference.trim()==='—'||!amount.total)throw Error('ASRLM_TRANSACTION_REFERENCE_OR_AMOUNT')
+       movement=asrlmAdd(movement,amount);transactions++
+     }
+   }catch(e){throw Error('Row '+(i+1)+': '+(e instanceof Error?e.message:'ASRLM_ROW'))}
+ }
+ if(summaryIndex!==format.sides[side].summary.length)throw Error('ASRLM_SUMMARY_MISSING')
+ const overall=side==='receipt'?asrlmAdd(opening,movement):asrlmAdd(movement,summaries.closing!)
+ if(side==='receipt'?!asrlmEqual(overall,summaries.receiptTotal!):!asrlmEqual(movement,summaries.paymentTotal!)||!asrlmEqual(overall,summaries.overall!))throw Error('ASRLM_SUMMARY_MISMATCH')
+ return Object.freeze({side,transactions,opening,movement,overall,closing:summaries.closing??null,postingAuthorized:false as const})
+}

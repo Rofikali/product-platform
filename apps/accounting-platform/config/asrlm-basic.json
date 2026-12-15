@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "id": "asrlm-basic",
+  "status": "owner-sample-training-only",
+  "notice": "SAMPLE / DUMMY DATA - NOT AN ACTUAL ACCOUNT RECORD",
+  "organisationTitle": "অসম ৰাজ্যিক গ্ৰামীণ জীৱিকা অভিযান (ASRLM)",
+  "bookTitle": "কেচ বহী",
+  "rowsPerPage": 19,
+  "dateFormat": "DD/MM/YY",
+  "century": 2000,
+  "columns": [
+    {
+      "id": "date",
+      "label": "তাৰিখ",
+      "end": 114
+    },
+    {
+      "id": "particulars",
+      "label": "বিৱৰণ",
+      "end": 369
+    },
+    {
+      "id": "ledgerFolio",
+      "label": "সাধাৰণ খতিয়ান পৃষ্ঠা নং",
+      "end": 477
+    },
+    {
+      "id": "reference",
+      "label": "ৰচিদ নং",
+      "end": 551
+    },
+    {
+      "id": "cash",
+      "label": "নগদ",
+      "end": 719,
+      "split": 652
+    },
+    {
+      "id": "bank",
+      "label": "বেংক",
+      "end": 884,
+      "split": 829
+    },
+    {
+      "id": "total",
+      "label": "মুঠ",
+      "end": 1000
+    }
+  ],
+  "sides": {
+    "receipt": {
+      "title": "জমা",
+      "english": "Receipts",
+      "summary": [
+        "receiptTotal"
+      ]
+    },
+    "payment": {
+      "title": "খৰচ",
+      "english": "Payments",
+      "summary": [
+        "paymentTotal",
+        "closing",
+        "overall"
+      ]
+    }
+  },
+  "roles": {
+    "opening": "আগৰ জমা",
+    "receiptTotal": "মুঠ জমা",
+    "paymentTotal": "মুঠ খৰচ",
+    "closing": "হাতত থকা জমা",
+    "overall": "সৰ্বমুঠ"
+  },
+  "ocr": {
+    "geometry": "cropped-body-nine-columns",
+    "maxWords": 1000,
+    "classification": "exact-labels-manual-side",
+    "posting": "review-required-no-direct-post"
+  }
+}
