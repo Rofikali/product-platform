@@ -760,3 +760,8 @@ PR #183 merged at 7801b0446aaa9120a24b4aee735cfdbd4ef6e6ae with six successful c
 ### Automatic grid preprocessing — 2026-12-15
 
 PR #184 merged at 081381c168701143c99762a9ac312376de760919 with six successful checks. Next candidate adds conservative automatic grid preprocessing, with unchanged source review image and existing review/export gates. Verify exact-head CI and owner dummy samples; next assess cell-level numeric/Assamese recognition with actual ground truth.
+
+
+### Targeted numeric OCR — 2026-12-15
+
+PR #185 merged at 08b673eef46b30793dbed31699472939800e8964 after six successful checks. Verify targeted numeric OCR candidate exact-head CI; then compare actual dummy handwriting against ground truth, including valid-looking misreads, numeric precision and latency. Dedicated Assamese text recognition remains separate.
