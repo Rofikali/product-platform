@@ -1,0 +1,56 @@
+{
+  "id": "acc-09-actionable-ocr-review",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Actionable source-grid validation diagnostics",
+  "baseline": "7c1e5f7fd81c92f6041c89637c7ac420ceb46f8e",
+  "objective": "Help owner resolve recurring OCR errors without bypassing source validation.",
+  "changes": [
+    "Advisory cell-level diagnostics and explicit separator confirmation",
+    "Summary label selection, highlighted fields and local download-lock explanation",
+    "Early source capture validation, unit/browser regressions and documentation"
+  ],
+  "decisions": [
+    {
+      "decision": "No silent correction or invented values",
+      "reason": "OCR ambiguity and accounting integrity; confirm against source before applying"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #181",
+      "evidence": "Merged 7c1e5f7fd81c92f6041c89637c7ac420ceb46f8e; all six PR workflows succeeded"
+    },
+    {
+      "status": "pending",
+      "claim": "Current exact-head CI",
+      "evidence": "Regression tests authored, not yet executed by observed CI"
+    },
+    {
+      "status": "not-run",
+      "claim": "Owner source review and actual handwriting accuracy",
+      "evidence": "Screenshot records baseline only"
+    }
+  ],
+  "risks": [
+    "Diagnostics are not exhaustive and do not prove correct transcription",
+    "Separator candidates may be wrong; source confirmation required",
+    "Reference numbers and missing digits cannot be inferred"
+  ],
+  "rollback": "Revert scoped PR; no journal, provider, deployment or lock changes.",
+  "next": [
+    {
+      "task": "Verify CI and review",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All six exact-head workflows pass"
+    },
+    {
+      "task": "Check real UI with dummy images",
+      "status": "eligible",
+      "owner": "Owner",
+      "acceptance": "Confirm source corrections, pass totals and review, download existing outputs"
+    }
+  ]
+}
