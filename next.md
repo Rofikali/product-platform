@@ -780,3 +780,8 @@ PR #187 merged at d874f5caaf3bdef263d736c8dde971db3e6e8c37 with six passing work
 ### Combined image admission — 2026-12-15
 
 PR #188 merged at 3063c7358956204dc85da7bb0afe55e5261c5454 with six successful checks. Verify combined-image candidate exact-head CI. Next: compare representative dummy handwritten pages using the merged benchmark, investigate locally packaged vision models and multi-page PDF only after dependency/asset and source-provenance review. No production deployment authorization assumed.
+
+
+### OCR performance and release evidence — 2026-12-15
+
+PR #189 merged at 003e7893a40723af90676d28577dca428f494587; exact-head and main six checks passed. Main Accounting CI run 49548815220 verified 30 assets, 25,357,277 bytes, max asset 3,905,767 bytes; two upstream language-data notice leads remain. Verify performance/stacked-layout candidate. Next independent dummy handwriting and physical-device acceptance, PDF dependency admission, upstream notices and release gates; no automatic production deploy.
