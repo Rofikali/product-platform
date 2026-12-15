@@ -37,6 +37,16 @@
       "status": "pending",
       "claim": "Successor exact-head tests, actual shipped browser OCR and physical print",
       "evidence": "CI and owner/device evidence required"
+    },
+    {
+      "status": "failed",
+      "claim": "Initial browser source-side selection",
+      "evidence": "49507180483 job 152412232441, locator.selectOption timed out at line 371 waiting for exact ASRLM source side label; domain and earlier browser checks passed. Five other workflows passed."
+    },
+    {
+      "status": "pending",
+      "claim": "Accessible source-side control and exact-head regression",
+      "evidence": "Explicit label association and stable accessible name, assert selected value; no disabled or removed checks."
     }
   ],
   "risks": [

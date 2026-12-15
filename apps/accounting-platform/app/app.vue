@@ -865,7 +865,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
         <details><summary>ASRLM cash-book source review (cropped body)</summary>
             <p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
-            <label>ASRLM source side <select v-model="asrlmDraftSide"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select></label>
+            <label for="asrlm-source-side">ASRLM source side</label><select id="asrlm-source-side" v-model="asrlmDraftSide" aria-label="ASRLM source side"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select>
             <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
             <button type="button" :disabled="ocrBusy||imageBusy||mappingBusy||!previewDigest" @click="startAsrlmManualDraft">Start blank ASRLM source draft</button>
             <p>Manual fallback: compare every entry with the selected source image. Starting a new draft discards the current unretained draft.</p>

@@ -368,7 +368,10 @@ try{
    await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
    await sourceReview.waitFor();
    if(!await page.getByRole('button',{name:'Start blank ASRLM source draft'}).isVisible())await sourceReview.click();
-   await page.getByLabel('ASRLM source side',{exact:true}).selectOption(side);
+   const sideControl=page.getByRole('combobox',{name:'ASRLM source side',exact:true});
+   await sideControl.waitFor();
+   await sideControl.selectOption(side);
+   assert.equal(await sideControl.inputValue(),side);
    await page.getByRole('button',{name:'Start blank ASRLM source draft'}).click();
    const draftGrid=page.getByRole('region',{name:'ASRLM unposted source draft',exact:true});
    assert.equal(await draftGrid.locator('tbody tr').count(),19);
