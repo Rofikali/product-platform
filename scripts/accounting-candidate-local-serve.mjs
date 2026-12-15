@@ -9,7 +9,16 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.wasm':'application/wasm','.gz':'application/octet-stream','.png':'image/png','.ico':'image/x-icon','.woff2':'font/woff2'};
 // Never read a request-supplied filesystem path; only serve verified in-memory
 // assets, bounded by the candidate verifier. No provider emulation claim.
-export function createLocalAcceptanceServer(directory,commit,digest){
+// Codespaces mode admits one exact forwarded host, not arbitrary proxy headers.
+// The server cannot verify GitHub port visibility: the owner must keep it private.
+export function codespaceName(env=process.env){
+ assert.equal(env.CODESPACES,'true','Codespaces mode requires GitHub Codespaces');
+ assert.equal(env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN,'app.github.dev','unexpected Codespaces forwarding domain');
+ assert.match(env.CODESPACE_NAME??'',/^[a-z0-9](?:[a-z0-9-]{0,57}[a-z0-9])?$/,'invalid Codespaces name');
+ return env.CODESPACE_NAME;
+}
+export function createLocalAcceptanceServer(directory,commit,digest,{forwardedName=null}={}){
+ if(forwardedName!==null)assert.match(forwardedName,/^[a-z0-9](?:[a-z0-9-]{0,57}[a-z0-9])?$/);
  const receipt=verifyStaticCandidate(directory,commit,digest);
  const root=resolve(directory),meta=JSON.parse(readFileSync(join(root,'static-inventory.json'),'utf8'));
  assert.equal(hash(JSON.stringify(meta.files)),digest);
@@ -27,7 +36,10 @@ export function createLocalAcceptanceServer(directory,commit,digest){
    // This server intentionally has no API, redirect, upload or request logging.
    const answer=(status,extra={},body)=>{res.writeHead(status,{...headers,...extra});res.end(req.method==='HEAD'?undefined:body);};
    if(!['GET','HEAD'].includes(req.method)){answer(405,{'Allow':'GET, HEAD'});return;}
-   if(req.headers.host!=='127.0.0.1:'+server.address().port){answer(421);return;}
+   const port=server.address().port;
+   const admitted=['127.0.0.1:'+port];
+   if(forwardedName!==null)admitted.push(forwardedName+'-'+port+'.app.github.dev');
+   if(!admitted.includes(req.headers.host)){answer(421);return;}
    const url=req.url??'';
    if(!url.startsWith('/')||url.startsWith('//')||url.length>4096){answer(400);return;}
    let pathname;try{pathname=decodeURIComponent(url.split('?')[0]);}catch{answer(400);return;}
@@ -67,13 +79,15 @@ export async function probeLocalCandidate(directory,commit,digest){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [directory,commit,digest,mode,...extra]=process.argv.slice(2);
- assert.ok(!extra.length&&directory&&commit&&digest,'usage: serve DIR EXPECTED_COMMIT EXPECTED_INVENTORY_SHA256 [PORT|--probe]');
+ assert.ok(directory&&commit&&digest&&(extra.length===0||extra.length===1&&extra[0]==='--codespaces'&&mode!=='--probe'),'usage: serve DIR EXPECTED_COMMIT EXPECTED_INVENTORY_SHA256 [PORT|--probe] [--codespaces]');
  if(mode==='--probe')console.log('ACCOUNTING_LOCAL_ACCEPTANCE_SERVER_PASS '+JSON.stringify(await probeLocalCandidate(directory,commit,digest)));
  else{
    const port=mode===undefined?4173:Number(mode);
    assert.ok(Number.isInteger(port)&&port>0&&port<=65535,'invalid port');
-   const {server}=createLocalAcceptanceServer(directory,commit,digest);
+   const forwardedName=extra.length?codespaceName():null;
+   const {server}=createLocalAcceptanceServer(directory,commit,digest,{forwardedName});
    const url=await listenLocal(server,port);
    console.log('Local training candidate: '+url+' (loopback only, not a release)');
+   if(forwardedName)console.log('Codespaces browser: https://'+forwardedName+'-'+port+'.app.github.dev (verify Private port visibility in Ports panel; synthetic data only)');
  }
 }

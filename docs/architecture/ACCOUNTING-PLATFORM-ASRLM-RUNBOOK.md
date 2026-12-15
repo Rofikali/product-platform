@@ -27,3 +27,8 @@ A. Current PR: config + source copies, pair reconciliation, source print/CSV and
 ## Observed diagnostic
 
 Native Tesseract 5.5.0, asm+eng, sparse text PSM 11, manually cropped original WEBP converted locally to PNG: 78 receipt and 101 payment recognized words. Opening fields were missed; date, reference, Assamese words and grid artifacts were observed. No field-level accuracy rate calculated. Browser Tesseract.js 7/WASM exact assets not exercised against these images here. Keep original images private; record only dummy facts and observations in Git.
+
+
+### Accounting private Codespaces preview — 2026-12-15
+2026-12-15 Codespaces recovery: owner console reported untracked apps/accounting-platform/pnpm-lock.yaml, Node 24.22.2 instead of 24.23.0, pnpm already correct 12.26.0, then missing dist/unified-products after failed build. Preserve nested lock outside checkout, use exact pins and stop on failure; do not relax source/lock guards. #171 merged 497aa6214480c917ae4a182f0d2006b58eacb321 with all six exact-head and main checks passed. Add Accounting-only private Codespaces launcher and opt-in exact derived app.github.dev Host while binding loopback; default policy unchanged, no trust of proxy-supplied host headers. GitHub Ports visibility must be manually checked Private; only synthetic data, no public port or provider publication. Fresh local export and independent evidence; simulate host/method/path checks in existing test. Actual Codespaces proxy and physical user acceptance not exercised here. Full unified export still excludes Accounting; no dependency or lock changes.
+See docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md.

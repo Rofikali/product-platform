@@ -1,0 +1,49 @@
+{
+  "id": "acc-13-codespaces-private-preview",
+  "date": "2026-12-15",
+  "status": "in-progress",
+  "scope": "Owner Codespaces recovery and private Accounting-only preview",
+  "baseline": "497aa6214480c917ae4a182f0d2006b58eacb321",
+  "objective": "Recover from observed local blockers without weakening source guards; provide private forwarded static candidate",
+  "changes": [
+    "Opt-in exact Codespaces host, unchanged loopback bind",
+    "Host/method/metadata negative tests",
+    "Accounting-only launcher with pinned toolchain and isolated verified export",
+    "Recovery and test runbook"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not delete or admit untracked nested lock; preserve outside checkout",
+      "reason": "Root source guards are intentional"
+    },
+    {
+      "decision": "Use private port and synthetic data only; no automatic public access",
+      "reason": "GitHub visibility must be owner-verified"
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "#171 exact head and main six workflows",
+      "evidence": "497aa6214480c917ae4a182f0d2006b58eacb321; main Accounting 49508131877, unified 49508132188"
+    },
+    {
+      "status": "pending",
+      "claim": "New exact-head tests and actual Codespaces access",
+      "evidence": "Simulated HTTP tests and owner Codespaces observation required"
+    }
+  ],
+  "risks": [
+    "Actual forwarded proxy behavior and private visibility not verified",
+    "Codespaces may incur charges beyond allowance"
+  ],
+  "rollback": "Revert scoped PR; stop server and Codespace; preserve export and local lock backup",
+  "next": [
+    {
+      "task": "Verify and merge then run private Codespaces acceptance",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Applicable CI, actual private browser access, source sample acceptance"
+    }
+  ]
+}
