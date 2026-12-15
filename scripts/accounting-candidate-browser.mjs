@@ -407,7 +407,7 @@ try{
  await receiptPage.getByRole('columnheader',{name:'তাৰিখ',exact:true}).waitFor();
  assert.equal(await receiptPage.locator('tbody tr').count(),19);
  const receiptRow=receiptPage.locator('tbody tr').filter({hasText:'R101'});
- assert.deepEqual(await receiptRow.locator('td').allTextContents(),['2025-04-05','Savings · M01','','R101','1000.00','0.00','1000.00']);
+ assert.deepEqual(await receiptRow.locator('td').allTextContents(),['2025-04-05','Savings · M01','','R101','1,000.00','0.00','1,000.00']);
  await basic.getByRole('button',{name:'খৰচ — Payments',exact:true}).click();
  const paymentPage=basic.getByRole('region',{name:'Basic payment page 1',exact:true});
  const paymentRow=paymentPage.locator('tbody tr').filter({hasText:'V102'});
