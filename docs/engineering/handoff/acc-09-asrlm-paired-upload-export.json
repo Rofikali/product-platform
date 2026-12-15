@@ -9,7 +9,8 @@
     "Bounded one/two-file input and title-band OCR exact configured labels",
     "Separate editable drafts and explicit fallback on ambiguous heading",
     "Reuse source review, CSV, A4 print/PDF, existing XLSX writer",
-    "Actual synthetic paired OCR and source XLSX regression"
+    "Actual synthetic paired OCR and source XLSX regression",
+    "Display original page preview for uncertain heading; add combined reconciled CSV and Excel using existing exporters, no new library."
   ],
   "decisions": [
     {

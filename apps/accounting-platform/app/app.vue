@@ -180,6 +180,8 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide){
    const expected=generation+2
    await prepareImage(item.file,true)
    if(epoch!==uploadEpoch||generation!==expected||!previewDigest.value||imageError.value)throw Error('Image preparation failed.')
+   if(item.preview)URL.revokeObjectURL(item.preview)
+   item.preview=URL.createObjectURL(preparedBlob!)
    let side=chosen
    if(!side){
      const crop=asrlmTitleCrop(asrlm,imageWidth.value,imageHeight.value)
@@ -244,12 +246,21 @@ function retainUploadDraft(item:UploadDraft){
    removeUploadDraft(item)
  }catch(e){item.error=e instanceof Error?e.message:'Unable to save source page.'}
 }
-async function exportAsrlmSourceXlsx(side:AsrlmSide){
+function pairedSourceRows(){
+ if(!asrlmPair.value?.report||!asrlmPages.value.receipt||!asrlmPages.value.payment)throw Error('ASRLM_PAIR_REVIEW_REQUIRED')
+ return [...asrlmSourceCsvRows(asrlm,asrlmPages.value.receipt),Array<string>(9).fill(''),...asrlmSourceCsvRows(asrlm,asrlmPages.value.payment)]
+}
+function exportAsrlmPairCsv(){
+ asrlmPairError.value=''
+ try{downloadReport(new Blob([csvReport(pairedSourceRows())],{type:'text/csv;charset=utf-8'}),'training-asrlm-source-both.csv')}
+ catch(e){asrlmPairError.value=e instanceof Error?e.message:'ASRLM_EXPORT_FAILED'}
+}
+async function exportAsrlmSourceXlsx(side:AsrlmSide|'both'){
  if(xlsxBusy.value)return
  asrlmPairError.value='';xlsxBusy.value=true
  try{
-   const page=asrlmPages.value[side];if(!page)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
-   const cells=spreadsheetCells(asrlmSourceCsvRows(asrlm,page))
+   const rows=side==='both'?pairedSourceRows():(()=>{const page=asrlmPages.value[side];if(!page)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED');return asrlmSourceCsvRows(asrlm,page)})()
+   const cells=spreadsheetCells(rows)
    const {default:writeExcelFile}=await import('write-excel-file/universal-single-thread')
    const blob=await writeExcelFile(cells,{sheet:side,stickyRowsCount:2}).toBlob()
    if(blob.size<4||blob.size>8*1024*1024)throw Error('XLSX_SIZE_LIMIT')
@@ -1005,6 +1016,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p>{{item.file.name}}</p>
           <p v-if="item.error" role="alert">{{item.error}}</p>
           <template v-if="!item.rows.length&&!uploadBusy">
+            <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
             <button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</button>
           </template>
           <template v-if="item.rows.length">
@@ -1155,7 +1167,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <p v-if="asrlmPair?.error" role="alert">{{asrlmPair.error}} — source pages do not reconcile; compare against the original documents.</p>
       <div v-if="asrlmPair?.report" role="status">
         Paired source arithmetic matched · {{asrlmPair.report.from}} to {{asrlmPair.report.to}} · {{asrlmPair.report.transactions}} transaction rows · closing cash ₹{{money(asrlmPair.report.closing.cash)}} · bank ₹{{money(asrlmPair.report.closing.bank)}}. No journal postings.
-        <button type="button" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
+        <div class="opening-actions"><button type="button" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
+        <button type="button" @click="exportAsrlmPairCsv">Download both pages CSV</button>
+        <button type="button" :disabled="xlsxBusy" @click="exportAsrlmSourceXlsx('both')">Download both pages Excel</button></div>
       </div>
       <p v-if="asrlmPairError" role="alert">{{asrlmPairError}}</p>
       <div v-if="asrlmPrint" class="asrlm-print-content">
