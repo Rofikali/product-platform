@@ -406,6 +406,28 @@ try{
  assert.equal(await manualRecovery.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
  await manualRecovery.getByRole('button',{name:'Remove draft',exact:true}).click();
  console.log('ACCOUNTING_SIMPLE_RECOVERY_PASS — per-page worker failure, explicit retry, blank fallback without repeated OCR');
+ // A single composite file, reversed physical order, with exact parent lineage.
+ const composite=Buffer.from(await page.evaluate(async inputs=>{
+   const c=document.createElement('canvas');c.width=2886;c.height=2048;
+   const ctx=c.getContext('2d');
+   for(const [i,bytes] of inputs.entries()){
+     const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}));
+     ctx.drawImage(bitmap,i*1443,0);bitmap.close();
+   }
+   return Array.from(new Uint8Array(await (await new Promise(resolve=>c.toBlob(resolve,'image/png'))).arrayBuffer()));
+ },[Array.from(await fullAsrlm('payment')),Array.from(await fullAsrlm('receipt'))]));
+ await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'combined.png',mimeType:'image/png',buffer:composite});
+ await page.getByText('Extraction finished. Check both pages and correct any unclear fields.',{exact:true}).waitFor({timeout:240000});
+ for(const [side,ref,index] of [['payment','V101',1],['receipt','R101',2]]){
+   const grid=page.getByRole('region',{name:'Extracted '+side+' page',exact:true});
+   await grid.waitFor();
+   assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),ref);
+   await grid.getByText('Combined image source — region '+index+' of 2',{exact:true}).click();
+   assert.equal(await grid.getByTestId('asrlm-composite-parent').textContent(),createHash('sha256').update(composite).digest('hex'));
+   assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+   await grid.getByRole('button',{name:'Remove draft',exact:true}).click();
+ }
+ console.log('ACCOUNTING_COMPOSITE_PASS — one file, two crops, exact parent digest, heading-based side, review gated');
  await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles([
    {name:'first.png',mimeType:'image/png',buffer:await fullAsrlm('payment')},
    {name:'second.png',mimeType:'image/png',buffer:await fullAsrlm('receipt')}
