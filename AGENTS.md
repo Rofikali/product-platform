@@ -674,3 +674,8 @@ Default simple ASRLM OCR may use a bounded geometry-aware grid-suppressed input 
 ### Targeted numeric OCR — 2026-12-15
 
 Targeted numeric OCR is automatic but advisory. Reuse the local OCR worker and existing deadline for at most four nonblank malformed date/amount cells per successful page recognition. Never fill blanks or choose alternatives by balancing totals. Confirm against original source and retain all review/export gates.
+
+
+### Targeted Assamese-aware particulars — 2026-12-15
+
+Assamese-aware particulars rereads are bounded, advisory and source-local. Reuse existing mixed Assamese/English models, cell geometry and shared OCR deadline; clear numeric whitelist before rereading text. Never infer summary labels or translate source text; explicit confirmation resets review.
