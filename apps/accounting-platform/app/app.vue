@@ -863,11 +863,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <p>For a supported printed table, extract the rows directly into editable fields below. Choose SHG or VO in project settings first. Review all cells before mapping and posting; unsupported layouts require manual review.</p>
         <button v-if="ocrBusy" type="button" @click="clearRecognition">Discard recognition</button>
         <p v-if="ocrStatus" role="status">{{ocrStatus}}</p><p v-if="ocrError" role="alert">{{ocrError}}</p>
-        <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
-          <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
-          <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
-          <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
-          <details><summary>ASRLM cash-book source review (cropped body)</summary>
+        <details><summary>ASRLM cash-book source review (cropped body)</summary>
             <p>Crop precisely to the 19 body rows, excluding headings and page margins, then recognize text locally. Select the source side yourself. This configured geometry produces a draft, not a verified transaction; blank or incorrect OCR cells must be reviewed.</p>
             <label>ASRLM source side <select v-model="asrlmDraftSide"><option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].title}} — {{asrlm.sides[side].english}}</option></select></label>
             <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractAsrlmDraft">Extract ASRLM body fields</button>
@@ -885,6 +881,11 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             </div>
             <p v-if="asrlmDraftError" role="alert">{{asrlmDraftError}}</p>
           </details>
+        <div v-if="ocrSource"><p>Unposted text draft · image SHA-256: <span class="ocr-hash">{{ocrSource}}</span></p>
+          <p>For a cropped, regular printed table matching the configured column widths, extract candidate cells from OCR word coordinates. This is not general handwriting or arbitrary table detection. The first row must have matching field headers.</p>
+          <button type="button" :disabled="!ocrGeometry||ocrBusy||imageBusy||mappingBusy" @click="extractImageTable">Extract configured table from image</button>
+          <p v-if="geometryInfo" role="status">{{geometryInfo}}</p>
+          
           <div v-if="fieldGrid" class="ocr-field-workspace" aria-label="Extracted accounting fields" role="region">
             <div><h3>Source image</h3><img :src="previewUrl" alt="Source for accounting field review" class="document-preview"></div>
             <div><h3>Extracted accounting fields — unposted</h3>

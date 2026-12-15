@@ -352,6 +352,53 @@ try{
  assert.equal(pdf.subarray(0,4).toString(),'%PDF');
  await page.emulateMedia({media:'screen'});
  console.log('ACCOUNTING_BATCH_EXPORT_PASS — atomic posting, CSV totals, browser print PDF');
+ // Manual source-copy fallback works without OCR and does not mutate journal.
+ await page.getByRole('button',{name:'Clear training project'}).click();
+ const sourceImage=async(side)=>Buffer.from(await page.evaluate(async side=>{
+   const c=document.createElement('canvas');c.width=1000;c.height=950;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,1000,950);
+   ctx.fillStyle='#000';ctx.font='22px Arial';
+   const rows=side==='receipt'?['01/04/25 | আগৰ জমা | 100 00 | 100','মুঠ জমা | 100 00 | 100']:['মুঠ খৰচ | 0 00 | 0','02/04/25 | হাতত থকা জমা | 100 00 | 100','সৰ্বমুঠ | 100 00 | 100'];
+   rows.forEach((row,i)=>ctx.fillText(row,20,35+i*50));
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ },side));
+ const sourceReview=page.getByText('ASRLM cash-book source review (cropped body)',{exact:true});
+ const fillSource=async(side,rows)=>{
+   await page.getByLabel('Select document image').setInputFiles({name:side+'-review.png',mimeType:'image/png',buffer:await sourceImage(side)});
+   await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+   await sourceReview.waitFor();
+   if(!await page.getByRole('button',{name:'Start blank ASRLM source draft'}).isVisible())await sourceReview.click();
+   await page.getByLabel('ASRLM source side',{exact:true}).selectOption(side);
+   await page.getByRole('button',{name:'Start blank ASRLM source draft'}).click();
+   const draftGrid=page.getByRole('region',{name:'ASRLM unposted source draft',exact:true});
+   assert.equal(await draftGrid.locator('tbody tr').count(),19);
+   for(const [i,row] of rows.entries())for(const [j,value] of row.entries())if(value)await draftGrid.locator('tbody tr').nth(i).locator('input').nth(j).fill(value);
+   await draftGrid.getByRole('button',{name:'Check source totals'}).click();
+   await draftGrid.getByText(/Arithmetic matched/).waitFor();
+   const consent=draftGrid.getByLabel('I checked every source cell, including blanks, against the image');
+   await consent.check();
+   const field=draftGrid.locator('tbody tr').first().locator('input').nth(1);
+   const old=await field.inputValue();await field.fill(old+' ');assert.equal(await consent.isChecked(),false);
+   await field.fill(old);await draftGrid.getByRole('button',{name:'Check source totals'}).click();await consent.check();
+   await draftGrid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).click();
+   await page.getByRole('region',{name:'Reviewed ASRLM source pages'}).getByText(new RegExp(side==='receipt'?'জমা — Source copy retained':'খৰচ — Source copy retained')).waitFor();
+ };
+ await fillSource('receipt',[['01/04/25','আগৰ জমা','','','100','00','','','100'],['','মুঠ জমা','','','100','00','','','100']]);
+ await fillSource('payment',[['','মুঠ খৰচ','','','0','00','','','0'],['02/04/25','হাতত থকা জমা','','','100','00','','','100'],['','সৰ্বমুঠ','','','100','00','','','100']]);
+ const retained=page.getByRole('region',{name:'Reviewed ASRLM source pages',exact:true});
+ await retained.getByText(/Paired source arithmetic matched/).waitFor();
+ await page.getByText('No posted transactions.').waitFor();
+ // Verify print selection and exact source text; physical PDF/print acceptance remains separate.
+ await page.evaluate(()=>{window.__asrlmOriginalPrint=window.print;window.print=()=>{
+   window.__asrlmPrintSnapshot=Array.from(document.querySelectorAll('.asrlm-print-sheet')).map(el=>el.textContent);
+ };});
+ await retained.getByRole('button',{name:'Print both reviewed source pages / Save as PDF'}).click();
+ const printSnapshot=await page.evaluate(()=>{const v=window.__asrlmPrintSnapshot;window.print=window.__asrlmOriginalPrint;delete window.__asrlmOriginalPrint;delete window.__asrlmPrintSnapshot;return v;});
+ assert.equal(printSnapshot.length,2);assert.ok(printSnapshot[0].includes('আগৰ জমা'));assert.ok(printSnapshot[1].includes('হাতত থকা জমা'));
+ await page.getByRole('button',{name:'Clear training project'}).click();
+ await retained.getByText('জমা — No retained source page',{exact:true}).waitFor();
+ await retained.getByText('খৰচ — No retained source page',{exact:true}).waitFor();
+ console.log('ACCOUNTING_ASRLM_SOURCE_PAIR_PASS — manual fallback, explicit review, retained pair, print selection and project reset');
  // Actual printed table image, independent of manually edited TSV tests above.
  await page.getByRole('button',{name:'Clear training project'}).click();
  await page.getByText('No posted transactions.').waitFor();

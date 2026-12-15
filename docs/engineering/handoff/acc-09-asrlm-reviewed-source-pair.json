@@ -9,7 +9,8 @@
     "Immutable source copies with explicit review and original/preview digests",
     "Date order and cross-page total checks; original text CSV and dedicated A4 print",
     "Manual fallback and memory-only review UI",
-    "Full runbook and nested agent/skill continuity"
+    "Full runbook and nested agent/skill continuity",
+    "Manual fallback moved outside OCR-result guard; browser regression for distinct image selection, review invalidation, paired source retention, print selection and clearing on reset"
   ],
   "decisions": [
     {
