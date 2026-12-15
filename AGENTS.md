@@ -684,3 +684,8 @@ Assamese-aware particulars rereads are bounded, advisory and source-local. Reuse
 ### OCR accuracy comparison — 2026-12-15
 
 OCR accuracy metrics compare a memory-only first-pass grid with explicitly user-reviewed transcription, not independent truth. Exclude mutual blanks; report exact, missing, unexpected and different occupied cells, with numeric/date and particulars subsets. No financial cells, source digest, filename or image in metric downloads; never use metrics to bypass validation.
+
+
+### Combined image admission — 2026-12-15
+
+Combined ASRLM input is admitted only for two equal-size upright pages split at a midpoint by calibrated aspect ratios. Maintain parent-file SHA-256 and crop SHA-256 plus normalized layout/dimensions/index. Never accept duplicate crop, same parent region, conflicting parent geometry or parent-as-child. Original review and reconciliation remain mandatory. No new vision model until licensing, packaging, privacy and comparative accuracy are verified.

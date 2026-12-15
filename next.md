@@ -775,3 +775,8 @@ PR #186 merged at 8084d8d1aabbad4cc7a4daedf58950c1b7d788dd after all six checks 
 ### OCR accuracy comparison — 2026-12-15
 
 PR #187 merged at d874f5caaf3bdef263d736c8dde971db3e6e8c37 with six passing workflows. Verify OCR benchmark candidate CI; collect separately verified dummy handwritten samples and compare the same source grids across versions before further recognition heuristics. Metrics are user-reviewed comparisons, not independently verified ground truth.
+
+
+### Combined image admission — 2026-12-15
+
+PR #188 merged at 3063c7358956204dc85da7bb0afe55e5261c5454 with six successful checks. Verify combined-image candidate exact-head CI. Next: compare representative dummy handwritten pages using the merged benchmark, investigate locally packaged vision models and multi-page PDF only after dependency/asset and source-provenance review. No production deployment authorization assumed.

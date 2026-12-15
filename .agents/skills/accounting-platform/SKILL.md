@@ -77,3 +77,8 @@ Inspect suspicious summary and mixed-script particulars with the existing local 
 ### OCR accuracy comparison — 2026-12-15
 
 Benchmark exact NFC/trimmed cell equality against reviewed transcription, excluding mutual blanks. Formatting differences count. Report missing/unexpected/different, numeric/date and particulars subsets; null denominator yields no accuracy. Separate printed synthetic fixtures from representative handwriting evidence.
+
+
+### Combined image admission — 2026-12-15
+
+Composite source handling: normalize under existing pixel/byte limits, accept only two upright midpoint regions, use existing OCR/validation path per crop, compare parent and crop, reject same-region or incompatible parent lineage, export source lineage. No automatic postings, API calls, or newly admitted vision model.

@@ -293,3 +293,8 @@ Targeted Assamese-aware particulars reread candidate: three nonblank suspicious 
 ### OCR accuracy comparison — 2026-12-15
 
 Add first-pass vs reviewed-transcription accuracy comparison with occupied-cell denominator, numeric/particulars subsets, aggregate-only export and printed fixture smoke measurement. Pending exact-head CI and independent handwritten ground-truth benchmark; do not claim improved accuracy until measured.
+
+
+### Combined image admission — 2026-12-15
+
+Combined-image candidate covers bounded equal-size midpoint layouts, source lineage, duplicate-region rejection, existing OCR/review/export reuse and synthetic regressions. Desktop/mobile actual acceptance and arbitrary layouts not established. Browser-local vision feasibility assessment recorded separately; no model admission until compatible packaging and comparative handwriting evidence exist. Multi-page PDF remains pending.

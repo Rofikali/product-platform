@@ -674,3 +674,8 @@ After full-page and numeric OCR, Accounting can automatically reread up to three
 ### OCR accuracy comparison — 2026-12-15
 
 After checking totals and confirming the source, the OCR review panel can display and download aggregate recognition metrics against your reviewed transcription. Mutual blanks are excluded. This is not independent handwriting ground truth; use dummy samples.
+
+
+### Combined image admission — 2026-12-15
+
+One image can contain both upright cash-book pages side by side or stacked, with equal page sizes. The app splits the normalized image at its midpoint and recognizes each region; inspect both crops and full source. Unsupported layouts require separate images. Existing source exports include composite lineage. No provider integration or paid service.

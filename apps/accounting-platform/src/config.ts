@@ -516,9 +516,35 @@ export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly 
 
 // A reviewed source copy is deliberately not a journal posting, opening or
 // closure. Retain original text, blanks and row positions for the document.
-export function captureAsrlmPage(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],originalSha256:string,previewSha256:string,reviewed:boolean){
+// Split pages preserve the digest of the uploaded composite and the exact
+// nonoverlapping region of the normalized composite. The crop file retains
+// its own digest; no fabricated digest or relaxation of duplicate guards.
+export type AsrlmSplitSource=Readonly<{parentSha256:string;layout:'horizontal'|'vertical';index:0|1;width:number;height:number}>
+export function planAsrlmSplit(width:number,height:number){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<100||height<100||width>4096||height>4096||width*height>8_000_000)throw Error('ASRLM_SPLIT_DIMENSIONS')
+ const upright=(w:number,h:number)=>w>=100&&h>=100&&h/w>=1.3&&h/w<=1.6
+ if(upright(width,height))return null
+ const halfW=Math.floor(width/2),halfH=Math.floor(height/2)
+ if(upright(halfW,height)&&upright(width-halfW,height))return {layout:'horizontal' as const,regions:[{x:0,y:0,width:halfW,height},{x:halfW,y:0,width:width-halfW,height}]}
+ if(upright(width,halfH)&&upright(width,height-halfH))return {layout:'vertical' as const,regions:[{x:0,y:0,width,height:halfH},{x:0,y:halfH,width,height:height-halfH}]}
+ throw Error('ASRLM_SPLIT_LAYOUT — use two separate upright page images')
+}
+function validateAsrlmSplitSource(split:AsrlmSplitSource|undefined){
+ if(!split)return undefined
+ if(!/^[a-f0-9]{64}$/.test(split.parentSha256)||![0,1].includes(split.index)||planAsrlmSplit(split.width,split.height)?.layout!==split.layout)throw Error('ASRLM_SPLIT_IDENTITY')
+ return Object.freeze({...split})
+}
+export function asrlmSourceConflicts(a:{originalSha256:string;split?:AsrlmSplitSource},b:{originalSha256:string;split?:AsrlmSplitSource}){
+ if(a.originalSha256===b.originalSha256)return true
+ if(a.split?.parentSha256===b.originalSha256||b.split?.parentSha256===a.originalSha256)return true
+ if(a.split&&b.split&&a.split.parentSha256===b.split.parentSha256)return a.split.layout!==b.split.layout||a.split.width!==b.split.width||a.split.height!==b.split.height||a.split.index===b.split.index
+ return false
+}
+export function captureAsrlmPage(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],originalSha256:string,previewSha256:string,reviewed:boolean,split?:AsrlmSplitSource){
  if(reviewed!==true)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
  if(!/^[a-f0-9]{64}$/.test(originalSha256)||!/^[a-f0-9]{64}$/.test(previewSha256))throw Error('ASRLM_SOURCE_DIGEST')
+ const provenance=validateAsrlmSplitSource(split)
+ if(provenance?.parentSha256===originalSha256)throw Error('ASRLM_SPLIT_IDENTITY')
  const report=reviewAsrlmBody(format,side,rows)
  let openingDate='',closingDate='',last='',firstTransaction='',lastTransaction=''
  for(const row of rows){
@@ -534,25 +560,25 @@ export function captureAsrlmPage(format:AsrlmFormat,side:AsrlmSide,rows:readonly
    }
  }
  const snapshot=Object.freeze(rows.map(row=>Object.freeze([...row])))
- return Object.freeze({formatId:format.id,formatVersion:format.version,side,originalSha256,previewSha256,rows:snapshot,openingDate,closingDate,firstTransaction,lastTransaction,report,postingAuthorized:false as const})
+ return Object.freeze({formatId:format.id,formatVersion:format.version,side,originalSha256,previewSha256,...(provenance?{split:provenance}:{}),rows:snapshot,openingDate,closingDate,firstTransaction,lastTransaction,report,postingAuthorized:false as const})
 }
 export type AsrlmSourcePage=ReturnType<typeof captureAsrlmPage>
 export function reconcileAsrlmSourcePair(format:AsrlmFormat,receipt:AsrlmSourcePage,payment:AsrlmSourcePage){
  // Revalidate the snapshots instead of trusting a cached summary.
- const r=captureAsrlmPage(format,'receipt',receipt.rows,receipt.originalSha256,receipt.previewSha256,true)
- const p=captureAsrlmPage(format,'payment',payment.rows,payment.originalSha256,payment.previewSha256,true)
- if(receipt.side!=='receipt'||payment.side!=='payment'||receipt.formatId!==format.id||payment.formatId!==format.id||receipt.formatVersion!==format.version||payment.formatVersion!==format.version||r.originalSha256===p.originalSha256)throw Error('ASRLM_PAIR_IDENTITY')
+ const r=captureAsrlmPage(format,'receipt',receipt.rows,receipt.originalSha256,receipt.previewSha256,true,receipt.split)
+ const p=captureAsrlmPage(format,'payment',payment.rows,payment.originalSha256,payment.previewSha256,true,payment.split)
+ if(receipt.side!=='receipt'||payment.side!=='payment'||receipt.formatId!==format.id||payment.formatId!==format.id||receipt.formatVersion!==format.version||payment.formatVersion!==format.version||asrlmSourceConflicts(r,p))throw Error('ASRLM_PAIR_IDENTITY')
  if(!r.openingDate||!p.closingDate||r.openingDate>p.closingDate)throw Error('ASRLM_PAIR_PERIOD')
  for(const date of [r.firstTransaction,r.lastTransaction,p.firstTransaction,p.lastTransaction])if(date&&(date<r.openingDate||date>p.closingDate))throw Error('ASRLM_PAIR_PERIOD')
  if(!asrlmEqual(r.report.overall,p.report.overall))throw Error('ASRLM_PAIR_TOTAL_MISMATCH')
  return Object.freeze({from:r.openingDate,to:p.closingDate,receipts:r.report.movement,payments:p.report.movement,opening:r.report.opening,closing:p.report.closing!,overall:r.report.overall,transactions:r.report.transactions+p.report.transactions,postingAuthorized:false as const})
 }
 export function asrlmSourceCsvRows(format:AsrlmFormat,page:AsrlmSourcePage):string[][]{
- const checked=captureAsrlmPage(format,page.side,page.rows,page.originalSha256,page.previewSha256,true)
+ const checked=captureAsrlmPage(format,page.side,page.rows,page.originalSha256,page.previewSha256,true,page.split)
  if(page.formatId!==format.id||page.formatVersion!==format.version)throw Error('ASRLM_PAIR_IDENTITY')
  const line=(text:string)=>[text,...Array<string>(8).fill('')]
  const headers=format.columns.flatMap(col=>col.split===undefined?[col.label]:[col.label,''])
- return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'),headers,...checked.rows.map(row=>[...row])]
+ return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'+(checked.split?' | Composite '+checked.split.layout+' region '+(checked.split.index+1)+'/2 | Parent SHA-256 '+checked.split.parentSha256+' | Crop SHA-256 '+checked.originalSha256:'')),headers,...checked.rows.map(row=>[...row])]
 }
 
 
