@@ -58,3 +58,8 @@ Grid suppression is experimental OCR-only processing. Never mutate original sour
 ### Targeted numeric OCR — 2026-12-15
 
 Reuse the same local worker and 60-second deadline for bounded numeric/date cell rereads when the page side is automatically recognized. Never mutate the original OCR grid automatically, infer absent values or score a candidate by balanced totals. Alternative confirmation resets review; hide stale alternatives when the cell changes.
+
+
+### Targeted Assamese-aware particulars — 2026-12-15
+
+Keep text rereads advisory, reuse existing worker and deadline, target only nonblank suspicious particulars. Summary-like geometry is a hint, not a role assignment. No automatic replacements or translation; candidate confirmation invalidates source review.
