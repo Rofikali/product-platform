@@ -365,13 +365,37 @@ try{
  const fullAsrlm=async side=>Buffer.from(await page.evaluate(async side=>{
    const c=document.createElement('canvas');c.width=1443;c.height=2048;
    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
-   ctx.fillStyle='#000';ctx.font='42px Arial, sans-serif';ctx.fillText(side==='payment'?'Payments':'Receipts',620,350);
+   ctx.fillStyle='#000';ctx.font='42px Arial, sans-serif';ctx.fillText(side==='unknown'?'Unknown':side==='payment'?'Payments':'Receipts',620,350);
    ctx.font='25px Arial, sans-serif';
    ctx.fillText(side==='payment'?'V101':'R101',710,549);
    ctx.fillText('450',794,549);ctx.fillText('00',912,549);ctx.fillText('450',1183,549);
    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
    return Array.from(new Uint8Array(await blob.arrayBuffer()));
  },side));
+ // Exercise the simple uploader's own recovery path using the actual worker asset.
+ const recoveryWorker=workerUrls[0];assert.ok(recoveryWorker&&new URL(recoveryWorker).origin===origin);
+ await context.route(recoveryWorker,route=>route.fulfill({status:404,contentType:'text/plain',body:'missing'}));
+ await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'recovery.png',mimeType:'image/png',buffer:await fullAsrlm('unknown')});
+ const unidentified=page.getByRole('region',{name:/^Unidentified page /});
+ await unidentified.getByRole('alert').filter({hasText:'Image preparation failed:'}).waitFor();
+ await unidentified.getByRole('status').filter({hasText:'Worker asset HTTP status 404'}).waitFor();
+ assert.equal(await unidentified.getByRole('button',{name:'Use Receipts',exact:true}).count(),0);
+ assert.equal(await unidentified.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 0');
+ await context.unroute(recoveryWorker);
+ await unidentified.getByRole('button',{name:'Retry local extraction',exact:true}).click();
+ await unidentified.getByRole('button',{name:'Use Receipts',exact:true}).waitFor({timeout:120000});
+ assert.equal(await unidentified.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
+ assert.equal(await unidentified.getByText(/Worker asset HTTP status 404/).count(),0);
+ await unidentified.getByText('Manual entry if recognition is unavailable',{exact:true}).click();
+ await unidentified.getByRole('button',{name:'Enter Receipts manually',exact:true}).click();
+ const manualRecovery=page.getByRole('region',{name:'Extracted receipt page',exact:true});
+ await manualRecovery.getByText(/Manual draft opened without rerunning OCR/).waitFor();
+ assert.equal(await manualRecovery.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
+ assert.equal(await manualRecovery.locator('tbody tr').count(),19);
+ assert.equal(await manualRecovery.locator('tbody tr').first().locator('input').nth(3).inputValue(),'');
+ assert.equal(await manualRecovery.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ await manualRecovery.getByRole('button',{name:'Remove draft',exact:true}).click();
+ console.log('ACCOUNTING_SIMPLE_RECOVERY_PASS — per-page worker failure, explicit retry, blank fallback without repeated OCR');
  await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles([
    {name:'first.png',mimeType:'image/png',buffer:await fullAsrlm('payment')},
    {name:'second.png',mimeType:'image/png',buffer:await fullAsrlm('receipt')}
