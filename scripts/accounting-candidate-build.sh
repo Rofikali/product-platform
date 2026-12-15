@@ -243,9 +243,10 @@ NODE
 NODE
  node scripts/accounting-candidate-static-verify.mjs "$ACCOUNTING_LOCAL_STATIC_EXPORT" "$(git -C "$root" rev-parse HEAD)" "$(jq -er .inventorySha256 "$tmp/static-inventory.verify.json")" | tee "$tmp/portable-verification.log"
  node scripts/accounting-candidate-local-serve.mjs "$ACCOUNTING_LOCAL_STATIC_EXPORT" "$(git -C "$root" rev-parse HEAD)" "$(jq -er .inventorySha256 "$tmp/static-inventory.verify.json")" --probe | tee "$tmp/local-acceptance-server.log"
+ node scripts/accounting-candidate-preview-browser.mjs "$ACCOUNTING_LOCAL_STATIC_EXPORT" "$(git -C "$root" rev-parse HEAD)" "$(jq -er .inventorySha256 "$tmp/static-inventory.verify.json")" | tee "$tmp/preview-browser.log"
  if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    mkdir -p -- "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR"
-   cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
+   cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$tmp/preview-browser.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
  fi
 )

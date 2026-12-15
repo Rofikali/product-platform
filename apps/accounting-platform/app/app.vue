@@ -215,7 +215,7 @@ const profileConfig=computed(()=>config.profiles.find(p=>p.id===profile.value)!)
 const text=(id:FieldId)=>config.fields.find(f=>f.id===id)![language.value]
 const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 // Ephemeral, bounded image preparation. No OCR, persistence or network.
-const imageBusy=ref(false),imageError=ref(''),previewUrl=ref(''),imageWidth=ref(0),imageHeight=ref(0)
+const imageBusy=ref(false),imageError=ref(''),imageWorkerDiagnostic=ref(''),previewUrl=ref(''),imageWidth=ref(0),imageHeight=ref(0)
 const rotation=ref<0|90|180|270>(0),cropX=ref(0),cropY=ref(0),cropWidth=ref(0),cropHeight=ref(0)
 const deskew=ref(0),contrast=ref(100),threshold=ref(0),grayscale=ref(false)
 const previewWidth=ref(0),previewHeight=ref(0)
@@ -227,7 +227,7 @@ function clearImage(){
  clearRecognition();preparedBlob=null;
  generation++;activeAbort?.abort();activeWorker?.close();activeAbort=null;activeWorker=null;imageBusy.value=false;imageSource=null;sourceDigest.value='';previewDigest.value=''
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
- previewUrl.value='';imageError.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
+ previewUrl.value='';imageError.value='';imageWorkerDiagnostic.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
  cropX.value=0;cropY.value=0;cropWidth.value=0;cropHeight.value=0;rotation.value=0;deskew.value=0;contrast.value=100;threshold.value=0;grayscale.value=false
 }
 function showImage(result:Awaited<ReturnType<ImageWorker['transform']>>){
@@ -240,11 +240,23 @@ async function sha256(blob:Blob){
  const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
  return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
 }
+// Diagnose the trusted static worker asset, never the selected document.
+async function diagnoseImageWorker():Promise<string>{
+ try{
+   const url=new URL(imageWorkerUrl,location.href)
+   if(url.origin!==location.origin||url.username||url.password||url.search||url.hash)return 'Worker asset URL is not an admitted same-origin URL.'
+   const response=await fetch(url,{method:'HEAD',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)})
+   if(!response.ok)return 'Worker asset HTTP status '+response.status+'. Rebuild and open the current verified preview.'
+   const type=(response.headers.get('content-type')??'').split(';')[0]!.trim().toLowerCase()
+   if(!['text/javascript','application/javascript','text/ecmascript','application/ecmascript'].includes(type))return 'Worker asset has an invalid JavaScript content type. Use the verified preview server.'
+   return 'Worker asset is reachable with a JavaScript content type, but execution failed. Check browser Console and Network for the worker error; restart the verified preview and retry.'
+ }catch{return 'Worker asset could not be checked. Verify the preview server is still running and the browser can reach its static assets.'}
+}
 async function prepareImage(blob:Blob,first:boolean,options:ImageOptions={}){
  if(imageBusy.value)return
  if(first)clearImage()
  else clearRecognition()
- const ticket=++generation;imageBusy.value=true;imageError.value=''
+ const ticket=++generation;imageBusy.value=true;imageError.value='';imageWorkerDiagnostic.value=''
  let worker:ImageWorker|null=null
  try{
    const abort=new AbortController();activeAbort=abort
@@ -257,7 +269,13 @@ async function prepareImage(blob:Blob,first:boolean,options:ImageOptions={}){
    if(first){imageSource=result.blob;sourceDigest.value=originalHash;imageWidth.value=result.width;imageHeight.value=result.height;cropWidth.value=result.width;cropHeight.value=result.height}
    showImage(result);previewDigest.value=processedHash
  }catch(e){
-   if(ticket===generation)imageError.value=e instanceof Error?e.message:'IMAGE_PROCESS_FAILED'
+   if(ticket===generation){
+     imageError.value=e instanceof Error?e.message:'IMAGE_PROCESS_FAILED'
+     if(/WORKER_ERROR|START_FAILED|INVALID_URL/.test(imageError.value)){
+       const diagnostic=await diagnoseImageWorker()
+       if(ticket===generation)imageWorkerDiagnostic.value=diagnostic
+     }
+   }
  }finally{
    worker?.close()
    if(ticket===generation){activeWorker=null;activeAbort=null;imageBusy.value=false}
@@ -837,6 +855,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <label>Select document image <input type="file" accept="image/png,image/jpeg" :disabled="imageBusy" @change="selectImage"></label>
       <p v-if="imageBusy" role="status">Preparing image…</p>
       <p v-if="imageError" role="alert">{{imageError}}</p>
+      <p v-if="imageWorkerDiagnostic" role="status" data-testid="image-worker-diagnostic">{{imageWorkerDiagnostic}}</p>
       <div v-if="previewUrl" class="image-workspace">
         <img :src="previewUrl" alt="Prepared document preview" class="document-preview">
         <p>Source: {{imageWidth}} × {{imageHeight}} pixels · Preview: {{previewWidth}} × {{previewHeight}} pixels</p><dl class="image-digests"><dt>Original SHA-256</dt><dd data-testid="source-digest">{{sourceDigest}}</dd><dt>Preview SHA-256</dt><dd data-testid="preview-digest">{{previewDigest}}</dd></dl>
