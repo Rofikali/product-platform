@@ -434,6 +434,23 @@ try{
      const cell=cells.nth(i).locator('input').nth(j);
      if(await cell.inputValue()!==value)await cell.fill(value);
    }
+   if(grid===paymentDraft){
+     const total=cells.first().locator('input').nth(8);
+     const original=await total.inputValue();
+     await total.fill('22.350');
+     const corrections=grid.getByRole('region',{name:'OCR correction checklist'});
+     await corrections.getByRole('button',{name:'Confirm 22,350 from source',exact:true}).waitFor();
+     assert.equal(await total.inputValue(),'22.350');
+     assert.equal(await total.getAttribute('aria-invalid'),'true');
+     await corrections.getByRole('button',{name:'Confirm 22,350 from source',exact:true}).click();
+     assert.equal(await total.inputValue(),'22,350');
+     await total.fill(original);
+     const summary=cells.nth(1).locator('input').nth(1);
+     await summary.fill('I খৰচ');
+     await corrections.getByLabel('Printed summary label',{exact:true}).selectOption('মুঠ খৰচ');
+     assert.equal(await summary.inputValue(),'মুঠ খৰচ');
+     console.log('ACCOUNTING_OCR_CORRECTION_PASS — explicit separator and summary confirmation, no automatic mutation');
+   }
    const consent=grid.getByLabel('I checked every source cell against the image',{exact:true});
    const save=grid.getByRole('button',{name:'Retain reviewed ASRLM source page'});
    await grid.getByRole('button',{name:'Check source totals'}).click();
