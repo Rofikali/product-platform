@@ -1,4 +1,8 @@
 # Accounting candidate instructions
+
+### Accounting language and export UX — 2026-12-15
+
+Use presentation-only labels for source UI; never translate the raw source cells, inferred facts, dates or amounts. Existing capture/reconciliation/export methods remain mandatory. New save-and-download actions must retain reviewed pages through the same path and never auto-post. External AI remains manual synthetic-only research.
 Follow root AGENTS.md and ACC roadmap. Training scope: local manual bookkeeping, bounded OCR, reviewed posting, derived reports, explicit backup and admitted optional one-slot device storage. Pure TypeScript accounting core, integer paise, no inferred data or real financial data in Git. Storage only through shared accounting namespace with explicit review, no autosave or auto-restore. No backend, native code, remote OCR, paid services or release exposure. Use Ubuntu and isolated frozen candidate harness; preserve historical lock evidence. New paths and config changes require reviewed allowlists and validation/versioning. No offline guarantee until tested.
 
 
