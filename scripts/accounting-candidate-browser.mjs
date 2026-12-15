@@ -365,6 +365,14 @@ try{
  const fullAsrlm=async side=>Buffer.from(await page.evaluate(async side=>{
    const c=document.createElement('canvas');c.width=1443;c.height=2048;
    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   // The receipt fixture includes calibrated printed rulings; payment stays unruled.
+   if(side==='receipt'){
+     const x=Math.round(c.width*116/1000),y=Math.round(c.height*249/1000);
+     const w=Math.round(c.width*883/1000)-x,h=Math.round(c.height*908/1000)-y;
+     ctx.fillStyle='#000';
+     for(let i=0;i<19;i++)ctx.fillRect(x,y+Math.round(h*i/19),w,1);
+     for(const edge of [114,369,477,551,652,719,829,884])ctx.fillRect(x+Math.round(w*edge/1000),y,1,h);
+   }
    ctx.fillStyle='#000';ctx.font='42px Arial, sans-serif';ctx.fillText(side==='unknown'?'Unknown':side==='payment'?'Payments':'Receipts',620,350);
    ctx.font='25px Arial, sans-serif';
    ctx.fillText(side==='payment'?'V101':'R101',710,549);
@@ -411,6 +419,13 @@ try{
      const action=grid.getByRole('button',{name,exact:true});assert.equal(await action.isVisible(),true);assert.equal(await action.isDisabled(),true);
    }
  }
+ await receiptDraft.getByTestId('asrlm-grid-preprocessing').filter({hasText:'Grid preprocessing applied'}).waitFor();
+ await paymentDraft.getByTestId('asrlm-grid-preprocessing').filter({hasText:'Original prepared image used'}).waitFor();
+ await receiptDraft.getByText('Compare OCR-only grid-suppressed image',{exact:true}).click();
+ await receiptDraft.getByRole('img',{name:'Grid-suppressed recognition input',exact:true}).waitFor();
+ assert.match(await receiptDraft.getByTestId('asrlm-ocr-input-digest').textContent(),/^[a-f0-9]{64}$/);
+ await receiptDraft.getByText('Compare OCR-only grid-suppressed image',{exact:true}).click();
+ console.log('ACCOUNTING_GRID_PREPROCESSING_PASS — calibrated ruling suppression, original fallback and actual local recognition');
  const sourceCell=receiptDraft.locator('tbody tr').first().locator('input').nth(3);
  const originalSourceCell=await sourceCell.inputValue();
  await page.getByLabel('Field language').selectOption('as');

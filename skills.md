@@ -620,3 +620,8 @@ Check simple uploader against an injected same-origin worker asset 404, then rem
 ### Summary-order recovery — 2026-12-15
 
 Exercise ASRLM_SUMMARY_ORDER with an absent earlier summary and a correctly recognized later row; verify diagnostic identifies the prerequisite, direct row navigation focuses particulars, values remain unchanged and export stays disabled until review. Check exact-head CI.
+
+
+### Automatic grid preprocessing — 2026-12-15
+
+Test grid preprocessing with blank, single-axis and calibrated ruled synthetic images; validate dimension limits, preserved source pixels and crossing strokes, no change to geometry, actual browser OCR output and original fallback when no confident grid. Measure real handwritten accuracy separately; do not treat synthetic regression as an accuracy benchmark.

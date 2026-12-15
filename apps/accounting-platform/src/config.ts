@@ -718,3 +718,72 @@ export function asrlmReviewIssues(format:AsrlmFormat,side:AsrlmSide,rows:readonl
  }
  return issues
 }
+
+
+// Conservative OCR-only grid suppression for the admitted upright ASRLM
+// template. The source pixel array is never mutated. Geometry is unchanged.
+// Require strong evidence on both axes; do not erase arbitrary handwriting.
+export function suppressAsrlmGridLines(format:AsrlmFormat,source:Uint8ClampedArray,width:number,height:number){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<100||height<100||width>4096||height>4096||width*height>8_000_000||source.length!==width*height*4)throw Error('ASRLM_GRID_PIXELS')
+ const receipt=asrlmPageCrop(format,'receipt',width,height),payment=asrlmPageCrop(format,'payment',width,height)
+ const x0=Math.min(receipt.x,payment.x),y0=Math.min(receipt.y,payment.y)
+ const x1=Math.max(receipt.x+receipt.width,payment.x+payment.width),y1=Math.max(receipt.y+receipt.height,payment.y+payment.height)
+ const dark=(x:number,y:number)=>{
+   const i=(y*width+x)*4
+   return source[i+3]!>=200&&source[i]!<=110&&source[i+1]!<=110&&source[i+2]!<=110
+ }
+ // The two known crops differ slightly. Search around both calibrated
+ // boundaries; a long continuous run is mandatory, not just many dark dots.
+ const horizontal=new Set<number>(),vertical=new Set<number>()
+ const boundaries=asrlmPhysicalColumns(format).map(c=>c.width)
+ const xExpected:number[]=[],yExpected:number[]=[]
+ for(const crop of [receipt,payment]){
+   let sum=0;xExpected.push(crop.x)
+   for(const w of boundaries){sum+=w;xExpected.push(crop.x+Math.round(crop.width*sum/1000))}
+   for(let i=0;i<=format.rowsPerPage;i++)yExpected.push(crop.y+Math.round(crop.height*i/format.rowsPerPage))
+ }
+ const scan=(expected:number[],min:number,max:number,start:number,end:number,radius:number,h:boolean)=>{
+   const accepted=new Set<number>(),tested=new Set<number>()
+   for(const center of expected)for(let p=Math.max(min,center-radius);p<=Math.min(max-1,center+radius);p++){
+     if(tested.has(p))continue;tested.add(p)
+     let run=0,longest=0
+     for(let q=start;q<end;q++){
+       if(h?dark(q,p):dark(p,q)){run++;longest=Math.max(run,longest)}else run=0
+     }
+     if(longest>=Math.ceil((end-start)*.8))accepted.add(p)
+   }
+   return [...accepted].sort((a,b)=>a-b)
+ }
+ const thin=(positions:number[],target:Set<number>)=>{
+   let groups=0
+   for(let i=0;i<positions.length;){
+     let j=i+1;while(j<positions.length&&positions[j]===positions[j-1]!+1)j++
+     // Thick bands can contain real writing or a shaded cell. Leave intact.
+     if(j-i<=4){groups++;for(let k=i;k<j;k++)target.add(positions[k]!)}
+     i=j
+   }
+   return groups
+ }
+ const hCount=thin(scan(yExpected,y0,y1,x0,x1,Math.max(2,Math.min(10,Math.round(height*.004))),true),horizontal)
+ const vCount=thin(scan(xExpected,x0,x1,y0,y1,Math.max(2,Math.min(10,Math.round(width*.004))),false),vertical)
+ if(hCount<4||vCount<3)return {pixels:source,horizontalLines:0,verticalLines:0,removedPixels:0}
+ const output=new Uint8ClampedArray(source)
+ let removedPixels=0
+ const erase=(x:number,y:number)=>{
+   if(!dark(x,y))return
+   // Preserve any candidate line pixel near perpendicular off-grid ink.
+   // This deliberately leaves some intersections/noise rather than deleting
+   // a pen stroke that touches a printed ruling.
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+     const a=x+dx,b=y+dy
+     if(a<x0||a>=x1||b<y0||b>=y1||horizontal.has(b)||vertical.has(a))continue
+     if(dark(a,b))return
+   }
+   const i=(y*width+x)*4
+   if(output[i]===255&&output[i+1]===255&&output[i+2]===255)return
+   output[i]=255;output[i+1]=255;output[i+2]=255;removedPixels++
+ }
+ for(const y of horizontal)for(let x=x0;x<x1;x++)erase(x,y)
+ for(const x of vertical)for(let y=y0;y<y1;y++)erase(x,y)
+ return {pixels:removedPixels?output:source,horizontalLines:hCount,verticalLines:vCount,removedPixels}
+}
