@@ -31,6 +31,11 @@
       "status": "not-run",
       "claim": "Owner source review and actual handwriting accuracy",
       "evidence": "Screenshot records baseline only"
+    },
+    {
+      "status": "failed",
+      "claim": "Original PR #182 Chromium regression",
+      "evidence": "Run 49538994716, job 152522816544: timeout selecting Printed summary label; explicit accessible name correction committed; fresh exact-head CI required."
     }
   ],
   "risks": [
