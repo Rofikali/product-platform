@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1316,4 +1316,25 @@ test('independent ASRLM reference is source-bound, strict and aggregate-only',()
  assert.equal(JSON.stringify(observed),before);assert.ok(!JSON.stringify(m).includes('R101'))
  for(const bad of ['invalid',JSON.stringify(['asrlm-reference-v1','payment',digest,rows]),JSON.stringify(['asrlm-reference-v1','receipt','b'.repeat(64),rows]),JSON.stringify(['asrlm-draft-v1','receipt',digest,rows]),JSON.stringify(['asrlm-reference-v1','receipt',digest,[null]]),JSON.stringify(['asrlm-reference-v1','receipt',digest,Array.from({length:19},()=>Array(9).fill(''))])])assert.throws(()=>measureAsrlmReferenceJson(f,'receipt',digest,observed,bad),/ASRLM_REFERENCE_/)
  rows[0]![4]='[unclear]';assert.throws(()=>measureAsrlmReferenceJson(f,'receipt',digest,observed,JSON.stringify(['asrlm-reference-v1','receipt',digest,rows])),/ASRLM_REFERENCE_UNRESOLVED/)
+})
+
+test('Finacle scanned layout and conservative header boundary suggestion',()=>{
+ const line=(text:string,x:number,y:number)=>['5','1','1','1','1','1',x,y,50,20,'90',text].join('\t')
+ const source=[line('Balance',400,100),line('Withdrawal',300,400),line('Deposit',450,405),line('Balance',600,410),line('Narrative',720,415)].join('\n')
+ assert.equal(suggestFinacleHeaderTop(source,1000,1000),435)
+ assert.equal(suggestFinacleHeaderTop(source.replace('Narrative','Other'),1000,1000),null)
+ assert.equal(suggestFinacleHeaderTop(source+'\n'+line('Narrative',730,416),1000,1000),null)
+ assert.equal(finacleScannedLayout('first').top,428);assert.equal(finacleScannedLayout('continuation').bottom,475)
+ const continuation=['2024','03-','000001','10.00','25.00','125.00','TRAINING'].map((value,i)=>['5','1','1','1','1','1',[180,235,280,365,450,550,665][i],120,30,15,'90',value].join('\t')).join('\n')
+ const projected=extractFinaclePageLines(continuation,1000,1000,2,finacleScannedLayout('continuation'))
+ assert.deepEqual(projected.fragments[0]?.cells,['2024','03-','000001','10.00','25.00','125.00','TRAINING'])
+})
+test('bank physical cash-book columns preserve paise and unknown fields',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const statement:FinacleBankStatement={sourceSha256:'c'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:12505,rows:[{ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING',withdrawalPaise:0,depositPaise:2505,balancePaise:12505,sourcePageStart:1,sourcePageEnd:1}]}
+ const report=finacleMonthlyReport(f,statement,'2024-03',true)
+ assert.equal(report.physical.headers.length,9)
+ assert.deepEqual(report.physical.receipts[1],['02/03/24','TRAINING','','','','','25','05','25.05'])
+ assert.deepEqual(report.physical.payments.at(-2)?.slice(4),['','','125','05','125.05'])
+ assert.equal(report.postingAuthorized,false);assert.equal(report.completeCashBook,false)
 })

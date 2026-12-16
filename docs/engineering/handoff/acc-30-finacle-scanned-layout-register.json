@@ -1,0 +1,48 @@
+{
+  "id": "acc-30-finacle-scanned-layout-register",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Scanned bank statement calibration and bank-only physical ASRLM register output",
+  "baseline": "24b6c6bf3c28c4b84f2388c027b862c005863001",
+  "objective": "Translate reconciled bank movements into visible receipt/payment cash-book drafts matching the physical column structure, without guessing unobservable cash or classification.",
+  "changes": [
+    "Add conservative ordered header-boundary suggestion and explicit alternate scanner layout presets with existing reprojection.",
+    "Increase review preview legibility.",
+    "Display both reviewed bank-only register sides and align print/PDF/PNG/JPEG with nine physical cells including separate rupees/paise.",
+    "Retain original bank narrative/instrument and existing logical CSV/audit; no automatic posting.",
+    "Add source geometry, exact paise and actual browser report tests."
+  ],
+  "decisions": [
+    {
+      "decision": "Bank-only output, not copied handwritten values or fabricated full register",
+      "reason": "The handwritten example defines format; its period and cash details are independent of the source bank statement. Bank evidence cannot establish cash, folios or vouchers."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Scanned layout and reviewed physical register acceptance",
+      "evidence": "Fresh domain and browser CI requires ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS, predecessor ACCOUNTING_HIGH_RES_SCAN_PASS."
+    }
+  ],
+  "risks": [
+    "Header OCR may fail; presets are approximate and not perspective detection.",
+    "Real-source statement parsing and physical output still require independent review.",
+    "Stacked #213 must be merged and successor integration verified."
+  ],
+  "rollback": "Revert successor; existing seven-column bank draft and manual table boundaries remain.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and predecessor integration",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact nine-cell amounts, visible preview and existing reviewed PDF/image/export gates pass; no new dependency."
+    },
+    {
+      "task": "Privately compare full actual bank source and resulting monthly drafts",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Confirm each row, cross-page date fragments, monthly balance and blank unknown cash fields; no actual records in public Git."
+    }
+  ]
+}

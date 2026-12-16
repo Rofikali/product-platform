@@ -530,6 +530,12 @@ try{
  await reconciled.waitFor();
  for(const name of ['Download bank draft CSV','Print bank draft / PDF','Prepare bank Receipts PNG','Prepare bank Payments JPG'])assert.equal(await reconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ const register=bank.getByRole('region',{name:'Bank-only cash-book preview',exact:true});
+ await register.waitFor();assert.equal(await register.locator('table').count(),2);
+ assert.equal(await register.locator('table').first().locator('thead th').count(),9);
+ const depositRow=register.locator('table').first().locator('tbody tr').nth(1);
+ assert.deepEqual(await depositRow.locator('td').allTextContents(),['02/03/24','TRAINING deposit','','','','','25','00','25.00']);
+ console.log('ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS — reviewed nine-column receipt/payment preview, unknown cash/folio/voucher blank');
  const downloadBank=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
  const bankFile=await downloadBank;
  assert.equal(bankFile.suggestedFilename(),'training-bank-draft-2024-03.csv');
@@ -607,7 +613,7 @@ try{
    ctx.scale(c.width/(index?2048:1443),c.height/(index?1443:2048));ctx.fillStyle='#000';ctx.font='34px Arial';
    if(index===0){ctx.fillText('Opening Balance: 100.00 Cr',100,350);ctx.fillText('Closing Balance: 115.00 Cr',100,450);
      ctx.fillText('20-03-2024',40,1250);ctx.fillText('20-03-2024',258,1250);ctx.fillText('10.00 Dr',490,1250);ctx.fillText('115.00 Cr',835,1250);ctx.fillText('TRAINING cheque',1000,1250);
-   }else{ctx.fillText('02-03-2024',40,180);ctx.fillText('02-03-2024',250,180);ctx.fillText('25.00 Cr',760,180);ctx.fillText('125.00 Cr',940,180);ctx.fillText('TRAINING deposit',1150,180);ctx.fillText('TRAINING CONTINUATION',100,330);}
+   }else{ctx.font='22px Arial';ctx.fillText('2024',360,180);ctx.fillText('03-',470,180);ctx.fillText('25.00 Cr',930,180);ctx.fillText('125.00 Cr',1130,180);ctx.fillText('TRAINING deposit',1360,180);ctx.fillText('02-03-',360,330);ctx.fillText('02-',470,330);ctx.fillText('TRAINING CONTINUATION',1360,330);}
    return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
  },{size,index})));
  const scanPdf=rasterPdf(scanJpegs,scanSizes);
@@ -618,6 +624,17 @@ try{
    const pixels=await preview.evaluate(async img=>{await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data;let dark=0;for(let j=0;j<d.length;j+=16)if(d[j]<160)dark++;return {dark,width:c.width,height:c.height};});
    assert.ok(pixels.dark>100&&pixels.width*pixels.height<=8_000_000,'scan must retain visible content within output budget');
  }
+ assert.ok(await bank.locator('tbody tr').count()>0);
+ const firstLayout=bank.getByText('Adjust transaction-table boundaries',{exact:true}).first();await firstLayout.click();
+ const firstPanel=firstLayout.locator('..');
+ await firstPanel.getByRole('button',{name:'Use scanned first-page layout'}).click();
+ assert.equal(await firstPanel.getByLabel('Top',{exact:true}).inputValue(),'428');
+ await firstPanel.getByRole('button',{name:'Reproject page 1'}).click();
+ const secondLayout=bank.getByText('Adjust transaction-table boundaries',{exact:true}).nth(1);await secondLayout.click();
+ const secondPanel=secondLayout.locator('..');
+ await secondPanel.getByRole('button',{name:'Use scanned continuation layout'}).click();
+ assert.equal(await secondPanel.getByLabel('Top',{exact:true}).inputValue(),'80');
+ await secondPanel.getByRole('button',{name:'Reproject page 2'}).click();
  assert.ok(await bank.locator('tbody tr').count()>0);
  assert.equal(await reconciled.count(),0);await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  const sparseJpeg=Buffer.from(await page.evaluate(async()=>{
