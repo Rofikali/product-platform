@@ -530,6 +530,12 @@ try{
  await reconciled.waitFor();
  for(const name of ['Download bank draft CSV','Print bank draft / PDF','Prepare bank Receipts PNG','Prepare bank Payments JPG'])assert.equal(await reconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ const register=bank.getByRole('region',{name:'Bank-only cash-book preview',exact:true});
+ await register.waitFor();assert.equal(await register.locator('table').count(),2);
+ assert.equal(await register.locator('table').first().locator('thead th').count(),9);
+ const depositRow=register.locator('table').first().locator('tbody tr').nth(1);
+ assert.deepEqual(await depositRow.locator('td').allTextContents(),['02/03/24','TRAINING deposit','','','','','25','00','25.00']);
+ console.log('ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS — reviewed nine-column receipt/payment preview, unknown cash/folio/voucher blank');
  const downloadBank=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
  const bankFile=await downloadBank;
  assert.equal(bankFile.suggestedFilename(),'training-bank-draft-2024-03.csv');
@@ -618,6 +624,12 @@ try{
    const pixels=await preview.evaluate(async img=>{await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data;let dark=0;for(let j=0;j<d.length;j+=16)if(d[j]<160)dark++;return {dark,width:c.width,height:c.height};});
    assert.ok(pixels.dark>100&&pixels.width*pixels.height<=8_000_000,'scan must retain visible content within output budget');
  }
+ assert.ok(await bank.locator('tbody tr').count()>0);
+ const firstLayout=bank.getByText('Adjust transaction-table boundaries',{exact:true}).first();await firstLayout.click();
+ const firstPanel=bank.locator('details').filter({has:firstLayout});
+ await firstPanel.getByRole('button',{name:'Use scanned first-page layout'}).click();
+ assert.equal(await firstPanel.getByLabel('Top',{exact:true}).inputValue(),'428');
+ await firstPanel.getByRole('button',{name:'Reproject page 1'}).click();
  assert.ok(await bank.locator('tbody tr').count()>0);
  assert.equal(await reconciled.count(),0);await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  const sparseJpeg=Buffer.from(await page.evaluate(async()=>{
