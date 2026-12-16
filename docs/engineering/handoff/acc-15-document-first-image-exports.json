@@ -1,7 +1,7 @@
 {
   "id": "acc-15-document-first-image-exports",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Owner-approved PDF/PNG/JPEG primary formats, advanced data exports and staged Excel retirement",
   "baseline": "4b3d4011e84ff6e240acca0f70fb2dd414dfd5b4",
   "objective": "Provide bounded local reviewed document images before removing verified Excel dependency; retain CSV and JSON data portability.",
@@ -30,9 +30,9 @@
       "evidence": "PR #199 job 153164048998 emitted ACCOUNTING_ASRLM_PDF_PAIR_PASS; PR #200 job 153164207409 emitted ACCOUNTING_FINACLE_OFFLINE_PDF_PASS; both 14/14 checks passed."
     },
     {
-      "status": "pending",
-      "claim": "New document images",
-      "evidence": "Fresh typecheck, static font/notice evidence, actual browser PNG/JPEG and reviewed source regression required."
+      "status": "passed",
+      "claim": "New document images and source review",
+      "evidence": "PR #201 head bda4fcedd47ad395229a7a7b464a3168c0f75597; six successful workflows, candidate job 153168994669. PNG/JPEG browser decode, A4 pixel dimensions, font/notice and reviewed export checks; merged 355f065f146ab4e8567e406c8febb280fad19544."
     },
     {
       "status": "passed",
@@ -41,21 +41,20 @@
     }
   ],
   "risks": [
-    "No claimed size reduction until measured. Font distribution notice requires review.",
-    "Excel dependency remains temporarily; no native runtime or paid service.",
-    "Browser image DPI metadata and representative physical printing not established."
+    "Font distribution notice and representative Assamese glyph/physical output remain subject to independent review.",
+    "Image DPI metadata is not guaranteed. Excel was subsequently retired by #202."
   ],
   "rollback": "Revert successor, keeping predecessor validated PDF and data exports.",
   "next": [
     {
       "task": "Verify document image candidate and predecessor merge chain",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Exact-head CI, real image decode and reviewed-source controls; merge in order."
     },
     {
       "task": "Retire Excel and measure exact build size",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Remove runtime/importer and exclusive dependency graph safely; frozen install, audit, preserve unrelated graph, update tests and compare exact inventories."
     }
