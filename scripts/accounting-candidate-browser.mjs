@@ -555,12 +555,13 @@ try{
    const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close();
    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.98));return [...new Uint8Array(await b.arrayBuffer())];
  },[...bankImage]));
- function rasterPdf(images){
+ function rasterPdf(images,sizes=images.map(()=>({width:1443,height:2048,pageWidth:721.5,pageHeight:1024}))){
    const kids=images.map((_,i)=>(3+i*3)+' 0 R').join(' ');
    const objs=[Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),Buffer.from('<< /Type /Pages /Count '+images.length+' /Kids ['+kids+'] >>')];
    for(const [i,image] of images.entries()){
-     const base=3+i*3,command='q 721.5 0 0 1024 0 0 cm /Im0 Do Q';
-     objs.push(Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 721.5 1024] /Resources << /XObject << /Im0 '+(base+2)+' 0 R >> >> /Contents '+(base+1)+' 0 R >>'),Buffer.from('<< /Length '+command.length+' >>\nstream\n'+command+'\nendstream'),Buffer.concat([Buffer.from('<< /Type /XObject /Subtype /Image /Width 1443 /Height 2048 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n'),image,Buffer.from('\nendstream')]));
+     const {width,height,pageWidth,pageHeight}=sizes[i];
+     const base=3+i*3,command='q '+pageWidth+' 0 0 '+pageHeight+' 0 0 cm /Im0 Do Q';
+     objs.push(Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pageWidth+' '+pageHeight+'] /Resources << /XObject << /Im0 '+(base+2)+' 0 R >> >> /Contents '+(base+1)+' 0 R >>'),Buffer.from('<< /Length '+command.length+' >>\nstream\n'+command+'\nendstream'),Buffer.concat([Buffer.from('<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n'),image,Buffer.from('\nendstream')]));
    }
    const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let length=chunks[0].length;
    for(const [i,obj] of objs.entries()){offsets.push(length);const b=Buffer.concat([Buffer.from((i+1)+' 0 obj\n'),obj,Buffer.from('\nendobj\n')]);chunks.push(b);length+=b.length;}
@@ -595,6 +596,38 @@ try{
  assert.ok(pdfCsv.includes('Parent PDF SHA-256: '+pdfHash)&&pdfCsv.includes('PDF page 1/1 | Raster PNG SHA-256:')&&pdfCsv.includes('TRAINING cheque'));
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_FINACLE_PDF_INPUT_PASS — original PDF and raster lineage, actual local OCR, reconciliation and reviewed CSV');
+
+ // High-resolution scanner regression: embedded JPEG dimensions exceed the
+ // normalized 8M limit, but both output pages stay bounded. No owner data.
+ const scanSizes=[{width:3000,height:4200,pageWidth:721.5,pageHeight:1024},{width:3200,height:3100,pageWidth:1024,pageHeight:721.5}];
+ const scanJpegs=[];
+ for(const [index,size] of scanSizes.entries())scanJpegs.push(Buffer.from(await page.evaluate(async({size,index})=>{
+   const c=document.createElement('canvas');c.width=size.width;c.height=size.height;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   ctx.scale(c.width/(index?2048:1443),c.height/(index?1443:2048));ctx.fillStyle='#000';ctx.font='34px Arial';
+   if(index===0){ctx.fillText('Opening Balance: 100.00 Cr',100,350);ctx.fillText('Closing Balance: 115.00 Cr',100,450);
+     ctx.fillText('20-03-2024',40,1250);ctx.fillText('20-03-2024',258,1250);ctx.fillText('10.00 Dr',490,1250);ctx.fillText('115.00 Cr',835,1250);ctx.fillText('TRAINING cheque',1000,1250);
+   }else{ctx.fillText('02-03-2024',40,180);ctx.fillText('02-03-2024',250,180);ctx.fillText('25.00 Cr',760,180);ctx.fillText('125.00 Cr',940,180);ctx.fillText('TRAINING deposit',1150,180);ctx.fillText('TRAINING CONTINUATION',100,330);}
+   return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
+ },{size,index})));
+ const scanPdf=rasterPdf(scanJpegs,scanSizes);
+ await bankUpload.setInputFiles({name:'synthetic-high-resolution-scan.pdf',mimeType:'application/pdf',buffer:scanPdf});
+ await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:180000});
+ for(const i of [1,2]){
+   const preview=bank.getByRole('img',{name:'Bank statement source page '+i,exact:true});
+   const pixels=await preview.evaluate(async img=>{await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data;let dark=0;for(let j=0;j<d.length;j+=16)if(d[j]<160)dark++;return {dark,width:c.width,height:c.height};});
+   assert.ok(pixels.dark>100&&pixels.width*pixels.height<=8_000_000,'scan must retain visible content within output budget');
+ }
+ assert.ok(await bank.locator('tbody tr').count()>0);
+ assert.equal(await reconciled.count(),0);await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ const sparseJpeg=Buffer.from(await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=1443;c.height=2048;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';ctx.font='24px Arial';ctx.fillText('TRAINING SCANNER FOOTER',100,2010);
+   return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg'))).arrayBuffer())];
+ }));
+ await bankUpload.setInputFiles({name:'synthetic-sparse.pdf',mimeType:'application/pdf',buffer:rasterPdf([sparseJpeg])});
+ await bank.getByRole('alert').filter({hasText:'PDF_RASTER_SPARSE'}).waitFor();
+ assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+ console.log('ACCOUNTING_HIGH_RES_SCAN_PASS — portrait and landscape large embedded JPEGs, bounded visible output, sparse scan refused');
 
  await sourceDocument.selectOption('cashbook');
  assert.equal(await sourceDocument.inputValue(),'cashbook');
