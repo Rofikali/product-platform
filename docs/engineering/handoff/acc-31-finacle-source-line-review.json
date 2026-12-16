@@ -1,0 +1,51 @@
+{
+  "id": "acc-31-finacle-source-line-review",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Cross-page transaction assembly and source-line correction",
+  "baseline": "a188e241f1546b854dc2bb526dc02d02c13844e8",
+  "objective": "Reduce manual recovery friction while retaining exact source order, strict reconciliation and explicit review.",
+  "changes": [
+    "Track transient first and last editable source lines for each assembled bank transaction.",
+    "Support explicitly separated ledger day/month/year fragments without inferred dates.",
+    "Insert a missing line at its actual page position; focus affected source line for parsing/running-balance failures.",
+    "Browser regression for line insertion, mismatch focus and cross-page navigation."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep line spans transient and preserve prior bank statement schema",
+      "reason": "Line positions are review-session metadata, not immutable original PDF provenance; no change to posting authorization."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor scan and physical register acceptance",
+      "evidence": "#213 and #214 merged; six workflows each. #214 job 153201294973 emitted high-resolution scan and physical register markers."
+    },
+    {
+      "status": "pending",
+      "claim": "Source-line review and split ledger date acceptance",
+      "evidence": "Fresh exact-head CI and ACCOUNTING_BANK_LINE_REVIEW_PASS required."
+    }
+  ],
+  "risks": [
+    "OCR can still omit or misplace fragments; only explicit source text accepted.",
+    "Real private source and physical device not verified."
+  ],
+  "rollback": "Revert successor; prior editable page review remains.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Split dates, source-line spans, correction focus and existing financial/export regressions pass."
+    },
+    {
+      "task": "Compare real private source in owner browser",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Confirm all source rows and balances including cross-page continuation; do not commit actual data."
+    }
+  ]
+}
