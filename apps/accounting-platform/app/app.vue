@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -178,12 +178,16 @@ async function selectBankImages(event:Event){
      await recognizeImage(undefined,true)
      if(epoch!==bankEpoch)return
      if(ocrError.value||ocrSource.value!==digest||!ocrGeometry.value)throw Error(ocrError.value||'FINACLE_OCR')
-     try{bankHeaderCandidates.value.push(...extractFinacleHeaderCandidates(ocrText.value,index+1))}
-     catch{bankHeaderNotice.value='Header suggestions unavailable for at least one page. Enter balances from the source manually.'}
      const estimate=index===0?finacleScannedLayout('first'):width>height*1.15?finacleScannedLayout('continuation'):{top:75,bottom:490,edges:[0,100,170,245,350,455,540,1000]}
      const layout={top:estimate.top,bottom:estimate.bottom,edges:estimate.edges.join(',')}
      const headerTop=suggestFinacleHeaderTop(ocrGeometry.value,width,height)
      if(index===0&&headerTop!==null&&headerTop<layout.bottom)layout.top=Math.max(0,headerTop-5)
+     try{
+       const spatial=index===0&&layout.top>0?extractFinacleSpatialHeaderCandidates(ocrGeometry.value,width,height,index+1,layout.top):[]
+       const textual=extractFinacleHeaderCandidates(ocrText.value,index+1)
+       // Keep conflicts visible; prefer the spatial raw spelling for identical values.
+       for(const candidate of [...spatial,...textual])if(!bankHeaderCandidates.value.some(c=>c.page===candidate.page&&c.kind===candidate.kind&&c.paise===candidate.paise))bankHeaderCandidates.value.push(candidate)
+     }catch{bankHeaderNotice.value='Header suggestions unavailable for at least one page. Enter balances from the source manually.'}
      const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),tsv:ocrGeometry.value,width,height,...layout,headerTop,unplaced:[] as string[]}
      bankPages.value.push(page)
      const result=extractFinaclePageLines(page.tsv,width,height,index+1,{top:layout.top,bottom:layout.bottom,edges:layout.edges.split(',').map(Number)})
@@ -1469,7 +1473,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <details v-if="bankPdfPages"><summary>Original PDF source evidence</summary><p data-testid="bank-pdf-parent">{{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" :data-testid="'bank-pdf-page-'+p.pageIndex">PDF page {{p.pageIndex}}/{{p.pageCount}} · {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></details>
         <p>Keep date fragments on their original lines and page. Join wrapped dates only through the reconciliation step. Add or remove lines only after comparing the source.</p>
         <div role="region" aria-label="OCR balance suggestions">
-          <p>Suggested header balances are not verified. Compare the source image before using one; conflicting candidates are shown separately. Manual entry is always available.</p>
+          <p>Suggested header balances come from explicit OCR labels and adjacent amounts, including side-by-side header fields. They are not verified. Compare the source image before using one; conflicting candidates are shown separately. Manual entry is always available.</p>
           <p v-if="bankHeaderNotice">{{bankHeaderNotice}}</p>
           <p v-if="!bankHeaderCandidates.length">No labelled credit balance suggestions found.</p>
           <button v-for="(candidate,i) in bankHeaderCandidates" :key="i" type="button" :disabled="uploadBusy||imageExportBusy" @click="applyBankHeader(candidate)">Use suggested {{candidate.kind}} balance {{candidate.raw}} (page {{candidate.page}})</button>

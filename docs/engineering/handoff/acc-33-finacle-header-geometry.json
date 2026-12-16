@@ -1,0 +1,46 @@
+{
+  "id": "acc-33-finacle-header-geometry",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Spatial association of explicit opening and closing credit balances",
+  "baseline": "545f47bb2e0faacb3435960ac7bf313afe749425",
+  "objective": "Improve OCR header suggestions for scanned two-column bank statements without inferring or accepting balances.",
+  "changes": [
+    "Associate label and adjacent explicit amount on same baseline using bounded TSV geometry.",
+    "Preserve textual fallback and conflicting candidates, require explicit source comparison.",
+    "Add negative domain cases and actual synthetic side-by-side scanned header acceptance."
+  ],
+  "decisions": [
+    {
+      "decision": "Use spatial suggestions only in first-page header band, never infer financial values",
+      "reason": "Header text reading order may interleave fields; all suggestions still require independent source comparison."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Spatial header domain and browser acceptance",
+      "evidence": "Fresh exact-head CI and ACCOUNTING_BANK_SPATIAL_HEADER_PASS required."
+    }
+  ],
+  "risks": [
+    "Skewed or low-confidence scans may require manual entry.",
+    "No actual owner source or physical-device acceptance.",
+    "Stacked on #216; require integration to main in order."
+  ],
+  "rollback": "Revert successor; prior textual suggestions and manual balances remain.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and merge predecessor chain into main",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Actual two-column OCR suggestions, strict negative tests and previous reconciliation/export controls pass."
+    },
+    {
+      "task": "Privately compare source header balances",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Both printed balances verified and explicitly selected or entered; no real bank data committed."
+    }
+  ]
+}
