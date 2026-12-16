@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -94,13 +94,14 @@ const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=re
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
 const bankBatch=ref(''),bankStatus=ref(''),bankError=ref(''),bankReviewed=ref(false),bankMonth=ref('')
 const bankStatement=shallowRef<FinacleBankStatement|null>(null),bankPrint=ref(false)
+const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>([]),bankErrorLine=ref<number|null>(null)
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value):null)
 watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
-function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value=''}
+function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null}
 function clearBankDraft(){
  bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';invalidateBankReview()
@@ -129,9 +130,20 @@ function applyBankHeader(candidate:FinacleHeaderCandidate){
  else bankClosing.value=candidate.raw
 }
 function addBankLine(page:number){
+ if(uploadBusy.value||bankLines.value.length>=8000||!bankPages.value[page-1])return
  invalidateBankReview()
  const index=bankLines.value.findIndex(x=>x.page>page)
  bankLines.value.splice(index<0?bankLines.value.length:index,0,{page,cells:Array(7).fill('')})
+}
+function focusBankLine(line:number){
+ const input=document.getElementById('bank-line-'+line+'-0')
+ if(input instanceof HTMLInputElement){input.focus({preventScroll:true});input.scrollIntoView({block:'center',inline:'nearest'})}
+}
+function insertBankLine(index:number){
+ const row=bankLines.value[index]
+ if(uploadBusy.value||!row||bankLines.value.length>=8000)return
+ invalidateBankReview();bankLines.value.splice(index,0,{page:row.page,cells:Array(7).fill('')})
+ void nextTick(()=>focusBankLine(index+1))
 }
 async function selectBankImages(event:Event){
  const input=event.target as HTMLInputElement,selected=Array.from(input.files??[]);input.value=''
@@ -182,12 +194,20 @@ async function selectBankImages(event:Event){
 }
 function checkBankStatement(){
  invalidateBankReview()
+ let spans:readonly {firstLine:number;lastLine:number}[]=[]
  try{
    if(!bankBatch.value||!bankPages.value.length)throw Error('Upload the statement PDF or page images first.')
-   const statement:FinacleBankStatement={sourceSha256:bankBatch.value,pageCount:bankPages.value.length,...(bankPdfPages.value?{pdfPages:bankPdfPages.value}:{}),order:bankOrder.value,openingBankPaise:finacleCreditAmount(bankOpening.value,'Cr'),closingBankPaise:finacleCreditAmount(bankClosing.value,'Cr'),rows:assembleFinacleLines(bankLines.value,bankPages.value.length)}
+   const assembled=assembleFinacleLineReview(bankLines.value,bankPages.value.length);spans=assembled.spans
+   const statement:FinacleBankStatement={sourceSha256:bankBatch.value,pageCount:bankPages.value.length,...(bankPdfPages.value?{pdfPages:bankPdfPages.value}:{}),order:bankOrder.value,openingBankPaise:finacleCreditAmount(bankOpening.value,'Cr'),closingBankPaise:finacleCreditAmount(bankClosing.value,'Cr'),rows:assembled.rows}
    const draft=projectFinacleBankDraft(statement)
-   bankStatement.value=statement;bankMonth.value=draft.months[0]?.month??''
- }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_RECONCILIATION'}
+   bankReviewSpans.value=spans;bankStatement.value=statement;bankMonth.value=draft.months[0]?.month??''
+ }catch(e){
+   bankError.value=e instanceof Error?e.message:'FINACLE_RECONCILIATION'
+   const line=/lines (\d+)–\d+/.exec(bankError.value)||/FINACLE_(?:ORPHAN_LINE|AMBIGUOUS_CONTINUATION|CONFLICTING_CONTINUATION|LINE)_(\d+)/.exec(bankError.value)
+   const transaction=/FINACLE_RUNNING_BALANCE_(\d+)/.exec(bankError.value)
+   const target=line?Number(line[1]):transaction?spans[Number(transaction[1])-1]?.firstLine:undefined
+   if(target&&target<=bankLines.value.length)bankErrorLine.value=target
+ }
 }
 async function prepareBankImages(side:AsrlmSide,format:DocumentImageFormat){
  const report=bankReport.value;if(!report||imageExportBusy.value||uploadBusy.value)return
@@ -1450,14 +1470,15 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label>Opening bank balance (printed Cr amount) <input v-model="bankOpening" placeholder="100.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Closing bank balance (printed Cr amount) <input v-model="bankClosing" placeholder="150.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Statement row order <select v-model="bankOrder" :disabled="uploadBusy" @change="invalidateBankReview"><option value="newest-first">Newest first</option><option value="oldest-first">Oldest first</option></select></label>
-        <div class="table-scroll"><table><thead><tr><th>Page</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
-          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}}</td><td v-for="(column,j) in bankColumns" :key="column"><input v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview"></td><td><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
+        <div class="table-scroll"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
+          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}</td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview"></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
         </tbody></table></div>
         <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="uploadBusy" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>
+        <p v-if="bankErrorLine">Check source line {{bankErrorLine}} and neighboring fragments against the original page. No amount or date was inferred. <button type="button" @click="focusBankLine(bankErrorLine)">Go to source line {{bankErrorLine}}</button></p>
         <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
           <p>Bank balances reconcile: {{bankProjection.transactionCount}} transactions · Opening ₹{{money(bankProjection.openingBankPaise)}} · Deposits ₹{{money(bankProjection.depositPaise)}} · Withdrawals ₹{{money(bankProjection.withdrawalPaise)}} · Closing ₹{{money(bankProjection.closingBankPaise)}}.</p>
-          <div class="table-scroll"><table><thead><tr><th>Ledger date</th><th>Value date</th><th>Instrument</th><th>Narrative</th><th>Bank movement</th><th>Balance</th><th>Source pages</th></tr></thead><tbody><template v-for="month in bankProjection.months" :key="month.month"><tr v-for="row in month.transactions" :key="row.sourceIndex"><td>{{row.ledgerDate}}</td><td>{{row.valueDate}}</td><td>{{row.instrument}}</td><td>{{row.narrative}}</td><td>{{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}}</td><td>{{money(row.balancePaise)}}</td><td>{{row.sourcePageStart}}–{{row.sourcePageEnd}}</td></tr></template></tbody></table></div>
+          <div class="table-scroll"><table><thead><tr><th>Ledger date</th><th>Value date</th><th>Instrument</th><th>Narrative</th><th>Bank movement</th><th>Balance</th><th>Source pages</th><th>Source lines</th></tr></thead><tbody><template v-for="month in bankProjection.months" :key="month.month"><tr v-for="row in month.transactions" :key="row.sourceIndex"><td>{{row.ledgerDate}}</td><td>{{row.valueDate}}</td><td>{{row.instrument}}</td><td>{{row.narrative}}</td><td>{{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}}</td><td>{{money(row.balancePaise)}}</td><td>{{row.sourcePageStart}}–{{row.sourcePageEnd}}</td><td><button v-if="bankReviewSpans[row.sourceIndex]" type="button" @click="focusBankLine(bankReviewSpans[row.sourceIndex]!.firstLine)">Lines {{bankReviewSpans[row.sourceIndex]!.firstLine}}–{{bankReviewSpans[row.sourceIndex]!.lastLine}}</button></td></tr></template></tbody></table></div>
           <label class="check"><input type="checkbox" v-model="bankReviewed" :disabled="uploadBusy"> I compared every transaction, page, date, balance and narrative with the source.</label>
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <p>Cash records, ledger folios and voucher numbers are unknown. No journal posting. The report is not a complete cash book.</p>

@@ -521,6 +521,17 @@ try{
  await bank.getByRole('button',{name:'Use suggested opening balance 100.00 Cr (page 1)',exact:true}).click();
  await bank.getByRole('button',{name:'Use suggested closing balance 115.00 Cr (page 1)',exact:true}).click();
  assert.equal(await openingHeader.inputValue(),'100.00 Cr');assert.equal(await closingHeader.inputValue(),'115.00 Cr');
+ // Insert a missing fragment at its original position, not at page end.
+ await bank.getByRole('button',{name:'Insert before line 2',exact:true}).click();
+ assert.equal(await bank.getByLabel('Bank line 2 Ledger date',{exact:true}).inputValue(),'');
+ assert.equal(await bank.getByLabel('Bank line 3 Ledger date',{exact:true}).inputValue(),'02-03-2024');
+ await bank.getByRole('button',{name:'Remove line 2',exact:true}).click();
+ await bank.getByLabel('Bank line 1 Balance (Cr)',{exact:true}).fill('116.00 Cr');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ await bank.getByRole('alert').filter({hasText:'FINACLE_RUNNING_BALANCE_1'}).waitFor();
+ await bank.getByRole('button',{name:'Go to source line 1',exact:true}).click();
+ assert.equal(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).evaluate(el=>document.activeElement===el),true);
+ await bank.getByLabel('Bank line 1 Balance (Cr)',{exact:true}).fill('115.00 Cr');
  await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('116.00 Cr');
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
  await bank.getByRole('alert').filter({hasText:'FINACLE_CLOSING_BALANCE'}).waitFor();
@@ -1428,7 +1439,7 @@ try{
    assert.ok(match);offlineRasterHashes.push(match[1]);
  }
  assert.notEqual(offlineRasterHashes[0],offlineRasterHashes[1]);
- const rawLines=await offlineBank.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({page:row.cells[0].textContent,cells:[...row.querySelectorAll('input')].map(i=>i.value)})));
+ const rawLines=await offlineBank.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({page:row.cells[0].textContent.split(' · ')[0].trim(),cells:[...row.querySelectorAll('input')].map(i=>i.value)})));
  assert.ok(rawLines.some(r=>r.page==='1'&&r.cells.some(Boolean))&&rawLines.some(r=>r.page==='2'&&r.cells.some(Boolean)),'actual OCR fragments required for both pages');
  // Manually correct the printed source, preserving the cross-page continuation.
  while(await offlineBank.getByRole('button',{name:'Remove line 1',exact:true}).count())await offlineBank.getByRole('button',{name:'Remove line 1',exact:true}).click();
@@ -1443,6 +1454,9 @@ try{
  const offlineReconciled=offlineBank.getByRole('region',{name:'Reconciled bank statement',exact:true});await offlineReconciled.waitFor();
  assert.match(await offlineReconciled.getByText(/Bank balances reconcile:/).textContent(),/2 transactions/);
  const crossPageRow=offlineReconciled.getByRole('row').filter({hasText:'TRAINING cheque'});assert.match(await crossPageRow.textContent(),/1–2/);
+ await crossPageRow.getByRole('button',{name:'Lines 1–2',exact:true}).click();
+ assert.equal(await offlineBank.getByLabel('Bank line 1 Ledger date',{exact:true}).evaluate(el=>document.activeElement===el),true);
+ console.log('ACCOUNTING_BANK_LINE_REVIEW_PASS — insert in source order, balance error focus and cross-page line navigation');
  for(const name of ['Download bank draft CSV','Print bank draft / PDF','Prepare bank Receipts PNG','Prepare bank Payments JPG'])assert.equal(await offlineReconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
  await offlineReconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  const offlineCsvPending=page.waitForEvent('download');await offlineReconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
