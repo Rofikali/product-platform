@@ -312,7 +312,7 @@ NODE
    cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$tmp/preview-browser.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    # Keep only synthetic aggregate browser measurements in the evidence packet.
-   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -359,7 +359,7 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  assert.ok(inventory.files.some(f=>f.path==='ocr/manifest.json'&&f.sha256===notices.copiedOcr.manifestSha256));
  assert.ok(inventory.files.some(f=>f.path==='pdf/manifest.json'&&f.sha256===notices.copiedPdf.manifestSha256));
  for(const asset of notices.copiedPdf.assets)assert.ok(inventory.files.some(f=>f.path==='pdf/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256));
- const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
+ const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
  for(const marker of markers)one(lines,marker);
  const grids=matching(lines,'ACCOUNTING_PRINTED_FULL_GRID_METRICS').map(x=>JSON.parse(x.slice('ACCOUNTING_PRINTED_FULL_GRID_METRICS '.length)));
  assert.equal(grids.length,6);

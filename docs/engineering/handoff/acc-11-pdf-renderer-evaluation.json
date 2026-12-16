@@ -1,7 +1,7 @@
 {
   "id": "acc-11-pdf-renderer-evaluation",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Isolated browser PDF rasterization and dependency evaluation",
   "baseline": "5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b",
   "objective": "Produce exact non-release evidence for PDF renderer admission without touching the accepted Accounting dependency graph.",
@@ -50,14 +50,14 @@
       "evidence": "PR #196 heads 64b52671d19a8d96b2243b4338c8800caa478df8 and f0bd5c8b998bdaf08de68b0b552bfb759b09b4d2, jobs 153148313072 and 153148848359: 8/8 comparator tests, zero drift, frozen install and zero known vulnerabilities; identical proposed lock SHA-256 3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7. Standalone evaluation passed. No runtime admission."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "PDF provenance contract tests",
-      "evidence": "Synthetic domain tests for page bounds, ordered batch, source conflicts and lineage in reviewed exports. No PDF uploader or renderer integration."
+      "evidence": "PR #196 exact head bc57877d4555c6864a87fbe99828726ec449bb07 all 15 checks passed; Accounting candidate job 153151651764; merged eee228dfbeae6e1f2c053491a5b45d0f8feeee39"
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Historical IMGENGINE security overlay",
-      "evidence": "Exact source and effective lock hash bound in separate acceptance-only overlay; full frozen install, audit and all browser tests still required. Issue #197."
+      "evidence": "All three affected browser jobs 153151775103, 153151775058, 153151775053 passed audit with no reported vulnerabilities, frozen lock and actual browser acceptance; issue #197 closed after merge."
     }
   ],
   "risks": [
@@ -69,7 +69,7 @@
   "next": [
     {
       "task": "Inspect evaluation CI and retained evidence",
-      "status": "eligible",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Frozen audit, local worker, exact page raster and all rejection checks pass; inspect exact license and lock."
     },
@@ -81,7 +81,7 @@
     },
     {
       "task": "Resolve historical IMGENGINE security regression",
-      "status": "eligible",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Issue #197; independently verified successor lock and clean audit, no audit exemption or historical mutation."
     }

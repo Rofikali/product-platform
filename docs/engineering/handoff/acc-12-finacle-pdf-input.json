@@ -1,0 +1,61 @@
+{
+  "id": "acc-12-finacle-pdf-input",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Exact verified dependency lock and browser-local Finacle PDF input",
+  "baseline": "eee228dfbeae6e1f2c053491a5b45d0f8feeee39",
+  "objective": "Integrate one/two-page bank statement PDF rasterization into existing OCR/reconciliation and reviewed export without altering canonical root or predecessor lock.",
+  "changes": [
+    "Independently checked CI artifact bytes; exact successor workspace pin and original manifest preserved",
+    "Bounded local PDF module/worker with source and raster digest validation, timeout and password rejection",
+    "One input accepts PDF or image pages, keeps source provenance and review-gated reports",
+    "Actual synthetic PDF OCR and reviewed CSV test, static PDF asset/notice evidence"
+  ],
+  "decisions": [
+    {
+      "decision": "Use exact recovered lock, not new registry resolution",
+      "reason": "Verified reproducibility and no existing dependency drift; root and old Accounting pin remain intact."
+    },
+    {
+      "decision": "Implement Finacle bank PDF first",
+      "reason": "User source statement workflow; handwritten ASRLM image path remains unchanged and separately tested."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR",
+      "evidence": "PR #196 merged eee228dfbeae6e1f2c053491a5b45d0f8feeee39 after 15/15; security issue #197 closed."
+    },
+    {
+      "status": "passed",
+      "claim": "Artifact byte verification",
+      "evidence": "Artifact 16961313118 archive SHA-256 dcda695cb56b05931b239a07b317c4a6663b06a01dfd6af57f7c3b790a357d42; exact lock Git blob bfed92d8f25c3ca27296c5acc46ce8557660b5a5 and SHA-256 3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7 independently checked."
+    },
+    {
+      "status": "pending",
+      "claim": "Integrated Accounting candidate",
+      "evidence": "Fresh exact-head typecheck, frozen build, actual PDF OCR browser, audit and parity tests pending."
+    }
+  ],
+  "risks": [
+    "PDF rendering is not comprehensive hostile-document security clearance; complex codecs and real device acceptance pending.",
+    "Optional native canvas packages exist in build lock, not copied into static runtime.",
+    "Actual handwritten ASRLM PDFs and owner source documents are not verified by synthetic bank test."
+  ],
+  "rollback": "Revert successor PR; predecessor pinned lock and original source remain available.",
+  "next": [
+    {
+      "task": "Verify and merge direct bank PDF input",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact lock, static PDF assets, frozen audit, typecheck, browser PDF raster OCR and reviewed export, full CI pass."
+    },
+    {
+      "task": "Representative scanned source and cross-device acceptance",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Private local acceptance, no source data in public repository; independent transcription and printed/export checks."
+    }
+  ]
+}
