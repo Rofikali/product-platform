@@ -1,7 +1,7 @@
 {
   "id": "acc-10-finacle-line-assembly",
   "date": "2026-12-16",
-  "status": "completed",
+  "status": "verified",
   "scope": "Local Finacle bank image OCR, line assembly and reviewed monthly derived reports",
   "baseline": "65f01be11ce10ff3c15d828d113bd4271a84007a",
   "objective": "Connect the reconciled bank movement engine to local scanned-image OCR and existing report exports without misrepresenting incomplete cash-book facts.",

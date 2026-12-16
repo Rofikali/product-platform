@@ -98,3 +98,8 @@ Do not reuse ASRLM captured-source schema or fabricate a second image digest to 
 ### Finacle image extraction — 2026-12-16
 
 Bank source mode is image-only in this candidate; do not imply PDF import or complete cash-book generation. Keep original ordered page hashes and normalized preview/TSV memory-only; initial layout estimates can fail skewed scans. Explicit corrections and printed balance confirmation are mandatory; no journal posting or invented cash/vouchers.
+
+
+### Finacle header balance suggestions — 2026-12-16
+
+PR #194 merged after 14/14 checks. Successor candidate proposes explicitly labelled opening/closing Cr balances from cached local OCR text with source page attribution. Never auto-fill or infer missing header amounts from transactions; compare with original source, explicitly apply or manually enter, and invalidate reconciliation and export review on edits. Verify synthetic OCR, CSV, actual Excel ZIP/content and browser print handoff. Actual private scan, physical print and PDF input remain unverified; no new dependency or posting.

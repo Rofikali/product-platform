@@ -30,6 +30,11 @@
       "status": "pending",
       "claim": "Successor candidate exact-head CI",
       "evidence": "Authored regressions; execution not yet observed."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial documentation continuity check",
+      "evidence": "PR #195 initial head 2246bc80ce1fe6f82461dabe7974cac5cdfa54fc job 153124299425 rejected predecessor handoff record status; corrected to verified and updated required root and scoped guidance. Fresh CI required."
     }
   ],
   "risks": [
