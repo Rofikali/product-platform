@@ -1309,6 +1309,87 @@ try{
  await draft.waitFor({timeout:70000});
  assert.match(await draft.inputValue(),/SAVINGS\s+1000/i);
  await page.getByText('No posted transactions.').waitFor();
+
+ // Reuse the exact raster-PDF constructor with two distinct synthetic pages.
+ // Page 1 ends with wrapped dates; page 2 completes them before the older row.
+ // Build the fixture while offline; no external network or private data.
+ await page.getByRole('button',{name:'Clear document image'}).click();
+ await advanced.uncheck();
+ await page.getByRole('combobox',{name:'Source document',exact:true}).selectOption('bank');
+ const offlineBankJpegs=[];
+ for(const index of [1,2]){
+   offlineBankJpegs.push(Buffer.from(await page.evaluate(async index=>{
+     const c=document.createElement('canvas');c.width=1443;c.height=2048;
+     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';
+     ctx.font='36px Arial';ctx.fillText('TRAINING BANK STATEMENT PAGE '+index,100,90);
+     if(index===1){
+       ctx.fillText('Closing Balance: 115.00 Cr',100,300);ctx.font='22px Arial';
+       for(const [x,text] of [[40,'20-03-'],[258,'20-03-'],[490,'10.00 Dr'],[835,'115.00 Cr'],[1000,'TRAINING cheque']])ctx.fillText(text,x,1780);
+     }else{
+       ctx.font='22px Arial';ctx.fillText('2024',40,230);ctx.fillText('2024',160,230);
+       for(const [x,text] of [[40,'02-03-2024'],[160,'02-03-2024'],[510,'25.00 Cr'],[680,'125.00 Cr'],[850,'TRAINING deposit']])ctx.fillText(text,x,430);
+       ctx.font='36px Arial';ctx.fillText('Opening Balance: 100.00 Cr',100,1500);
+     }
+     const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.98));return [...new Uint8Array(await blob.arrayBuffer())];
+   },index)));
+ }
+ const offlineBankPdf=rasterPdf(offlineBankJpegs),offlinePdfHash=createHash('sha256').update(offlineBankPdf).digest('hex');
+ const offlineBank=page.getByRole('region',{name:'Bank statement extraction',exact:true});
+ const offlineBankUpload=offlineBank.getByLabel('Upload bank statement PDF or images',{exact:true});
+ assert.ok(cacheInventory.keys.includes(origin+'/pdf/pdf.mjs')&&cacheInventory.keys.includes(origin+'/pdf/pdf.worker.mjs'));
+ await offlineBankUpload.setInputFiles([{name:'mixed.pdf',mimeType:'application/pdf',buffer:offlineBankPdf},{name:'mixed.png',mimeType:'image/png',buffer:bankImage}]);
+ await offlineBank.getByRole('alert').filter({hasText:'never mixed'}).waitFor();
+ assert.equal(await offlineBank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+ await offlineBankUpload.setInputFiles({name:'training-two-pages.pdf',mimeType:'application/pdf',buffer:offlineBankPdf});
+ await offlineBank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:180000});
+ await offlineBank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
+ await offlineBank.getByRole('img',{name:'Bank statement source page 2',exact:true}).waitFor();
+ await offlineBank.getByText('Original PDF source evidence',{exact:true}).click();
+ assert.equal(await offlineBank.getByTestId('bank-pdf-parent').textContent(),offlinePdfHash);
+ const offlineRasterHashes=[];
+ for(const index of [1,2]){
+   const identity=await offlineBank.getByTestId('bank-pdf-page-'+index).textContent();
+   const match=identity.match(/^PDF page [12]\/2 · ([a-f0-9]{64}) · 1443 × 2048$/);
+   assert.ok(match);offlineRasterHashes.push(match[1]);
+ }
+ assert.notEqual(offlineRasterHashes[0],offlineRasterHashes[1]);
+ const rawLines=await offlineBank.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({page:row.cells[0].textContent,cells:[...row.querySelectorAll('input')].map(i=>i.value)})));
+ assert.ok(rawLines.some(r=>r.page==='1'&&r.cells.some(Boolean))&&rawLines.some(r=>r.page==='2'&&r.cells.some(Boolean)),'actual OCR fragments required for both pages');
+ // Manually correct the printed source, preserving the cross-page continuation.
+ while(await offlineBank.getByRole('button',{name:'Remove line 1',exact:true}).count())await offlineBank.getByRole('button',{name:'Remove line 1',exact:true}).click();
+ const fragments=[[1,['20-03-','20-03-','','10.00 Dr','','115.00 Cr','TRAINING cheque']],[2,['2024','2024','','','','','']],[2,['02-03-2024','02-03-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']]];
+ for(const [i,[index,cells]] of fragments.entries()){
+   await offlineBank.getByRole('button',{name:'Add line to page '+index,exact:true}).click();
+   for(const [j,value] of cells.entries())await offlineBank.getByLabel('Bank line '+(i+1)+' '+bankColumns[j],{exact:true}).fill(value);
+ }
+ await offlineBank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).fill('100.00 Cr');
+ await offlineBank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('115.00 Cr');
+ await offlineBank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ const offlineReconciled=offlineBank.getByRole('region',{name:'Reconciled bank statement',exact:true});await offlineReconciled.waitFor();
+ assert.match(await offlineReconciled.getByText(/Bank balances reconcile:/).textContent(),/2 transactions/);
+ const crossPageRow=offlineReconciled.getByRole('row').filter({hasText:'TRAINING cheque'});assert.match(await crossPageRow.textContent(),/1–2/);
+ for(const name of ['Download bank draft CSV','Download bank draft Excel','Print bank draft / PDF'])assert.equal(await offlineReconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
+ await offlineReconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ const offlineCsvPending=page.waitForEvent('download');await offlineReconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+ const offlineCsv=await readFile(await (await offlineCsvPending).path(),'utf8');
+ assert.ok(offlineCsv.includes(offlinePdfHash)&&offlineRasterHashes.every(h=>offlineCsv.includes(h))&&offlineCsv.includes('1–2')&&offlineCsv.includes('TRAINING cheque'));
+ const offlineExcelPending=page.waitForEvent('download');await offlineReconciled.getByRole('button',{name:'Download bank draft Excel',exact:true}).click();
+ const offlineExcel=await (await offlineExcelPending).path();execFileSync('unzip',['-tq',offlineExcel],{stdio:'pipe'});
+ const offlineMembers=execFileSync('unzip',['-Z1',offlineExcel],{encoding:'utf8'}).split('\n');
+ const offlineXml=execFileSync('unzip',['-p',offlineExcel,'xl/worksheets/sheet1.xml'],{encoding:'utf8'})+(offlineMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',offlineExcel,'xl/sharedStrings.xml'],{encoding:'utf8'}):'');
+ assert.ok(offlineXml.includes(offlinePdfHash)&&offlineRasterHashes.every(h=>offlineXml.includes(h))&&offlineXml.includes('1–2'));
+ await page.evaluate(()=>{window.__offlinePrint=window.print;window.print=()=>{window.__offlinePrintText=Array.from(document.querySelectorAll('.bank-print-page')).map(e=>e.textContent);};});
+ await offlineReconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).click();
+ const offlinePrint=await page.evaluate(()=>{const v=window.__offlinePrintText;window.print=window.__offlinePrint;delete window.__offlinePrint;delete window.__offlinePrintText;return v;});
+ assert.equal(offlinePrint.length,2);assert.ok(offlinePrint.every(x=>x.includes(offlinePdfHash)&&offlineRasterHashes.every(h=>x.includes(h))));
+ await offlineBank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ assert.equal(await offlineReconciled.count(),0);
+ await page.getByRole('combobox',{name:'Source document',exact:true}).selectOption('cashbook');await advanced.check();
+ await page.getByText('No posted transactions.').waitFor();
+ const offlineKeysAfter=await page.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.startsWith('accounting-static-v1-'));return (await (await caches.open(name)).keys()).map(r=>r.url).sort();});
+ assert.deepEqual(offlineKeysAfter,[...cacheInventory.keys].sort(),'PDF inputs and derived financial data must not enter asset cache');
+ console.log('ACCOUNTING_FINACLE_OFFLINE_PDF_PASS — two-page local OCR offline, cross-page reconciliation, reviewed CSV/XLSX and print lineage, unchanged cache');
+
  await page.context().setOffline(false);
  await page.getByText(offlineConsent).click();
  await page.getByRole('button',{name:'Inspect offline assets'}).click();
