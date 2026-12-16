@@ -1,0 +1,68 @@
+{
+  "id": "acc-10-finacle-line-assembly",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Local Finacle bank image OCR, line assembly and reviewed monthly derived reports",
+  "baseline": "65f01be11ce10ff3c15d828d113bd4271a84007a",
+  "objective": "Connect the reconciled bank movement engine to local scanned-image OCR and existing report exports without misrepresenting incomplete cash-book facts.",
+  "changes": [
+    "Bounded calibrated seven-column TSV line projection and unplaced word reporting",
+    "Wrapped ledger/value date and adjacent page continuation assembly with strict amount direction and conflict checks",
+    "Separate bank statement source mode, one/two image selection, editable lines and manual printed balance confirmation",
+    "Reviewed monthly bank-only ASRLM report with existing CSV/XLSX/print engines; synthetic unit and Chromium regressions"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep PDF rendering and header extraction outside candidate",
+      "reason": "New PDF dependency requires independent admission; header amounts must be compared against source and not guessed."
+    },
+    {
+      "decision": "Keep bank draft separate from captured ASRLM source pages and journal",
+      "reason": "Bank statement cannot establish complete cash book, cash balances, folio, vouchers or classifications."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #193 exact-head checks",
+      "evidence": "All six workflows passed and merged 65f01be11ce10ff3c15d828d113bd4271a84007a."
+    },
+    {
+      "status": "pending",
+      "claim": "Current candidate CI",
+      "evidence": "Synthetic unit and Chromium regression authored; exact-head execution not observed."
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual private scanned source, PDF input, representative handwriting",
+      "evidence": "No actual owner document committed or processed by the new app; PDF input not implemented."
+    }
+  ],
+  "risks": [
+    "Initial page calibration may misalign tilted or different scans; source review and editable lines mandatory",
+    "Strict continuation parser rejects ambiguous layouts rather than guessing",
+    "Manual printed balances and cash records required; not a complete cash book",
+    "Actual XLSX and physical print of derived report still require independent acceptance"
+  ],
+  "rollback": "Revert scoped PR; no dependency lock, journal, persisted schema, provider or deployment change.",
+  "next": [
+    {
+      "task": "Verify six exact-head checks",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Unit and actual synthetic browser OCR, balance check, reviewed CSV and existing regressions pass."
+    },
+    {
+      "task": "Admit PDF renderer and improve header/layout extraction",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Independently verified pinned lock, security/asset/runtime tests, page provenance, automatic header candidates and actual continuation review."
+    },
+    {
+      "task": "Validate private dummy statement and generated outputs",
+      "status": "eligible",
+      "owner": "Owner/Engineering",
+      "acceptance": "Source review, actual device, correct both dates and running balances, monthly bank-only PDF/CSV/XLSX; supplementary cash records before full cash-book use."
+    }
+  ]
+}
