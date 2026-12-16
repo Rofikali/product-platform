@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdtempSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {parseArgs,inventory,verifyCandidate} from './product-workspace.mjs';
+import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay} from './product-workspace.mjs';
 test('explicit product and action allowlist, no deploy/native/unknown arguments',()=>{
  assert.deepEqual(parseArgs(['list']),{action:'list'});
  assert.equal(parseArgs(['build','language-platform']).id,'language-platform');
@@ -44,4 +44,19 @@ test('Design acceptance receipt binds detached header bytes outside public tree'
   writeFileSync(join(root,'candidate.json'),JSON.stringify(receipt));assert.deepEqual(verifyCandidate(root,'design-platform'),receipt);
   writeFileSync(header,'modified header');assert.throws(()=>verifyCandidate(root,'design-platform'));
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('historical IMGENGINE security overlay retains immutable source and binds the patched lock',()=>{
+ const source=readFileSync(new URL('../migration/original-workspace/apps/imgengine-free/pnpm-lock.yaml',import.meta.url));
+ const profile=JSON.parse(readFileSync(new URL('../engineering/product-workspace.json',import.meta.url),'utf8')).products['imgengine-free'];
+ const hash=b=>createHash('sha256').update(b).digest('hex');
+ const before=hash(source),effective=applyHistoricalImgengineSecurityOverlay(source);
+ assert.equal(before,profile.historicalLockSha256);assert.equal(hash(source),before);
+ assert.equal(hash(effective),profile.lockSha256);
+ assert.equal((effective.toString().match(/      semver: 7\.8\.6\n/g)||[]).length,4);
+ assert.equal((effective.toString().match(/  semver@7\.8\.6: \{\}\n/g)||[]).length,1);
+ assert.ok(!effective.toString().includes('semver@7.8.5'));
+ assert.throws(()=>applyHistoricalImgengineSecurityOverlay(effective),/historical lock mismatch/);
+ assert.throws(()=>applyHistoricalImgengineSecurityOverlay(Buffer.concat([source,Buffer.from('\n')])),/historical lock mismatch/);
 });

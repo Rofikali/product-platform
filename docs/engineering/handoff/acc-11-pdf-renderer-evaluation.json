@@ -45,14 +45,19 @@
       "evidence": "PR #196 head baa486bf1641c319f308d957d19401231270aa34; run 49715917232 job 153147480706: standalone PDF evaluation and comparator tests passed. Raw proposal added 13 packages and 13 snapshots; changed IMGENGINE and Design importers and removed 15 existing peer snapshots; no existing package or snapshot block changed. Strict comparator correctly rejected raw output before frozen install. Diagnostic artifact 16961369834. Fresh preserved-lock candidate required."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Preserved PDF workspace proposal",
-      "evidence": "Use exact original peer contexts and imports, exact Accounting PDF addition, no conflicting block edits. Compare final proposal, frozen install and audit; execution not observed."
+      "evidence": "PR #196 heads 64b52671d19a8d96b2243b4338c8800caa478df8 and f0bd5c8b998bdaf08de68b0b552bfb759b09b4d2, jobs 153148313072 and 153148848359: 8/8 comparator tests, zero drift, frozen install and zero known vulnerabilities; identical proposed lock SHA-256 3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7. Standalone evaluation passed. No runtime admission."
     },
     {
       "status": "pending",
       "claim": "PDF provenance contract tests",
       "evidence": "Synthetic domain tests for page bounds, ordered batch, source conflicts and lineage in reviewed exports. No PDF uploader or renderer integration."
+    },
+    {
+      "status": "pending",
+      "claim": "Historical IMGENGINE security overlay",
+      "evidence": "Exact source and effective lock hash bound in separate acceptance-only overlay; full frozen install, audit and all browser tests still required. Issue #197."
     }
   ],
   "risks": [
@@ -76,7 +81,7 @@
     },
     {
       "task": "Resolve historical IMGENGINE security regression",
-      "status": "blocked",
+      "status": "eligible",
       "owner": "Engineering",
       "acceptance": "Issue #197; independently verified successor lock and clean audit, no audit exemption or historical mutation."
     }

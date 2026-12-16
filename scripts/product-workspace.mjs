@@ -80,6 +80,26 @@ function run(bin,args,cwd,env,timeout=600000){
  const r=spawnSync(bin,args,{cwd,env,stdio:'inherit',timeout});
  if(r.error)throw r.error;assert.equal(r.signal,null,'interrupted command');assert.equal(r.status,0,'failed: '+bin+' '+args[0]);
 }
+
+// Historical recovery remains byte-for-byte. A separately identified security
+// overlay is applied ONLY to a disposable acceptance workspace, before install.
+// No audit waiver, no source mutation, no registry re-resolution.
+export function applyHistoricalImgengineSecurityOverlay(bytes){
+ const p=profiles['imgengine-free'],overlay=p.securityOverlay;
+ assert.deepEqual(overlay,{advisory:'GHSA-rfgr-cjwv-66j6',from:'7.8.5',to:'7.8.6',references:4});
+ const hash=b=>createHash('sha256').update(b).digest('hex');
+ assert.ok(Buffer.isBuffer(bytes)&&hash(bytes)===p.historicalLockSha256,'historical lock mismatch');
+ const original=bytes.toString('utf8');assert.deepEqual(Buffer.from(original),bytes);
+ const oldBlock="  semver@7.8.5:\n    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}\n    engines: {node: '>=10'}\n    hasBin: true";
+ const newBlock="  semver@7.8.6:\n    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}\n    engines: {node: '>=10'}\n    hasBin: true";
+ assert.equal(original.split(oldBlock).length,2,'historical semver package block mismatch');
+ assert.equal(original.split('      semver: 7.8.5\n').length,5,'historical semver references mismatch');
+ assert.equal(original.split('  semver@7.8.5: {}\n').length,2,'historical semver snapshot mismatch');
+ const effective=Buffer.from(original.replace(oldBlock,newBlock).replaceAll('      semver: 7.8.5\n','      semver: 7.8.6\n').replace('  semver@7.8.5: {}\n','  semver@7.8.6: {}\n'));
+ assert.equal(hash(effective),p.lockSha256,'security overlay effective lock mismatch');
+ return effective;
+}
+
 function build(args){
  const {id,action,install,browser,exportCandidate}=args,p=profiles[id];
  assert.equal(process.version,'v'+p.node,'use Node '+p.node+' for '+id);
@@ -92,6 +112,12 @@ function build(args){
    const tools=join(work,'tools');run('npm',['install','--prefix',tools,'--ignore-scripts','--no-audit','--no-fund','pnpm@'+p.pnpm],work,env);
    env.PATH=join(tools,'node_modules','.bin')+delimiter+(env.PATH??'');
    const v=spawnSync('pnpm',['--version'],{cwd,env,encoding:'utf8',timeout:30000});assert.equal(v.status,0);assert.equal(v.stdout.trim(),p.pnpm);
+   if(id==='imgengine-free'){
+    const lockPath=join(cwd,'pnpm-lock.yaml');
+    const original=readFileSync(lockPath),effective=applyHistoricalImgengineSecurityOverlay(original);
+    writeFileSync(lockPath,effective);
+    console.log('HISTORICAL_IMGENGINE_SECURITY_OVERLAY '+JSON.stringify({advisory:p.securityOverlay.advisory,historicalLockSha256:p.historicalLockSha256,effectiveLockSha256:p.lockSha256,publicationAuthorized:false}));
+   }
    assert.equal(digest(join(cwd,'pnpm-lock.yaml')),p.lockSha256);
    pm('install','--frozen-lockfile','--ignore-scripts');
   }

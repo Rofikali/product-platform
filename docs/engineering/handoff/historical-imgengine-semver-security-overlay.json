@@ -1,0 +1,44 @@
+{
+  "id": "historical-imgengine-semver-security-overlay",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Temporary historical IMGENGINE acceptance lock security overlay for issue #197",
+  "baseline": "5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b",
+  "objective": "Remediate the historical acceptance dependency audit without mutating original source evidence or weakening security policy.",
+  "changes": [
+    "Exact original and effective lock hashes bound in product profile",
+    "Only four semver references, package block and snapshot patched; all other bytes preserved",
+    "Effective lock installed frozen, existing audit and browser acceptance retained"
+  ],
+  "decisions": [
+    {
+      "decision": "Apply overlay only after historical source recovery in owned temporary workspace",
+      "reason": "Immutable source and historical lock remain auditable; current root already pins patched package."
+    }
+  ],
+  "verification": [
+    {
+      "status": "failed",
+      "claim": "Historical audit",
+      "evidence": "Issue #197, run 49712744420 job 153137106165 reports moderate GHSA-rfgr-cjwv-66j6."
+    },
+    {
+      "status": "pending",
+      "claim": "Patched historical acceptance",
+      "evidence": "New exact-head frozen install, audit and browser matrix required."
+    }
+  ],
+  "risks": [
+    "Patched lock has not yet completed actual full historical browser acceptance.",
+    "Previous candidate receipts using old lock must be regenerated; no production release approval."
+  ],
+  "rollback": "Revert overlay and profile; historical source remains untouched; historical audit will fail until remediated.",
+  "next": [
+    {
+      "task": "Verify clean historical audit and full browser matrix",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All full checks pass and exact effective hash matches. Close issue only after verified merge."
+    }
+  ]
+}
