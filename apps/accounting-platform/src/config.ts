@@ -992,7 +992,7 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_GEOMETRY_LIMIT')
  const {top,bottom,edges}=layout
  if(!Number.isInteger(top)||!Number.isInteger(bottom)||top<0||bottom>1000||top>=bottom||edges.length!==8||edges.some((n,i)=>!Number.isInteger(n)||n<0||n>1000||(i>0&&n<=edges[i-1]!)))throw Error('FINACLE_LAYOUT')
- const lines=tsv.trimEnd().split(/\r?\n/)
+ const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
  if(lines.length>5000)throw Error('FINACLE_GEOMETRY_LIMIT')
  type Word={x:number;y:number;h:number;text:string;column:number}
@@ -1068,7 +1068,7 @@ export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:numb
      const value=cells[column]!;if(!value)continue
      const previous=pending.cells[column]!
      if(!previous){pending.cells[column]=value;continue}
-     if(column===7-1){pending.cells[column]=previous+' '+value;continue}
+     if(column===6){pending.cells[column]=previous+' '+value;continue}
      if(column<=1&&/^\d{2}[-/]\d{2}[-/]?$/.test(digits(previous).replace(/\s+/g,''))&&/^20\d{2}$/.test(digits(value))){
        pending.cells[column]=previous.replace(/[-/]$/,'')+'-'+value;continue
      }
@@ -1083,4 +1083,23 @@ export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:numb
  finish()
  if(!rows.length)throw Error('FINACLE_NO_TRANSACTIONS')
  return Object.freeze(rows)
+}
+
+
+export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankStatement,month:string,reviewed:boolean,language:'en'|'as'='en'){
+ if(reviewed!==true)throw Error('FINACLE_REVIEW_REQUIRED')
+ const draft=projectFinacleBankDraft(statement),m=draft.months.find(x=>x.month===month)
+ if(!m)throw Error('FINACLE_MONTH')
+ const labels:Record<AsrlmRole,string>={opening:'Opening bank balance',receiptTotal:'Total bank available',paymentTotal:'Total bank payments',closing:'Closing bank balance',overall:'Grand bank total'}
+ const label=(r:AsrlmRole)=>language==='as'?format.roles[r]:labels[r]
+ const blank=(text:string)=>([text,'','','','','',''] as (string|number)[])
+ const row=(date:string,description:string,bank:number)=>([date,description,'','','',bank,bank] as (string|number)[])
+ const available=m.openingBankPaise+m.depositPaise
+ if(!Number.isSafeInteger(available)||available!==m.withdrawalPaise+m.closingBankPaise)throw Error('FINACLE_MONTH_BALANCE')
+ const headers=format.columns.map((c,i)=>i===6?(language==='as'?'বেংকৰ মুঠ':'Bank-only total'):c[language])
+ const receipts=[row('',label('opening'),m.openingBankPaise),...m.transactions.filter(t=>t.side==='receipt').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('receiptTotal'),available)]
+ const payments=[...m.transactions.filter(t=>t.side==='payment').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('paymentTotal'),m.withdrawalPaise),row('',label('closing'),m.closingBankPaise),row('',label('overall'),available)]
+ const audit=m.transactions.map(t=>[t.ledgerDate,t.valueDate,t.instrument??'',t.narrative,t.sourcePageStart===t.sourcePageEnd?String(t.sourcePageStart):t.sourcePageStart+'–'+t.sourcePageEnd,t.side==='receipt'?t.bankPaise:'',t.side==='payment'?t.bankPaise:''])
+ const rows=[blank('BANK-STATEMENT-DERIVED TRAINING DRAFT — NOT A COMPLETE CASH BOOK'),blank('Activity month: '+month+'; coverage limited to supplied statement.'),blank('Cash, ledger folio and voucher fields unknown; totals are BANK ONLY.'),blank('Source SHA-256: '+draft.sourceSha256),blank(language==='as'?format.sides.receipt.title:'Receipts'),headers,...receipts,blank(''),blank(language==='as'?format.sides.payment.title:'Payments'),headers,...payments,blank(''),blank('Original bank movement evidence'),['Ledger date','Value date','Instrument','Original narrative','Source pages','Deposit','Withdrawal'],...audit]
+ return {month,headers,receipts,payments,rows,postingAuthorized:false as const,completeCashBook:false as const}
 }
