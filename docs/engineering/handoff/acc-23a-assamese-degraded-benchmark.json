@@ -1,0 +1,51 @@
+{
+  "id": "acc-23a-assamese-degraded-benchmark",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Paired degraded synthetic printed Assamese OCR evidence",
+  "baseline": "e5dfe9f4a8ba02ccc89f3dcadc5425a1657d1bfe",
+  "objective": "Measure outcomes on identical degraded printed sources before/after explicit known-angle correction and enhancement; preserve human review and report failures honestly.",
+  "changes": [
+    "Add two tilted low-contrast synthetic Assamese phrases with known reference text.",
+    "Retain paired character and word edit counts, numeric exactness and elapsed times.",
+    "Confirm original source digest unchanged and no posting; bind evidence marker into technical packet."
+  ],
+  "decisions": [
+    {
+      "decision": "Measure printed robustness separately from real handwriting",
+      "reason": "Synthetic font rendering is reproducible but cannot establish handwritten or field accuracy."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Clean printed predecessor benchmark",
+      "evidence": "Jobs 153179344583 and 153179834802 emitted four printed samples with zero character/word edits and four exact numeric matches."
+    },
+    {
+      "status": "pending",
+      "claim": "Paired degraded printed benchmark",
+      "evidence": "Fresh exact-head CI must emit ACCOUNTING_ASSAMESE_DEGRADED_PASS with both before/after measurements."
+    }
+  ],
+  "risks": [
+    "Only two synthetic printed phrases; enhancement may worsen OCR.",
+    "Not a representative photograph, handwriting, mobile or physical-print acceptance.",
+    "Stacked predecessor #207 requires verified integration."
+  ],
+  "rollback": "Revert test/evidence changes; no runtime or dependency modification.",
+  "next": [
+    {
+      "task": "Verify exact-head benchmark evidence and predecessor merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Both paired measurements present and prior regressions pass; no accuracy threshold or improvement claim inferred."
+    },
+    {
+      "task": "Evaluate independent dummy handwritten references privately",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Record exact reference, source conditions and field-level errors without committing real financial records."
+    }
+  ]
+}
