@@ -82,7 +82,44 @@ export function verifyStaticCandidate(directory,expectedCommit,expectedInventory
  assert.deepEqual(offline,files.filter(x=>x.path!=='_headers'&&x.path!=='accounting-offline-worker.js').map(x=>({...x,path:'/'+x.path})),'offline manifest differs from verified public assets');
  return {schema:1,status:'verified-local-candidate-not-release-approved',checkoutCommit:expectedCommit,inventorySha256:expectedInventorySha256,assetCount:files.length,totalBytes,largestAsset:largest,templateSha256:hash(regular(join(root,'wrangler.candidate.json'),16384)),publicationAuthorized:false};
 }
+// Reopen only an existing private export with the independently recorded
+// evidence packet hash and exact current checkout. Never infer trust from the
+// candidate inventory alone; this is local integrity, not a signed approval.
+export function verifyReusableCandidate(work,expectedCommit,expectedPacketSha256){
+ assert.match(expectedCommit,/^[a-f0-9]{40}$/);
+ assert.match(expectedPacketSha256,/^[a-f0-9]{64}$/);
+ assert.equal(resolve(work),work,'reuse requires normalized absolute run directory');
+ const root=lstatSync(work);assert.ok(root.isDirectory()&&!root.isSymbolicLink(),'invalid run directory');
+ const evidence=join(work,'evidence'),ev=lstatSync(evidence);
+ assert.ok(ev.isDirectory()&&!ev.isSymbolicLink(),'invalid evidence directory');
+ const packetBytes=regular(join(evidence,'accounting-release-evidence.json'),65536);
+ assert.equal(hash(packetBytes),expectedPacketSha256,'recorded evidence packet hash mismatch');
+ const packet=JSON.parse(packetBytes.toString('utf8'));
+ assert.equal(packet.schema,1);
+ assert.equal(packet.status,'technical-candidate-evidence-not-release-approval');
+ assert.equal(packet.publicationAuthorized,false);
+ assert.equal(packet.checkoutCommit,expectedCommit,'reuse requires exact checkout; rebuild after changing main');
+ assert.match(packet.inventorySha256,/^[a-f0-9]{64}$/);
+ assert.ok(Array.isArray(packet.observations?.checks)&&packet.observations.checks.includes('ACCOUNTING_CANDIDATE_BROWSER_PASS'),'missing browser acceptance');
+ const candidate=join(work,'candidate');
+ for(const name of ['static-inventory.json','wrangler.candidate.json']){
+   const expected=packet.evidenceSha256?.[name];assert.match(expected,/^[a-f0-9]{64}$/);
+   const evidenceBytes=regular(join(evidence,name),1024*1024),candidateBytes=regular(join(candidate,name),1024*1024);
+   assert.equal(hash(evidenceBytes),expected,'separate evidence mismatch');
+   assert.deepEqual(candidateBytes,evidenceBytes,'candidate metadata differs from separate evidence');
+ }
+ const receipt=verifyStaticCandidate(candidate,expectedCommit,packet.inventorySha256);
+ assert.equal(receipt.assetCount,packet.assetCount);assert.equal(receipt.totalBytes,packet.totalBytes);
+ assert.deepEqual(receipt.largestAsset,packet.largestAsset);
+ return {...receipt,evidencePacketSha256:expectedPacketSha256};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- assert.equal(process.argv.length,5,'usage: verify DIR EXPECTED_COMMIT EXPECTED_INVENTORY_SHA256');
- console.log('ACCOUNTING_PORTABLE_CANDIDATE_PASS '+JSON.stringify(verifyStaticCandidate(...process.argv.slice(2))));
+ const args=process.argv.slice(2);
+ if(args[0]==='--reuse'){
+   assert.equal(args.length,4,'usage: verify --reuse WORK EXPECTED_COMMIT EXPECTED_PACKET_SHA256');
+   console.log('ACCOUNTING_REUSABLE_CANDIDATE_PASS '+JSON.stringify(verifyReusableCandidate(...args.slice(1))));
+ }else{
+   assert.equal(args.length,3,'usage: verify DIR EXPECTED_COMMIT EXPECTED_INVENTORY_SHA256');
+   console.log('ACCOUNTING_PORTABLE_CANDIDATE_PASS '+JSON.stringify(verifyStaticCandidate(...args)));
+ }
 }
