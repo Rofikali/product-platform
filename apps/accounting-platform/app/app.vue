@@ -281,12 +281,12 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
 type ExtractionTiming={layoutMs:number;preparationMs:number;preprocessMs:number;recognitionMs:number;activePageMs:number}
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;extractionMs:number;split:AsrlmSplitSource|null;parentPreview:string;timing:ExtractionTiming}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;extractionMs:number;split:AsrlmSplitSource|null;pdf:AccountingPdfPage|null;parentPreview:string;timing:ExtractionTiming}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
-let uploadEpoch=0,nextUploadId=0
+let uploadEpoch=0,nextUploadId=0,uploadPdfAbort:AbortController|null=null
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
 function clearUploadDrafts(){
- uploadEpoch++;uploadRecognition.clear();for(const item of uploadDrafts.value){if(item.preview)URL.revokeObjectURL(item.preview);if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview);if(item.parentPreview)URL.revokeObjectURL(item.parentPreview)}
+ uploadEpoch++;uploadPdfAbort?.abort();uploadPdfAbort=null;uploadRecognition.clear();for(const item of uploadDrafts.value){if(item.preview)URL.revokeObjectURL(item.preview);if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview);if(item.parentPreview)URL.revokeObjectURL(item.parentPreview)}
  uploadDrafts.value=[];uploadStatus.value=''
 }
 watch(project,clearUploadDrafts,{flush:'sync'})
@@ -319,7 +319,7 @@ async function createAsrlmOcrVariant(blob:Blob,width:number,height:number){
    return {blob:output,digest:await sha256(output),horizontalLines:result.horizontalLines,verticalLines:result.verticalLines,removedPixels:result.removedPixels}
  }finally{bitmap?.close();if(canvas){canvas.width=0;canvas.height=0}}
 }
-function draftSource(item:UploadDraft){return {originalSha256:item.original,...(item.split?{split:item.split}:{})}}
+function draftSource(item:UploadDraft){return {originalSha256:item.original,...(item.split?{split:item.split}:{}),...(item.pdf?{pdf:item.pdf}:{})}}
 function duplicateUploadSource(item:UploadDraft){
  const source=draftSource(item)
  return uploadDrafts.value.some(x=>x.id!==item.id&&!!x.original&&asrlmSourceConflicts(source,draftSource(x)))||
@@ -341,6 +341,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
      if(item.preview)URL.revokeObjectURL(item.preview)
      item.preview=URL.createObjectURL(preparedBlob)
      item.original=sourceDigest.value;item.digest=previewDigest.value;preparedSplit=item.split
+     if(item.pdf&&item.pdf.pngSha256!==item.original)throw Error('ASRLM_PDF_RASTER_IDENTITY')
      if(duplicateUploadSource(item))throw Error('This exact source image is already present. Remove the existing page before replacing it.')
      const width=previewWidth.value,height=previewHeight.value
      asrlmPageCrop(asrlm,'receipt',width,height)
@@ -385,7 +386,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
  }catch(e){if(epoch===uploadEpoch)item.error=e instanceof Error?e.message:'Image extraction failed.'}
  finally{if(epoch===uploadEpoch)item.timing.activePageMs+=Math.round(performance.now()-started)}
 }
-type UploadInput={file:File;split:AsrlmSplitSource|null;parent?:Blob}
+type UploadInput={file:File;split:AsrlmSplitSource|null;pdf?:AccountingPdfPage;parent?:Blob}
 async function splitPreparedAsrlm(blob:Blob,parentSha256:string,width:number,height:number,filename:string):Promise<UploadInput[]|null>{
  const plan=planAsrlmSplit(width,height)
  if(!plan)return null
@@ -412,13 +413,20 @@ async function selectAsrlmImage(event:Event){
  if(advancedTools.value){selectImage(event);return}
  const input=event.target as HTMLInputElement,files=Array.from(input.files??[]);input.value=''
  if(uploadBusy.value||!files.length)return
+ const pdfCount=files.filter(isAccountingPdf).length
+ if(pdfCount&&(files.length!==1||pdfCount!==1)){uploadStatus.value='Select one PDF or page images, never mixed.';return}
+ if(pdfCount&&(uploadDrafts.value.length||sides.some(side=>asrlmPages.value[side]))){uploadStatus.value='Remove existing drafts and saved pages before extracting a PDF.';return}
  if(files.length+uploadDrafts.value.length>2){uploadStatus.value='Select at most two images: one receipt and one payment page. Remove an old draft first.';return}
  uploadBusy.value=true
  const epoch=uploadEpoch,started=performance.now()
  let finished=false
  try{
    let entries:UploadInput[]=files.map(file=>({file,split:null})),alreadyPrepared=false,layoutMs=0
-   if(files.length===1){
+   if(pdfCount){
+     uploadStatus.value='Rendering cash-book PDF locally…';const abort=new AbortController();uploadPdfAbort=abort
+     const source=await renderAccountingPdf(files[0]!,abort.signal);if(epoch!==uploadEpoch)return
+     entries=source.files.map((file,i)=>({file,split:null,pdf:source.pages[i]!}))
+   }else if(files.length===1){
      uploadStatus.value='Inspecting image layout…'
      await prepareImage(files[0]!,true)
      if(epoch!==uploadEpoch)return
@@ -438,7 +446,7 @@ async function selectAsrlmImage(event:Event){
    for(const entry of entries){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,extractionMs:0,split:entry.split,parentPreview:entry.parent?URL.createObjectURL(entry.parent):'',timing:{layoutMs,preparationMs:0,preprocessMs:0,recognitionMs:0,activePageMs:0}})
+     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,extractionMs:0,split:entry.split,pdf:entry.pdf??null,parentPreview:entry.parent?URL.createObjectURL(entry.parent):'',timing:{layoutMs,preparationMs:0,preprocessMs:0,recognitionMs:0,activePageMs:0}})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item,undefined,alreadyPrepared)
@@ -446,7 +454,7 @@ async function selectAsrlmImage(event:Event){
    }
    finished=true
  }catch(e){if(epoch===uploadEpoch)uploadStatus.value=e instanceof Error?e.message:'Image layout inspection failed.'}
- finally{uploadBusy.value=false;if(epoch===uploadEpoch&&finished)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
+ finally{uploadPdfAbort=null;uploadBusy.value=false;if(epoch===uploadEpoch&&finished)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
 }
 async function chooseUploadSide(item:UploadDraft,side:AsrlmSide){
  if(uploadBusy.value||!uploadRecognition.has(item.id))return
@@ -538,7 +546,7 @@ function checkUploadDraft(item:UploadDraft){
    if(asrlmAiHasUnclear(item.rows))throw Error('Resolve every [unclear] cell against the source image before checking totals.')
    reviewAsrlmBody(asrlm,item.side,item.rows)
    // Also validate source dates and identity before enabling retention/export.
-   captureAsrlmPage(asrlm,item.side,item.rows,item.original,item.digest,true,item.split??undefined)
+   captureAsrlmPage(asrlm,item.side,item.rows,item.original,item.digest,true,item.split??undefined,item.pdf??undefined)
    item.checked=true
  }catch(e){item.error=e instanceof Error?e.message:'Check the extracted fields.'}
 }
@@ -546,7 +554,7 @@ function retainUploadDraft(item:UploadDraft){
  try{
    if(uploadBusy.value||!item.side||!item.checked||!item.reviewed||asrlmAiHasUnclear(item.rows))throw Error('Check and review the source page first.')
    const side=item.side,other=side==='receipt'?'payment':'receipt'
-   const page=captureAsrlmPage(asrlm,side,item.rows,item.original,item.digest,true,item.split??undefined)
+   const page=captureAsrlmPage(asrlm,side,item.rows,item.original,item.digest,true,item.split??undefined,item.pdf??undefined)
    if(asrlmPages.value[other]&&asrlmSourceConflicts(asrlmPages.value[other]!,page))throw Error('ASRLM_PAIR_IDENTITY')
    if(asrlmPages.value[side])throw Error('Remove the existing saved page first.')
    asrlmPages.value=Object.freeze({...asrlmPages.value,[side]:page})
@@ -1424,9 +1432,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <section v-if="sourceMode==='cashbook'" class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <div class="asrlm-direct-upload" role="region" aria-label="Direct ASRLM image extraction">
-        <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Select one or two upright cash-book images (PNG/JPEG), or a single image containing two equal-size upright pages side by side or stacked. The app splits supported composite layouts at the midpoint and identifies the headings locally. Check the crop and source before reviewing; unclear headings require confirmation.'}}</p>
+        <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Select one PDF containing one or two upright cash-book pages (12 MiB maximum), one or two PNG/JPEG images, or a single image containing two equal-size upright pages side by side or stacked. PDF pages are rendered locally in original order. The app splits supported composite layouts at the midpoint and identifies the headings locally. Check the crop and source before reviewing; unclear headings require confirmation.'}}</p>
         <label v-if="advancedTools" for="asrlm-upload-side">ASRLM upload page type</label><select v-if="advancedTools" id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlmSideLabel(side)}}</option></select>
-        <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" accept="image/png,image/jpeg" :multiple="!advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
+        <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" :accept="advancedTools?'image/png,image/jpeg':'application/pdf,.pdf,image/png,image/jpeg'" :multiple="!advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
         <button v-if="previewUrl&&advancedTools" type="button" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @click="runAsrlmExtraction(true)">Extract ASRLM fields from full page</button>
         <p v-if="advancedTools&&asrlmPipelineStatus" role="status">{{asrlmPipelineStatus}}</p><p v-if="!advancedTools&&uploadStatus" role="status">{{uploadStatus}}</p>
       </div>
@@ -1436,6 +1444,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <div v-for="item in uploadDrafts" :key="item.id" class="upload-page" role="region" :aria-label="item.side?'Extracted '+item.side+' page':'Unidentified page '+item.id">
           <h3>{{item.side?asrlmSideLabel(item.side):'Page type not confirmed'}}</h3>
           <p>{{item.file.name}} · <span data-testid="asrlm-ocr-runs">OCR runs: {{item.ocrRuns}}</span></p>
+          <details v-if="item.pdf"><summary>Original PDF source — page {{item.pdf.pageIndex}}/{{item.pdf.pageCount}}</summary><p>Parent PDF SHA-256: <code data-testid="asrlm-pdf-parent">{{item.pdf.parentSha256}}</code></p><p>Raster PNG SHA-256: <code data-testid="asrlm-pdf-raster">{{item.pdf.pngSha256}}</code></p></details>
           <details v-if="item.split"><summary>Combined image source — region {{item.split.index+1}} of 2</summary><p>Layout: {{item.split.layout}} · midpoint split, not free-form page detection. Compare the whole composite and crop.</p><img :src="item.parentPreview" alt="Normalized combined source image" class="document-preview"><p>Parent SHA-256: <code data-testid="asrlm-composite-parent">{{item.split.parentSha256}}</code></p></details>
           <p v-if="item.preprocessStatus" role="status" data-testid="asrlm-grid-preprocessing">{{item.preprocessStatus}}</p>
           <p v-if="item.numericAttempts" data-testid="asrlm-numeric-attempts">Targeted numeric rereads: {{item.numericAttempts}}</p>
@@ -1664,6 +1673,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <button type="button" :disabled="!asrlmPages[side]||xlsxBusy" @click="exportAsrlmSourceXlsx(side)">Download {{asrlm.sides[side].english}} source XLSX</button>
           <button type="button" :disabled="!asrlmPages[side]" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page / Save as PDF</button>
          <template v-if="asrlmPages[side]">
+          <p v-if="asrlmPages[side]?.pdf" data-testid="asrlm-retained-pdf">PDF page {{asrlmPages[side]?.pdf?.pageIndex}}/{{asrlmPages[side]?.pdf?.pageCount}} · Parent SHA-256 {{asrlmPages[side]?.pdf?.parentSha256}}</p>
           <p v-if="asrlmPages[side]?.split" data-testid="asrlm-retained-composite">Combined source region {{(asrlmPages[side]?.split?.index??0)+1}} of 2 · {{asrlmPages[side]?.split?.layout}}</p>
           <button type="button" @click="removeAsrlmPage(side)">Remove {{asrlm.sides[side].english}} source page</button>
           <details><summary>View saved {{asrlm.sides[side].english}} page</summary><div class="asrlm-page-heading"><p>{{asrlm.notice}}</p><h3>{{asrlmOrganisationLabel}}</h3><h3>{{asrlmBookLabel}}</h3></div>
@@ -1687,7 +1697,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <thead><tr><th v-for="col in asrlm.columns" :key="col.id" :colspan="col.split===undefined?1:2">{{col.label}}</th></tr></thead>
             <tbody><tr v-for="(row,i) in page.rows" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody>
           </table>
-          <p>Reviewed source transcription — not an actual account record or journal posting.</p><p v-if="page.split">Composite {{page.split.layout}} region {{page.split.index+1}}/2 · Parent SHA-256 {{page.split.parentSha256}} · Crop SHA-256 {{page.originalSha256}}</p>
+          <p>Reviewed source transcription — not an actual account record or journal posting.</p><p v-if="page.split">Composite {{page.split.layout}} region {{page.split.index+1}}/2 · Parent SHA-256 {{page.split.parentSha256}} · Crop SHA-256 {{page.originalSha256}}</p><p v-if="page.pdf">PDF page {{page.pdf.pageIndex}}/{{page.pdf.pageCount}} · Parent PDF SHA-256 {{page.pdf.parentSha256}} · Raster PNG SHA-256 {{page.pdf.pngSha256}}</p>
         </div>
       </div>
     </section>

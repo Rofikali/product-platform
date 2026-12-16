@@ -1,0 +1,50 @@
+{
+  "id": "acc-13-asrlm-pdf-source-pair",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Simple ASRLM cash-book PDF input and reviewed pair provenance",
+  "baseline": "cc7224b9cb37a5874be107c4bd770bc0744618d9",
+  "objective": "Extend the verified local Finacle PDF renderer to one/two-page receipt and payment PDFs without relaxing review or image paths.",
+  "changes": [
+    "Simple upload accepts one PDF or existing image choices; advanced remains image-only",
+    "Typed parent/page/raster provenance carried into draft duplicate checks, review, retained pair, CSV/XLSX/print",
+    "Two-page synthetic browser test and excess-page rejection; retained CI evidence marker"
+  ],
+  "decisions": [
+    {
+      "decision": "Stack on exact predecessor PR #198 head without resetting its CI",
+      "reason": "Full cross-product parity still running. Retarget only after predecessor merge; no premature merge."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor integrated candidate",
+      "evidence": "Job 153160040319 isolated build/browser passed; artifact 16963092305 ZIP digest 69e0b05ca09b9c1c32873999b989512f4715066744913bb9bf3a10eff5aee62a and all evidence hashes independently verified. ACCOUNTING_FINACLE_PDF_INPUT_PASS."
+    },
+    {
+      "status": "pending",
+      "claim": "Successor ASRLM PDF integration",
+      "evidence": "Actual synthetic two-page PDF OCR/review/export test added; fresh exact-head CI required."
+    }
+  ],
+  "risks": [
+    "Real handwriting accuracy, physical device and physical print acceptance remain unobserved.",
+    "Stacked branch must be retargeted to main after predecessor merge; no runtime dependency changes."
+  ],
+  "rollback": "Revert successor; predecessor Finacle PDF and existing image upload paths remain.",
+  "next": [
+    {
+      "task": "Complete predecessor and successor verified merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "PR #198 full green and merged; successor retarget and fresh exact-head CI; no release authorization."
+    },
+    {
+      "task": "Representative handwritten PDF validation",
+      "status": "pending",
+      "owner": "Engineering and owner",
+      "acceptance": "Private local dummy source transcription, independent review and actual physical print."
+    }
+  ]
+}
