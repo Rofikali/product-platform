@@ -40,7 +40,7 @@ git archive HEAD | tar -x -C "$tmp"
  assert.ok(!existsSync(dest),'unexpected existing OCR asset directory');
  mkdirSync(dest,{recursive:true});
  const packages={'tesseract.js':'7.0.0','tesseract.js-core':'7.0.0','@tesseract.js-data/eng':'1.0.0','@tesseract.js-data/asm':'1.0.0'};
- const assets=[],licenses=[];
+ const assets=[],licenses=[],runtimeDeduplication=[];
  const gitBlobSha=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
  const upstreamRevision='806cd9adc8c6e8abc11c782db1818c990576bebc';
  const upstreamModels={eng:{gitBlobSha1:'730a6a59010b9440e38dd85f9fe6b6bf0637e6eb',bytes:2952873},asm:{gitBlobSha1:'6a97cad7554249b02ffbbcb855863fae5517c006',bytes:1469955}};
@@ -62,7 +62,20 @@ git archive HEAD | tar -x -C "$tmp"
  copy('tesseract.js','dist/worker.min.js','worker.min.js');
  for(const variant of ['tesseract-core-lstm','tesseract-core-simd-lstm','tesseract-core-relaxedsimd-lstm']){
    copy('tesseract.js-core',variant+'.wasm.js',variant+'.wasm.js');
-   if(existsSync(join(modules,'tesseract.js-core',variant+'.wasm')))copy('tesseract.js-core',variant+'.wasm',variant+'.wasm');
+   const wrapperPath=variant+'.wasm.js',binaryPath=variant+'.wasm';
+   const wrapper=readFileSync(join(modules,'tesseract.js-core',wrapperPath));
+   const binaryFile=join(modules,'tesseract.js-core',binaryPath);
+   // Frozen package may contain an Emscripten single-file wrapper as well as
+   // the external binary. Omit ONLY a complete, byte-identical data-URI
+   // payload; partial matches or alternative builds retain the binary.
+   if(!existsSync(binaryFile)){runtimeDeduplication.push({variant,wrapperPath,binaryPath,status:'upstream-binary-absent',omittedBytes:0});continue;}
+   const binary=readFileSync(binaryFile);
+   assert.ok(binary.length>8&&binary.length<=25*1024*1024&&binary.subarray(0,4).equals(Buffer.from([0,97,115,109])),'invalid installed WASM binary');
+   const encoded=binary.toString('base64'),source=wrapper.toString('utf8');
+   const payloads=[...source.matchAll(/data:application\/(?:octet-stream|wasm);base64,([A-Za-z0-9+/]+={0,2})/g)].map(m=>m[1]);
+   const exact=payloads.some(p=>p===encoded&&Buffer.from(p,'base64').equals(binary));
+   if(!exact)copy('tesseract.js-core',binaryPath,binaryPath);
+   runtimeDeduplication.push({variant,wrapperPath,binaryPath,status:exact?'exact-embedded-binary-omitted':'external-binary-retained',binaryBytes:binary.length,binarySha256:createHash('sha256').update(binary).digest('hex'),wrapperSha256:createHash('sha256').update(wrapper).digest('hex'),omittedBytes:exact?binary.length:0});
  }
  for(const lang of ['eng','asm'])copy('@tesseract.js-data/'+lang,'4.0.0_best_int/'+lang+'.traineddata.gz',lang+'.traineddata.gz');
  // Exact upstream compressed model identities are pinned from the immutable
@@ -82,8 +95,9 @@ git archive HEAD | tar -x -C "$tmp"
  const upstreamProvenance={repository:'https://github.com/naptha/tessdata',revision:upstreamRevision,status:'exact-upstream-byte-match-license-review-required',license,models};
  const total=assets.reduce((n,a)=>n+a.bytes,0)+license.bytes;
  assert.ok(total<=60*1024*1024,'OCR aggregate asset budget');
- writeFileSync(join(dest,'manifest.json'),JSON.stringify({status:'development-candidate-not-release-approved',packages:licenses,totalBytes:total,assets,upstreamProvenance},null,2)+'\n');
+ writeFileSync(join(dest,'manifest.json'),JSON.stringify({status:'development-candidate-not-release-approved',packages:licenses,totalBytes:total,assets,upstreamProvenance,runtimeDeduplication},null,2)+'\n');
  console.log('ACCOUNTING_OCR_UPSTREAM_PROVENANCE '+JSON.stringify(upstreamProvenance));
+ console.log('ACCOUNTING_OCR_RUNTIME_DEDUPLICATION '+JSON.stringify(runtimeDeduplication));
  console.log('ACCOUNTING_OCR_ASSETS '+JSON.stringify({files:assets.length,totalBytes:total,packages:licenses}));
 NODE
 
@@ -168,6 +182,20 @@ NODE
    }
    return {name:item.name,version:item.version,declaredLicense:item.license,noticeFiles:item.notices,alternativeLeads:item.alternatives,readmeLeads:item.readmeLeads,status:item.status,assets};
  });
+ const proof=ocr.runtimeDeduplication;
+ assert.deepEqual(proof.map(p=>p.variant),['tesseract-core-lstm','tesseract-core-simd-lstm','tesseract-core-relaxedsimd-lstm']);
+ for(const p of proof){
+   const wrapper=regular(join(root,'ocr',p.wrapperPath),25*1024*1024);
+   if(p.status==='upstream-binary-absent'){assert.equal(p.omittedBytes,0);continue;}
+   assert.equal(hash(wrapper),p.wrapperSha256);
+   const original=regular(join('apps/accounting-platform/node_modules/tesseract.js-core',p.binaryPath),25*1024*1024);
+   assert.equal(original.length,p.binaryBytes);assert.equal(hash(original),p.binarySha256);
+   if(p.status==='exact-embedded-binary-omitted'){
+     assert.equal(p.omittedBytes,p.binaryBytes);assert.ok(!ocr.assets.some(a=>a.path===p.binaryPath));
+     const payloads=[...wrapper.toString('utf8').matchAll(/data:application\/(?:octet-stream|wasm);base64,([A-Za-z0-9+/]+={0,2})/g)].map(m=>m[1]);
+     assert.ok(payloads.some(b=>Buffer.from(b,'base64').equals(original)));
+   }else{assert.equal(p.status,'external-binary-retained');assert.equal(p.omittedBytes,0);assert.ok(ocr.assets.some(a=>a.path===p.binaryPath&&a.sha256===p.binarySha256));}
+ }
  const upstream=ocr.upstreamProvenance;
  assert.equal(upstream?.status,'exact-upstream-byte-match-license-review-required');
  assert.equal(upstream.revision,'806cd9adc8c6e8abc11c782db1818c990576bebc');
@@ -195,7 +223,7 @@ NODE
  for(const asset of font.assets){const b=regular(join(root,'document-fonts',asset.path),1024*1024);assert.equal(b.length,asset.bytes);assert.equal(hash(b),asset.sha256);}
  const copiedFont={manifestSha256:hash(fontBytes),version:font.version,declaredLicense:font.license,assets:font.assets,noticeFiles:fontPackage.notices,status:'review-required'};
  assert.ok(!installed.some(i=>['write-excel-file','archiver-node','fflate'].includes(i.name)),'retired Excel dependency in installed inventory');
- const evidence={schema:1,copiedPdf,copiedFont,status:'review-leads-not-redistribution-clearance',publicationAuthorized:false,lockSha256:hash(regular('pnpm-lock.yaml',1024*1024)),vite:{path:reportPath,sha256:hash(reportBytes),reportedIdentities:rows.length,thirdParty:bundle,firstPartyReported:local,noticeGaps:bundle.filter(r=>r.reviewStatus==='notice-gap-review-required').length},copiedOcr:{manifestSha256:hash(ocrBytes),packages:copied,upstreamProvenance:upstream},firstPartyWorkspace:workspaces,installed:{identities:installed.length,conventional:installed.filter(r=>r.notices.length).length,leads:installed.filter(r=>!r.notices.length).map(({name,version,license,status})=>({name,version,license,status}))},limitations:['Vite report does not prove complete runtime attribution, especially worker chunks, CSS, generated code and copied assets.','OCR package declarations and model source licenses must be independently reconciled; no missing notice is treated as cleared.','First-party and original imported source rights are outside this automated review.']};
+ const evidence={schema:1,copiedPdf,copiedFont,status:'review-leads-not-redistribution-clearance',publicationAuthorized:false,lockSha256:hash(regular('pnpm-lock.yaml',1024*1024)),vite:{path:reportPath,sha256:hash(reportBytes),reportedIdentities:rows.length,thirdParty:bundle,firstPartyReported:local,noticeGaps:bundle.filter(r=>r.reviewStatus==='notice-gap-review-required').length},copiedOcr:{manifestSha256:hash(ocrBytes),packages:copied,upstreamProvenance:upstream,runtimeDeduplication:proof},firstPartyWorkspace:workspaces,installed:{identities:installed.length,conventional:installed.filter(r=>r.notices.length).length,leads:installed.filter(r=>!r.notices.length).map(({name,version,license,status})=>({name,version,license,status}))},limitations:['Vite report does not prove complete runtime attribution, especially worker chunks, CSS, generated code and copied assets.','OCR package declarations and model source licenses must be independently reconciled; no missing notice is treated as cleared.','First-party and original imported source rights are outside this automated review.']};
  const bytes=JSON.stringify(evidence,null,2)+'\n';
  assert.ok(Buffer.byteLength(bytes)<=1024*1024);
  writeFileSync(join(tmp,'accounting-notice-evidence.json'),bytes,{flag:'wx'});
@@ -337,7 +365,7 @@ NODE
    cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$tmp/preview-browser.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    # Keep only synthetic aggregate browser measurements in the evidence packet.
-   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_OFFLINE_PDF_PASS |DOCUMENT_IMAGE_EXPORT_PASS |EXCEL_RETIREMENT_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_OFFLINE_PDF_PASS |DOCUMENT_IMAGE_EXPORT_PASS |EXCEL_RETIREMENT_PASS |OCR_RUNTIME_VARIANTS_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -382,11 +410,15 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    assert.ok(inventory.files.some(f=>f.path==='ocr/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256),'model/notice inventory mismatch');
  }
  assert.ok(inventory.files.some(f=>f.path==='ocr/manifest.json'&&f.sha256===notices.copiedOcr.manifestSha256));
+ const dedup=notices.copiedOcr.runtimeDeduplication;
+ for(const p of dedup){assert.ok(inventory.files.some(f=>f.path==='ocr/'+p.wrapperPath));if(p.status==='exact-embedded-binary-omitted')assert.ok(!inventory.files.some(f=>f.path==='ocr/'+p.binaryPath),'omitted binary present in final tree');}
+ const runtimeProbe=payload(lines,'ACCOUNTING_OCR_RUNTIME_VARIANTS_PASS');
+ assert.deepEqual(runtimeProbe.variants,dedup.map(p=>p.variant));assert.equal(runtimeProbe.omittedBytes,dedup.reduce((n,p)=>n+p.omittedBytes,0));
  assert.ok(inventory.files.some(f=>f.path==='pdf/manifest.json'&&f.sha256===notices.copiedPdf.manifestSha256));
  for(const asset of notices.copiedPdf.assets)assert.ok(inventory.files.some(f=>f.path==='pdf/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256));
  assert.ok(inventory.files.some(f=>f.path==='document-fonts/manifest.json'&&f.sha256===notices.copiedFont.manifestSha256));
  for(const asset of notices.copiedFont.assets)assert.ok(inventory.files.some(f=>f.path==='document-fonts/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256));
- const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_FINACLE_OFFLINE_PDF_PASS','ACCOUNTING_DOCUMENT_IMAGE_EXPORT_PASS','ACCOUNTING_EXCEL_RETIREMENT_PASS','ACCOUNTING_ASRLM_PDF_PAIR_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
+ const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_FINACLE_OFFLINE_PDF_PASS','ACCOUNTING_DOCUMENT_IMAGE_EXPORT_PASS','ACCOUNTING_EXCEL_RETIREMENT_PASS','ACCOUNTING_OCR_RUNTIME_VARIANTS_PASS','ACCOUNTING_ASRLM_PDF_PAIR_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
  for(const marker of markers)one(lines,marker);
  const grids=matching(lines,'ACCOUNTING_PRINTED_FULL_GRID_METRICS').map(x=>JSON.parse(x.slice('ACCOUNTING_PRINTED_FULL_GRID_METRICS '.length)));
  assert.equal(grids.length,6);
