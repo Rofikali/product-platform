@@ -119,6 +119,16 @@ function changeBankParticulars(index:number,value:string){
    bankParticulars.value=next
  }catch{bankParticularsError.value='Use at most 120 characters and no control characters. The previous valid label is retained.'}
 }
+const bankMissingParticularsCount=computed(()=>bankStatement.value?.rows.reduce((count,_,index)=>count+(bankParticulars.value[index]?.trim()?0:1),0)??0)
+function applyMissingBankParticulars(){
+ const statement=bankStatement.value
+ if(uploadBusy.value||imageExportBusy.value||!statement||!bankMissingParticularsCount.value)return
+ const next={...bankParticulars.value}
+ try{
+   for(const [index,row] of statement.rows.entries())if(!next[index]?.trim())next[index]=validateFinacleParticulars(finacleParticularsSuggestion(row,language.value))
+   bankReviewed.value=false;clearDocumentImages();bankParticularsError.value='';bankParticulars.value=next
+ }catch{bankParticularsError.value='Particulars could not be applied. Existing labels are unchanged.'}
+}
 function clearBankDraft(){
  bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';invalidateBankReview()
@@ -1512,6 +1522,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           </div>
           <details open aria-label="Optional cash-book particulars">
             <summary>Optional: Assamese / English cash-book particulars</summary>
+            <p>Apply the current field language's movement suggestions to every unlabelled transaction in this statement. Existing custom labels are preserved. Review the result before exporting.</p>
+            <button type="button" :disabled="uploadBusy||imageExportBusy||!bankMissingParticularsCount" @click="applyMissingBankParticulars">Use suggestions for {{bankMissingParticularsCount}} unlabelled transactions</button>
             <p>Choose a descriptive movement label or enter your own. The original bank narrative is always appended in every report; no income, expense, savings, loan or transfer classification is inferred. Labels apply only to this reviewed source and are cleared when source rows or balances change.</p>
             <div v-for="month in bankProjection.months" :key="month.month">
               <h4>{{month.month}}</h4>
