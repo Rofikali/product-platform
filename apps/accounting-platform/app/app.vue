@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -701,13 +701,14 @@ const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,
 const imageBusy=ref(false),imageError=ref(''),imageWorkerDiagnostic=ref(''),previewUrl=ref(''),imageWidth=ref(0),imageHeight=ref(0)
 const rotation=ref<0|90|180|270>(0),cropX=ref(0),cropY=ref(0),cropWidth=ref(0),cropHeight=ref(0)
 const deskew=ref(0),contrast=ref(100),threshold=ref(0),grayscale=ref(false)
+const deskewBusy=ref(false),deskewAdvice=ref('')
 const previewWidth=ref(0),previewHeight=ref(0)
 const sourceDigest=ref(''),previewDigest=ref('')
 let imageSource:Blob|null=null, preparedBlob:Blob|null=null, generation=0
 let activeWorker:ImageWorker|null=null, activeAbort:AbortController|null=null
 const limits={maxPixels:8_000_000,maxSide:4096,maxInputBytes:12*1024*1024,maxOutputBytes:12*1024*1024,format:'image/png' as const}
 function clearImage(){
- clearRecognition();preparedBlob=null;preparedSplit=null;
+ deskewAdvice.value='';clearRecognition();preparedBlob=null;preparedSplit=null;
  generation++;activeAbort?.abort();activeWorker?.close();activeAbort=null;activeWorker=null;imageBusy.value=false;imageSource=null;sourceDigest.value='';previewDigest.value=''
  if(previewUrl.value)URL.revokeObjectURL(previewUrl.value)
  previewUrl.value='';imageError.value='';imageWorkerDiagnostic.value='';imageWidth.value=0;imageHeight.value=0;previewWidth.value=0;previewHeight.value=0
@@ -769,8 +770,29 @@ function selectImage(event:Event){
  const file=input.files?.[0];input.value=''
  if(file&&!imageBusy.value)void prepareImage(file,true)
 }
+async function adviseDeskew(){
+ if(!imageSource||deskewBusy.value||imageBusy.value||ocrBusy.value||mappingBusy.value)return
+ if(rotation.value!==0||cropX.value!==0||cropY.value!==0||cropWidth.value!==imageWidth.value||cropHeight.value!==imageHeight.value){deskewAdvice.value='Reset to the full unrotated source before estimating deskew.';return}
+ const blob=imageSource,ticket=generation;deskewBusy.value=true;deskewAdvice.value=''
+ let bitmap:ImageBitmap|undefined,canvas:HTMLCanvasElement|undefined
+ try{
+   bitmap=await createImageBitmap(blob)
+   if(ticket!==generation||blob!==imageSource)return
+   if(bitmap.width*bitmap.height>limits.maxPixels||bitmap.width>limits.maxSide||bitmap.height>limits.maxSide)throw Error('GRID_DESKEW_PIXELS')
+   canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('GRID_DESKEW_CANVAS')
+   ctx.drawImage(bitmap,0,0);const result=suggestGridDeskew(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)
+   if(ticket!==generation||blob!==imageSource)return
+   if(rotation.value!==0||cropX.value!==0||cropY.value!==0||cropWidth.value!==imageWidth.value||cropHeight.value!==imageHeight.value){deskewAdvice.value='Preparation options changed; reset and try again.';return}
+   if(!result){deskewAdvice.value='No confident ruling angle. Leave the image unchanged or adjust manually.';return}
+   deskew.value=result.correctionDegrees
+   deskewAdvice.value='Suggested correction: '+result.correctionDegrees+'° from '+result.lineGroups+' thin ruling groups. Review the angle and choose Apply image preparation; source and preview are unchanged.'
+ }catch{if(ticket===generation)deskewAdvice.value='Ruling estimate unavailable; adjust manually.'}
+ finally{bitmap?.close();if(canvas)canvas.width=canvas.height=0;deskewBusy.value=false}
+}
 function applyImage(){
- if(!imageSource||ocrBusy.value||mappingBusy.value)return
+ if(!imageSource||ocrBusy.value||mappingBusy.value||deskewBusy.value)return
+ deskewAdvice.value=''
  void prepareImage(imageSource,false,{crop:{x:cropX.value,y:cropY.value,width:cropWidth.value,height:cropHeight.value},rotation:rotation.value,deskew:deskew.value,contrast:contrast.value,threshold:threshold.value,grayscale:grayscale.value})
 }
 function resetImagePreparation(){
@@ -1566,8 +1588,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <label>Contrast (%) <input v-model.number="contrast" type="number" min="50" max="200" step="1" required></label>
           <label class="check"><input v-model="grayscale" type="checkbox"> Convert to grayscale</label>
           <label>Black and white threshold (0 disables) <input v-model.number="threshold" type="number" min="0" max="255" step="1" required></label>
-          <p>Adjust manually and compare with the source. Deskew expands the canvas with white margins; crop from the normalized source, not a previously enhanced preview. High contrast or threshold may erase faint writing. No automatic deskew or accuracy guarantee.</p>
-          <button type="submit">Apply image preparation</button><button type="button" @click="resetImagePreparation">Reset image preparation</button>
+          <p>Adjust manually and compare with the source. Deskew expands the canvas with white margins; crop from the normalized source, not a previously enhanced preview. High contrast or threshold may erase faint writing. Grid suggestions are advisory; no automatic deskew or accuracy guarantee.</p>
+          <button type="button" :disabled="deskewBusy" @click="adviseDeskew">Suggest deskew from grid</button><p v-if="deskewAdvice" role="status">{{deskewAdvice}}</p>
+          <button type="submit" :disabled="deskewBusy">Apply image preparation</button><button type="button" :disabled="deskewBusy" @click="resetImagePreparation">Reset image preparation</button>
         </div></fieldset></form>
       </div><button v-if="advancedTools&&(previewUrl||imageBusy||imageError)" type="button" @click="clearImage();asrlmPipelineStatus=''">Clear document image</button>
       <div v-if="previewUrl" v-show="advancedTools" class="ocr-panel">
