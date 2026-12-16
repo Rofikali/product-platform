@@ -1459,7 +1459,7 @@ try{
    assert.ok(match);offlineRasterHashes.push(match[1]);
  }
  assert.notEqual(offlineRasterHashes[0],offlineRasterHashes[1]);
- const rawLines=await offlineBank.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({page:row.cells[0].textContent,cells:[...row.querySelectorAll('input')].map(i=>i.value)})));
+ const rawLines=await offlineBank.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({page:row.cells[0].textContent.split(' · ')[0].trim(),cells:[...row.querySelectorAll('input')].map(i=>i.value)})));
  assert.ok(rawLines.some(r=>r.page==='1'&&r.cells.some(Boolean))&&rawLines.some(r=>r.page==='2'&&r.cells.some(Boolean)),'actual OCR fragments required for both pages');
  // Manually correct the printed source, preserving the cross-page continuation.
  while(await offlineBank.getByRole('button',{name:'Remove line 1',exact:true}).count())await offlineBank.getByRole('button',{name:'Remove line 1',exact:true}).click();
