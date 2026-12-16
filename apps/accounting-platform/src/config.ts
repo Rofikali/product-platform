@@ -1161,3 +1161,33 @@ export function extractFinacleHeaderCandidates(text:string,page:number):readonly
  }
  return Object.freeze(candidates)
 }
+
+// Advisory deskew from several separated thin, nearly continuous rulings.
+// Never transform a source or infer table cells; abstain on weak/ambiguous evidence.
+export function suggestGridDeskew(source:Uint8ClampedArray,width:number,height:number){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<240||height<240||width>4096||height>4096||width*height>8_000_000||source.length!==width*height*4)throw Error('GRID_DESKEW_PIXELS')
+ const columns=Array.from({length:31},(_,i)=>Math.round(width*(.2+.6*i/30)))
+ const center=(width-1)/2,min=Math.ceil(height*.12),max=Math.floor(height*.88)
+ const dark=(x:number,y:number)=>{const i=(y*width+x)*4;return source[i+3]!>=200&&source[i]!<=110&&source[i+1]!<=110&&source[i+2]!<=110}
+ const candidates:{angle:number;lines:number;score:number}[]=[]
+ for(let half=-24;half<=24;half++){
+   const angle=half/2,slope=Math.tan(angle*Math.PI/180),offsets=columns.map(x=>Math.round((x-center)*slope))
+   const hits:{y:number;count:number}[]=[]
+   for(let y=min;y<max;y++){
+     let count=0
+     for(let j=0;j<columns.length;j++){const py=y+offsets[j]!;if(py>=0&&py<height&&dark(columns[j]!,py))count++}
+     if(count>=27)hits.push({y,count})
+   }
+   const groups:{y:number;count:number}[]=[]
+   for(let i=0;i<hits.length;){
+     let j=i+1;while(j<hits.length&&hits[j]!.y===hits[j-1]!.y+1)j++
+     if(j-i<=Math.max(4,Math.floor(height/500)))groups.push(hits.slice(i,j).reduce((a,b)=>a.count>=b.count?a:b))
+     i=j
+   }
+   if(groups.length>=4&&groups[groups.length-1]!.y-groups[0]!.y>=height*.2&&groups.every((g,i)=>i===0||g.y-groups[i-1]!.y>=Math.max(8,height*.012)))candidates.push({angle,lines:groups.length,score:groups.reduce((n,g)=>n+g.count,0)})
+ }
+ candidates.sort((a,b)=>b.lines-a.lines||b.score-a.score||Math.abs(a.angle)-Math.abs(b.angle)||a.angle-b.angle)
+ const best=candidates[0]
+ if(!best||Math.abs(best.angle)===12||candidates.some(c=>Math.abs(c.angle-best.angle)>1&&c.lines>=best.lines-1&&c.score>=best.score*.9))return null
+ return {correctionDegrees:best.angle===0?0:-best.angle,lineGroups:best.lines}
+}
