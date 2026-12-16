@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1234,4 +1234,16 @@ test('Finacle page geometry separates line fragments and reports crossing words'
  assert.deepEqual(result.unplaced,['cross'])
  assert.equal(assembleFinacleLines(result.fragments,1)[0]!.withdrawalPaise,2000)
  assert.throws(()=>extractFinaclePageLines(tsv,1000,1000,1,{...layout,edges:[0,200]}),/FINACLE_LAYOUT/)
+})
+
+
+test('Finacle header suggestions require explicit labelled Cr balances and retain conflicts',()=>{
+ const text='TRAINING BANK STATEMENT\nOpening Balance: 100.00 Cr\nClosing Bank Balance\n115.00 Cr\nOpening Balance: 100.00 Cr\nOpening Balance: 120.00 Cr\nClosing Balance: 90.00 Dr\nDeposit 20.00 Cr\nNarrative Opening Balance 999.00 Cr\nClosing Balance: 30.0 Cr'
+ const result=extractFinacleHeaderCandidates(text,1)
+ assert.deepEqual(result.map(c=>[c.kind,c.page,c.raw,c.paise]),[['opening',1,'100.00 Cr',10000],['closing',1,'115.00 Cr',11500],['opening',1,'120.00 Cr',12000]])
+ assert.ok(Object.isFrozen(result)&&Object.isFrozen(result[0]))
+ assert.deepEqual(extractFinacleHeaderCandidates('Closing Balance: 20.00 Cr extra\n100.00 Cr\nOpening Balance: 100.00',2),[])
+ assert.equal(extractFinacleHeaderCandidates('Opening Balance: 1,23,456.78 Cr',2)[0]!.paise,12345678)
+ assert.throws(()=>extractFinacleHeaderCandidates('x',0),/FINACLE_HEADER_LIMIT/)
+ assert.throws(()=>extractFinacleHeaderCandidates(Array.from({length:9},(_,i)=>'Opening Balance: '+i+'.00 Cr').join('\n'),1),/FINACLE_HEADER_LIMIT/)
 })

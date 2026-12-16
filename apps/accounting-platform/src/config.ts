@@ -1104,3 +1104,30 @@ export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankSta
  const rows=[blank('BANK-STATEMENT-DERIVED TRAINING DRAFT — NOT A COMPLETE CASH BOOK'),blank('Activity month: '+month+'; coverage limited to supplied statement.'),blank('Cash, ledger folio and voucher fields unknown; totals are BANK ONLY.'),blank('Source SHA-256: '+draft.sourceSha256),blank(language==='as'?format.sides.receipt.title:'Receipts'),headers,...receipts,blank(''),blank(language==='as'?format.sides.payment.title:'Payments'),headers,...payments,blank(''),blank('Original bank movement evidence'),['Ledger date','Value date','Instrument','Original narrative','Source pages','Deposit','Withdrawal'],...audit]
  return {month,headers,receipts,payments,rows,postingAuthorized:false as const,completeCashBook:false as const}
 }
+
+
+// Only explicitly labelled credit balances are OCR suggestions. Do not infer
+// opening/closing balances from transaction rows or arithmetic.
+export type FinacleHeaderCandidate=Readonly<{kind:'opening'|'closing';page:number;raw:string;paise:number}>
+export function extractFinacleHeaderCandidates(text:string,page:number):readonly FinacleHeaderCandidate[]{
+ if(typeof text!=='string'||text.length>1_000_000||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_HEADER_LIMIT')
+ const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+ if(lines.length>5000)throw Error('FINACLE_HEADER_LIMIT')
+ const candidates:FinacleHeaderCandidate[]=[]
+ for(let i=0;i<lines.length;i++){
+   const line=lines[i]!
+   const match=/^(opening|closing)\s+(?:bank\s+)?balance\s*[:=]?\s*(.*)$/i.exec(line)
+   if(!match)continue
+   // Sparse-text OCR sometimes puts the value on the immediately following
+   // line. Only a standalone, fully specified Cr amount is eligible.
+   const raw=(match[2]!.trim()||lines[i+1]||'').replace(/\s+/g,' ')
+   if(raw.length>64||!/^[0-9০-৯,]+\.\d{2}\s+Cr$/i.test(digits(raw)))continue
+   let paise:number
+   try{paise=finacleCreditAmount(raw,'Cr')}catch{continue}
+   const kind=match[1]!.toLowerCase() as 'opening'|'closing'
+   if(candidates.some(c=>c.kind===kind&&c.paise===paise))continue
+   if(candidates.length>=8)throw Error('FINACLE_HEADER_LIMIT')
+   candidates.push(Object.freeze({kind,page,raw,paise}))
+ }
+ return Object.freeze(candidates)
+}

@@ -670,3 +670,8 @@ For bank statement drafts, validate both date fields, exclusive positive deposit
 ### Finacle image extraction — 2026-12-16
 
 Test seven-column TSV projection, wrapped dates and cross-page completion, page order, ambiguity refusal, exact paise and balance checks; bank mode uses actual local image OCR and explicit correction, separate from original ASRLM source retention. Verify reviewed CSV/XLSX/print gates and edits invalidate review. Use independently generated synthetic data only.
+
+
+### Finacle header balance suggestions — 2026-12-16
+
+PR #194 merged after 14/14 checks. Successor candidate proposes explicitly labelled opening/closing Cr balances from cached local OCR text with source page attribution. Never auto-fill or infer missing header amounts from transactions; compare with original source, explicitly apply or manually enter, and invalidate reconciliation and export review on edits. Verify synthetic OCR, CSV, actual Excel ZIP/content and browser print handoff. Actual private scan, physical print and PDF input remain unverified; no new dependency or posting.

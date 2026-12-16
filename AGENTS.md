@@ -714,3 +714,8 @@ Bank-statement import is a separate proposed source workflow. Treat statement mo
 ### Finacle image extraction — 2026-12-16
 
 Finacle image-source mode uses a separate reviewed bank movement draft. Calibrated seven-column OCR fragments and page-boundary assembly are advisory, never fabricate values or silently discard in-table unplaced words. Manually verify printed opening/closing credit balances and every line before existing exports. Bank totals only, cash and missing references remain blank. No owner document data in public commits.
+
+
+### Finacle header balance suggestions — 2026-12-16
+
+PR #194 merged after 14/14 checks. Successor candidate proposes explicitly labelled opening/closing Cr balances from cached local OCR text with source page attribution. Never auto-fill or infer missing header amounts from transactions; compare with original source, explicitly apply or manually enter, and invalidate reconciliation and export review on edits. Verify synthetic OCR, CSV, actual Excel ZIP/content and browser print handoff. Actual private scan, physical print and PDF input remain unverified; no new dependency or posting.

@@ -805,3 +805,8 @@ PR #192 merged at 49db3dbb6477592306b6756d7cb4ff623b6b46a2 after six successful 
 ### Finacle image extraction — 2026-12-16
 
 PR #193 merged at 65f01be11ce10ff3c15d828d113bd4271a84007a after six passing PR workflows. Finacle image-source candidate adds editable calibrated OCR lines, wrapped/cross-page assembly, manual header balance confirmation, reconciled monthly bank-only reports with existing exports. Verify candidate exact-head checks; next local PDF admission, automatic header extraction, improved calibration/continuations and actual private dummy scan acceptance. No public deployment.
+
+
+### Finacle header suggestions and export acceptance — 2026-12-16
+
+PR #194 merged `167f058962f557eeb9e3710d2bf9e0e9790d24f8` after 14/14 checks passed on `065aec2e285cee870ad96da954c21ea69fe1be15`; actual synthetic browser bank OCR and reviewed CSV passed (run 49707126479). Successor candidate adds bounded labelled opening/closing Cr OCR suggestions, page attribution, explicit apply and conflict visibility, no auto-fill, review invalidation and manual fallback. Adds actual XLSX ZIP/content and browser print handoff regression; physical print and private scanned document acceptance remain unobserved. PDF import remains separate pending renderer/lock admission. No new runtime dependency, paid service or publication authorization. Fresh exact-head CI required.

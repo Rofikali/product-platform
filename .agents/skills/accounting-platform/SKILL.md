@@ -107,3 +107,8 @@ For bank statement import, reconcile chronological running balances from explici
 ### Finacle image extraction — 2026-12-16
 
 Bank statement extraction: choose source mode, select ordered images, compare page calibration and all OCR fragments, reproject from cached TSV if needed, confirm printed Cr opening/closing balances. Assemble wrapped dates and adjacent page continuation only if fields compatible; reject conflicts. Review reconciled rows then select month and export existing formats as bank-only draft. No real record fixtures.
+
+
+### Finacle header balance suggestions — 2026-12-16
+
+PR #194 merged after 14/14 checks. Successor candidate proposes explicitly labelled opening/closing Cr balances from cached local OCR text with source page attribution. Never auto-fill or infer missing header amounts from transactions; compare with original source, explicitly apply or manually enter, and invalidate reconciliation and export review on edits. Verify synthetic OCR, CSV, actual Excel ZIP/content and browser print handoff. Actual private scan, physical print and PDF input remain unverified; no new dependency or posting.

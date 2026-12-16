@@ -704,3 +704,8 @@ Accounting now has a candidate pure bank-statement reconciliation foundation for
 ### Finacle image extraction — 2026-12-16
 
 Finacle image extraction candidate: choose bank statement source mode, upload one/two ordered PNG/JPEG pages, inspect and adjust table calibration, edit lines, reconcile printed bank balances, confirm review and export a selected activity month as a derived bank-only ASRLM draft. PDF input and automatic header balances remain pending; experimental layout/OCR accuracy unverified on actual scans.
+
+
+### Finacle header balance suggestions — 2026-12-16
+
+PR #194 merged after 14/14 checks. Successor candidate proposes explicitly labelled opening/closing Cr balances from cached local OCR text with source page attribution. Never auto-fill or infer missing header amounts from transactions; compare with original source, explicitly apply or manually enter, and invalidate reconciliation and export review on edits. Verify synthetic OCR, CSV, actual Excel ZIP/content and browser print handoff. Actual private scan, physical print and PDF input remain unverified; no new dependency or posting.
