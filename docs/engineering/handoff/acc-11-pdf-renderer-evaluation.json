@@ -1,0 +1,89 @@
+{
+  "id": "acc-11-pdf-renderer-evaluation",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Isolated browser PDF rasterization and dependency evaluation",
+  "baseline": "5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b",
+  "objective": "Produce exact non-release evidence for PDF renderer admission without touching the accepted Accounting dependency graph.",
+  "changes": [
+    "Pinned standalone dependency lock and audit with no install scripts",
+    "Bounded synthetic two-page raster rendering in Chromium using local worker and restrictive CSP",
+    "Evidence artifact records lock, license, asset hashes and page-order PNG identities; rejection tests for malformed, oversize and excess-page input",
+    "Temporary workspace PDF extension comparator and frozen installation proposal, with exact drift evidence and fail-closed guard",
+    "Preserve accepted importers and peer-resolution blocks for known resolver drift; retain raw and corrected diagnostics and regression cases",
+    "Typed PDF parent/page/raster provenance with bounds, ordered batch validation, duplicate identity rejection, reviewed report retention and synthetic unit tests"
+  ],
+  "decisions": [
+    {
+      "decision": "Evaluate pdfjs-dist 6.5.438 separately",
+      "reason": "Current npm candidate; PDF.js July 2026 scripting advisory identifies patched 6.2.108. Separate candidate audit and restrictive CSP do not prove arbitrary PDF safety."
+    },
+    {
+      "decision": "Do not modify accepted Accounting manifest or lock",
+      "reason": "Runtime admission and workspace parity need independent verification."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #195 predecessor",
+      "evidence": "14/14 checks and merged 5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b"
+    },
+    {
+      "status": "passed",
+      "claim": "Standalone PDF evaluation CI",
+      "evidence": "PR #196 initial head 7872e9150967d05eacbdcbaf7c5a9f9890178cc8; run 49712744455 job 153136965201 checkout 0cd0905e276aef74b22ba625bca9c84d77c8e8f3; no known vulnerabilities; ACCOUNTING_PDF_ISOLATED_EVALUATION_PASS, lock SHA-256 f062ee6f3b427f617ac4c0667236c2683660aec64a111a7a1c5225d7ccf18f88, 3140370 renderer bytes; artifact 16960681011 archive digest fc7bed6f6daa6a218027ab5312b4a301db0c3bf91c0e34326cfa1943b42c165a. Artifact metadata checked; contents not independently opened."
+    },
+    {
+      "status": "failed",
+      "claim": "Full repository checks",
+      "evidence": "Initial PR #196 12/15 checks; IMGENGINE historical production audit GHSA-rfgr-cjwv-66j6 moderate semver 7.8.5; root and Accounting lock already 7.8.6. Issue #197 tracks remediation without bypass or rewriting history."
+    },
+    {
+      "status": "failed",
+      "claim": "Workspace PDF lock proposal",
+      "evidence": "PR #196 head baa486bf1641c319f308d957d19401231270aa34; run 49715917232 job 153147480706: standalone PDF evaluation and comparator tests passed. Raw proposal added 13 packages and 13 snapshots; changed IMGENGINE and Design importers and removed 15 existing peer snapshots; no existing package or snapshot block changed. Strict comparator correctly rejected raw output before frozen install. Diagnostic artifact 16961369834. Fresh preserved-lock candidate required."
+    },
+    {
+      "status": "passed",
+      "claim": "Preserved PDF workspace proposal",
+      "evidence": "PR #196 heads 64b52671d19a8d96b2243b4338c8800caa478df8 and f0bd5c8b998bdaf08de68b0b552bfb759b09b4d2, jobs 153148313072 and 153148848359: 8/8 comparator tests, zero drift, frozen install and zero known vulnerabilities; identical proposed lock SHA-256 3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7. Standalone evaluation passed. No runtime admission."
+    },
+    {
+      "status": "pending",
+      "claim": "PDF provenance contract tests",
+      "evidence": "Synthetic domain tests for page bounds, ordered batch, source conflicts and lineage in reviewed exports. No PDF uploader or renderer integration."
+    },
+    {
+      "status": "pending",
+      "claim": "Historical IMGENGINE security overlay",
+      "evidence": "Exact source and effective lock hash bound in separate acceptance-only overlay; full frozen install, audit and all browser tests still required. Issue #197."
+    }
+  ],
+  "risks": [
+    "Standalone lock does not establish workspace parity",
+    "Synthetic raster PDF is not evidence for real scanned statements or hostile PDFs",
+    "Complex codecs, encrypted input, cross-browser and actual device review remain pending"
+  ],
+  "rollback": "Revert evaluation workflow and script; no app runtime or persisted schema change.",
+  "next": [
+    {
+      "task": "Inspect evaluation CI and retained evidence",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Frozen audit, local worker, exact page raster and all rejection checks pass; inspect exact license and lock."
+    },
+    {
+      "task": "Admit workspace dependency and integrate PDF provenance",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Separate verified workspace lock, secure bounded local rendering, parent PDF/page/image identities and actual OCR/browser tests."
+    },
+    {
+      "task": "Resolve historical IMGENGINE security regression",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Issue #197; independently verified successor lock and clean audit, no audit exemption or historical mutation."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+name: Accounting PDF renderer evaluation
+on:
+  pull_request:
+    paths:
+      - 'scripts/accounting-candidate-pdf-eval.mjs'
+      - 'scripts/accounting-pdf-workspace-proposal.mjs'
+      - 'scripts/accounting-admission-delta.mjs'
+      - 'scripts/accounting-admission-delta.test.mjs'
+      - '.github/workflows/accounting-pdf-evaluation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-pdf-evaluation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install pinned pnpm
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund pnpm@12.26.0
+          echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Evaluate exact PDF package in an isolated temporary project
+        run: node scripts/accounting-candidate-pdf-eval.mjs "$RUNNER_TEMP/accounting-pdf-evidence"
+      - name: Verify extension comparator and generate workspace proposal
+        run: |
+          node --test scripts/accounting-admission-delta.test.mjs
+          node scripts/accounting-pdf-workspace-proposal.mjs "$RUNNER_TEMP/accounting-pdf-evidence"
+      - name: Retain non-release evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: accounting-pdf-evaluation
+          path: ${{ runner.temp }}/accounting-pdf-evidence/
+          if-no-files-found: error
+          retention-days: 3

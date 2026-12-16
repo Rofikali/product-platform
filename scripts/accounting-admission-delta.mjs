@@ -117,6 +117,70 @@ export function preserveAdmission(baseLock,candidateLock,basePolicy,candidatePol
  compareAdmission(baseLock,reconstructed,basePolicy,candidatePolicy);
  return reconstructed;
 }
+
+// Extend the accepted four-product lock without changing any pre-existing
+// importer dependency (except the single exact PDF.js addition), package,
+// snapshot, tool lock or shared policy section. This is candidate evidence,
+// not dependency admission or a replacement for frozen installation/audit.
+export function inspectPdfExtension(acceptedLock,proposedLock,version='6.5.438'){
+ assert.equal(version,'6.5.438','unreviewed PDF.js version');
+ const [oldTool,oldApp]=documents(acceptedLock),[newTool,newApp]=documents(proposedLock);
+ assert.deepEqual(newTool,oldTool,'tool lock drift');
+ assert.deepEqual([...newApp.keys()],[...oldApp.keys()],'application lock section drift');
+ for(const k of ['lockfileVersion','settings','catalogs','overrides'])assert.equal(newApp.get(k),oldApp.get(k),k+' drift');
+ const counts={},drift={};
+ for(const k of ['importers','packages','snapshots']){
+   const before=blocks(oldApp.get(k),k),after=blocks(newApp.get(k),k);
+   if(k==='importers'){
+     assert.ok(before.has(account)&&after.has(account),'Accounting importer missing');
+     assert.deepEqual([...after.keys()].sort(),[...before.keys()].sort(),'unexpected importer change');
+     const proposed=after.get(account);
+     const exact='      pdfjs-dist:\n        specifier: '+version+'\n        version: '+version;
+     const lines=proposed.split('\n'),offset=lines.indexOf('      pdfjs-dist:');
+     assert.ok(offset>0&&lines.slice(offset,offset+3).join('\n')===exact,'PDF.js importer must be exact');
+     assert.ok(lines.lastIndexOf('      pdfjs-dist:')===offset,'duplicate PDF.js importer');
+     assert.ok(offset>lines.indexOf('    dependencies:')&&(lines.indexOf('    devDependencies:')<0||offset<lines.indexOf('    devDependencies:')),'PDF.js must be runtime dependency');
+     lines.splice(offset,3);
+     after.set(account,lines.join('\n'));
+   }
+   const removed=[...before.keys()].filter(x=>!after.has(x)).sort();
+   const changed=[...before.keys()].filter(x=>after.has(x)&&before.get(x)!==after.get(x)).sort();
+   const added=[...after.keys()].filter(x=>!before.has(x)).sort();
+   counts[k]={existing:before.size,added:added.length,addedKeys:added};drift[k]={removed,changed};
+ }
+ assert.ok(counts.packages.addedKeys.includes('pdfjs-dist@'+version),'PDF.js package not added');
+ assert.ok(counts.snapshots.addedKeys.includes('pdfjs-dist@'+version),'PDF.js snapshot not added');
+ const additive=Object.values(drift).every(d=>!d.removed.length&&!d.changed.length);
+ return {schema:1,status:additive?'additive-pdf-candidate-not-admitted':'blocked-existing-dependency-drift',additive,acceptedLockSha256:sha(acceptedLock),proposedLockSha256:sha(proposedLock),counts,drift,publicationAuthorized:false};
+}
+
+
+// Construct a separate proposal using the already reviewed peer-preservation
+// policy. Raw pnpm output stays available for review. Never replace accepted
+// imports other than the exact PDF addition or rewrite any existing block.
+export function preservePdfExtension(acceptedLock,generatedLock,version='6.5.438'){
+ const raw=inspectPdfExtension(acceptedLock,generatedLock,version);
+ assert.deepEqual(raw.drift.importers.removed,[],'removed importer');
+ assert.ok(raw.drift.importers.changed.every(k=>['apps/design-platform/web','apps/imgengine-free'].includes(k)),'unexpected importer drift');
+ assert.deepEqual(raw.drift.packages.removed,[],'removed existing package');
+ for(const k of ['packages','snapshots'])assert.deepEqual(raw.drift[k].changed,[],'conflicting existing '+k+' blocks');
+ if(raw.additive)return Buffer.from(generatedLock);
+ const [,oldApp]=documents(acceptedLock),[,newApp]=documents(generatedLock);
+ assert.deepEqual([...oldApp.keys()],['lockfileVersion','settings','catalogs','overrides','importers','packages','snapshots']);
+ const sections=[];
+ for(const k of ['importers','packages','snapshots']){
+   const before=blocks(oldApp.get(k),k),after=blocks(newApp.get(k),k);
+   const retained=[...before].map(([key,body])=>k==='importers'&&key===account?after.get(key):body);
+   const added=[...after].filter(([key])=>!before.has(key)).map(([,body])=>body);
+   sections.push([k+':',...retained,...added].join('\n\n'));
+ }
+ const [prefix,app]=acceptedLock.toString('utf8').split('\n---\n');
+ const start=app.indexOf('\nimporters:');assert.ok(start>0,'missing importers boundary');
+ const result=Buffer.from(prefix+'\n---\n'+app.slice(0,start)+'\n'+sections.join('\n\n')+'\n');
+ assert.ok(inspectPdfExtension(acceptedLock,result,version).additive,'preserved proposal not additive');
+ return result;
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=process.argv.slice(2),report=args[0]==='--report';
  if(args[0]==='--preserve'){

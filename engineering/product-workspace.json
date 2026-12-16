@@ -17,7 +17,14 @@
       "stage": "frontend",
       "cwd": ".",
       "output": ".output/public",
-      "lockSha256": "90bf51af745ca94b2febe250d3ac3256df5ed131d3009dd171d695f7efff8b37"
+      "lockSha256": "50c2c4f986494d15f476cff11d09ebcecf546e2be8d3770d4864040d5f92abf6",
+      "historicalLockSha256": "90bf51af745ca94b2febe250d3ac3256df5ed131d3009dd171d695f7efff8b37",
+      "securityOverlay": {
+        "advisory": "GHSA-rfgr-cjwv-66j6",
+        "from": "7.8.5",
+        "to": "7.8.6",
+        "references": 4
+      }
     },
     "design-platform": {
       "source": "apps/design-platform",

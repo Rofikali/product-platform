@@ -328,3 +328,28 @@ Finacle image-source candidate adds local OCR geometry projection, wrapped date 
 ### Finacle header suggestions and export acceptance — 2026-12-16
 
 PR #194 merged `167f058962f557eeb9e3710d2bf9e0e9790d24f8` after 14/14 checks passed on `065aec2e285cee870ad96da954c21ea69fe1be15`; actual synthetic browser bank OCR and reviewed CSV passed (run 49707126479). Successor candidate adds bounded labelled opening/closing Cr OCR suggestions, page attribution, explicit apply and conflict visibility, no auto-fill, review invalidation and manual fallback. Adds actual XLSX ZIP/content and browser print handoff regression; physical print and private scanned document acceptance remain unobserved. PDF import remains separate pending renderer/lock admission. No new runtime dependency, paid service or publication authorization. Fresh exact-head CI required.
+
+
+### Local PDF renderer evaluation — 2026-12-16
+
+PR #195 merged `5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b` after 14/14 checks; Accounting job 153124824641 verified explicit OCR header candidates, CSV, real Excel ZIP/content and browser print handoff. The isolated PDF evaluation pins pdfjs-dist 6.5.438 and Playwright 1.65.2, resolves a separate lock, installs frozen without scripts, audits and checks package/asset identity, and exercises synthetic raster PDFs with a same-origin worker and restrictive CSP. It never changes the app manifest or either accepted workspace lock, never uploads owner data, and is not runtime admission. Review exact evidence and notices, then separately admit the workspace lock and integrate PDF-to-image provenance, encrypted/complex scan rejection, resource cleanup and actual device/source review. See `scripts/accounting-candidate-pdf-eval.mjs` and `.github/workflows/accounting-pdf-evaluation.yml`. No release or provider authorization.
+
+
+### PDF renderer evidence and workspace proposal — 2026-12-16
+
+PR #196 initial head passed standalone PDF evaluation (run 49712744455, job 153136965201; no known vulnerabilities, 3,140,370 renderer bytes; artifact 16960681011, lock SHA-256 f062ee6f3b427f617ac4c0667236c2683660aec64a111a7a1c5225d7ccf18f88). Archive metadata digest fc7bed6f6daa6a218027ab5312b4a301db0c3bf91c0e34326cfa1943b42c165a observed, contents not independently opened. Full CI was 12/15: historical IMGENGINE Free audit reported moderate semver GHSA-rfgr-cjwv-66j6; issue #197 tracks remediation, no gate bypass. New temporary workspace proposal adds exact PDF.js only to a copied Accounting manifest, compares accepted lock importers/packages/snapshots and tool/policy sections, rejects drift, frozen-installs and audits candidate. Retain proposal/delta as non-release evidence; accepted lock and app unchanged. Fresh CI and independent workspace admission remain necessary before integrating PDF input.
+
+
+### PDF lock preservation — 2026-12-16
+
+PR #196 head baa486bf1641c319f308d957d19401231270aa34 standalone evaluation and comparator tests passed, but raw workspace resolution changed IMGENGINE/Design importer contexts and removed existing peer snapshots (job 153147480706; diagnostic artifact 16961369834). No existing package/snapshot block was changed; 13 new packages/snapshots were proposed. Preserve the already accepted unrelated importers and all existing resolution blocks, allowing only the exact Accounting PDF.js importer addition plus additive packages/snapshots. Reject conflicting block edits and unexpected importer drift; retain raw and preserved diagnostics separately. Final strict comparator, frozen install and audit must pass before admission. No accepted lock or runtime manifest change; issue #197 remains open, no bypass. Physical, encrypted/complex and real source acceptance remain pending.
+
+
+### PDF source provenance foundation — 2026-12-16
+
+Candidate adds a separate bounded PDF parent/page/raster identity contract (one/two ordered pages, exact SHA-256 values, raster bounds, duplicate rejection). ASRLM reviewed sources and Finacle statement projection accept optional validated PDF lineage, revalidate on reconciliation, retain PDF page identities in spreadsheet reports, and reject conflicting parent/page/split identities. Existing image-only behavior remains unchanged. Synthetic unit tests added; no live PDF input, no renderer admission or automatic posting. The renderer must actually hash the original PDF and derived PNGs before these contracts are used. Prior raw resolver removed exactly 15 peer snapshots. Do not label this domain foundation as working PDF upload.
+
+
+### Historical IMGENGINE security overlay — 2026-12-16
+
+Issue #197: historical source recovery remains immutable and verified against its original anchor and lock SHA-256 `90bf51af745ca94b2febe250d3ac3256df5ed131d3009dd171d695f7efff8b37`. The historical IMGENGINE acceptance runner applies an exact temporary lock overlay for GHSA-rfgr-cjwv-66j6: semver 7.8.5 → 7.8.6 (four references, one package integrity block, one snapshot), matching the current accepted root resolution. Effective lock SHA-256 `50c2c4f986494d15f476cff11d09ebcecf546e2be8d3770d4864040d5f92abf6` is bound to candidate receipts. Reject drift; no audit exemption, no skipped browser tests, no historical source mutation, no release approval. Fresh full frozen install, audit and browser CI required. The PDF preserved proposal independently passed twice at identical lock SHA-256 3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7; it remains not runtime admitted.
