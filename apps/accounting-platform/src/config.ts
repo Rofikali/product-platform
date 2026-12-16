@@ -1022,7 +1022,7 @@ export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly numb
 // is not an official schema or arbitrary perspective detector.
 export function finacleScannedLayout(kind:'first'|'continuation'):FinacleLayout{
  if(kind==='first')return {top:428,bottom:940,edges:[0,175,240,330,450,565,685,1000]}
- if(kind==='continuation')return {top:55,bottom:430,edges:[0,100,150,245,350,455,565,1000]}
+ if(kind==='continuation')return {top:80,bottom:475,edges:[0,220,267,335,440,535,645,1000]}
  throw Error('FINACLE_LAYOUT')
 }
 export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):number|null{
