@@ -1,0 +1,52 @@
+{
+  "id": "acc-14-offline-bank-pdf-acceptance",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Offline two-page Finacle PDF and reviewed export regression",
+  "baseline": "20c7088647c6468845d2794167f9d58a63f4fb23",
+  "objective": "Verify the original two-page bank statement workflow fully offline through existing local OCR, cross-page reconciliation and all reviewed exports, without caching financial data.",
+  "changes": [
+    "Print sheet includes both original/raster identities and explicit receipt/payment page break",
+    "Independent two-page image-only synthetic PDF browser fixture",
+    "Actual offline OCR, manual source correction, cross-page dates, reconciliation and review gated CSV/XLSX/print",
+    "Asset cache unchanged assertion; mixed input rejected; new retained CI marker"
+  ],
+  "decisions": [
+    {
+      "decision": "Stack successor on #199 without mutating prior exact heads",
+      "reason": "Both predecessors have ongoing acceptance and must be merged in order."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor Finacle PDF isolated acceptance",
+      "evidence": "PR #198 job 153160040319 and independently inspected artifact 16963092305; lock SHA-256 3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7."
+    },
+    {
+      "status": "pending",
+      "claim": "Offline two-page browser acceptance",
+      "evidence": "New synthetic browser regression and marker committed; no execution yet."
+    }
+  ],
+  "risks": [
+    "Synthetic OCR fragments not accuracy proof; representative scans and device/print acceptance pending.",
+    "Offline assets must have been explicitly prepared on the same origin; no claim of first-use offline support.",
+    "Stacked branch requires retarget and verification after predecessors merge."
+  ],
+  "rollback": "Revert successor branch; predecessor PDF and image pipelines unchanged.",
+  "next": [
+    {
+      "task": "Verify and merge predecessor chain and successor",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All required exact-head CI checks pass and retained marker verified; no release approval."
+    },
+    {
+      "task": "Verify representative private source",
+      "status": "pending",
+      "owner": "Owner and Engineering",
+      "acceptance": "Actual private bank statement local acceptance and physical print without public repository data."
+    }
+  ]
+}
