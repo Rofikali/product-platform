@@ -313,3 +313,8 @@ OCR provenance candidate pins naptha/tessdata revision 806cd9adc8c6e8abc11c782db
 ### Accounting release evidence packet — 2026-12-15
 
 Release-evidence packet candidate consolidates actual build/local export, OCR source provenance, printed full-grid metrics and stage timings into a bounded aggregate artifact with independently cross-checked checkout, lock, static inventory and explicit unobserved owner gates. No new dependencies or hosting action. PR #191 exact upstream model byte matches and license included verified in CI.
+
+
+### Bank statement source workflow — 2026-12-16
+
+New bank-source workflow foundation: typed Finacle-style rows, original source lineage, chronological integer-paise reconciliation and monthly bank-only movement projection; source review and posting remain false. Next separately admit local PDF rendering and bank-specific OCR for multipage/continued rows, then use existing register/export engines for reviewed derived reports with explicit missing cash/folio/reference. No actual owner records committed.
