@@ -1,0 +1,52 @@
+{
+  "id": "acc-23b-independent-source-reference",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Local independent dummy-source OCR reference measurement",
+  "baseline": "96382b996052b02d0d6875317b7a88e311a7151b",
+  "objective": "Enable repeatable physical-cell comparisons against independently transcribed dummy pages without altering the editable draft or granting accounting review.",
+  "changes": [
+    "Validate dedicated source-bound reference envelope, exact side and digest, 19 by nine cells, size and resolved values.",
+    "Compare first projected OCR to independent reference with existing aggregate metric logic.",
+    "Clear reference text on success, allow clearing aggregate, preserve all review and export gates.",
+    "Add strict domain and browser acceptance and retained marker."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep reference comparison distinct from editable AI import and reviewed transcription",
+      "reason": "Independent reference measurement must not mutate accounting data, auto-authorize output or conflate user attestation with verified ground truth."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Advisory deskew predecessor",
+      "evidence": "#207 6/6 successful workflows, job 153181832335, merge 4fa6deaf11a59fadcccc9af34dae63b58a759d7f."
+    },
+    {
+      "status": "pending",
+      "claim": "Reference validation and actual browser acceptance",
+      "evidence": "Fresh exact-head CI must emit ACCOUNTING_INDEPENDENT_REFERENCE_PASS."
+    }
+  ],
+  "risks": [
+    "Reference identity and independence are user-attested, not independently certified.",
+    "Synthetic browser fixture is printed; representative handwritten source measurements remain unobserved.",
+    "Stacked predecessor #208 must be integrated first."
+  ],
+  "rollback": "Revert successor; existing user-reviewed metrics and source workflow remain unchanged.",
+  "next": [
+    {
+      "task": "Verify exact-head domain and browser acceptance",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Reject wrong source, compare actual aggregate, clear reference, preserve cells and locked export."
+    },
+    {
+      "task": "Run independent representative dummy handwritten page comparison",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Prepare independently transcribed non-sensitive receipt/payment sources and record aggregate outcomes; do not commit private financial data."
+    }
+  ]
+}

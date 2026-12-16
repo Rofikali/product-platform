@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -307,7 +307,7 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
 type ExtractionTiming={layoutMs:number;preparationMs:number;preprocessMs:number;recognitionMs:number;activePageMs:number}
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;extractionMs:number;split:AsrlmSplitSource|null;pdf:AccountingPdfPage|null;parentPreview:string;timing:ExtractionTiming}
+type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;referenceJson:string;referenceConfirmed:boolean;referenceError:string;independentMetrics:ReturnType<typeof measureAsrlmReferenceJson>|null;extractionMs:number;split:AsrlmSplitSource|null;pdf:AccountingPdfPage|null;parentPreview:string;timing:ExtractionTiming}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0,uploadPdfAbort:AbortController|null=null
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
@@ -472,7 +472,7 @@ async function selectAsrlmImage(event:Event){
    for(const entry of entries){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,extractionMs:0,split:entry.split,pdf:entry.pdf??null,parentPreview:entry.parent?URL.createObjectURL(entry.parent):'',timing:{layoutMs,preparationMs:0,preprocessMs:0,recognitionMs:0,activePageMs:0}})
+     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,referenceJson:'',referenceConfirmed:false,referenceError:'',independentMetrics:null,extractionMs:0,split:entry.split,pdf:entry.pdf??null,parentPreview:entry.parent?URL.createObjectURL(entry.parent):'',timing:{layoutMs,preparationMs:0,preprocessMs:0,recognitionMs:0,activePageMs:0}})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item,undefined,alreadyPrepared)
@@ -495,7 +495,7 @@ async function retryUploadExtraction(item:UploadDraft){
  uploadRecognition.delete(item.id);item.recognitionCached=false
  if(item.preview)URL.revokeObjectURL(item.preview)
  if(item.ocrPreview)URL.revokeObjectURL(item.ocrPreview)
- item.baselineRows=null;item.extractionMs=0;item.ocrPreview='';item.ocrDigest='';item.preprocessStatus='';item.numericAttempts=0;item.numericCandidates=[];item.numericStatus='';item.textAttempts=0;item.textCandidates=[];item.textStatus='';item.preview='';item.original='';item.digest='';item.aiEligible=false;item.aiSide='';item.aiText='';item.aiReplace=false;item.aiError=''
+ item.baselineRows=null;item.referenceJson='';item.referenceConfirmed=false;item.referenceError='';item.independentMetrics=null;item.extractionMs=0;item.ocrPreview='';item.ocrDigest='';item.preprocessStatus='';item.numericAttempts=0;item.numericCandidates=[];item.numericStatus='';item.textAttempts=0;item.textCandidates=[];item.textStatus='';item.preview='';item.original='';item.digest='';item.aiEligible=false;item.aiSide='';item.aiText='';item.aiReplace=false;item.aiError=''
  uploadStatus.value='Retrying local extraction…'
  try{await processUploadDraft(item)}finally{uploadBusy.value=false;if(epoch===uploadEpoch)uploadStatus.value='Extraction finished. Check both pages and correct any unclear fields.'}
 }
@@ -553,6 +553,18 @@ function applySummaryLabel(item:UploadDraft,row:number,event:Event){
  if(uploadBusy.value||!item.side||!item.rows[row]||!label||!asrlm.sides[item.side].summary.some(role=>asrlm.roles[role]===label))return
  item.rows[row]![1]=label
  editUploadDraft(item)
+}
+function referenceTemplate(item:UploadDraft){
+ return JSON.stringify(['asrlm-reference-v1',item.side,item.original,Array.from({length:asrlm.rowsPerPage},()=>Array<string>(physicalColumns.length).fill(''))])
+}
+function resetIndependentReference(item:UploadDraft){item.referenceConfirmed=false;item.referenceError='';item.independentMetrics=null}
+function measureIndependentReference(item:UploadDraft){
+ if(uploadBusy.value||!item.baselineRows||!item.side||!item.referenceConfirmed||!uploadDrafts.value.some(x=>x.id===item.id))return
+ item.referenceError='';item.independentMetrics=null
+ try{
+   item.independentMetrics=measureAsrlmReferenceJson(asrlm,item.side,item.original,item.baselineRows,item.referenceJson)
+   item.referenceJson='';item.referenceConfirmed=false
+ }catch(e){item.referenceError=e instanceof Error?e.message:'ASRLM_REFERENCE_FAILED';item.referenceConfirmed=false}
 }
 function reviewedOcrMetrics(item:UploadDraft){
  if(!item.baselineRows||!item.checked||!item.reviewed)return null
@@ -1548,6 +1560,22 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
                 <label v-if="issue.column===1&&issue.message.startsWith('Check whether')&&item.side">Printed summary label <select :disabled="uploadBusy" aria-label="Printed summary label" value="" @change="applySummaryLabel(item,issue.row,$event)"><option value="">Choose only after comparing</option><option v-for="role in asrlm.sides[item.side].summary" :key="role" :value="asrlm.roles[role]">{{asrlm.roles[role]}}</option></select></label>
               </li></ol>
             </div>
+            <details v-if="item.baselineRows&&item.side" aria-label="Independent OCR reference benchmark">
+              <summary>Optional: independent dummy-page OCR benchmark</summary>
+              <p>For dummy documents only. Prepare the reference from the same source independently, without copying OCR. Use the exact page type and digest, 19 physical rows and nine cells per row. Leave genuinely blank cells empty; resolve unreadable values before measuring. This compares the original projected OCR, not your edited draft, and does not verify totals or authorize export. No reference is uploaded or saved.</p>
+              <label>Blank reference JSON template <textarea :value="referenceTemplate(item)" readonly rows="3"></textarea></label>
+              <label>Paste independent reference JSON <textarea v-model="item.referenceJson" @input="resetIndependentReference(item)" :disabled="uploadBusy" :maxlength="ASRLM_AI_DRAFT_LIMIT" rows="4"></textarea></label>
+              <label class="check"><input type="checkbox" v-model="item.referenceConfirmed" :disabled="uploadBusy||!item.referenceJson.trim()"> I independently transcribed this exact dummy page</label>
+              <button type="button" :disabled="uploadBusy||!item.referenceConfirmed||!item.referenceJson.trim()" @click="measureIndependentReference(item)">Measure independent OCR reference</button>
+              <button type="button" :disabled="uploadBusy" @click="item.referenceJson='';resetIndependentReference(item)">Clear independent benchmark</button>
+              <p v-if="item.referenceError" role="alert">{{item.referenceError}}</p>
+              <div v-if="item.independentMetrics" role="region" aria-label="Independent reference results">
+                <p data-testid="independent-reference-cells">Exact occupied cells: {{item.independentMetrics.cells.exact}} / {{item.independentMetrics.cells.compared}}</p>
+                <p>Numeric/date cells: {{item.independentMetrics.numeric.exact}} / {{item.independentMetrics.numeric.compared}} · Particulars: {{item.independentMetrics.particulars.exact}} / {{item.independentMetrics.particulars.compared}}</p>
+                <p>Missing: {{item.independentMetrics.cells.missing}} · Unexpected: {{item.independentMetrics.cells.unexpected}} · Different: {{item.independentMetrics.cells.different}}</p>
+                <p>Reference text cleared after measurement; only aggregate counts remain in memory. Reference independence is user-attested, not externally verified.</p>
+              </div>
+            </details>
             <button type="button" :disabled="uploadBusy" @click="checkUploadDraft(item)">Check source totals</button>
             <p v-if="item.error" role="status">Downloads locked: {{item.error}}. {{item.error.includes('ASRLM_SUMMARY_ORDER')?'Check the required summary sequence and preceding rows against the source.':'Correct the indicated issue and check totals again.'}}</p>
             <button v-if="validationRow(item)>=0" type="button" :disabled="uploadBusy" @click="focusSourceCell(item,validationRow(item),1)">Go to validation row {{validationRow(item)+1}}</button>

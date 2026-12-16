@@ -1191,3 +1191,18 @@ export function suggestGridDeskew(source:Uint8ClampedArray,width:number,height:n
  if(!best||Math.abs(best.angle)===12||candidates.some(c=>Math.abs(c.angle-best.angle)>1&&c.lines>=best.lines-1&&c.score>=best.score*.9))return null
  return {correctionDegrees:best.angle===0?0:-best.angle,lineGroups:best.lines}
 }
+
+
+// Local independent reference for a dummy source page. Identity and physical
+// cell shape are mandatory. Unlike AI import, this never returns editable rows.
+export function measureAsrlmReferenceJson(format:AsrlmFormat,side:AsrlmSide,sourceSha256:string,observed:readonly AsrlmCells[],raw:string){
+ if(typeof raw!=='string'||raw.length>ASRLM_AI_DRAFT_LIMIT||!/^[a-f0-9]{64}$/.test(sourceSha256)||!['receipt','payment'].includes(side))throw Error('ASRLM_REFERENCE_LIMIT')
+ let parsed:unknown
+ try{parsed=JSON.parse(raw)}catch{throw Error('ASRLM_REFERENCE_JSON')}
+ if(!Array.isArray(parsed)||parsed.length!==4||parsed[0]!=='asrlm-reference-v1'||parsed[1]!==side||parsed[2]!==sourceSha256)throw Error('ASRLM_REFERENCE_IDENTITY')
+ const rows:unknown=parsed[3]
+ if(!Array.isArray(rows)||rows.length!==format.rowsPerPage||rows.some(row=>!Array.isArray(row)||row.length!==9||row.some(cell=>typeof cell!=='string'||cell.length>120||/[\u0000-\u001f\u007f]/.test(cell))))throw Error('ASRLM_REFERENCE_CELLS')
+ const reference=rows as string[][]
+ if(!reference.some(row=>row.some(cell=>cell.trim()))||asrlmAiHasUnclear(reference))throw Error('ASRLM_REFERENCE_UNRESOLVED')
+ return measureAsrlmCellAccuracy(format,observed,reference)
+}
