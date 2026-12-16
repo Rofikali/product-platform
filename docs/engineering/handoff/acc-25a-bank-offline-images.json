@@ -1,7 +1,7 @@
 {
   "id": "acc-25a-bank-offline-images",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Offline bank PNG/JPEG and revocation acceptance",
   "baseline": "408e6f647f0ad19edae0d8ee009e9b711be53228",
   "objective": "Test actual reviewed bank document images from a disconnected two-page synthetic PDF workflow and fail closed when source review is withdrawn.",
@@ -18,9 +18,9 @@
   ],
   "verification": [
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Actual offline PNG/JPEG and review invalidation",
-      "evidence": "Fresh exact-head CI required; ACCOUNTING_BANK_OFFLINE_IMAGE_PASS plus existing source/cache markers."
+      "evidence": "PR #206 merged 3ccfd83fbbec27b051eccb06eb1967ad0139ddf6; 4/4 applicable workflows; job 153179834802 emitted ACCOUNTING_BANK_OFFLINE_IMAGE_PASS and full browser acceptance. Actual offline PNG/JPEG, 2480 × 3508 pixels, review revocation and unchanged static cache."
     }
   ],
   "risks": [
@@ -31,7 +31,7 @@
   "next": [
     {
       "task": "Verify predecessor and successor CI",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Exact-head applicable workflows pass, both real downloads decode, revoked review blocks exports and static cache inventory unchanged."
     },

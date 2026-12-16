@@ -1,7 +1,7 @@
 {
   "id": "acc-24a-advisory-grid-deskew",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Bounded advisory grid-angle detection and explicit image correction",
   "baseline": "3ccfd83fbbec27b051eccb06eb1967ad0139ddf6",
   "objective": "Help users correct tilted ruled documents without altering source identity or silently changing financial OCR.",
@@ -24,9 +24,9 @@
       "evidence": "#205 6/6 workflows, job 153179344583, merge 0922e93c1876681feb0bcd52caab787fcbfa993f; #206 4/4 workflows, job 153179834802, merge 3ccfd83fbbec27b051eccb06eb1967ad0139ddf6."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Advisory deskew domain and actual browser acceptance",
-      "evidence": "Fresh exact-head CI and ACCOUNTING_GRID_DESKEW_PASS required."
+      "evidence": "PR #207 merged 4fa6deaf11a59fadcccc9af34dae63b58a759d7f; 6/6 workflows; job 153181832335 passed domain test and ACCOUNTING_GRID_DESKEW_PASS, synthetic +6 degree ruling, explicit apply, unchanged original digest; no perspective or physical device evidence."
     }
   ],
   "risks": [
@@ -37,7 +37,7 @@
   "next": [
     {
       "task": "Verify exact-head CI",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Signed estimate, abstention, immutability, browser explicit apply and all prior review/export regressions pass."
     },

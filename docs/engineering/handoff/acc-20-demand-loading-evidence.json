@@ -1,7 +1,7 @@
 {
   "id": "acc-20-demand-loading-evidence",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Demand-loading regression, offline footprint visibility and synthetic phase measurements",
   "baseline": "e0fb3bf499ce3ddb0534e16b83bb3ccee0fe9dee",
   "objective": "Quantify existing demand-driven online OCR and full opt-in offline behavior without sacrificing compatibility, privacy or accounting validation.",
@@ -24,9 +24,9 @@
       "evidence": "PR #204 merged e0fb3bf499ce3ddb0534e16b83bb3ccee0fe9dee after three successful workflows; previous main #203 push six successful workflows."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Actual Chromium demand-loading and offline footprint acceptance",
-      "evidence": "Fresh candidate CI must emit ACCOUNTING_DEMAND_LOADING_PASS and bind aggregate results into technical evidence."
+      "evidence": "PR #205 merged 0922e93c1876681feb0bcd52caab787fcbfa993f; 6/6 successful workflows; job 153179344583 emitted ACCOUNTING_DEMAND_LOADING_PASS: startup 401,087 body bytes/620 ms, zero OCR/PDF requests; first OCR 8,457,145 bytes/840 ms; repeat 8,448,911 bytes/849 ms; offline cache 28,524,090 bytes/35 files. Chromium loopback, HTTP cache disabled, not wire or device measurements."
     }
   ],
   "risks": [
@@ -37,7 +37,7 @@
   "next": [
     {
       "task": "Review exact candidate CI and retained aggregate measurements",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "All applicable workflows pass; no OCR/PDF startup requests, existing offline and financial regressions preserved."
     },
