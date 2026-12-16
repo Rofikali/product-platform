@@ -2,6 +2,69 @@
 
 Training candidate only; synthetic documents, no public port, no Cloudflare deployment. Codespaces compute/storage may incur charges if allowance is exhausted. Stop when done and check your usage. This path builds only Accounting, not the three-product unified export.
 
+
+## Current quick start — 2026-12-16
+
+This is the supported Accounting-only path. Use the Codespace for Rofikali/product-platform, not a Windows terminal. GitHub Codespaces can charge for compute/storage after the included allowance. Check usage/budget, keep port 4173 Private, and stop the Codespace when finished. No public deployment. No actual financial records.
+
+**1. Update clean main.** First inspect `git status --short`. Preserve any untracked nested lock using the recovery instructions below; do not overwrite or discard changes. Then:
+
+```bash
+cd /workspaces/product-platform
+git switch main
+git pull --ff-only origin main
+git status --short
+```
+
+**2. Set the exact repository toolchain.** If jq is missing, install it inside Codespaces (not the Windows host). Run the following in the same Bash terminal. Stop if a command fails.
+
+```bash
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+[ ! -s "$NVM_DIR/nvm.sh" ] || . "$NVM_DIR/nvm.sh"
+nvm install 24.23.0
+nvm use 24.23.0
+if [ "$(pnpm --version 2>/dev/null)" != "12.26.0" ]; then
+  tool="$(mktemp -d "$HOME/pp-pnpm.XXXXXXXX")"
+  npm install --prefix "$tool" --ignore-scripts --no-audit --no-fund pnpm@12.26.0
+  export PATH="$tool/node_modules/.bin:$PATH"
+fi
+node --version
+pnpm --version
+```
+
+Expected v24.23.0 / 12.26.0. In a new terminal, repeat the toolchain selection if needed. No root pnpm install, product:unified, app-local pnpm install or direct Nuxt dev server is needed. The launcher stages assets through the isolated committed candidate lock, not a direct dev server.
+
+**3. First run (browser system libraries):**
+
+```bash
+bash scripts/accounting-candidate-codespaces.sh --install-browser-deps
+```
+
+This explicitly permits Chromium system dependency installation in Codespaces. When the system libraries are already installed, run normally instead:
+
+```bash
+bash scripts/accounting-candidate-codespaces.sh
+```
+
+Look for ACCOUNTING_CANDIDATE_BROWSER_PASS, ACCOUNTING_RELEASE_EVIDENCE_PACKET_PASS, ACCOUNTING_CANDIDATE_BUILD_PASS, then the Codespaces browser URL. Keep the terminal running. The full build is deliberate; there are no unrelated product builds in this launcher, though the frozen isolated workspace install includes dependencies. A failed test or dependency audit stops the launcher; do not bypass it. Save the exact private candidate output directory and the sha256 field from ACCOUNTING_RELEASE_EVIDENCE_PACKET_PASS separately.
+
+**4. Open:** Ports tab → forward 4173 if missing → ensure Visibility is Private → click Forwarded Address and open in separate browser tab. Use the HTTPS forwarded address, not the random internal test port or localhost on Windows. The server cannot verify GitHub visibility. If a 421 occurs, use only the exact forwarded hostname printed by the launcher; do not relax allowed hosts. If no port appears, inspect terminal failure and whether a previous server owns 4173. Do not launch a second instance on the same port.
+
+**5. Smoke test:** select SHG/VO, upload one or two dummy cash-book images or admitted PDF pages; review receipt/payment cells, check source totals and independently confirm every cell; save and print/PDF or prepare PNG/JPG. CSV is an advanced option; Excel was retired. Bank statement PDFs/images use the separate source-document selector. Check source identity and balance before exports. The optional offline preparation caches static assets, not private documents; use only dummy data. Rebuild/reload may discard unsaved source drafts.
+
+**6. Faster subsequent preview (only after ACC-28 launcher PR merges):** stop the running server with Ctrl+C. Reopen the exact same previously verified checkout without rebuilding or redownloading dependencies, using the absolute directory printed by the initial launch and the independently retained evidence-packet SHA-256:
+
+```bash
+read -r -p "Private run directory: " run_dir
+read -r -p "Recorded evidence packet SHA-256: " packet_sha
+bash scripts/accounting-candidate-codespaces.sh --reuse "$run_dir" "$packet_sha"
+```
+
+Expected ACCOUNTING_REUSABLE_CANDIDATE_PASS. This verifies exact current commit, packet hash, separate evidence inventory/template and every served asset. A changed checkout, tampered file, missing evidence, wrong hash, or failed prior browser acceptance refuses reuse. Do not obtain the expected hash from a potentially modified packet to defeat the check. Build again normally after pulling updates. Reuse is not fresh CI or production approval; previous local evidence is unsigned. If the run directory was lost, build again.
+
+**7. Stop:** Ctrl+C, remove the port forward, stop Codespace in GitHub, review usage. Retain private evidence only as needed. Do not commit exports, actual account records or credentials.
+
+
 ## Recovery from observed errors (2026-12-15)
 
 The terminal showed Node 24.22.2 versus required 24.23.0, correct pnpm 12.26.0, and an untracked apps/accounting-platform/pnpm-lock.yaml. The canonical source guard intentionally rejects nested untracked app source. Do not stage it, ignore it globally or edit the source guard. Inspect with git status; if the file is untracked, move it to a fresh private directory outside the checkout, preserving bytes. Never use git clean -fd, git reset --hard, or --force. Pull only fast-forward after preserving local work. The missing dist/unified-products was a downstream error because the unified build stopped; do not try verifying non-existent output.
