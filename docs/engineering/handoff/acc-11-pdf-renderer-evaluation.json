@@ -1,0 +1,55 @@
+{
+  "id": "acc-11-pdf-renderer-evaluation",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Isolated browser PDF rasterization and dependency evaluation",
+  "baseline": "5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b",
+  "objective": "Produce exact non-release evidence for PDF renderer admission without touching the accepted Accounting dependency graph.",
+  "changes": [
+    "Pinned standalone dependency lock and audit with no install scripts",
+    "Bounded synthetic two-page raster rendering in Chromium using local worker and restrictive CSP",
+    "Evidence artifact records lock, license, asset hashes and page-order PNG identities; rejection tests for malformed, oversize and excess-page input"
+  ],
+  "decisions": [
+    {
+      "decision": "Evaluate pdfjs-dist 6.5.438 separately",
+      "reason": "Current npm candidate; PDF.js July 2026 scripting advisory identifies patched 6.2.108. Separate candidate audit and restrictive CSP do not prove arbitrary PDF safety."
+    },
+    {
+      "decision": "Do not modify accepted Accounting manifest or lock",
+      "reason": "Runtime admission and workspace parity need independent verification."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #195 predecessor",
+      "evidence": "14/14 checks and merged 5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b"
+    },
+    {
+      "status": "pending",
+      "claim": "Standalone PDF evaluation CI",
+      "evidence": "Authored workflow and harness; no execution result yet."
+    }
+  ],
+  "risks": [
+    "Standalone lock does not establish workspace parity",
+    "Synthetic raster PDF is not evidence for real scanned statements or hostile PDFs",
+    "Complex codecs, encrypted input, cross-browser and actual device review remain pending"
+  ],
+  "rollback": "Revert evaluation workflow and script; no app runtime or persisted schema change.",
+  "next": [
+    {
+      "task": "Inspect evaluation CI and retained evidence",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Frozen audit, local worker, exact page raster and all rejection checks pass; inspect exact license and lock."
+    },
+    {
+      "task": "Admit workspace dependency and integrate PDF provenance",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Separate verified workspace lock, secure bounded local rendering, parent PDF/page/image identities and actual OCR/browser tests."
+    }
+  ]
+}

@@ -112,3 +112,8 @@ Bank statement extraction: choose source mode, select ordered images, compare pa
 ### Finacle header balance suggestions — 2026-12-16
 
 PR #194 merged after 14/14 checks. Successor candidate proposes explicitly labelled opening/closing Cr balances from cached local OCR text with source page attribution. Never auto-fill or infer missing header amounts from transactions; compare with original source, explicitly apply or manually enter, and invalidate reconciliation and export review on edits. Verify synthetic OCR, CSV, actual Excel ZIP/content and browser print handoff. Actual private scan, physical print and PDF input remain unverified; no new dependency or posting.
+
+
+### Local PDF renderer evaluation — 2026-12-16
+
+PR #195 merged `5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b` after 14/14 checks; Accounting job 153124824641 verified explicit OCR header candidates, CSV, real Excel ZIP/content and browser print handoff. The isolated PDF evaluation pins pdfjs-dist 6.5.438 and Playwright 1.65.2, resolves a separate lock, installs frozen without scripts, audits and checks package/asset identity, and exercises synthetic raster PDFs with a same-origin worker and restrictive CSP. It never changes the app manifest or either accepted workspace lock, never uploads owner data, and is not runtime admission. Review exact evidence and notices, then separately admit the workspace lock and integrate PDF-to-image provenance, encrypted/complex scan rejection, resource cleanup and actual device/source review. See `scripts/accounting-candidate-pdf-eval.mjs` and `.github/workflows/accounting-pdf-evaluation.yml`. No release or provider authorization.
