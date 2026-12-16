@@ -1,6 +1,10 @@
 # Accounting Platform — development candidate
 Browser-local SHG/VO accounting development candidate: reviewed bookkeeping, reports and export, experimental English/Assamese OCR with automatic one/two-page PNG/JPEG extraction, reviewed ASRLM source copies and optional local device storage for training projects. No document upload to a server, official register approval, account service or production release. Source image drafts and reviewed source pages are memory-only; download before reloading. Use only dummy data. Run the root Accounting candidate harness in the approved Ubuntu environment; the isolated verified lock remains separate from canonical workspace/release admission. Do not install independently inside this app.
 
+## Run Accounting only in Codespaces (2026-12-16)
+
+See [the current Codespaces runbook](../../docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md). Use pinned Node/pnpm, clean committed main and `bash scripts/accounting-candidate-codespaces.sh`; first-time browser dependency setup uses `--install-browser-deps`. Private port 4173. After ACC-28 merges, exact prior candidate reuse is available with independently recorded evidence hash. PDF input, reviewed PNG/JPEG output and advanced CSV supersede historical scope notes below; Excel retired. No unified product build required.
+
 ## Current status (2026-12-15)
 PR #189 merged and exact-main Accounting CI run 49548815220 passed, including local OCR, offline and static security checks. The performance candidate extends timing and complete synthetic printed-grid comparison across separate and both midpoint image layouts. Actual handwritten accuracy, owner physical-device/print acceptance, rights/notice review and public release are still pending. PDF import is not implemented; browser print/Save as PDF is an existing output. See the ASRLM runbook for current constraints. Historical milestone notes below describe scope at the time of each implementation; later successor sections supersede early limitations.
 
