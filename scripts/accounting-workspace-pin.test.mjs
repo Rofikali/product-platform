@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {verifyWorkspacePin} from './accounting-workspace-pin.mjs';
+import {verifyWorkspacePin,verifyPinnedPdfWorkspace} from './accounting-workspace-pin.mjs';
 import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 const basePolicy=Buffer.from(JSON.stringify({packages:['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform']})+'\n');
 const policy=Buffer.from(JSON.stringify({packages:[...JSON.parse(basePolicy).packages,'apps/accounting-platform']})+'\n');
@@ -27,8 +27,15 @@ test('committed development lock and policy exactly match accepted artifact byte
  const dir='migration/accounting-workspace-verified/';
  const actual=JSON.parse(read(dir+'pin.json'));
  const lock=read(dir+'pnpm-lock.yaml'),policy=read(dir+'pnpm-workspace.yaml');
- const result=verifyWorkspacePin(actual,read('pnpm-lock.yaml'),read('pnpm-workspace.yaml'),lock,policy,read('apps/accounting-platform/package.json'),actual.toolchain);
+ const result=verifyWorkspacePin(actual,read('pnpm-lock.yaml'),read('pnpm-workspace.yaml'),lock,policy,read('migration/accounting-pdf-workspace-verified/predecessor-manifest.json'),actual.toolchain);
  assert.equal(gitBlobId(lock),'bd490b25b2466a4fd029be55a57baa216d8e689d');
  assert.equal(gitBlobId(policy),'991512441a08bf2b9625b5975090fbd8db6d3bc7');
  assert.equal(result.publicationAuthorized,false);
+});
+
+
+test('PDF runtime candidate uses exact independently recovered artifact lock',()=>{
+ const base=new URL('../',import.meta.url).pathname;
+ const result=verifyPinnedPdfWorkspace(base,'12.26.0');
+ assert.equal(result.lockSha256,'3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7');assert.equal(result.publicationAuthorized,false);
 });

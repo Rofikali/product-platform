@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "status": "verified-pdf-workspace-proposal-development-only",
+  "publicationAuthorized": false,
+  "version": "6.5.438",
+  "toolchain": {
+    "node": "v24.23.0",
+    "pnpm": "12.26.0"
+  },
+  "predecessorLockSha256": "e5c92eaea1cb3f813299434e68b78594460496a694c60c7297606d495d70e778",
+  "lockSha256": "3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7",
+  "lockBytes": 339053,
+  "lockGitBlob": "bfed92d8f25c3ca27296c5acc46ce8557660b5a5",
+  "manifestSha256": "561e183840492da96cf337431bf08d5e519aaf91ca069f193a88f2793494ba97",
+  "manifestGitBlob": "75d0b97fb32327275b01fd0d12811dd17b769785",
+  "policySha256": "e2acf4c1137e37ce96a9bf920726cd0a218c57e3646c7273423d7f220de60698",
+  "counts": {
+    "importers": {
+      "existing": 12,
+      "added": 0
+    },
+    "packages": {
+      "existing": 656,
+      "added": 13
+    },
+    "snapshots": {
+      "existing": 690,
+      "added": 13
+    }
+  },
+  "assets": [
+    {
+      "path": "pdf.mjs",
+      "bytes": 891540,
+      "sha256": "cbabeebf4df66f3fe736f2fa2792d332e019a878b0aa88d5e2be17d439079de4"
+    },
+    {
+      "path": "pdf.worker.mjs",
+      "bytes": 2248830,
+      "sha256": "43710009ea26bfbcb615524946e46e3aaf8ad927514f5e465e8ff6d18044ffe9"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    }
+  ],
+  "evidence": {
+    "pr": 196,
+    "head": "bc57877d4555c6864a87fbe99828726ec449bb07",
+    "checkout": "00e7513b0853a29410ce8e0ddcbdc0247fd2c044",
+    "merge": "eee228dfbeae6e1f2c053491a5b45d0f8feeee39",
+    "run": 49717175670,
+    "job": 153151652173,
+    "artifact": 16961313118,
+    "archiveBytes": 169906,
+    "archiveSha256": "dcda695cb56b05931b239a07b317c4a6663b06a01dfd6af57f7c3b790a357d42",
+    "receiptSha256": "252aad21e2a74b3b3686e6e1e186e1f715d8b5805f4a96e2f55054e43ff1ecf1"
+  }
+}

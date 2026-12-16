@@ -20,7 +20,8 @@ const guarded=['pnpm-lock.yaml','pnpm-workspace.yaml',manifest,'migration/accoun
 const before=guarded.map(p=>sha(readFileSync(join(root,p))));
 const evaluation=JSON.parse(readFileSync(join(out,'receipt.json'),'utf8'));
 assert.equal(evaluation.checkout,checkout);assert.equal(evaluation.pdfVersion,version);assert.equal(evaluation.publicationAuthorized,false);
-verifyPinnedWorkspace(root,accepted,pnpm,join(root,manifest));
+const predecessorManifest=join(root,'migration/accounting-pdf-workspace-verified/predecessor-manifest.json');
+verifyPinnedWorkspace(root,accepted,pnpm,predecessorManifest);
 const work=mkdtempSync(join(tmpdir(),'accounting-pdf-workspace-')),archive=join(work,'source.tar');
 const run=(bin,args)=>execFileSync(bin,args,{cwd:work,stdio:'inherit',timeout:240000});
 try{
@@ -28,9 +29,9 @@ try{
  run('tar',['-xf',archive]);rmSync(archive);
  copyFileSync(join(accepted,'pnpm-lock.yaml'),join(work,'pnpm-lock.yaml'));
  copyFileSync(join(accepted,'pnpm-workspace.yaml'),join(work,'pnpm-workspace.yaml'));
- const file=join(work,manifest),pkg=JSON.parse(readFileSync(file,'utf8'));
+ const file=join(work,manifest),pkg=JSON.parse(readFileSync(predecessorManifest,'utf8'));
  assert.ok(!Object.hasOwn(pkg.dependencies,'pdfjs-dist'));pkg.dependencies['pdfjs-dist']=version;
- writeFileSync(file,JSON.stringify(pkg,null,2)+'\n');
+ const proposedManifest=JSON.stringify(pkg,null,2)+'\n';assert.equal(proposedManifest,readFileSync(join(root,manifest),'utf8'),'admitted manifest mismatch');writeFileSync(file,proposedManifest);
  run('pnpm',['install','--lockfile-only','--ignore-scripts','--strict-peer-dependencies']);
  const lock=readFileSync(join(work,'pnpm-lock.yaml')),policy=readFileSync(join(work,'pnpm-workspace.yaml'));
  assert.deepEqual(policy,readFileSync(join(accepted,'pnpm-workspace.yaml')),'policy drift');
