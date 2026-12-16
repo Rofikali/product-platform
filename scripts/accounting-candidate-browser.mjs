@@ -51,7 +51,7 @@ try{
  assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  const advanced=page.getByRole('checkbox',{name:'Advanced tools',exact:true});
- assert.equal(await page.locator('input[type=file][accept="image/png,image/jpeg"]').count(),1);
+ assert.equal(await page.locator('input[type=file][accept="application/pdf,.pdf,image/png,image/jpeg"]').count(),1);
  assert.equal(await page.getByLabel('Upload ASRLM page and extract',{exact:true}).isVisible(),true);
  assert.equal(await page.getByRole('heading',{name:'Financial year and opening balances'}).isVisible(),false);
  await advanced.check();
@@ -564,15 +564,19 @@ try{
    const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close();
    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.98));return [...new Uint8Array(await b.arrayBuffer())];
  },[...bankImage]));
- function bankPdf(image){
-   const command='q 721.5 0 0 1024 0 0 cm /Im0 Do Q';
-   const objs=[Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),Buffer.from('<< /Type /Pages /Count 1 /Kids [3 0 R] >>'),Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 721.5 1024] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>'),Buffer.from('<< /Length '+command.length+' >>\nstream\n'+command+'\nendstream'),Buffer.concat([Buffer.from('<< /Type /XObject /Subtype /Image /Width 1443 /Height 2048 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n'),image,Buffer.from('\nendstream')])];
+ function rasterPdf(images){
+   const kids=images.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+   const objs=[Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),Buffer.from('<< /Type /Pages /Count '+images.length+' /Kids ['+kids+'] >>')];
+   for(const [i,image] of images.entries()){
+     const base=3+i*3,command='q 721.5 0 0 1024 0 0 cm /Im0 Do Q';
+     objs.push(Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 721.5 1024] /Resources << /XObject << /Im0 '+(base+2)+' 0 R >> >> /Contents '+(base+1)+' 0 R >>'),Buffer.from('<< /Length '+command.length+' >>\nstream\n'+command+'\nendstream'),Buffer.concat([Buffer.from('<< /Type /XObject /Subtype /Image /Width 1443 /Height 2048 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n'),image,Buffer.from('\nendstream')]));
+   }
    const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let length=chunks[0].length;
    for(const [i,obj] of objs.entries()){offsets.push(length);const b=Buffer.concat([Buffer.from((i+1)+' 0 obj\n'),obj,Buffer.from('\nendobj\n')]);chunks.push(b);length+=b.length;}
    chunks.push(Buffer.from('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+length+'\n%%EOF\n'));
    return Buffer.concat(chunks);
  }
- const pdfBytes=bankPdf(jpeg),pdfHash=createHash('sha256').update(pdfBytes).digest('hex');
+ const pdfBytes=rasterPdf([jpeg]),pdfHash=createHash('sha256').update(pdfBytes).digest('hex');
  const bankUpload=bank.getByLabel('Upload bank statement PDF or images',{exact:true});
  await bankUpload.setInputFiles({name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});
  await bank.getByRole('alert').filter({hasText:'PDF_SIGNATURE'}).waitFor();
@@ -656,7 +660,7 @@ try{
  assert.equal(await page.getByLabel('OCR language').isVisible(),false);
  assert.equal(await page.getByLabel('Crop X').isVisible(),false);
  assert.equal(await page.getByRole('heading',{name:'Record verified transaction'}).isVisible(),false);
- assert.equal(await page.locator('input[type=file][accept="image/png,image/jpeg"]').count(),1);
+ assert.equal(await page.locator('input[type=file][accept="application/pdf,.pdf,image/png,image/jpeg"]').count(),1);
  // The synthetic full-page OCR fixture intentionally contains only four
  // body tokens. Complete its known test transcription in the same editable
  // grids, not by mutating the journal or injecting a retained source object.
@@ -814,6 +818,66 @@ try{
  const pairPrint=await page.evaluate(()=>{const v=window.__pairPrintText;window.print=window.__pairPrintOriginal;delete window.__pairPrintOriginal;delete window.__pairPrintText;return v;});
  assert.equal(pairPrint.length,2);assert.ok(pairPrint[0].includes('R101'));assert.ok(pairPrint[1].includes('V101'));
  console.log('ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS — actual paired OCR, corrected reviewed drafts, combined CSV and XLSX, two-sheet print selection');
+
+ // The existing two-image test above remains unchanged. Exercise the same
+ // review and retained pair using an independently constructed two-page PDF.
+ await reviewedPair.getByRole('button',{name:'Remove Receipts source page',exact:true}).click();
+ await reviewedPair.getByRole('button',{name:'Remove Payments source page',exact:true}).click();
+ await reviewedPair.getByText('Receipts — No retained source page',{exact:true}).waitFor();
+ await reviewedPair.getByText('Payments — No retained source page',{exact:true}).waitFor();
+ const asrlmJpegs=[];
+ for(const side of ['payment','receipt']){
+   const png=await fullAsrlm(side);
+   asrlmJpegs.push(Buffer.from(await page.evaluate(async data=>{
+     const bmp=await createImageBitmap(new Blob([new Uint8Array(data)],{type:'image/png'}));
+     const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close();
+     const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.98));return [...new Uint8Array(await b.arrayBuffer())];
+   },[...png])));
+ }
+ const pairPdf=rasterPdf(asrlmJpegs),pairPdfHash=createHash('sha256').update(pairPdf).digest('hex');
+ const cashUpload=page.getByLabel('Upload ASRLM page and extract',{exact:true});
+ await cashUpload.setInputFiles({name:'too-many.pdf',mimeType:'application/pdf',buffer:rasterPdf([...asrlmJpegs,asrlmJpegs[0]])});
+ await page.getByText('PDF_PAGE_LIMIT',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('region',{name:'Extracted cash-book pages',exact:true}).count(),0);
+ await cashUpload.setInputFiles({name:'training-cashbook.pdf',mimeType:'application/pdf',buffer:pairPdf});
+ await page.getByText('Extraction finished. Check both pages and correct any unclear fields.',{exact:true}).waitFor({timeout:240000});
+ const rasterHashes=[];
+ for(const [grid,index,token,rows] of [
+   [paymentDraft,1,'V101',[['02/04/25','Expense','8','V101','450','00','','','450'],['','মুঠ খৰচ','','','450','00','','','450'],['03/04/25','হাতত থকা জমা','','','100','00','','','100'],['','সৰ্বমুঠ','','','550','00','','','550']]],
+   [receiptDraft,2,'R101',[['01/04/25','আগৰ জমা','','','100','00','','','100'],['02/04/25','Savings','2','R101','450','00','','','450'],['','মুঠ জমা','','','550','00','','','550']]]
+ ]){
+   await grid.waitFor();assert.equal(await grid.getByTestId('asrlm-ocr-runs').textContent(),'OCR runs: 1');
+   await grid.getByText('Original PDF source — page '+index+'/2',{exact:true}).click();
+   assert.equal(await grid.getByTestId('asrlm-pdf-parent').textContent(),pairPdfHash);
+   const raster=await grid.getByTestId('asrlm-pdf-raster').textContent();assert.match(raster,/^[a-f0-9]{64}$/);rasterHashes.push(raster);
+   assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),token);
+   const save=grid.getByRole('button',{name:'Retain reviewed ASRLM source page'});assert.equal(await save.isDisabled(),true);
+   const cells=grid.locator('tbody tr');
+   for(let i=0;i<19;i++)for(let j=0;j<9;j++)await cells.nth(i).locator('input').nth(j).fill(rows[i]?.[j]??'');
+   await grid.getByRole('button',{name:'Check source totals'}).click();
+   await grid.getByText('Arithmetic matched. Confirm every cell against the source.',{exact:true}).waitFor();
+   await grid.getByLabel('I checked every source cell against the image',{exact:true}).check();await save.click();await grid.waitFor({state:'detached'});
+ }
+ assert.notEqual(rasterHashes[0],rasterHashes[1]);await reviewedPair.getByText(/Paired source arithmetic matched/).waitFor();
+ const pdfPairCsvPending=page.waitForEvent('download');await reviewedPair.getByRole('button',{name:'Download both pages CSV',exact:true}).click();
+ const pdfPairCsv=await readFile(await (await pdfPairCsvPending).path(),'utf8');
+ assert.ok(pdfPairCsv.includes(pairPdfHash)&&pdfPairCsv.includes('PDF page 1/2')&&pdfPairCsv.includes('PDF page 2/2')&&rasterHashes.every(h=>pdfPairCsv.includes(h)));
+ const pdfPairExcelPending=page.waitForEvent('download');await reviewedPair.getByRole('button',{name:'Download both pages Excel',exact:true}).click();
+ const pdfPairExcel=await (await pdfPairExcelPending).path();execFileSync('unzip',['-tq',pdfPairExcel],{stdio:'pipe'});
+ const pdfPairMembers=execFileSync('unzip',['-Z1',pdfPairExcel],{encoding:'utf8'}).split('\n');
+ const pdfPairXml=execFileSync('unzip',['-p',pdfPairExcel,'xl/worksheets/sheet1.xml'],{encoding:'utf8'})+(pdfPairMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',pdfPairExcel,'xl/sharedStrings.xml'],{encoding:'utf8'}):'');
+ assert.ok(pdfPairXml.includes(pairPdfHash)&&rasterHashes.every(h=>pdfPairXml.includes(h)));
+ await page.evaluate(()=>{window.__pdfOriginalPrint=window.print;window.print=()=>{window.__pdfPrintText=Array.from(document.querySelectorAll('.asrlm-print-sheet')).map(e=>e.textContent);};});
+ await reviewedPair.getByRole('button',{name:'Print both reviewed source pages / Save as PDF'}).click();
+ const pdfPrint=await page.evaluate(()=>{const v=window.__pdfPrintText;window.print=window.__pdfOriginalPrint;delete window.__pdfOriginalPrint;delete window.__pdfPrintText;return v;});
+ assert.equal(pdfPrint.length,2);assert.ok(pdfPrint.every(x=>x.includes(pairPdfHash)));assert.ok(pdfPrint[0].includes(rasterHashes[1])&&pdfPrint[1].includes(rasterHashes[0]));
+ assert.equal(await page.getByText('No posted transactions.',{exact:true}).count(),1);
+ await reviewedPair.getByRole('button',{name:'Remove Receipts source page',exact:true}).click();
+ await reviewedPair.getByRole('button',{name:'Remove Payments source page',exact:true}).click();
+ await reviewedPair.getByText('Receipts — No retained source page',{exact:true}).waitFor();
+ await reviewedPair.getByText('Payments — No retained source page',{exact:true}).waitFor();
+ console.log('ACCOUNTING_ASRLM_PDF_PAIR_PASS — two raster pages, actual OCR, parent/raster evidence, reviewed CSV/XLSX and print handoff');
+
  await advanced.check();
  await page.getByText('No posted transactions.').waitFor();
  console.log('ACCOUNTING_ASRLM_SIMPLE_WORKSPACE_PASS — one picker, default automatic extraction, advanced tools opt-in');
