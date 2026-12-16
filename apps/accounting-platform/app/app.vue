@@ -93,13 +93,19 @@ const bankPages=ref<BankPage[]>([]),bankLines=ref<{page:number;cells:string[]}[]
 const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=ref('')
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
 const bankBatch=ref(''),bankStatus=ref(''),bankError=ref(''),bankReviewed=ref(false),bankMonth=ref('')
-const bankStatement=shallowRef<FinacleBankStatement|null>(null),bankPrint=ref(false)
+const bankStatement=shallowRef<FinacleBankStatement|null>(null),bankPrint=ref(false),bankPrintAll=ref(false)
 const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>([]),bankErrorLine=ref<number|null>(null)
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value):null)
+const bankPrintReports=computed(()=>{
+ if(!bankReport.value)return []
+ if(!bankPrintAll.value)return [bankReport.value]
+ if(!bankStatement.value||!bankProjection.value||bankProjection.value.months.length>12)return []
+ return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value))
+})
 watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
 function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null}
 function clearBankDraft(){
@@ -218,7 +224,7 @@ async function prepareBankImages(side:AsrlmSide,format:DocumentImageFormat){
    await prepareDocumentImages({title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.physical.headers,widths:physicalColumns.map(c=>c.width),rows,notes},format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
  }catch(e){bankError.value=e instanceof Error?e.message:'DOCUMENT_IMAGE_EXPORT'}
 }
-async function exportBankReport(format:'csv'|'pdf'){
+async function exportBankReport(format:'csv'|'pdf'|'all-pdf'){
  const report=bankReport.value
  if(uploadBusy.value||imageExportBusy.value||!report)return
  bankError.value=''
@@ -226,8 +232,9 @@ async function exportBankReport(format:'csv'|'pdf'){
    const name='training-bank-draft-'+report.month
    if(format==='csv')downloadReport(new Blob([csvReport(report.rows)],{type:'text/csv;charset=utf-8'}),name+'.csv')
    else{
-     bankPrint.value=true;await nextTick()
-     try{window.print()}finally{bankPrint.value=false}
+     if(format==='all-pdf'&&(!bankProjection.value||bankProjection.value.months.length>12))throw Error('Print one activity month at a time when the statement has more than 12 activity months.')
+     bankPrintAll.value=format==='all-pdf';bankPrint.value=true
+     try{await nextTick();if(bankReport.value===report&&bankPrintReports.value.length)window.print()}finally{bankPrint.value=false;bankPrintAll.value=false}
    }
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_EXPORT'}
 }
@@ -1479,6 +1486,13 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
           <p>Bank balances reconcile: {{bankProjection.transactionCount}} transactions · Opening ₹{{money(bankProjection.openingBankPaise)}} · Deposits ₹{{money(bankProjection.depositPaise)}} · Withdrawals ₹{{money(bankProjection.withdrawalPaise)}} · Closing ₹{{money(bankProjection.closingBankPaise)}}.</p>
           <div class="table-scroll"><table><thead><tr><th>Ledger date</th><th>Value date</th><th>Instrument</th><th>Narrative</th><th>Bank movement</th><th>Balance</th><th>Source pages</th><th>Source lines</th></tr></thead><tbody><template v-for="month in bankProjection.months" :key="month.month"><tr v-for="row in month.transactions" :key="row.sourceIndex"><td>{{row.ledgerDate}}</td><td>{{row.valueDate}}</td><td>{{row.instrument}}</td><td>{{row.narrative}}</td><td>{{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}}</td><td>{{money(row.balancePaise)}}</td><td>{{row.sourcePageStart}}–{{row.sourcePageEnd}}</td><td><button v-if="bankReviewSpans[row.sourceIndex]" type="button" @click="focusBankLine(bankReviewSpans[row.sourceIndex]!.firstLine)">Lines {{bankReviewSpans[row.sourceIndex]!.firstLine}}–{{bankReviewSpans[row.sourceIndex]!.lastLine}}</button></td></tr></template></tbody></table></div>
+          <div role="region" aria-label="Monthly bank reconciliation summary">
+            <h3>Monthly bank reconciliation</h3>
+            <p>Activity months only, using ledger dates. Months without rows are not certified zero activity. Opening and closing reflect the supplied statement's observed coverage, not necessarily the first/last calendar day.</p>
+            <div class="table-scroll"><table><thead><tr><th>Month</th><th>Transactions</th><th>Opening bank</th><th>Deposits</th><th>Withdrawals</th><th>Closing bank</th></tr></thead><tbody>
+              <tr v-for="m in bankProjection.months" :key="m.month"><td>{{m.month}}</td><td>{{m.transactions.length}}</td><td>{{money(m.openingBankPaise)}}</td><td>{{money(m.depositPaise)}}</td><td>{{money(m.withdrawalPaise)}}</td><td>{{money(m.closingBankPaise)}}</td></tr>
+            </tbody></table></div>
+          </div>
           <label class="check"><input type="checkbox" v-model="bankReviewed" :disabled="uploadBusy"> I compared every transaction, page, date, balance and narrative with the source.</label>
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <p>Cash records, ledger folios and voucher numbers are unknown. No journal posting. The report is not a complete cash book.</p>
@@ -1493,14 +1507,23 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           </div>
           <button v-if="dataExportTools" type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('csv')">Download bank draft CSV</button>
           <button type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('pdf')">Print bank draft / PDF</button>
+          <button v-if="bankProjection.months.length>1" type="button" :disabled="!bankReport||imageExportBusy||bankProjection.months.length>12" @click="exportBankReport('all-pdf')">Print all activity months / PDF</button>
+          <p v-if="bankProjection.months.length>12">For statements with more than 12 activity months, print individual months.</p>
           <div v-for="side in sides" :key="side"><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'png')">Prepare bank {{asrlm.sides[side].english}} PNG</button><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'jpeg')">Prepare bank {{asrlm.sides[side].english}} JPG</button></div>
         </div>
         <button type="button" :disabled="uploadBusy||imageExportBusy" @click="clearBankDraft">Remove bank draft</button>
       </template>
       <p v-if="bankError" role="alert">{{bankError}}</p>
-      <div v-if="bankReport" class="bank-print-content">
-        <h2>ASRLM bank-statement-derived draft — {{bankReport.month}}</h2><p>Training only. Bank-only amounts; cash, folio and voucher fields unknown. Coverage limited to statement activity. Not posted.</p>
-        <div v-for="side in ['receipt','payment'] as const" :key="side" class="bank-print-page"><h3>{{asrlmSideLabel(side)}}</h3><template v-if="bankPdfPages"><p class="bank-source-lineage">Parent PDF SHA-256: {{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></template><table><thead><tr><th v-for="(heading,j) in bankReport.physical.headers" :key="j">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?bankReport.physical.receipts:bankReport.physical.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table></div>
+      <div v-if="bankPrintReports.length" class="bank-print-content">
+        <template v-for="report in bankPrintReports" :key="report.month">
+          <div v-for="side in ['receipt','payment'] as const" :key="side" class="bank-print-page">
+            <h2>{{asrlmOrganisationLabel}} · {{asrlmBookLabel}}</h2><p>Bank-statement-derived training draft — {{report.month}}. Bank-only amounts; cash, folio and voucher fields unknown. Coverage limited to statement activity. Not posted.</p>
+            <h3>{{asrlmSideLabel(side)}}</h3>
+            <template v-if="bankPdfPages"><p class="bank-source-lineage">Parent PDF SHA-256: {{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></template>
+            <p v-else class="bank-source-lineage">Source SHA-256: {{bankBatch}}</p>
+            <table><thead><tr><th v-for="(heading,j) in report.physical.headers" :key="j">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?report.physical.receipts:report.physical.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table>
+          </div>
+        </template>
       </div>
     </section>
     <section v-if="sourceMode==='cashbook'" class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
