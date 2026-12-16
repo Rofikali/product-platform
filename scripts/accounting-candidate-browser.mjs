@@ -505,7 +505,7 @@ try{
    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
    return Array.from(new Uint8Array(await blob.arrayBuffer()));
  }));
- await bank.getByLabel('Upload bank statement images',{exact:true}).setInputFiles({name:'training-bank.png',mimeType:'image/png',buffer:bankImage});
+ await bank.getByLabel('Upload bank statement PDF or images',{exact:true}).setInputFiles({name:'training-bank.png',mimeType:'image/png',buffer:bankImage});
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
  await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
  assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count());
@@ -556,6 +556,51 @@ try{
  await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+
+ // Build a synthetic raster-only PDF independently from the existing training
+ // image. JPEG embedding avoids a text-layer shortcut; actual local OCR runs.
+ const jpeg=Buffer.from(await page.evaluate(async data=>{
+   const bmp=await createImageBitmap(new Blob([new Uint8Array(data)],{type:'image/png'}));
+   const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close();
+   const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.98));return [...new Uint8Array(await b.arrayBuffer())];
+ },[...bankImage]));
+ function bankPdf(image){
+   const command='q 721.5 0 0 1024 0 0 cm /Im0 Do Q';
+   const objs=[Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),Buffer.from('<< /Type /Pages /Count 1 /Kids [3 0 R] >>'),Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 721.5 1024] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>'),Buffer.from('<< /Length '+command.length+' >>\nstream\n'+command+'\nendstream'),Buffer.concat([Buffer.from('<< /Type /XObject /Subtype /Image /Width 1443 /Height 2048 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+image.length+' >>\nstream\n'),image,Buffer.from('\nendstream')])];
+   const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let length=chunks[0].length;
+   for(const [i,obj] of objs.entries()){offsets.push(length);const b=Buffer.concat([Buffer.from((i+1)+' 0 obj\n'),obj,Buffer.from('\nendobj\n')]);chunks.push(b);length+=b.length;}
+   chunks.push(Buffer.from('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+length+'\n%%EOF\n'));
+   return Buffer.concat(chunks);
+ }
+ const pdfBytes=bankPdf(jpeg),pdfHash=createHash('sha256').update(pdfBytes).digest('hex');
+ const bankUpload=bank.getByLabel('Upload bank statement PDF or images',{exact:true});
+ await bankUpload.setInputFiles({name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});
+ await bank.getByRole('alert').filter({hasText:'PDF_SIGNATURE'}).waitFor();
+ assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+ await bankUpload.setInputFiles({name:'training-bank.pdf',mimeType:'application/pdf',buffer:pdfBytes});
+ await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
+ await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
+ await bank.getByText('Original PDF source evidence',{exact:true}).click();
+ assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),pdfHash);
+ assert.match(await bank.getByTestId('bank-pdf-page-1').textContent(),/PDF page 1\/1 · [a-f0-9]{64} · 1443 × 2048/);
+ assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count(),'PDF-derived image must undergo OCR');
+ assert.ok(requested.has('/pdf/pdf.mjs')&&requested.has('/pdf/pdf.worker.mjs'));
+ while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
+ for(const [i,row] of bankTruth.entries()){
+   await bank.getByRole('button',{name:'Add line to page 1',exact:true}).click();
+   for(const [j,value] of row.entries())await bank.getByLabel('Bank line '+(i+1)+' '+bankColumns[j],{exact:true}).fill(value);
+ }
+ await bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).fill('100.00 Cr');
+ await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('115.00 Cr');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ const pdfDownload=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+ const pdfCsv=await readFile(await (await pdfDownload).path(),'utf8');
+ assert.ok(pdfCsv.includes('Parent PDF SHA-256: '+pdfHash)&&pdfCsv.includes('PDF page 1/1 | Raster PNG SHA-256:')&&pdfCsv.includes('TRAINING cheque'));
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ console.log('ACCOUNTING_FINACLE_PDF_INPUT_PASS — original PDF and raster lineage, actual local OCR, reconciliation and reviewed CSV');
+
  await sourceDocument.selectOption('cashbook');
  assert.equal(await sourceDocument.inputValue(),'cashbook');
  assert.equal(await bank.count(),0);

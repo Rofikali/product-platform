@@ -21,8 +21,8 @@ git archive HEAD | tar -x -C "$tmp"
  cd "$tmp"
  # Use the exact committed, independently accepted lock; no registry
  # re-resolution. Verify against the unchanged canonical baseline before copy.
- node scripts/accounting-workspace-pin.mjs "$root" "$tmp/migration/accounting-workspace-verified" "$(pnpm --version)" "$tmp/apps/accounting-platform/package.json"
- cp -- migration/accounting-workspace-verified/pnpm-lock.yaml pnpm-lock.yaml
+ node scripts/accounting-workspace-pin.mjs --pdf "$root" "$(pnpm --version)"
+ cp -- migration/accounting-pdf-workspace-verified/pnpm-lock.yaml pnpm-lock.yaml
  cp -- migration/accounting-workspace-verified/pnpm-workspace.yaml pnpm-workspace.yaml
  node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml | tee "$tmp/preserved-admission.log"
  lock_before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -85,6 +85,29 @@ git archive HEAD | tar -x -C "$tmp"
  console.log('ACCOUNTING_OCR_UPSTREAM_PROVENANCE '+JSON.stringify(upstreamProvenance));
  console.log('ACCOUNTING_OCR_ASSETS '+JSON.stringify({files:assets.length,totalBytes:total,packages:licenses}));
 NODE
+
+ # Copy only the independently verified browser modules and license. Optional
+ # native canvas dependencies remain build-install metadata, never static assets.
+ node --input-type=module - <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync,mkdirSync,lstatSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ const pin=JSON.parse(readFileSync('migration/accounting-pdf-workspace-verified/pin.json','utf8'));
+ const pkg='apps/accounting-platform/node_modules/pdfjs-dist',dest='apps/accounting-platform/public/pdf';
+ const meta=JSON.parse(readFileSync(join(pkg,'package.json'),'utf8'));
+ assert.equal(meta.name,'pdfjs-dist');assert.equal(meta.version,pin.version);assert.equal(meta.license,'Apache-2.0');
+ mkdirSync(dest,{recursive:true});
+ for(const a of pin.assets){
+   const file=join(pkg,a.path==='LICENSE'?'LICENSE':'build/'+a.path),st=lstatSync(file);
+   assert.ok(st.isFile()&&!st.isSymbolicLink());const b=readFileSync(file);
+   assert.equal(b.length,a.bytes);assert.equal(createHash('sha256').update(b).digest('hex'),a.sha256);
+   writeFileSync(join(dest,a.path),b,{flag:'wx'});
+ }
+ writeFileSync(join(dest,'manifest.json'),JSON.stringify({status:'development-candidate-not-release-approved',version:pin.version,license:'Apache-2.0',assets:pin.assets,publicationAuthorized:false},null,2)+'\n',{flag:'wx'});
+ console.log('ACCOUNTING_PDF_STATIC_ASSETS_PASS '+JSON.stringify({version:pin.version,assets:pin.assets,publicationAuthorized:false}));
+NODE
+
  pnpm --filter @product-platform/accounting-platform run typecheck
  pnpm --filter @product-platform/accounting-platform run build:static
  test -s apps/accounting-platform/.output/public/index.html
@@ -141,7 +164,13 @@ NODE
    assert.equal(gitBlobSha(data),m.gitBlobSha1);assert.equal(hash(data),m.sha256);assert.equal(data.length,m.bytes);
    assert.ok(copied.some(p=>p.name===m.package&&p.version===m.version&&p.assets.some(a=>a.path===m.path&&a.sha256===m.sha256)));
  }
- const evidence={schema:1,status:'review-leads-not-redistribution-clearance',publicationAuthorized:false,lockSha256:hash(regular('pnpm-lock.yaml',1024*1024)),vite:{path:reportPath,sha256:hash(reportBytes),reportedIdentities:rows.length,thirdParty:bundle,firstPartyReported:local,noticeGaps:bundle.filter(r=>r.reviewStatus==='notice-gap-review-required').length},copiedOcr:{manifestSha256:hash(ocrBytes),packages:copied,upstreamProvenance:upstream},firstPartyWorkspace:workspaces,installed:{identities:installed.length,conventional:installed.filter(r=>r.notices.length).length,leads:installed.filter(r=>!r.notices.length).map(({name,version,license,status})=>({name,version,license,status}))},limitations:['Vite report does not prove complete runtime attribution, especially worker chunks, CSS, generated code and copied assets.','OCR package declarations and model source licenses must be independently reconciled; no missing notice is treated as cleared.','First-party and original imported source rights are outside this automated review.']};
+ const pdfBytes=regular(join(root,'pdf/manifest.json'),65536),pdf=JSON.parse(pdfBytes);
+ const pdfPin=JSON.parse(readFileSync('migration/accounting-pdf-workspace-verified/pin.json','utf8'));
+ assert.deepEqual(pdf.assets,pdfPin.assets);assert.equal(pdf.version,pdfPin.version);assert.equal(pdf.publicationAuthorized,false);
+ for(const asset of pdf.assets){const b=regular(join(root,'pdf',asset.path),25*1024*1024);assert.equal(b.length,asset.bytes);assert.equal(hash(b),asset.sha256);}
+ const pdfInstalled=installed.find(i=>i.name==='pdfjs-dist'&&i.version===pdf.version);assert.ok(pdfInstalled);assert.equal(pdfInstalled.license,'Apache-2.0');
+ const copiedPdf={manifestSha256:hash(pdfBytes),version:pdf.version,assets:pdf.assets,noticeFiles:pdfInstalled.notices,status:'review-required'};
+ const evidence={schema:1,copiedPdf,status:'review-leads-not-redistribution-clearance',publicationAuthorized:false,lockSha256:hash(regular('pnpm-lock.yaml',1024*1024)),vite:{path:reportPath,sha256:hash(reportBytes),reportedIdentities:rows.length,thirdParty:bundle,firstPartyReported:local,noticeGaps:bundle.filter(r=>r.reviewStatus==='notice-gap-review-required').length},copiedOcr:{manifestSha256:hash(ocrBytes),packages:copied,upstreamProvenance:upstream},firstPartyWorkspace:workspaces,installed:{identities:installed.length,conventional:installed.filter(r=>r.notices.length).length,leads:installed.filter(r=>!r.notices.length).map(({name,version,license,status})=>({name,version,license,status}))},limitations:['Vite report does not prove complete runtime attribution, especially worker chunks, CSS, generated code and copied assets.','OCR package declarations and model source licenses must be independently reconciled; no missing notice is treated as cleared.','First-party and original imported source rights are outside this automated review.']};
  const bytes=JSON.stringify(evidence,null,2)+'\n';
  assert.ok(Buffer.byteLength(bytes)<=1024*1024);
  writeFileSync(join(tmp,'accounting-notice-evidence.json'),bytes,{flag:'wx'});
@@ -247,7 +276,7 @@ NODE
  const totalBytes=files.reduce((n,x)=>n+x.bytes,0);
  const largest=files.reduce((a,b)=>b.bytes>a.bytes?b:a,{path:'',bytes:0});
  assert.ok(files.length>0&&files.length<=2000&&totalBytes<=80*1024*1024);
- for(const required of ['index.html','accounting-offline-worker.js','ocr/manifest.json','ocr/eng.traineddata.gz','ocr/asm.traineddata.gz','ocr/tessdata-upstream-LICENSE.txt'])assert.ok(files.some(x=>x.path===required),'missing required asset');
+ for(const required of ['index.html','accounting-offline-worker.js','ocr/manifest.json','ocr/eng.traineddata.gz','ocr/asm.traineddata.gz','ocr/tessdata-upstream-LICENSE.txt','pdf/pdf.mjs','pdf/pdf.worker.mjs','pdf/LICENSE','pdf/manifest.json'])assert.ok(files.some(x=>x.path===required),'missing required asset');
  const manifest={schema:1,status:'local-static-development-candidate-not-release-approved',checkoutCommit:commit,publicationAuthorized:false,assetCount:files.length,totalBytes,largestAsset:largest,inventorySha256:digest(JSON.stringify(files)),files};
  const bytes=JSON.stringify(manifest,null,2)+'\n';
  writeFileSync(join(staged,'static-inventory.verify.json'),bytes,{flag:'wx'});
@@ -283,7 +312,7 @@ NODE
    cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$tmp/preview-browser.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    # Keep only synthetic aggregate browser measurements in the evidence packet.
-   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -328,7 +357,9 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    assert.ok(inventory.files.some(f=>f.path==='ocr/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256),'model/notice inventory mismatch');
  }
  assert.ok(inventory.files.some(f=>f.path==='ocr/manifest.json'&&f.sha256===notices.copiedOcr.manifestSha256));
- const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
+ assert.ok(inventory.files.some(f=>f.path==='pdf/manifest.json'&&f.sha256===notices.copiedPdf.manifestSha256));
+ for(const asset of notices.copiedPdf.assets)assert.ok(inventory.files.some(f=>f.path==='pdf/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256));
+ const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
  for(const marker of markers)one(lines,marker);
  const grids=matching(lines,'ACCOUNTING_PRINTED_FULL_GRID_METRICS').map(x=>JSON.parse(x.slice('ACCOUNTING_PRINTED_FULL_GRID_METRICS '.length)));
  assert.equal(grids.length,6);
