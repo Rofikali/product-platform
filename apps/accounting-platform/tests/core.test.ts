@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1154,4 +1154,35 @@ test('ASRLM composite layout is bounded and same-parent regions remain distinct 
  assert.throws(()=>reconcileAsrlmSourcePair(f,r,{...p,originalSha256:r.originalSha256}),/PAIR_IDENTITY/)
  assert.throws(()=>captureAsrlmPage(f,'receipt',receipt,'b'.repeat(64),'c'.repeat(64),true,{...left,layout:'vertical'}),/SPLIT_IDENTITY/)
  assert.throws(()=>captureAsrlmPage(f,'receipt',receipt,left.parentSha256,'c'.repeat(64),true,left),/SPLIT_IDENTITY/)
+})
+
+
+test('Finacle bank draft preserves reverse-order source lineage, value dates and unknown cash',()=>{
+ // Independent synthetic values and invented generic narratives; no owner source data.
+ const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),pageCount:2,order:'newest-first',openingBankPaise:125000,closingBankPaise:142500,rows:[
+   {ledgerDate:'2024-04-02',valueDate:'2024-03-31',instrument:null,narrative:'TRAINING interest',withdrawalPaise:0,depositPaise:2500,balancePaise:142500,sourcePageStart:1,sourcePageEnd:1},
+   {ledgerDate:'2024-03-20',valueDate:'2024-03-20',instrument:'000007',narrative:'TRAINING cheque',withdrawalPaise:20000,depositPaise:0,balancePaise:140000,sourcePageStart:1,sourcePageEnd:2},
+   {ledgerDate:'2024-03-03',valueDate:'2024-03-03',instrument:null,narrative:'TRAINING transfer',withdrawalPaise:0,depositPaise:35000,balancePaise:160000,sourcePageStart:2,sourcePageEnd:2}
+ ]}
+ const before=JSON.stringify(statement),draft=projectFinacleBankDraft(statement)
+ assert.equal(draft.depositPaise,37500);assert.equal(draft.withdrawalPaise,20000);assert.equal(draft.closingBankPaise,142500)
+ assert.equal(draft.transactionCount,3)
+ assert.deepEqual(draft.months.map(m=>[m.month,m.openingBankPaise,m.depositPaise,m.withdrawalPaise,m.closingBankPaise]),[['2024-03',125000,35000,20000,140000],['2024-04',140000,2500,0,142500]])
+ assert.deepEqual(draft.months[0]!.transactions.map(r=>r.sourceIndex),[2,1])
+ const cheque=draft.months[0]!.transactions[1]!
+ assert.equal(cheque.instrument,'000007');assert.equal(cheque.side,'payment');assert.equal(cheque.bankPaise,20000)
+ assert.deepEqual([cheque.sourcePageStart,cheque.sourcePageEnd],[1,2])
+ assert.equal(cheque.cashPaise,null);assert.equal(cheque.voucherReference,null);assert.equal(cheque.ledgerFolio,null);assert.equal(cheque.classification,null)
+ assert.equal(draft.months[1]!.transactions[0]!.valueDate,'2024-03-31')
+ assert.equal(draft.cashOpeningPaise,null);assert.equal(draft.cashClosingPaise,null)
+ assert.equal(draft.completeCashBook,false);assert.equal(draft.sourceReviewed,false);assert.equal(draft.postingAuthorized,false)
+ assert.equal(JSON.stringify(statement),before)
+ assert.throws(()=>projectFinacleBankDraft({...statement,closingBankPaise:142501}),/FINACLE_CLOSING_BALANCE/)
+ assert.throws(()=>projectFinacleBankDraft({...statement,rows:statement.rows.slice(0,2)}),/FINACLE_RUNNING_BALANCE/)
+ assert.throws(()=>projectFinacleBankDraft({...statement,rows:statement.rows.map((r,i)=>i===1?{...r,depositPaise:1}:r)}),/FINACLE_ROW_AMOUNT_2/)
+ assert.throws(()=>projectFinacleBankDraft({...statement,rows:statement.rows.map((r,i)=>i===1?{...r,sourcePageEnd:3}:r)}),/FINACLE_ROW_SOURCE_2/)
+ assert.throws(()=>projectFinacleBankDraft({...statement,rows:statement.rows.map((r,i)=>i===1?{...r,ledgerDate:'2024-02-30'}:r)}),/FINACLE_ROW_FIELDS_2/)
+ assert.throws(()=>projectFinacleBankDraft({...statement,order:'oldest-first'}),/FINACLE_RUNNING_BALANCE|FINACLE_DATE_ORDER/)
+ const one=projectFinacleBankDraft({...statement,pageCount:1,order:'oldest-first',rows:[...statement.rows].reverse().map(r=>({...r,sourcePageStart:1,sourcePageEnd:1}))})
+ assert.equal(one.closingBankPaise,draft.closingBankPaise)
 })
