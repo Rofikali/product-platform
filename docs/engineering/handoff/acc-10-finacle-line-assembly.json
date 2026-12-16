@@ -1,7 +1,7 @@
 {
   "id": "acc-10-finacle-line-assembly",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "completed",
   "scope": "Local Finacle bank image OCR, line assembly and reviewed monthly derived reports",
   "baseline": "65f01be11ce10ff3c15d828d113bd4271a84007a",
   "objective": "Connect the reconciled bank movement engine to local scanned-image OCR and existing report exports without misrepresenting incomplete cash-book facts.",
@@ -28,9 +28,9 @@
       "evidence": "All six workflows passed and merged 65f01be11ce10ff3c15d828d113bd4271a84007a."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Current candidate CI",
-      "evidence": "Initial PR #194 head e4e509dc93a95f96e5b887b27cb652468f2d3fd7: 13 checks passed; accounting candidate job 153114561980 failed on exact Source document locator after both composite OCR layouts passed. Explicit accessible selector name and mode/review-gate regressions added; fresh exact-head CI required."
+      "evidence": "PR #194 corrected head 065aec2e285cee870ad96da954c21ea69fe1be15: all 14 checks passed; Accounting run 49707126479 job 153118378256 included ACCOUNTING_FINACLE_IMAGE_DRAFT_PASS and candidate build pass. Squash merged 167f058962f557eeb9e3710d2bf9e0e9790d24f8."
     },
     {
       "status": "not-run",
@@ -47,8 +47,8 @@
   "rollback": "Revert scoped PR; no dependency lock, journal, persisted schema, provider or deployment change.",
   "next": [
     {
-      "task": "Verify six exact-head checks",
-      "status": "pending",
+      "task": "Verify exact-head checks and merge",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Unit and actual synthetic browser OCR, balance check, reviewed CSV and existing regressions pass."
     },

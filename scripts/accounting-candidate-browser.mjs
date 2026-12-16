@@ -497,6 +497,7 @@ try{
    const c=document.createElement('canvas');c.width=1443;c.height=2048;
    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';ctx.font='22px Arial';
    ctx.fillText('TRAINING BANK STATEMENT',100,200);
+   ctx.font='40px Arial';ctx.fillText('Opening Balance: 100.00 Cr',100,350);ctx.fillText('Closing Balance: 115.00 Cr',100,450);ctx.font='22px Arial';
    for(const [y,date,withdraw,deposit,balance,narrative] of [[1250,'20-03-','10.00 Dr','','115.00 Cr','TRAINING cheque'],[1450,'02-03-','','25.00 Cr','125.00 Cr','TRAINING deposit']]){
      ctx.fillText(date,40,y);ctx.fillText(date,258,y);ctx.fillText(withdraw,490,y);ctx.fillText(deposit,665,y);ctx.fillText(balance,835,y);ctx.fillText(narrative,1000,y);
      ctx.fillText('2024',40,y+30);ctx.fillText('2024',258,y+30);
@@ -516,7 +517,12 @@ try{
    await bank.getByRole('button',{name:'Add line to page 1',exact:true}).click();
    for(const [j,value] of row.entries())await bank.getByLabel('Bank line '+(i+1)+' '+bankColumns[j],{exact:true}).fill(value);
  }
- await bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).fill('100.00 Cr');
+ const openingHeader=bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true});
+ const closingHeader=bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true});
+ assert.equal(await openingHeader.inputValue(),'');assert.equal(await closingHeader.inputValue(),'');
+ await bank.getByRole('button',{name:'Use suggested opening balance 100.00 Cr (page 1)',exact:true}).click();
+ await bank.getByRole('button',{name:'Use suggested closing balance 115.00 Cr (page 1)',exact:true}).click();
+ assert.equal(await openingHeader.inputValue(),'100.00 Cr');assert.equal(await closingHeader.inputValue(),'115.00 Cr');
  await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('116.00 Cr');
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
  await bank.getByRole('alert').filter({hasText:'FINACLE_CLOSING_BALANCE'}).waitFor();
@@ -531,6 +537,22 @@ try{
  assert.equal(bankFile.suggestedFilename(),'training-bank-draft-2024-03.csv');
  const bankCsv=await readFile(await bankFile.path(),'utf8');
  assert.ok(bankCsv.includes('BANK-STATEMENT-DERIVED TRAINING DRAFT')&&bankCsv.includes('115.00')&&bankCsv.includes('TRAINING cheque'));
+ const bankExcelPending=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft Excel',exact:true}).click();
+ const bankExcel=await bankExcelPending;assert.equal(bankExcel.suggestedFilename(),'training-bank-draft-2024-03.xlsx');
+ const bankExcelPath=await bankExcel.path();execFileSync('unzip',['-tq',bankExcelPath],{stdio:'pipe'});
+ const bankSheet=execFileSync('unzip',['-p',bankExcelPath,'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
+ const bankMembers=execFileSync('unzip',['-Z1',bankExcelPath],{encoding:'utf8'}).split('\n');
+ const bankStrings=bankMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',bankExcelPath,'xl/sharedStrings.xml'],{encoding:'utf8'}):'';
+ assert.ok((bankSheet+bankStrings).includes('TRAINING cheque'));assert.match(bankSheet,/<v>115<\/v>/);
+ await page.evaluate(()=>{window.__bankOriginalPrint=window.print;window.print=()=>{window.__bankPrintSnapshot={active:document.querySelector('main').classList.contains('bank-draft-print'),pages:Array.from(document.querySelectorAll('.bank-print-page')).map(e=>e.textContent)};};});
+ await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).click();
+ const bankPrintSnapshot=await page.evaluate(()=>{const v=window.__bankPrintSnapshot;window.print=window.__bankOriginalPrint;delete window.__bankOriginalPrint;delete window.__bankPrintSnapshot;return v;});
+ assert.equal(bankPrintSnapshot.active,true);assert.equal(bankPrintSnapshot.pages.length,2);assert.ok(bankPrintSnapshot.pages[1].includes('TRAINING cheque'));
+ await bank.getByRole('button',{name:'Use suggested opening balance 100.00 Cr (page 1)',exact:true}).click();
+ assert.equal(await reconciled.count(),0);
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ console.log('ACCOUNTING_FINACLE_HEADER_EXPORT_PASS — explicit OCR header candidates, reviewed Excel ZIP and print handoff, review reset');
  await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();

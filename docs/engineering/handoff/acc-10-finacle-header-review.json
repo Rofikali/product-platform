@@ -1,0 +1,54 @@
+{
+  "id": "acc-10-finacle-header-review",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Explicit OCR header suggestions and reviewed Finacle export acceptance",
+  "baseline": "167f058962f557eeb9e3710d2bf9e0e9790d24f8",
+  "objective": "Reduce manual header transcription without inferring balances or posting transactions.",
+  "changes": [
+    "Bounded explicitly labelled Cr candidates with source page number and conflicts preserved",
+    "Manual apply and invalidation of previous reconciliation",
+    "Unit and synthetic browser tests for candidates, Excel download and print handoff"
+  ],
+  "decisions": [
+    {
+      "decision": "No auto-fill or inference from rows",
+      "reason": "An arithmetic match does not establish printed source balances."
+    },
+    {
+      "decision": "Defer PDF renderer",
+      "reason": "New dependency must pass independent admission."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #194 exact-head CI and merge",
+      "evidence": "14/14 checks; merge 167f058962f557eeb9e3710d2bf9e0e9790d24f8"
+    },
+    {
+      "status": "pending",
+      "claim": "Successor candidate exact-head CI",
+      "evidence": "Authored regressions; execution not yet observed."
+    }
+  ],
+  "risks": [
+    "Printed synthetic OCR is not representative private scan accuracy",
+    "Print handoff is not physical printing or independent PDF validation"
+  ],
+  "rollback": "Revert scoped PR; no lock or persisted schema change.",
+  "next": [
+    {
+      "task": "Verify candidate and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All required checks, synthetic header suggestions, XLSX and print handoff pass."
+    },
+    {
+      "task": "Admit local PDF renderer and validate private dummy source",
+      "status": "pending",
+      "owner": "Engineering/Owner",
+      "acceptance": "Pinned dependency/asset security evidence and actual device/source/export review."
+    }
+  ]
+}
