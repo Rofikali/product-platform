@@ -726,3 +726,8 @@ Owner approved PDF, PNG and JPEG as primary formats; remove Excel after verified
 
 
 ACC-15/16 review hardening: discard prepared document images on source, reviewed bank report, month, review toggle or retained page changes; reject stale async results by generation, cap aggregate encoded images at 48 MiB, reject oversized headers, record exact font license/manifest and verify copied font inventory in retained evidence. Predecessors #198, #199, #200 merged with verified exact-head checks; main 1eb23e755c4760f5e1bbddd787e7607bafa2ea25. Image PR retargeted to main; fresh exact-head CI required.
+
+
+### ACC-17 — Excel dependency retirement candidate — 2026-12-16
+
+Owner-approved document-first workflow: remove Excel entirely, retain PDF/PNG/JPEG and advanced CSV/JSON. This successor removes Excel UI and dynamic runtime imports, preserves CSV/accounting/print/image assertions, and removes the exact `write-excel-file@4.1.8`, `archiver-node@8.0.9`, `fflate@0.8.4` package and snapshot blocks and one Accounting importer entry. All three are absent from canonical root; retain all shared dependency contexts. Preserve original PDF lock and manifest as immutable evidence; strict deterministic retirement plus root admission comparator, frozen install, audit, installed inventory and actual browser acceptance required. No paid service or production deployment. Compare accepted static inventories before claiming size savings.

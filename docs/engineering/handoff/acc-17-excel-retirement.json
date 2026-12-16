@@ -1,0 +1,46 @@
+{
+  "id": "acc-17-excel-retirement",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Remove Excel runtime and exact exclusive dependency blocks",
+  "baseline": "bda4fcedd47ad395229a7a7b464a3168c0f75597",
+  "objective": "Remove Excel downloads and exclusive packages without changing accepted root, PDF, OCR or financial data portability.",
+  "changes": [
+    "Remove spreadsheet download handlers and controls, retain CSV and JSON recovery",
+    "Preserve predecessor PDF manifest and lock; deterministic three-package retirement, strict root graph comparison",
+    "Replace retired Excel browser checks with preserved CSV, review, PDF, PNG/JPEG and no-Excel-control checks",
+    "Frozen install and notice inventory assert retired packages absent"
+  ],
+  "decisions": [
+    {
+      "decision": "Remove only three exclusive dependency blocks; retain shared packages",
+      "reason": "All three package names absent from canonical root; avoid re-resolution and unrelated drift."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Document-only exact lock and browser acceptance",
+      "evidence": "Source and successor lock committed; CI frozen install, audit, source tests and integrated browser acceptance required."
+    }
+  ],
+  "risks": [
+    "Static size savings unmeasured until exact candidate inventory.",
+    "Owner representative scans, physical output and publication acceptance remain pending."
+  ],
+  "rollback": "Revert this successor; predecessor PDF lock and previous export implementation retained.",
+  "next": [
+    {
+      "task": "Verify and merge document-only candidate",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Fresh exact-head checks including frozen install, audit, no retired installed packages, reviewed exports and cross-product parity."
+    },
+    {
+      "task": "Measure build savings",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Compare exact accepted before/after static inventories and transfer/load measurements; report actual deltas."
+    }
+  ]
+}

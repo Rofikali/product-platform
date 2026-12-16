@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {verifyWorkspacePin,verifyPinnedPdfWorkspace} from './accounting-workspace-pin.mjs';
+import {verifyWorkspacePin,verifyPinnedPdfWorkspace,verifyDocumentOnlyWorkspace,retireExcelLock} from './accounting-workspace-pin.mjs';
 import {digest,gitBlobId} from './scoped-transfer-lib.mjs';
 const basePolicy=Buffer.from(JSON.stringify({packages:['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform']})+'\n');
 const policy=Buffer.from(JSON.stringify({packages:[...JSON.parse(basePolicy).packages,'apps/accounting-platform']})+'\n');
@@ -36,6 +36,13 @@ test('committed development lock and policy exactly match accepted artifact byte
 
 test('PDF runtime candidate uses exact independently recovered artifact lock',()=>{
  const base=new URL('../',import.meta.url).pathname;
- const result=verifyPinnedPdfWorkspace(base,'12.26.0');
+ const result=verifyPinnedPdfWorkspace(base,'12.26.0',new URL('../migration/accounting-pdf-workspace-verified/pdf-manifest.json',import.meta.url).pathname);
  assert.equal(result.lockSha256,'3182d79e750401622185d3713d1edc9a9263460d58ef3682e164ef78ee68c0d7');assert.equal(result.publicationAuthorized,false);
+});
+
+test('document-only retirement preserves root and predecessor PDF lock',()=>{
+ const base=new URL('../',import.meta.url).pathname;
+ const result=verifyDocumentOnlyWorkspace(base,'12.26.0');assert.equal(result.publicationAuthorized,false);assert.equal(result.removed.length,3);
+ const old=readFileSync(new URL('../migration/accounting-pdf-workspace-verified/pnpm-lock.yaml',import.meta.url));
+ assert.throws(()=>retireExcelLock(retireExcelLock(old)));
 });

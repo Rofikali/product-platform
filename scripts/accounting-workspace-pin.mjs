@@ -56,7 +56,36 @@ export function verifyPinnedPdfWorkspace(base,pnpm,manifestPath=join(base,'apps/
  return {schema:1,status:pin.status,lockSha256:pin.lockSha256,policySha256:pin.policySha256,publicationAuthorized:false};
 }
 
+
+export function retireExcelLock(old){
+ const text=old.toString('utf8');assert.deepEqual(Buffer.from(text),old);
+ const importer='      write-excel-file:\n        specifier: 4.1.8\n        version: 4.1.8(bare-buffer@3.7.4)\n';
+ assert.equal(text.split(importer).length,2);
+ let result=text.replace(importer,'');
+ for(const name of ['write-excel-file','archiver-node','fflate']){
+   const pattern=new RegExp('^  '+name+'@[^\\n]*:(?: \\{\\})?\\n(?:    [^\\n]*\\n)*\\n?','gm');
+   assert.equal([...result.matchAll(pattern)].length,2,'expected exact package and snapshot blocks');
+   result=result.replace(pattern,'');
+ }
+ assert.ok(!['write-excel-file','archiver-node','fflate'].some(n=>result.includes(n)),'retired dependency still referenced');
+ return Buffer.from(result);
+}
+export function verifyDocumentOnlyWorkspace(base,pnpm){
+ const dir=join(base,pdfPinDirectory),priorPath=join(dir,'pdf-manifest.json');
+ const previous=verifyPinnedPdfWorkspace(base,pnpm,priorPath);
+ const prior=regular(priorPath,65536),manifest=regular(join(base,'apps/accounting-platform/package.json'),65536);
+ const expected=JSON.parse(prior);assert.equal(expected.dependencies['write-excel-file'],'4.1.8');delete expected.dependencies['write-excel-file'];
+ assert.deepEqual(JSON.parse(manifest),expected,'unexpected document-only manifest change');
+ const old=regular(join(dir,'pnpm-lock.yaml'),1024*1024),lock=regular(join(dir,'document-only-lock.yaml'),1024*1024);
+ assert.deepEqual(lock,retireExcelLock(old),'document-only lock changed beyond explicit retirement');
+ const policy=regular(join(base,'migration/accounting-workspace-verified/pnpm-workspace.yaml'),65536);
+ const result=compareAdmission(regular(join(base,'pnpm-lock.yaml'),1024*1024),lock,regular(join(base,'pnpm-workspace.yaml'),65536),policy);
+ assert.equal(result.candidatePolicySha256,previous.policySha256);
+ return {schema:1,status:'document-only-workspace-candidate-not-release-approved',lockSha256:result.candidateLockSha256,policySha256:result.candidatePolicySha256,removed:['write-excel-file@4.1.8','archiver-node@8.0.9','fflate@0.8.4'],publicationAuthorized:false};
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(process.argv[2]==='--document-only'){assert.equal(process.argv.length,5);console.log('ACCOUNTING_DOCUMENT_ONLY_PIN_PASS '+JSON.stringify(verifyDocumentOnlyWorkspace(...process.argv.slice(3))));process.exit(0);}
  if(process.argv[2]==='--pdf'){assert.equal(process.argv.length,5);console.log('ACCOUNTING_PDF_WORKSPACE_PIN_PASS '+JSON.stringify(verifyPinnedPdfWorkspace(...process.argv.slice(3))));process.exit(0);}
  assert.ok([5,6].includes(process.argv.length));
  console.log('ACCOUNTING_DURABLE_WORKSPACE_PIN_PASS '+JSON.stringify(verifyPinnedWorkspace(...process.argv.slice(2))));
