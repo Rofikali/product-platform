@@ -613,7 +613,7 @@ try{
    ctx.scale(c.width/(index?2048:1443),c.height/(index?1443:2048));ctx.fillStyle='#000';ctx.font='34px Arial';
    if(index===0){ctx.fillText('Opening Balance: 100.00 Cr',100,350);ctx.fillText('Closing Balance: 115.00 Cr',100,450);
      ctx.fillText('20-03-2024',40,1250);ctx.fillText('20-03-2024',258,1250);ctx.fillText('10.00 Dr',490,1250);ctx.fillText('115.00 Cr',835,1250);ctx.fillText('TRAINING cheque',1000,1250);
-   }else{ctx.fillText('02-03-2024',40,180);ctx.fillText('02-03-2024',250,180);ctx.fillText('25.00 Cr',760,180);ctx.fillText('125.00 Cr',940,180);ctx.fillText('TRAINING deposit',1150,180);ctx.fillText('TRAINING CONTINUATION',100,330);}
+   }else{ctx.font='22px Arial';ctx.fillText('2024',360,180);ctx.fillText('03-',470,180);ctx.fillText('25.00 Cr',930,180);ctx.fillText('125.00 Cr',1130,180);ctx.fillText('TRAINING deposit',1360,180);ctx.fillText('02-03-',360,330);ctx.fillText('02-',470,330);ctx.fillText('TRAINING CONTINUATION',1360,330);}
    return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
  },{size,index})));
  const scanPdf=rasterPdf(scanJpegs,scanSizes);
@@ -630,6 +630,11 @@ try{
  await firstPanel.getByRole('button',{name:'Use scanned first-page layout'}).click();
  assert.equal(await firstPanel.getByLabel('Top',{exact:true}).inputValue(),'428');
  await firstPanel.getByRole('button',{name:'Reproject page 1'}).click();
+ const secondLayout=bank.getByText('Adjust transaction-table boundaries',{exact:true}).nth(1);await secondLayout.click();
+ const secondPanel=bank.locator('details').filter({has:secondLayout});
+ await secondPanel.getByRole('button',{name:'Use scanned continuation layout'}).click();
+ assert.equal(await secondPanel.getByLabel('Top',{exact:true}).inputValue(),'80');
+ await secondPanel.getByRole('button',{name:'Reproject page 2'}).click();
  assert.ok(await bank.locator('tbody tr').count()>0);
  assert.equal(await reconciled.count(),0);await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  const sparseJpeg=Buffer.from(await page.evaluate(async()=>{
