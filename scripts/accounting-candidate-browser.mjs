@@ -1379,6 +1379,25 @@ try{
  await offlineReconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).click();
  const offlinePrint=await page.evaluate(()=>{const v=window.__offlinePrintText;window.print=window.__offlinePrint;delete window.__offlinePrint;delete window.__offlinePrintText;return v;});
  assert.equal(offlinePrint.length,2);assert.ok(offlinePrint.every(x=>x.includes(offlinePdfHash)&&offlineRasterHashes.every(h=>x.includes(h))));
+ // Verify actual downloaded bank document images while disconnected, not only
+ // the existing ASRLM image tests. Revoking review must remove prepared blobs.
+ const bankImages=page.getByRole('region',{name:'Prepared document images',exact:true});
+ const bankReview=offlineReconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true});
+ for(const [side,format,ext,mime] of [['Receipts','PNG','png','image/png'],['Payments','JPG','jpg','image/jpeg']]){
+   await offlineReconciled.getByRole('button',{name:'Prepare bank '+side+' '+format,exact:true}).click();
+   const name='training-bank-2024-03-'+(side==='Receipts'?'receipt':'payment')+'-page-1.'+ext;
+   const button=bankImages.getByRole('button',{name:'Download '+name,exact:true});await button.waitFor({timeout:60000});
+   const pending=page.waitForEvent('download');await button.click();const file=await pending;assert.equal(file.suggestedFilename(),name);
+   const bytes=await readFile(await file.path());assert.ok(bytes.length>1024);
+   if(ext==='png')assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');else assert.equal(bytes.subarray(0,2).toString('hex'),'ffd8');
+   const dimensions=await page.evaluate(async({bytes,mime})=>{const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:mime}));const result=[bitmap.width,bitmap.height];bitmap.close();return result;},{bytes:[...bytes],mime});
+   assert.deepEqual(dimensions,[2480,3508]);
+   await bankReview.uncheck();
+   assert.equal(await button.count(),0,'revoked review must remove prior image download');
+   assert.equal(await offlineReconciled.getByRole('button',{name:'Prepare bank '+side+' '+format,exact:true}).isDisabled(),true);
+   await bankReview.check();
+ }
+ console.log('ACCOUNTING_BANK_OFFLINE_IMAGE_PASS — actual reviewed bank PNG/JPEG offline, A4 pixels, review revocation invalidates downloads');
  await offlineBank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  assert.equal(await offlineReconciled.count(),0);
  await page.getByRole('combobox',{name:'Source document',exact:true}).selectOption('cashbook');await advanced.check();
