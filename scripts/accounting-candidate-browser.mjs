@@ -871,7 +871,7 @@ try{
  await reviewedPair.getByRole('button',{name:'Print both reviewed source pages / Save as PDF'}).click();
  const pdfPrint=await page.evaluate(()=>{const v=window.__pdfPrintText;window.print=window.__pdfOriginalPrint;delete window.__pdfOriginalPrint;delete window.__pdfPrintText;return v;});
  assert.equal(pdfPrint.length,2);assert.ok(pdfPrint.every(x=>x.includes(pairPdfHash)));assert.ok(pdfPrint[0].includes(rasterHashes[1])&&pdfPrint[1].includes(rasterHashes[0]));
- await page.getByText('No posted transactions.',{exact:true}).waitFor();
+ assert.equal(await page.getByText('No posted transactions.',{exact:true}).count(),1);
  await reviewedPair.getByRole('button',{name:'Remove Receipts source page',exact:true}).click();
  await reviewedPair.getByRole('button',{name:'Remove Payments source page',exact:true}).click();
  await reviewedPair.getByText('Receipts — No retained source page',{exact:true}).waitFor();
