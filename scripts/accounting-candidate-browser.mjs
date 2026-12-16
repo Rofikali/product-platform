@@ -482,6 +482,56 @@ try{
    console.log('ACCOUNTING_COMPOSITE_LAYOUT_PASS '+JSON.stringify({layout,elapsedMs,sourcePages:2,postingAuthorized:false}));
  }
  console.log('ACCOUNTING_COMPOSITE_PASS — both midpoint layouts, exact parent digest, heading-based side, review gated');
+ // Exercise the actual bank-image uploader and local worker on an independently
+ // rendered synthetic statement. Correct the OCR lines against the known image
+ // before checking reconciliation; this is not an accuracy assertion.
+ await page.getByLabel('Source document',{exact:true}).selectOption('bank');
+ const bank=page.getByRole('region',{name:'Bank statement extraction',exact:true});
+ // A section with an accessible name has an implicit region role.
+ const bankImage=Buffer.from(await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=1443;c.height=2048;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';ctx.font='22px Arial';
+   ctx.fillText('TRAINING BANK STATEMENT',100,200);
+   for(const [y,date,withdraw,deposit,balance,narrative] of [[1250,'20-03-','10.00 Dr','','115.00 Cr','TRAINING cheque'],[1450,'02-03-','','25.00 Cr','125.00 Cr','TRAINING deposit']]){
+     ctx.fillText(date,40,y);ctx.fillText(date,258,y);ctx.fillText(withdraw,490,y);ctx.fillText(deposit,665,y);ctx.fillText(balance,835,y);ctx.fillText(narrative,1000,y);
+     ctx.fillText('2024',40,y+30);ctx.fillText('2024',258,y+30);
+   }
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   return Array.from(new Uint8Array(await blob.arrayBuffer()));
+ }));
+ await bank.getByLabel('Upload bank statement images',{exact:true}).setInputFiles({name:'training-bank.png',mimeType:'image/png',buffer:bankImage});
+ await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
+ await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
+ assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count());
+ // Check and correct all visible fragments from the independently known source.
+ while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
+ const bankTruth=[['20-03-2024','20-03-2024','','10.00 Dr','','115.00 Cr','TRAINING cheque'],['02-03-2024','02-03-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']];
+ const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative'];
+ for(const [i,row] of bankTruth.entries()){
+   await bank.getByRole('button',{name:'Add line to page 1',exact:true}).click();
+   for(const [j,value] of row.entries())await bank.getByLabel('Bank line '+(i+1)+' '+bankColumns[j],{exact:true}).fill(value);
+ }
+ await bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).fill('100.00 Cr');
+ await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('116.00 Cr');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ await bank.getByRole('alert').filter({hasText:'FINACLE_CLOSING_BALANCE'}).waitFor();
+ await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('115.00 Cr');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ const reconciled=bank.getByRole('region',{name:'Reconciled bank statement',exact:true});
+ await reconciled.waitFor();
+ assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ const downloadBank=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+ const bankFile=await downloadBank;
+ assert.equal(bankFile.suggestedFilename(),'training-bank-draft-2024-03.csv');
+ const bankCsv=await readFile(await bankFile.path(),'utf8');
+ assert.ok(bankCsv.includes('BANK-STATEMENT-DERIVED TRAINING DRAFT')&&bankCsv.includes('115.00')&&bankCsv.includes('TRAINING cheque'));
+ await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
+ assert.equal(await reconciled.count(),0);
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ await page.getByLabel('Source document',{exact:true}).selectOption('cashbook');
+ console.log('ACCOUNTING_FINACLE_IMAGE_DRAFT_PASS — local image OCR, explicit source correction, balance mismatch rejected and reviewed bank-only CSV');
+
  await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles([
    {name:'first.png',mimeType:'image/png',buffer:await fullAsrlm('payment')},
    {name:'second.png',mimeType:'image/png',buffer:await fullAsrlm('receipt')}
