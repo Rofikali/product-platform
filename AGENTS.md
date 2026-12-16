@@ -709,3 +709,8 @@ Accounting release evidence packet is an unsigned technical execution record onl
 ### Bank statement source workflow — 2026-12-16
 
 Bank-statement import is a separate proposed source workflow. Treat statement movements as bank receipts/payments, not automatically income/expenses, contra entries or journal postings. Preserve ledger/value dates, original narrative, instrument and page span; reconcile every running balance in integer paise. Missing cash, voucher, folio and economic classification remain unknown; never commit actual owner statements or identifiers.
+
+
+### Finacle image extraction — 2026-12-16
+
+Finacle image-source mode uses a separate reviewed bank movement draft. Calibrated seven-column OCR fragments and page-boundary assembly are advisory, never fabricate values or silently discard in-table unplaced words. Manually verify printed opening/closing credit balances and every line before existing exports. Bank totals only, cash and missing references remain blank. No owner document data in public commits.
