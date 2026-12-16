@@ -1,0 +1,51 @@
+{
+  "id": "acc-29-high-resolution-scan-recovery",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "High-resolution image-only PDF rendering and sparse-page failure",
+  "baseline": "fbe4678d794f9ebf5b40d05b3f2b0c0771394a55",
+  "objective": "Prevent supported scanner PDFs from silently losing embedded scan images because source decode and output raster budgets were conflated.",
+  "changes": [
+    "Separate 16M embedded source pixels from existing normalized output 8M budget.",
+    "Reject blank/footer-only or very sparse rendered page before OCR with explicit local fallback.",
+    "Synthetic high-resolution portrait/landscape JPEG PDF and sparse page browser regression; bind marker in retained evidence."
+  ],
+  "decisions": [
+    {
+      "decision": "Use bounded source decode increase, not unbounded image or memory limits",
+      "reason": "Scanned source can exceed normalized output size; preserve output limits, deadline, review, local processing and avoid committing private records."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior independent reference and Codespaces changes integrated",
+      "evidence": "#211 merge 8573dcd809e03b80a826c1bb63ae88917a67ffcb and #212 merge fbe4678d794f9ebf5b40d05b3f2b0c0771394a55; each six exact-head workflows successful."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual synthetic high-resolution scan and sparse-page browser acceptance",
+      "evidence": "Fresh exact-head CI requires ACCOUNTING_HIGH_RES_SCAN_PASS."
+    }
+  ],
+  "risks": [
+    "Higher source decode cap increases peak memory; actual physical device performance unmeasured.",
+    "Sparse check may refuse genuinely sparse pages and cannot prove all embedded objects rendered; compare every page.",
+    "Real owner PDF not committed or run by GitHub CI; owner private acceptance pending."
+  ],
+  "rollback": "Revert successor; use local PNG/JPEG conversion within old limits.",
+  "next": [
+    {
+      "task": "Verify high-resolution browser CI",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Both synthetic scan pages visibly render and sparse footer-only page fails closed; prior PDF/OCR/review regressions remain green."
+    },
+    {
+      "task": "Privately test actual scan and compare bank rows",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Original pages visible, all source transactions and balances checked; no private data in Git."
+    }
+  ]
+}
