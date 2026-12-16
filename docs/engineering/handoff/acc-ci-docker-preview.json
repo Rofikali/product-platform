@@ -1,0 +1,61 @@
+{
+  "id": "acc-ci-docker-preview",
+  "date": "2026-12-16",
+  "status": "proposed",
+  "scope": "Accounting candidate CI and local Ubuntu Docker serve-only workflow",
+  "baseline": "3842021bb92523383be89eb5db9b3e2638422768",
+  "objective": "Use exact successful GitHub main CI artifact for Windows Chrome manual acceptance without local automated test execution.",
+  "changes": [
+    "Retain portable static candidate and evidence in CI artifact after Docker smoke.",
+    "Add Ubuntu runtime and explicit Docker listener with host-only published port.",
+    "Document exact main run download, digest verification, shutdown and next milestones."
+  ],
+  "decisions": [
+    {
+      "decision": "Use existing candidate build and packet verifier; no local project dependency install",
+      "reason": "Avoid duplicate tests and preserve existing OCR, lock, security and browser checks."
+    },
+    {
+      "decision": "Publish only 127.0.0.1:4173",
+      "reason": "Keep owner preview local; explicit Docker internal listener is not public deployment."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact PR and main CI including Docker smoke",
+      "evidence": "GitHub Actions after PR creation; no results observed yet."
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual Windows Chrome and Docker Desktop acceptance",
+      "evidence": "Requires owner machine."
+    }
+  ],
+  "risks": [
+    "Docker base tags and apt package versions are not digest pinned.",
+    "Public artifacts must contain only synthetic technical evidence.",
+    "Default Docker bridge is not a boundary against other local containers."
+  ],
+  "rollback": "Revert this PR via reviewed GitHub PR; existing Codespaces launcher and release boundary preserved.",
+  "next": [
+    {
+      "task": "Verify exact head CI and merge",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable checks succeeded and reviewed diff."
+    },
+    {
+      "task": "Download exact main artifact and open Chrome",
+      "status": "pending",
+      "owner": "Owner/Codex",
+      "acceptance": "Exact commit, log packet digest, verified bytes, 127.0.0.1:4173 and manual acceptance."
+    },
+    {
+      "task": "Improve OCR and financial register review",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Representative synthetic evidence and no invented or auto-posted data."
+    }
+  ]
+}

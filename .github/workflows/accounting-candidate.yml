@@ -11,7 +11,7 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 135
+    timeout-minutes: 145
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -38,7 +38,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund "pnpm@$pm"
           echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Verify accounting source and domain tests
-        run: node --test scripts/accounting-candidate-source.test.mjs scripts/accounting-admission-delta.test.mjs scripts/accounting-workspace-pin.test.mjs apps/accounting-platform/tests/core.test.ts
+        run: node --test scripts/accounting-candidate-source.test.mjs scripts/accounting-admission-delta.test.mjs scripts/accounting-workspace-pin.test.mjs scripts/accounting-candidate-static-verify.test.mjs apps/accounting-platform/tests/core.test.ts
       - name: Verify official versioned scanner release checksum
         shell: bash
         run: |
@@ -60,13 +60,14 @@ jobs:
       - name: Isolated workspace lock and browser candidate
         timeout-minutes: 15
         env:
-          ACCOUNTING_CANDIDATE_EVIDENCE_DIR: ${{ runner.temp }}/accounting-candidate-lock
+          ACCOUNTING_CANDIDATE_EVIDENCE_DIR: ${{ runner.temp }}/accounting-preview/evidence
+          ACCOUNTING_LOCAL_STATIC_EXPORT: ${{ runner.temp }}/accounting-preview/candidate
         run: bash scripts/accounting-candidate-build.sh
       - name: Retain isolated lock and admission delta (not canonical or production admission)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: accounting-candidate-lock
-          path: ${{ runner.temp }}/accounting-candidate-lock/
+          path: ${{ runner.temp }}/accounting-preview/evidence/
           if-no-files-found: error
           retention-days: 3
       - name: Language Office and PDF prerequisites for preserved-lock parity
@@ -80,4 +81,33 @@ jobs:
       - name: Existing products on exact accepted preserved lock (no release export)
         if: steps.parity.outputs.scope == 'full'
         timeout-minutes: 100
-        run: node scripts/actual-unified-workspace.mjs "--accounting-preserved=$RUNNER_TEMP/accounting-candidate-lock"
+        run: node scripts/actual-unified-workspace.mjs "--accounting-preserved=$RUNNER_TEMP/accounting-preview/evidence"
+      - name: Docker loopback preview acceptance (same verified static bytes)
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/accounting-preview"
+          # The build emitted this digest separately in the candidate job log.
+          digest="$(sha256sum "$work/evidence/accounting-release-evidence.json" | cut -d' ' -f1)"
+          bash scripts/accounting-candidate-docker.sh "$work" "$digest" > "$RUNNER_TEMP/accounting-docker-preview.log" 2>&1 &
+          launcher=$!
+          trap 'docker stop accounting-preview >/dev/null 2>&1 || true; kill "$launcher" 2>/dev/null || true; wait "$launcher" 2>/dev/null || true; cat "$RUNNER_TEMP/accounting-docker-preview.log"' EXIT
+          for i in $(seq 1 120); do
+            if curl -fsS --max-time 2 http://127.0.0.1:4173/ -o "$RUNNER_TEMP/accounting-preview-index.html"; then break; fi
+            kill -0 "$launcher"
+            sleep 2
+          done
+          cmp "$RUNNER_TEMP/accounting-preview-index.html" "$work/candidate/public/index.html"
+          test "$(docker port accounting-preview 4173/tcp)" = '127.0.0.1:4173'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:4173/)" = 421
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:4173/)" = 405
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/static-inventory.json)" = 404
+          echo "ACCOUNTING_DOCKER_PREVIEW_PASS packetSha256=$digest"
+      - name: Retain verified preview and technical evidence (not a release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: accounting-preview
+          path: ${{ runner.temp }}/accounting-preview/
+          if-no-files-found: error
+          retention-days: 3
