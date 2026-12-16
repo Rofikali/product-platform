@@ -93,3 +93,8 @@ Use the root Accounting candidate harness for exact artifact-bound technical evi
 ### Bank statement source workflow — 2026-12-16
 
 Do not reuse ASRLM captured-source schema or fabricate a second image digest to present a derived bank statement register as an original handwritten page. Bank-source drafts preserve unknown cash, folio, voucher and classification, and cannot directly post. Use separate source review and evidence model; no real records in fixtures.
+
+
+### Finacle image extraction — 2026-12-16
+
+Bank source mode is image-only in this candidate; do not imply PDF import or complete cash-book generation. Keep original ordered page hashes and normalized preview/TSV memory-only; initial layout estimates can fail skewed scans. Explicit corrections and printed balance confirmation are mandatory; no journal posting or invented cash/vouchers.
