@@ -1,0 +1,45 @@
+{
+  "id": "acc-25a-bank-offline-images",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Offline bank PNG/JPEG and revocation acceptance",
+  "baseline": "408e6f647f0ad19edae0d8ee009e9b711be53228",
+  "objective": "Test actual reviewed bank document images from a disconnected two-page synthetic PDF workflow and fail closed when source review is withdrawn.",
+  "changes": [
+    "Exercise receipt PNG and payment JPEG downloads, signature and decoded A4 pixel checks.",
+    "Revoke review and confirm prepared download removed and controls disabled after each format.",
+    "Require marker in retained evidence; preserve static-only cache comparison."
+  ],
+  "decisions": [
+    {
+      "decision": "Extend existing Finacle fixture rather than introduce a second renderer",
+      "reason": "Verify the actual production-candidate controls without duplicating financial or image logic."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual offline PNG/JPEG and review invalidation",
+      "evidence": "Fresh exact-head CI required; ACCOUNTING_BANK_OFFLINE_IMAGE_PASS plus existing source/cache markers."
+    }
+  ],
+  "risks": [
+    "Synthetic Chromium evidence is not physical print or real handwriting acceptance.",
+    "Stacked predecessor #205 must merge before retargeting this successor."
+  ],
+  "rollback": "Revert this test/evidence successor; no runtime changes.",
+  "next": [
+    {
+      "task": "Verify predecessor and successor CI",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact-head applicable workflows pass, both real downloads decode, revoked review blocks exports and static cache inventory unchanged."
+    },
+    {
+      "task": "Physically print representative synthetic reports and check fonts, margins and independent PDF reader",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Record actual printer/device observations privately; no real statements committed."
+    }
+  ]
+}
