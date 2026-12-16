@@ -119,7 +119,7 @@ function projectBankPage(index:number){
 function useScannedBankLayout(index:number,kind:'first'|'continuation'){
  const page=bankPages.value[index];if(!page||uploadBusy.value)return
  const layout=finacleScannedLayout(kind)
- page.top=kind==='first'&&page.headerTop!==null?page.headerTop:layout.top;page.bottom=layout.bottom;page.edges=layout.edges.join(',')
+ page.top=kind==='first'&&page.headerTop!==null&&page.headerTop<layout.bottom?Math.max(0,page.headerTop-5):layout.top;page.bottom=layout.bottom;page.edges=layout.edges.join(',')
  // This action selects the layout only; reproject explicitly after comparing.
 }
 function applyBankHeader(candidate:FinacleHeaderCandidate){
@@ -162,9 +162,10 @@ async function selectBankImages(event:Event){
      if(ocrError.value||ocrSource.value!==digest||!ocrGeometry.value)throw Error(ocrError.value||'FINACLE_OCR')
      try{bankHeaderCandidates.value.push(...extractFinacleHeaderCandidates(ocrText.value,index+1))}
      catch{bankHeaderNotice.value='Header suggestions unavailable for at least one page. Enter balances from the source manually.'}
-     const layout=index===0?{top:570,bottom:940,edges:'0,175,240,330,450,565,685,1000'}:{top:75,bottom:490,edges:'0,100,170,245,350,455,540,1000'}
+     const estimate=index===0?finacleScannedLayout('first'):width>height*1.15?finacleScannedLayout('continuation'):{top:75,bottom:490,edges:[0,100,170,245,350,455,540,1000]}
+     const layout={top:estimate.top,bottom:estimate.bottom,edges:estimate.edges.join(',')}
      const headerTop=suggestFinacleHeaderTop(ocrGeometry.value,width,height)
-     if(index===0&&headerTop!==null&&headerTop<layout.bottom)layout.top=headerTop
+     if(index===0&&headerTop!==null&&headerTop<layout.bottom)layout.top=Math.max(0,headerTop-5)
      const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),tsv:ocrGeometry.value,width,height,...layout,headerTop,unplaced:[] as string[]}
      bankPages.value.push(page)
      const result=extractFinaclePageLines(page.tsv,width,height,index+1,{top:layout.top,bottom:layout.bottom,edges:layout.edges.split(',').map(Number)})
