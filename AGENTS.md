@@ -704,3 +704,8 @@ OCR language-data admission verifies both compressed staged files against immuta
 ### Accounting release evidence packet — 2026-12-15
 
 Accounting release evidence packet is an unsigned technical execution record only. Bind exact checkout, isolated source/lock/policy, static inventory, verified local server/export, notice evidence and selected synthetic browser metrics. Never infer owner acceptance, legal clearance, provider account status or publication authority. Owner evidence is retained separately, privately, bound to exact artifact.
+
+
+### Bank statement source workflow — 2026-12-16
+
+Bank-statement import is a separate proposed source workflow. Treat statement movements as bank receipts/payments, not automatically income/expenses, contra entries or journal postings. Preserve ledger/value dates, original narrative, instrument and page span; reconcile every running balance in integer paise. Missing cash, voucher, folio and economic classification remain unknown; never commit actual owner statements or identifiers.
