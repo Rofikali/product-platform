@@ -1096,10 +1096,10 @@ export function finacleCreditAmount(raw:string,side:'Cr'|'Dr',blank=false){
 }
 // Only a new day/month prefix begins a new row. Year-only continuations
 // may extend a pending date; amount fields may never be concatenated.
-export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:number){
+export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount:number){
  if(!Number.isInteger(pageCount)||pageCount<1||pageCount>20||lines.length>8000)throw Error('FINACLE_LINE_LIMIT')
- const rows:FinacleBankRow[]=[]
- let pending:{cells:string[];start:number;end:number}|null=null,previousPage=1
+ const rows:FinacleBankRow[]=[],spans:{firstLine:number;lastLine:number}[]=[]
+ let pending:{cells:string[];start:number;end:number;firstLine:number;lastLine:number}|null=null,previousPage=1
  function finish(){
    if(!pending)return
    const {cells,start,end}=pending
@@ -1107,9 +1107,9 @@ export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:numb
      const [ledger,value,instrument,withdrawal,deposit,balance,narrative]=cells as [string,string,string,string,string,string,string]
      const row={ledgerDate:finacleDate(ledger),valueDate:finacleDate(value),instrument:instrument||null,narrative,withdrawalPaise:finacleCreditAmount(withdrawal,'Dr',true),depositPaise:finacleCreditAmount(deposit,'Cr',true),balancePaise:finacleCreditAmount(balance,'Cr'),sourcePageStart:start,sourcePageEnd:end}
      if(!narrative.trim()||((row.withdrawalPaise>0)===(row.depositPaise>0)))throw Error('FINACLE_ROW_FIELDS')
-     rows.push(Object.freeze(row))
+     rows.push(Object.freeze(row));spans.push(Object.freeze({firstLine:pending.firstLine,lastLine:pending.lastLine}))
      if(rows.length>FINACLE_BANK_ROW_LIMIT)throw Error('FINACLE_LINE_LIMIT')
-   }catch(e){throw Error('Source pages '+start+'–'+end+', transaction '+(rows.length+1)+': '+(e instanceof Error?e.message:'FINACLE_ROW'))}
+   }catch(e){throw Error('Source pages '+start+'–'+end+', lines '+pending.firstLine+'–'+pending.lastLine+', transaction '+(rows.length+1)+': '+(e instanceof Error?e.message:'FINACLE_ROW'))}
    pending=null
  }
  for(const [index,line] of lines.entries()){
@@ -1117,8 +1117,12 @@ export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:numb
    previousPage=line.page
    const cells=line.cells.map(s=>s.trim())
    if(cells.every(s=>!s))continue
-   const start=/^\d{2}[-/]\s*\d{2}(?:[-/]|$)/.test(digits(cells[0]!))
-   if(start){finish();pending={cells:[...cells],start:line.page,end:line.page};continue}
+   const ledger=digits(cells[0]!).replace(/\s+/g,'')
+   const previousLedger=digits(pending?.cells[0]??'').replace(/\s+/g,'')
+   // Only explicitly separated day fragments can start a row.
+   const dayOnly=/^\d{2}[-/]$/
+   const start=/^\d{2}[-/]\d{2}(?:[-/]|$)/.test(ledger)||dayOnly.test(ledger)&&(!pending||/^\d{2}[-/]\d{2}[-/]20\d{2}$/.test(previousLedger))
+   if(start){finish();pending={cells:[...cells],start:line.page,end:line.page,firstLine:index+1,lastLine:index+1};continue}
    if(!pending||line.page-pending.start>1)throw Error('FINACLE_ORPHAN_LINE_'+(index+1))
    // Cross-page continuation must complete a date or a missing monetary
    // field; narrative-only material at a page boundary is ambiguous.
@@ -1132,17 +1136,18 @@ export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:numb
        pending.cells[column]=previous.replace(/[-/]$/,'')+'-'+value;continue
      }
      // Wrapped value date may have day, month and year on separate lines.
-     if(column===1&&/^\d{2}[-/]?$/.test(digits(previous))&&/^\d{2}[-/]?$/.test(digits(value))){
+     if((column===0&&/^\d{2}[-/]$/.test(digits(previous).replace(/\s+/g,''))||column===1&&/^\d{2}[-/]?$/.test(digits(previous)))&&/^\d{2}[-/]?$/.test(digits(value))){
        pending.cells[column]=previous.replace(/[-/]$/,'')+'-'+value;continue
      }
      throw Error('FINACLE_CONFLICTING_CONTINUATION_'+(index+1)+'_'+(column+1))
    }
-   pending.end=line.page
+   pending.end=line.page;pending.lastLine=index+1
  }
  finish()
  if(!rows.length)throw Error('FINACLE_NO_TRANSACTIONS')
- return Object.freeze(rows)
+ return Object.freeze({rows:Object.freeze(rows),spans:Object.freeze(spans)})
 }
+export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:number){return assembleFinacleLineReview(lines,pageCount).rows}
 
 
 export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankStatement,month:string,reviewed:boolean,language:'en'|'as'='en'){
