@@ -1205,6 +1205,46 @@ export function extractFinacleHeaderCandidates(text:string,page:number):readonly
  return Object.freeze(candidates)
 }
 
+// Spatially bind explicit labels to their adjacent amount on the same
+// printed baseline, including two-column statement headers. Suggestions only.
+export function extractFinacleSpatialHeaderCandidates(tsv:string,width:number,height:number,page:number,top:number):readonly FinacleHeaderCandidate[]{
+ if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20||!Number.isInteger(top)||top<1||top>1000)throw Error('FINACLE_HEADER_LIMIT')
+ const lines=tsv.split(/\r?\n/);if(lines.length>5001)throw Error('FINACLE_HEADER_LIMIT')
+ type Word={x:number;y:number;w:number;h:number;text:string}
+ const words:Word[]=[]
+ for(const line of lines){
+   const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
+   const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
+   const value=p[11]!.trim()
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<50||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value)||(y+h)*1000>top*height)continue
+   words.push({x,y,w,h,text:value});if(words.length>2000)throw Error('FINACLE_HEADER_LIMIT')
+ }
+ const candidates:FinacleHeaderCandidate[]=[]
+ for(const anchor of words){
+   const kind=anchor.text.toLowerCase()
+   if(kind!=='opening'&&kind!=='closing')continue
+   const near=words.filter(w=>w.x>=anchor.x+anchor.w&&Math.abs(w.y+w.h/2-anchor.y-anchor.h/2)<=Math.min(w.h,anchor.h)*.55).sort((a,b)=>a.x-b.x)
+   let cursor=0,previous=anchor
+   function take(maxGap:number){
+     const w=near[cursor];if(!w||w.x<previous.x+previous.w||w.x-previous.x-previous.w>maxGap*width)return undefined
+     cursor++;previous=w;return w.text
+   }
+   let label=take(.04)?.toLowerCase();if(label==='bank')label=take(.04)?.toLowerCase()
+   if(!label||!/^balance[:=]?$/.test(label))continue
+   let amount=take(.20);if(amount===':'||amount==='=')amount=take(.20)
+   if(!amount)continue
+   let raw=amount
+   if(/^[0-9০-৯,]+\.\d{2}$/.test(digits(raw))){const suffix=take(.04);if(!suffix)continue;raw+=' '+suffix}
+   if(!/^[0-9০-৯,]+\.\d{2}\s+Cr$/i.test(digits(raw)))continue
+   let paise:number
+   try{paise=finacleCreditAmount(raw,'Cr')}catch{continue}
+   if(candidates.some(c=>c.kind===kind&&c.paise===paise))continue
+   if(candidates.length>=8)throw Error('FINACLE_HEADER_LIMIT')
+   candidates.push(Object.freeze({kind,page,raw,paise}))
+ }
+ return Object.freeze(candidates)
+}
+
 // Advisory deskew from several separated thin, nearly continuous rulings.
 // Never transform a source or infer table cells; abstain on weak/ambiguous evidence.
 export function suggestGridDeskew(source:Uint8ClampedArray,width:number,height:number){
