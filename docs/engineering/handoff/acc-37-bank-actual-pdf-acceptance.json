@@ -1,0 +1,46 @@
+{
+  "id": "acc-37-bank-actual-pdf-acceptance",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Actual generated bank register PDF inspection and A4 portrait layout",
+  "baseline": "69e57f7cc7e6b7e6c12da5c688a04d5ca7faf2c0",
+  "objective": "Verify actual synthetic short cash-book receipt/payment PDF output, not just print DOM, with existing browser and local renderer.",
+  "changes": [
+    "Use named A4 portrait bank print page and nine physical column proportions.",
+    "Generate actual Chromium PDF and parse page count, sizes, original narratives and exact balances using pinned PDF.js.",
+    "Retain existing print review and all-month controls; no publication."
+  ],
+  "decisions": [
+    {
+      "decision": "Use existing Chromium and pinned local PDF parser without a new export dependency",
+      "reason": "Test the actual print bytes while preserving static browser-local architecture."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Actual bank PDF acceptance",
+      "evidence": "Fresh exact-head CI requires ACCOUNTING_BANK_ACTUAL_PDF_PASS."
+    }
+  ],
+  "risks": [
+    "Only short synthetic receipt/payment PDF; long and all-month pagination not independently parsed.",
+    "No physical printer or actual owner scan acceptance.",
+    "Stacked predecessor #218 requires integration to main."
+  ],
+  "rollback": "Revert successor; existing print workflow remains.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and integrate predecessor",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Two A4 portrait pages, exact synthetic bank balances and original narratives, existing regressions pass."
+    },
+    {
+      "task": "Check physical A4 output and representative long statements",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Review actual page breaks, repeated headers, legible Assamese glyphs and margins; no private data in Git."
+    }
+  ]
+}
