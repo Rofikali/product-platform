@@ -1,7 +1,7 @@
 {
   "id": "acc-18-ocr-runtime-deduplication",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Exact static inventory comparison and conditional duplicate WASM retirement",
   "baseline": "37fa0e988e48868e00d6608507b3c31e6ce122fa",
   "objective": "Measure Excel removal and omit only byte-proven duplicate OCR binaries without reducing language or browser capability coverage.",
@@ -24,29 +24,35 @@
       "evidence": "Artifacts 16964282469 and 16964337467; SHA-256 archive and all 20 recorded evidence file digests verified; 28,609,694 vs 28,530,734 bytes; actual DOCUMENT_IMAGE_EXPORT_PASS and EXCEL_RETIREMENT_PASS."
     },
     {
-      "status": "pending",
-      "claim": "OCR runtime deduplication and forced wrapper acceptance",
-      "evidence": "Fresh exact-head CI required; measure actual retained asset size and report only proven savings."
+      "status": "passed",
+      "claim": "Conditional runtime comparison and forced wrapper acceptance",
+      "evidence": "PR #203 head ced301d99dea465d2db6f0fbf683dbe43849e3ba, six successful workflows; candidate job 153172122471 logged OCR_RUNTIME_DEDUPLICATION and OCR_RUNTIME_VARIANTS_PASS with omittedBytes=0, all three external binaries retained; static inventory 37 assets, 28,532,113 bytes, SHA-256 5bea4966f175df7dd009af3055d4cde843d1d707e91bfd95ec93c9ff3305448b; merge 18ce7496016f65cec3f8b56dfb0e29ef2e487c67. Artifact 16963854687 metadata observed; archive not independently reopened in this session."
     }
   ],
   "risks": [
     "No representative device or handwriting validation yet.",
-    "If embedded payload is not exact, no asset removed; fallback remains unchanged.",
+    "No byte-identical complete data URI payload proven: all three external binaries retained. Net build grew 1,379 bytes vs #202.",
     "Three forced variants tested on Chromium only, not physical-device acceptance."
   ],
   "rollback": "Revert this candidate; unchanged previous document-only lock and runtime copies retained.",
   "next": [
     {
       "task": "Verify and merge predecessor chain and runtime candidate",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
-      "acceptance": "Exact head checks and proof-bearing retained artifact; no release authorization."
+      "acceptance": "Exact-head workflows and proof-bearing CI logs reviewed; no release authorization."
     },
     {
       "task": "Measure actual static and offline storage savings",
+      "status": "completed",
+      "owner": "Engineering",
+      "acceptance": "Static inventory measured; zero omitted bytes, no offline storage saving asserted."
+    },
+    {
+      "task": "Evaluate demand-driven OCR asset delivery separately from full offline readiness",
       "status": "pending",
       "owner": "Engineering",
-      "acceptance": "Compare exact inventories and retained wrapper/omission proof."
+      "acceptance": "Measure actual requests and startup on representative devices; preserve explicit offline readiness, scalar/SIMD/relaxed-SIMD fallback, both language models, rights and review gates."
     }
   ]
 }
