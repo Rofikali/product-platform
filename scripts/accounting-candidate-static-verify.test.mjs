@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync,readdirSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync,readdirSync,renameSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
-import {verifyStaticCandidate} from './accounting-candidate-static-verify.mjs';
+import {verifyStaticCandidate,verifyReusableCandidate} from './accounting-candidate-static-verify.mjs';
 import {probeLocalCandidate,createLocalAcceptanceServer,listenLocal,codespaceName} from './accounting-candidate-local-serve.mjs';
 import {request} from 'node:http';
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -72,4 +72,23 @@ test('Codespaces opt-in exact forwarded host, no listener widening or metadata e
      for(const invalid of ['evil.example',name+'-'+(port+1)+'.app.github.dev',host+'.evil.example'])assert.equal((await send(invalid,'/','GET',{'X-Forwarded-Host':host})).status,421);
    }finally{await new Promise((ok,fail)=>server.close(e=>e?fail(e):ok()));}
  }
+});
+
+test('reuse requires recorded packet, exact checkout, separate evidence and unchanged assets',t=>{
+ const x=fixture(t),work=mkdtempSync(join(tmpdir(),'accounting-reuse-fixture-'));
+ t.after(()=>rmSync(work,{recursive:true,force:true}));
+ const candidate=join(work,'candidate'),evidence=join(work,'evidence');renameSync(x.dir,candidate);mkdirSync(evidence);
+ const evidenceSha256={};
+ for(const name of ['static-inventory.json','wrangler.candidate.json']){
+   const bytes=readFileSync(join(candidate,name));writeFileSync(join(evidence,name),bytes);evidenceSha256[name]=hash(bytes);
+ }
+ const packet={schema:1,status:'technical-candidate-evidence-not-release-approval',publicationAuthorized:false,checkoutCommit:commit,inventorySha256:x.meta.inventorySha256,assetCount:x.meta.assetCount,totalBytes:x.meta.totalBytes,largestAsset:x.meta.largestAsset,evidenceSha256,observations:{checks:['ACCOUNTING_CANDIDATE_BROWSER_PASS']}};
+ const packetPath=join(evidence,'accounting-release-evidence.json'),save=p=>{const bytes=JSON.stringify(p);writeFileSync(packetPath,bytes);return hash(bytes);};
+ const expected=save(packet),verify=()=>verifyReusableCandidate(work,commit,expected);
+ assert.equal(verify().inventorySha256,x.meta.inventorySha256);
+ assert.throws(()=>verifyReusableCandidate(work,'b'.repeat(40),expected),/exact checkout/);
+ assert.throws(()=>verifyReusableCandidate(work,commit,'f'.repeat(64)),/packet hash/);
+ const bad=save({...packet,observations:{checks:[]}});assert.throws(()=>verifyReusableCandidate(work,commit,bad),/browser acceptance/);save(packet);
+ const inventory=join(evidence,'static-inventory.json'),original=readFileSync(inventory);writeFileSync(inventory,'{}');assert.throws(verify,/separate evidence mismatch/);writeFileSync(inventory,original);
+ writeFileSync(join(candidate,'public/index.html'),'changed');assert.throws(verify);
 });
