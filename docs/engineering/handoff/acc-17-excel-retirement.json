@@ -1,7 +1,7 @@
 {
   "id": "acc-17-excel-retirement",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Remove Excel runtime and exact exclusive dependency blocks",
   "baseline": "bda4fcedd47ad395229a7a7b464a3168c0f75597",
   "objective": "Remove Excel downloads and exclusive packages without changing accepted root, PDF, OCR or financial data portability.",
@@ -19,28 +19,39 @@
   ],
   "verification": [
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Document-only exact lock and browser acceptance",
-      "evidence": "Source and successor lock committed; CI frozen install, audit, source tests and integrated browser acceptance required."
+      "evidence": "PR #202 head 37fa0e988e48868e00d6608507b3c31e6ce122fa: seven successful workflows, job 153169731928; DOCUMENT_ONLY_PIN_PASS, EXCEL_RETIREMENT_PASS, DOCUMENT_IMAGE_EXPORT_PASS, CANDIDATE_BROWSER_PASS; audit reported no known vulnerabilities. Merged 3c8a2d1e6ab0e737773bf113e544749d814a2626."
+    },
+    {
+      "status": "passed",
+      "claim": "Static inventory savings",
+      "evidence": "Recorded #201/#202 artifact comparison: 28,609,694 -> 28,530,734 bytes, 78,960 bytes (0.276%) reduction; no measured transfer/load improvement."
     }
   ],
   "risks": [
-    "Static size savings unmeasured until exact candidate inventory.",
-    "Owner representative scans, physical output and publication acceptance remain pending."
+    "Representative scans, physical output and publication acceptance remain pending.",
+    "Actual transfer and load timing not measured."
   ],
   "rollback": "Revert this successor; predecessor PDF lock and previous export implementation retained.",
   "next": [
     {
       "task": "Verify and merge document-only candidate",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Fresh exact-head checks including frozen install, audit, no retired installed packages, reviewed exports and cross-product parity."
     },
     {
       "task": "Measure build savings",
+      "status": "completed",
+      "owner": "Engineering",
+      "acceptance": "Compare exact accepted before/after static inventories and report actual byte delta; do not infer load performance."
+    },
+    {
+      "task": "Measure cold/warm transfer and load on representative devices",
       "status": "pending",
       "owner": "Engineering",
-      "acceptance": "Compare exact accepted before/after static inventories and transfer/load measurements; report actual deltas."
+      "acceptance": "Record reproducible network/CPU/memory measurements, separating offline precache and initial interactive readiness."
     }
   ]
 }
