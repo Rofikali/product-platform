@@ -25,6 +25,8 @@ const server=createServer(async(req,res)=>{
   const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
   requested.add(pathname);
   if(pathname==='/_headers'){res.writeHead(404,headers);res.end();return;}
+  // Test-only browser API entrypoint, not copied into the public tree.
+  if(pathname==='/__accounting-ocr-probe.js'){const bytes=await readFile(resolve('apps/accounting-platform/node_modules/tesseract.js/dist/tesseract.min.js'));res.writeHead(200,{...headers,'Content-Type':'text/javascript'});res.end(bytes);return;}
   const file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   assert.ok(file.startsWith(root+sep));
   const bytes=await readFile(file);res.writeHead(200,{...headers,'Content-Type':types[extname(file)]??'application/octet-stream'});res.end(bytes);
@@ -166,6 +168,34 @@ try{
  assert.ok(requested.has('/ocr/worker.min.js'));
  assert.ok(requested.has('/ocr/eng.traineddata.gz')&&requested.has('/ocr/asm.traineddata.gz'),'both local models must actually load');
  assert.ok([...requested].some(p=>p.startsWith('/ocr/tesseract-core-')&&p.endsWith('.wasm.js')));
+ // Force each exact installed core wrapper (including scalar fallback) in
+ // the same CSP-protected browser. The normal app still selects dynamically.
+ const ocrManifest=JSON.parse(await readFile(resolve(root,'ocr/manifest.json'),'utf8'));
+ const runtimeProof=ocrManifest.runtimeDeduplication;
+ assert.equal(runtimeProof.length,3);
+ const probe=await context.newPage();
+ const probeErrors=[];probe.on('pageerror',e=>probeErrors.push(e.message));
+ try{
+   await probe.goto(origin);
+   await probe.addScriptTag({url:origin+'/__accounting-ocr-probe.js'});
+   const variants=[];
+   for(const item of runtimeProof){
+     const result=await probe.evaluate(async({variant,bytes})=>{
+       let worker,timer;
+       const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('OCR_RUNTIME_PROBE_TIMEOUT')),60000)});
+       try{
+         const base=new URL('/ocr/',location.origin).href;
+         worker=await Promise.race([globalThis.Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+variant+'.wasm.js',langPath:base.slice(0,-1),workerBlobURL:false,cacheMethod:'none',gzip:true,logger:()=>{},errorHandler:()=>{}}),deadline]);
+         const result=await Promise.race([worker.recognize(new Blob([new Uint8Array(bytes)],{type:'image/png'})),deadline]);
+         return result.data.text;
+       }finally{clearTimeout(timer);if(worker)await worker.terminate();}
+     },{variant:item.variant,bytes:textImage});
+     assert.match(result,/SAVINGS\s+1000/i,'explicit core '+item.variant);assert.ok(requested.has('/ocr/'+item.wrapperPath));
+     variants.push(item.variant);
+   }
+   assert.deepEqual(probeErrors,[]);
+   console.log('ACCOUNTING_OCR_RUNTIME_VARIANTS_PASS '+JSON.stringify({variants,omittedBytes:runtimeProof.reduce((n,p)=>n+p.omittedBytes,0),scope:'actual Chromium synthetic OCR, forced scalar/SIMD/relaxed SIMD'}));
+ }finally{await probe.close();}
  await page.getByText('I checked this text against the source image').click();
  await page.getByText('Text reviewed only. Enter and verify financial transactions separately.').waitFor();
  // A new prepared preview invalidates the reviewed OCR draft and source link.
@@ -1666,6 +1696,7 @@ try{
 
 
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'unexpected browser storage');
+ for(const p of runtimeProof)if(p.status==='exact-embedded-binary-omitted')assert.ok(!requested.has('/ocr/'+p.binaryPath),'browser requested omitted external WASM');
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);assert.deepEqual(violations,[],'CSP violations in actual browser acceptance');
  console.log('ACCOUNTING_STATIC_HEADERS_BROWSER_PASS — enforced candidate CSP with OCR, exports and offline tests');
  console.log('ACCOUNTING_CANDIDATE_BROWSER_PASS');

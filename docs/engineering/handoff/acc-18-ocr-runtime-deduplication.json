@@ -1,0 +1,52 @@
+{
+  "id": "acc-18-ocr-runtime-deduplication",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Exact static inventory comparison and conditional duplicate WASM retirement",
+  "baseline": "37fa0e988e48868e00d6608507b3c31e6ce122fa",
+  "objective": "Measure Excel removal and omit only byte-proven duplicate OCR binaries without reducing language or browser capability coverage.",
+  "changes": [
+    "Independently checked artifact hashes and static inventory size delta",
+    "Conditional exact embedded WASM match, retain unproven external binaries",
+    "Manifest/notice evidence with binary and wrapper hashes; exact final inventory and actual request checks",
+    "Forced scalar, SIMD and relaxed-SIMD Chromium OCR test, existing offline and source acceptance preserved"
+  ],
+  "decisions": [
+    {
+      "decision": "Conditional omission only; no blanket removal or runtime dependency changes",
+      "reason": "Binary sizes alone do not establish duplicate content; compatibility and actual network behavior require independent verification."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Image and Excel candidate build evidence",
+      "evidence": "Artifacts 16964282469 and 16964337467; SHA-256 archive and all 20 recorded evidence file digests verified; 28,609,694 vs 28,530,734 bytes; actual DOCUMENT_IMAGE_EXPORT_PASS and EXCEL_RETIREMENT_PASS."
+    },
+    {
+      "status": "pending",
+      "claim": "OCR runtime deduplication and forced wrapper acceptance",
+      "evidence": "Fresh exact-head CI required; measure actual retained asset size and report only proven savings."
+    }
+  ],
+  "risks": [
+    "No representative device or handwriting validation yet.",
+    "If embedded payload is not exact, no asset removed; fallback remains unchanged.",
+    "Three forced variants tested on Chromium only, not physical-device acceptance."
+  ],
+  "rollback": "Revert this candidate; unchanged previous document-only lock and runtime copies retained.",
+  "next": [
+    {
+      "task": "Verify and merge predecessor chain and runtime candidate",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact head checks and proof-bearing retained artifact; no release authorization."
+    },
+    {
+      "task": "Measure actual static and offline storage savings",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Compare exact inventories and retained wrapper/omission proof."
+    }
+  ]
+}
