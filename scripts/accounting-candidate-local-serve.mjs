@@ -51,9 +51,9 @@ export function createLocalAcceptanceServer(directory,commit,digest,{forwardedNa
  server.requestTimeout=10000;server.headersTimeout=5000;
  return {server,receipt};
 }
-export async function listenLocal(server,port){
+export async function listenLocal(server,port,{docker=false}={}){
  assert.ok(Number.isInteger(port)&&port>=0&&port<=65535);
- await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.0.0.1',ok);});
+ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,docker?'0.0.0.0':'127.0.0.1',ok);});
  return 'http://127.0.0.1:'+server.address().port;
 }
 export async function probeLocalCandidate(directory,commit,digest){
@@ -79,15 +79,17 @@ export async function probeLocalCandidate(directory,commit,digest){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [directory,commit,digest,mode,...extra]=process.argv.slice(2);
- assert.ok(directory&&commit&&digest&&(extra.length===0||extra.length===1&&extra[0]==='--codespaces'&&mode!=='--probe'),'usage: serve DIR EXPECTED_COMMIT EXPECTED_INVENTORY_SHA256 [PORT|--probe] [--codespaces]');
+ assert.ok(directory&&commit&&digest&&(extra.length===0||extra.length===1&&['--codespaces','--docker'].includes(extra[0])&&mode!=='--probe'),'usage: serve DIR EXPECTED_COMMIT EXPECTED_INVENTORY_SHA256 [PORT|--probe] [--codespaces|--docker]');
  if(mode==='--probe')console.log('ACCOUNTING_LOCAL_ACCEPTANCE_SERVER_PASS '+JSON.stringify(await probeLocalCandidate(directory,commit,digest)));
  else{
    const port=mode===undefined?4173:Number(mode);
    assert.ok(Number.isInteger(port)&&port>0&&port<=65535,'invalid port');
-   const forwardedName=extra.length?codespaceName():null;
+   const docker=extra[0]==='--docker';
+   if(docker){assert.equal(process.env.ACCOUNTING_DOCKER_PREVIEW,'1','explicit container preview required');assert.equal(port,4173,'Docker preview uses fixed port 4173');}
+   const forwardedName=extra[0]==='--codespaces'?codespaceName():null;
    const {server}=createLocalAcceptanceServer(directory,commit,digest,{forwardedName});
-   const url=await listenLocal(server,port);
-   console.log('Local training candidate: '+url+' (loopback only, not a release)');
+   const url=await listenLocal(server,port,{docker});
+   console.log('Local training candidate: '+url+(docker?' (container listener; publish only to host 127.0.0.1, not a release)':' (loopback only, not a release)'));
    if(forwardedName)console.log('Codespaces browser: https://'+forwardedName+'-'+port+'.app.github.dev (verify Private port visibility in Ports panel; synthetic data only)');
  }
 }
