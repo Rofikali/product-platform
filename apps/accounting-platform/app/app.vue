@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -88,7 +88,7 @@ async function prepareDocumentImages(sheet:DocumentImageSheet,format:DocumentIma
 }
 function downloadPreparedDocumentImage(index:number){const item=documentImages.value[index];if(item)downloadReport(item.blob,item.name)}
 const sourceMode=ref<'cashbook'|'bank'>('cashbook')
-type BankPage={name:string;digest:string;preview:string;tsv:string;width:number;height:number;top:number;bottom:number;edges:string;unplaced:string[]}
+type BankPage={name:string;digest:string;preview:string;tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;unplaced:string[]}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<{page:number;cells:string[]}[]>([])
 const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=ref('')
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
@@ -115,6 +115,12 @@ function projectBankPage(index:number){
    bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
    page.unplaced=result.unplaced;invalidateBankReview()
  }catch(e){invalidateBankReview();bankError.value=e instanceof Error?e.message:'FINACLE_LAYOUT'}
+}
+function useScannedBankLayout(index:number,kind:'first'|'continuation'){
+ const page=bankPages.value[index];if(!page||uploadBusy.value)return
+ const layout=finacleScannedLayout(kind)
+ page.top=kind==='first'&&page.headerTop!==null?page.headerTop:layout.top;page.bottom=layout.bottom;page.edges=layout.edges.join(',')
+ // This action selects the layout only; reproject explicitly after comparing.
 }
 function applyBankHeader(candidate:FinacleHeaderCandidate){
  if(uploadBusy.value||imageExportBusy.value)return
@@ -157,7 +163,9 @@ async function selectBankImages(event:Event){
      try{bankHeaderCandidates.value.push(...extractFinacleHeaderCandidates(ocrText.value,index+1))}
      catch{bankHeaderNotice.value='Header suggestions unavailable for at least one page. Enter balances from the source manually.'}
      const layout=index===0?{top:570,bottom:940,edges:'0,175,240,330,450,565,685,1000'}:{top:75,bottom:490,edges:'0,100,170,245,350,455,540,1000'}
-     const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),tsv:ocrGeometry.value,width,height,...layout,unplaced:[] as string[]}
+     const headerTop=suggestFinacleHeaderTop(ocrGeometry.value,width,height)
+     if(index===0&&headerTop!==null&&headerTop<layout.bottom)layout.top=headerTop
+     const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),tsv:ocrGeometry.value,width,height,...layout,headerTop,unplaced:[] as string[]}
      bankPages.value.push(page)
      const result=extractFinaclePageLines(page.tsv,width,height,index+1,{top:layout.top,bottom:layout.bottom,edges:layout.edges.split(',').map(Number)})
      bankPages.value[index]!.unplaced=result.unplaced
@@ -184,9 +192,9 @@ async function prepareBankImages(side:AsrlmSide,format:DocumentImageFormat){
  const report=bankReport.value;if(!report||imageExportBusy.value||uploadBusy.value)return
  bankError.value=''
  try{
-   const rows=side==='receipt'?report.receipts:report.payments
+   const rows=side==='receipt'?report.physical.receipts:report.physical.payments
    const notes=['BANK-STATEMENT-DERIVED TRAINING DRAFT — not a complete cash book','Activity month: '+report.month+'; cash, folio and voucher unknown; bank-only amounts',...(bankPdfPages.value?[`Parent PDF SHA-256: ${bankBatch.value}`,...bankPdfPages.value.map(p=>`PDF page ${p.pageIndex}/${p.pageCount} | Raster PNG SHA-256: ${p.pngSha256}`)]:[`Source SHA-256: ${bankBatch.value}`])]
-   await prepareDocumentImages({title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.headers,widths:[114,255,108,74,168,165,116],rows:rows.map(r=>r.map(v=>typeof v==='number'?money(v):v)),notes},format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
+   await prepareDocumentImages({title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.physical.headers,widths:physicalColumns.map(c=>c.width),rows,notes},format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
  }catch(e){bankError.value=e instanceof Error?e.message:'DOCUMENT_IMAGE_EXPORT'}
 }
 async function exportBankReport(format:'csv'|'pdf'){
@@ -1420,7 +1428,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <div v-for="(page,index) in bankPages" :key="page.digest">
         <h3>Source page {{index+1}} — {{page.name}}</h3>
         <img :src="page.preview" :alt="'Bank statement source page '+(index+1)" class="document-preview">
-        <details><summary>Adjust transaction-table boundaries</summary><p>Coordinates are thousandths of the normalized image. Adjust only after comparing the source. Applying replaces this page's editable fragments, without rerunning OCR.</p>
+        <details><summary>Adjust transaction-table boundaries</summary><p>Coordinates are thousandths of the normalized image. Adjust only after comparing the source. Applying replaces this page's editable fragments, without rerunning OCR.</p><p v-if="page.headerTop!==null">Candidate table header boundary: {{page.headerTop}} / 1000. Compare against the first transaction; this is not verified.</p><button type="button" :disabled="uploadBusy" @click="useScannedBankLayout(index,'first')">Use scanned first-page layout</button><button type="button" :disabled="uploadBusy" @click="useScannedBankLayout(index,'continuation')">Use scanned continuation layout</button>
           <label>Top <input v-model.number="page.top" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
           <label>Bottom <input v-model.number="page.bottom" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
           <label>Eight column edges <input v-model="page.edges" :disabled="uploadBusy"></label>
@@ -1453,6 +1461,14 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <p>Cash records, ledger folios and voucher numbers are unknown. No journal posting. The report is not a complete cash book.</p>
           <label>Activity month <select v-model="bankMonth" :disabled="!bankReviewed||imageExportBusy"><option v-for="month in bankProjection.months" :key="month.month" :value="month.month">{{month.month}}</option></select></label>
+          <div v-if="bankReport" class="bank-register-preview" role="region" aria-label="Bank-only cash-book preview">
+            <p>{{asrlmOrganisationLabel}} · {{asrlmBookLabel}} · {{bankReport.month}} · Bank-only training draft</p>
+            <div v-for="side in ['receipt','payment'] as const" :key="side" class="table-scroll">
+              <table class="asrlm-saved-table"><caption>{{asrlmSideLabel(side)}}</caption><thead><tr><th v-for="(heading,j) in bankReport.physical.headers" :key="j">{{heading}}</th></tr></thead>
+                <tbody><tr v-for="(row,i) in side==='receipt'?bankReport.physical.receipts:bankReport.physical.payments" :key="i"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table>
+            </div>
+            <p>Cash, folio and cash-book voucher cells remain blank because a bank statement does not establish those values. Original instruments and narratives remain in the reconciled statement.</p>
+          </div>
           <button v-if="dataExportTools" type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('csv')">Download bank draft CSV</button>
           <button type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('pdf')">Print bank draft / PDF</button>
           <div v-for="side in sides" :key="side"><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'png')">Prepare bank {{asrlm.sides[side].english}} PNG</button><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'jpeg')">Prepare bank {{asrlm.sides[side].english}} JPG</button></div>
@@ -1462,7 +1478,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <p v-if="bankError" role="alert">{{bankError}}</p>
       <div v-if="bankReport" class="bank-print-content">
         <h2>ASRLM bank-statement-derived draft — {{bankReport.month}}</h2><p>Training only. Bank-only amounts; cash, folio and voucher fields unknown. Coverage limited to statement activity. Not posted.</p>
-        <div v-for="side in ['receipt','payment'] as const" :key="side" class="bank-print-page"><h3>{{asrlmSideLabel(side)}}</h3><template v-if="bankPdfPages"><p class="bank-source-lineage">Parent PDF SHA-256: {{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></template><table><thead><tr><th v-for="heading in bankReport.headers" :key="heading">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?bankReport.receipts:bankReport.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{typeof value==='number'?money(value):value}}</td></tr></tbody></table></div>
+        <div v-for="side in ['receipt','payment'] as const" :key="side" class="bank-print-page"><h3>{{asrlmSideLabel(side)}}</h3><template v-if="bankPdfPages"><p class="bank-source-lineage">Parent PDF SHA-256: {{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></template><table><thead><tr><th v-for="(heading,j) in bankReport.physical.headers" :key="j">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?bankReport.physical.receipts:bankReport.physical.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table></div>
       </div>
     </section>
     <section v-if="sourceMode==='cashbook'" class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
@@ -1970,7 +1986,7 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 @media screen{main.simple-asrlm{max-width:1440px}main.simple-asrlm>section:not(.settings):not(.primary-asrlm):not(.asrlm-reviewed-source):not([aria-label="Candidate notices"]),main.simple-asrlm>.summary,main.simple-asrlm>.accounting-summary-heading{display:none}.simple-asrlm .document-preview{max-height:300px}.asrlm-direct-upload{display:grid;gap:10px;max-width:760px}.asrlm-direct-upload>select{width:max-content}.asrlm-draft .table-scroll{margin:12px 0}.asrlm-draft table{min-width:950px;table-layout:fixed;white-space:normal}.asrlm-draft th{overflow-wrap:anywhere}.asrlm-draft td{padding:3px}.asrlm-draft input{width:100%;min-width:0;padding:7px 4px;font-size:14px}.asrlm-draft caption,.asrlm-saved-table caption{text-align:center;font-size:18px}.asrlm-review>summary{font-size:20px;font-weight:700;cursor:pointer}.asrlm-reviewed-source button,.asrlm-draft button{margin:4px}.asrlm-saved-table{white-space:normal;min-width:760px}.asrlm-saved-table td{height:30px}button:disabled{opacity:.55;cursor:not-allowed}}
 @media screen{.upload-page{border-top:1px solid #ccd8de;margin-top:20px;padding-top:12px}.upload-page .check{justify-content:flex-start;gap:8px}.upload-page button{margin:5px 4px 5px 0}.upload-page .document-preview{max-height:650px}.upload-page .asrlm-draft table{min-width:950px}}
 @page asrlmSource{size:A4 portrait;margin:12mm}
-.bank-workspace .bank-print-content{display:none}.bank-workspace td input{min-width:100px;width:100%}.bank-workspace .table-scroll{margin:10px 0}
+.bank-workspace .bank-print-content{display:none}.simple-asrlm .bank-workspace .document-preview{max-height:740px}.bank-register-preview table{min-width:850px;table-layout:fixed}.bank-register-preview th,.bank-register-preview td{overflow-wrap:anywhere;white-space:normal}.bank-workspace td input{min-width:100px;width:100%}.bank-workspace .table-scroll{margin:10px 0}
 @media print{main.bank-draft-print>header,main.bank-draft-print>section:not(.bank-workspace),main.bank-draft-print>.summary,main.bank-draft-print>footer{display:none!important}main.bank-draft-print>.bank-workspace{display:block!important;border:0;padding:0}main.bank-draft-print>.bank-workspace>:not(.bank-print-content){display:none!important}main.bank-draft-print .bank-print-content{display:block!important}main.bank-draft-print .bank-print-page{break-inside:avoid;break-after:page}main.bank-draft-print .bank-print-page:last-child{break-after:auto}main.bank-draft-print .bank-source-lineage{font-size:8pt;overflow-wrap:anywhere}main.bank-draft-print table{width:100%;white-space:normal;table-layout:fixed;font-size:9pt}main.bank-draft-print td,main.bank-draft-print th{overflow-wrap:anywhere;border:1px solid #333;padding:4px}}
 @media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt;overflow-wrap:anywhere}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
