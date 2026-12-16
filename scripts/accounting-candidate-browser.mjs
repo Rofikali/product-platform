@@ -563,6 +563,26 @@ try{
  console.log('ACCOUNTING_FINACLE_HEADER_EXPORT_PASS — explicit OCR header candidates, reviewed CSV and print handoff, review reset');
  await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
  assert.equal(await reconciled.count(),0);
+ // Move the older synthetic deposit to a prior ledger month while
+ // retaining the same amounts; check chronological monthly carry-through.
+ await bank.getByLabel('Bank line 2 Ledger date',{exact:true}).fill('02-02-2024');
+ await bank.getByLabel('Bank line 2 Value date',{exact:true}).fill('02-02-2024');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ const monthly=bank.getByRole('region',{name:'Monthly bank reconciliation summary'});
+ const monthlyRows=await monthly.locator('tbody tr').evaluateAll(rows=>rows.map(row=>Array.from(row.cells,c=>c.textContent)));
+ assert.deepEqual(monthlyRows,[['2024-02','1','100.00','25.00','0.00','125.00'],['2024-03','1','125.00','0.00','10.00','115.00']]);
+ const allPrint=reconciled.getByRole('button',{name:'Print all activity months / PDF',exact:true});
+ assert.equal(await allPrint.isDisabled(),true);
+ const review=reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true});
+ await review.check();
+ await page.evaluate(()=>{window.__bankOriginalPrint=window.print;window.print=()=>{window.__bankPrintSnapshot=Array.from(document.querySelectorAll('.bank-print-page')).map(e=>({text:e.textContent,columns:e.querySelectorAll('thead th').length}));};});
+ await allPrint.click();
+ const allPages=await page.evaluate(()=>{const v=window.__bankPrintSnapshot;window.print=window.__bankOriginalPrint;delete window.__bankOriginalPrint;delete window.__bankPrintSnapshot;return v;});
+ assert.equal(allPages.length,4);assert.ok(allPages.every(p=>p.columns===9));
+ assert.ok(allPages.slice(0,2).every(p=>p.text.includes('2024-02'))&&allPages.slice(2).every(p=>p.text.includes('2024-03')));
+ await review.uncheck();assert.equal(await allPrint.isDisabled(),true);
+ assert.equal(await bank.locator('.bank-print-page').count(),0);
+ console.log('ACCOUNTING_BANK_MONTH_BATCH_PASS — exact monthly balances, four nine-column print sections and revocation');
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
 
  // Build a synthetic raster-only PDF independently from the existing training
