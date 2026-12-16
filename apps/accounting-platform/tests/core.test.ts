@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1185,4 +1185,53 @@ test('Finacle bank draft preserves reverse-order source lineage, value dates and
  assert.throws(()=>projectFinacleBankDraft({...statement,order:'oldest-first'}),/FINACLE_RUNNING_BALANCE|FINACLE_DATE_ORDER/)
  const one=projectFinacleBankDraft({...statement,pageCount:1,order:'oldest-first',rows:[...statement.rows].reverse().map(r=>({...r,sourcePageStart:1,sourcePageEnd:1}))})
  assert.equal(one.closingBankPaise,draft.closingBankPaise)
+})
+
+
+test('Finacle wrapped dates and cross-page transaction assembly preserve seven columns and audit dates',()=>{
+ const line=(page:number,...cells:string[])=>({page,cells})
+ const lines=[
+   line(1,'02-04-','31-','','','25.00 Cr','1,425.00 Cr','TRAINING interest'),
+   line(1,'2024','03-','','','','',''),
+   line(1,'','2024','','','','','quarter'),
+   line(1,'20-03-','20-03-','','','','',''),
+   line(2,'2024','2024','000007','200.00 Dr','','1,400.00 Cr','TRAINING cheque'),
+   line(2,'03-03-','03-03-','','','350.00 Cr','1,600.00 Cr','TRAINING transfer'),
+   line(2,'2024','2024','','','','','')
+ ]
+ const before=JSON.stringify(lines)
+ const rows=assembleFinacleLines(lines,2)
+ assert.equal(rows.length,3)
+ assert.equal(rows[0]!.valueDate,'2024-03-31')
+ assert.equal(rows[0]!.narrative,'TRAINING interest quarter')
+ assert.deepEqual([rows[1]!.sourcePageStart,rows[1]!.sourcePageEnd],[1,2])
+ assert.equal(rows[1]!.instrument,'000007')
+ assert.equal(JSON.stringify(lines),before)
+ const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),pageCount:2,order:'newest-first',openingBankPaise:125000,closingBankPaise:142500,rows}
+ assert.equal(projectFinacleBankDraft(statement).closingBankPaise,142500)
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ assert.throws(()=>finacleMonthlyReport(f,statement,'2024-03',false),/FINACLE_REVIEW_REQUIRED/)
+ const report=finacleMonthlyReport(f,statement,'2024-03',true)
+ assert.equal(report.headers[6],'Bank-only total')
+ assert.deepEqual(report.receipts.map(r=>r[5]),[125000,35000,160000])
+ assert.deepEqual(report.payments.map(r=>r[5]),[20000,20000,140000,160000])
+ assert.ok(report.receipts.every(r=>r[4]===''&&r[3]===''))
+ assert.ok(report.rows.some(r=>r[2]==='000007'&&r[4]==='1–2'))
+ assert.equal(report.completeCashBook,false);assert.equal(report.postingAuthorized,false)
+ assert.throws(()=>assembleFinacleLines(lines.slice(1),2),/FINACLE_ORPHAN/)
+ assert.throws(()=>assembleFinacleLines(lines.map((x,i)=>i===4?line(2,'2024','2024','000007','200.00 Cr','','1,400.00 Cr','TRAINING cheque'):x),2),/FINACLE_AMOUNT/)
+ assert.throws(()=>assembleFinacleLines([line(1,'20-03-2024','20-03-2024','','','25.00 Cr','100.00 Cr','TRAINING'),line(1,'','','','', '30.00 Cr','','')],1),/FINACLE_CONFLICTING/)
+ assert.throws(()=>finacleCreditAmount('1,000.0 Cr','Cr'),/FINACLE_AMOUNT/)
+ assert.equal(finacleCreditAmount('1,23,456.78 Cr','Cr'),12345678)
+})
+
+test('Finacle page geometry separates line fragments and reports crossing words',()=>{
+ const layout={top:100,bottom:900,edges:[0,150,300,400,500,650,800,1000]}
+ const word=(x:number,y:number,w:number,text:string)=>['5','1','1','1','1','1',x,y,w,20,95,text].join('\t')
+ const tsv=[word(20,50,70,'HEADER'),word(20,200,100,'20-03-'),word(160,201,100,'20-03-'),word(410,200,80,'20.00 Dr'),word(660,200,100,'80.00 Cr'),word(810,200,100,'TRAINING'),word(20,235,60,'2024'),word(160,235,60,'2024'),word(145,280,20,'cross')].join('\n')
+ const result=extractFinaclePageLines(tsv,1000,1000,1,layout)
+ assert.equal(result.fragments.length,2)
+ assert.deepEqual(result.unplaced,['cross'])
+ assert.equal(assembleFinacleLines(result.fragments,1)[0]!.withdrawalPaise,2000)
+ assert.throws(()=>extractFinaclePageLines(tsv,1000,1000,1,{...layout,edges:[0,200]}),/FINACLE_LAYOUT/)
 })
