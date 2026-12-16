@@ -33,7 +33,7 @@ export async function renderDocumentImages(sheet:DocumentImageSheet,format:Docum
  const canvas=document.createElement('canvas');canvas.width=A4_IMAGE_WIDTH;canvas.height=A4_IMAGE_HEIGHT
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('DOCUMENT_IMAGE_CANVAS')
  const usable=canvas.width-2*MARGIN,sum=sheet.widths.reduce((a,b)=>a+b,0),widths=sheet.widths.map(w=>usable*w/sum)
- const out:Blob[]=[]
+ const out:Blob[]=[];let totalBytes=0
  let cursor=0,y=MARGIN
  const bodyFont='40px '+FONT,headerFont='40px '+FONT
  function paragraph(text:string,size:number){
@@ -65,6 +65,7 @@ export async function renderDocumentImages(sheet:DocumentImageSheet,format:Docum
      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);y=MARGIN
      paragraph(sheet.title,66)
      for(const note of sheet.notes)paragraph(note,32)
+     if(y+gridRow(sheet.headings,true,false)>canvas.height-MARGIN-80)throw Error('DOCUMENT_IMAGE_HEADER_TOO_TALL')
      gridRow(sheet.headings,true,true)
      const start=cursor
      while(cursor<sheet.rows.length){
@@ -77,6 +78,7 @@ export async function renderDocumentImages(sheet:DocumentImageSheet,format:Docum
      const type=format==='png'?'image/png':'image/jpeg'
      const blob=await new Promise<Blob>((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(Error('DOCUMENT_IMAGE_ENCODING')),type,format==='jpeg'?0.92:undefined))
      if(blob.type!==type||blob.size<16||blob.size>12*1024*1024)throw Error('DOCUMENT_IMAGE_OUTPUT_LIMIT')
+     totalBytes+=blob.size;if(totalBytes>48*1024*1024)throw Error('DOCUMENT_IMAGE_BATCH_LIMIT')
      out.push(blob)
    }while(cursor<sheet.rows.length)
    return out

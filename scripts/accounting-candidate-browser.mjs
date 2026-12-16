@@ -1366,6 +1366,7 @@ try{
  const offlineBank=page.getByRole('region',{name:'Bank statement extraction',exact:true});
  const offlineBankUpload=offlineBank.getByLabel('Upload bank statement PDF or images',{exact:true});
  assert.ok(cacheInventory.keys.includes(origin+'/pdf/pdf.mjs')&&cacheInventory.keys.includes(origin+'/pdf/pdf.worker.mjs'));
+ assert.ok(cacheInventory.keys.includes(origin+'/document-fonts/noto-sans-bengali.woff2'));
  await offlineBankUpload.setInputFiles([{name:'mixed.pdf',mimeType:'application/pdf',buffer:offlineBankPdf},{name:'mixed.png',mimeType:'image/png',buffer:bankImage}]);
  await offlineBank.getByRole('alert').filter({hasText:'never mixed'}).waitFor();
  assert.equal(await offlineBank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);

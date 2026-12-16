@@ -77,12 +77,13 @@ const asrlmDraftSide=ref<AsrlmSide>('receipt'),asrlmDraft=ref<string[][]>([]),as
 const advancedTools=ref(false)
 const dataExportTools=ref(false),imageExportBusy=ref(false)
 const documentImages=shallowRef<readonly {name:string;blob:Blob}[]>([])
-function clearDocumentImages(){documentImages.value=[]}
+let imageExportEpoch=0
+function clearDocumentImages(){imageExportEpoch++;documentImages.value=[]}
 watch(project,clearDocumentImages,{flush:'sync'})
 async function prepareDocumentImages(sheet:DocumentImageSheet,format:DocumentImageFormat,filename:string,current:()=>boolean){
  if(imageExportBusy.value)return
- imageExportBusy.value=true;clearDocumentImages()
- try{const blobs=await renderDocumentImages(sheet,format);if(!current())return;documentImages.value=blobs.map((blob,i)=>({blob,name:filename+'-page-'+(i+1)+'.'+(format==='jpeg'?'jpg':'png')}))}
+ imageExportBusy.value=true;clearDocumentImages();const epoch=imageExportEpoch
+ try{const blobs=await renderDocumentImages(sheet,format);if(epoch!==imageExportEpoch||!current())return;documentImages.value=blobs.map((blob,i)=>({blob,name:filename+'-page-'+(i+1)+'.'+(format==='jpeg'?'jpg':'png')}))}
  finally{imageExportBusy.value=false}
 }
 function downloadPreparedDocumentImage(index:number){const item=documentImages.value[index];if(item)downloadReport(item.blob,item.name)}
@@ -98,6 +99,7 @@ const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value):null)
+watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
 function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value=''}
 function clearBankDraft(){
  bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
@@ -212,6 +214,7 @@ const asrlmPipelineBusy=ref(false),asrlmReviewOpen=ref(false),asrlmUnplaced=ref<
 const asrlmDraftResult=shallowRef<ReturnType<typeof reviewAsrlmBody>|null>(null)
 const asrlmSourceReviewed=ref(false)
 const asrlmPages=shallowRef<Readonly<Partial<Record<AsrlmSide,AsrlmSourcePage>>>>({})
+watch(asrlmPages,clearDocumentImages,{flush:'sync'})
 let preparedSplit:AsrlmSplitSource|null=null
 const asrlmPairError=ref('')
 const asrlmPair=computed(()=>{

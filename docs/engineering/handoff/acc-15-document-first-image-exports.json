@@ -10,7 +10,8 @@
     "Local pinned Assamese font and OFL notice",
     "Reviewed bank and retained ASRLM receipt/payment image actions",
     "Advanced data export toggle defaults off; old Excel temporarily retained until lock retirement",
-    "Actual PNG/JPEG browser decode tests, format signatures, dimensions and default-hidden data export controls"
+    "Actual PNG/JPEG browser decode tests, format signatures, dimensions and default-hidden data export controls",
+    "Invalidate prepared images and reject stale async output after source/review changes; cap total bytes; independently verify font asset manifest/notice evidence."
   ],
   "decisions": [
     {
@@ -32,6 +33,11 @@
       "status": "pending",
       "claim": "New document images",
       "evidence": "Fresh typecheck, static font/notice evidence, actual browser PNG/JPEG and reviewed source regression required."
+    },
+    {
+      "status": "passed",
+      "claim": "Predecessor chain merge",
+      "evidence": "PR #198 merged d29852bd3803db41a4746fea8299f8dbd3ad90dd; #199 merged 686bc609e229e962a1e6ac5a811e00a1b78e9b2c; #200 merged 1eb23e755c4760f5e1bbddd787e7607bafa2ea25; exact tested trees preserved."
     }
   ],
   "risks": [
