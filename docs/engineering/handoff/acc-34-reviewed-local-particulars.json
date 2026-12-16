@@ -1,0 +1,51 @@
+{
+  "id": "acc-34-reviewed-local-particulars",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Optional source-preserving Assamese and English cash-book particulars",
+  "baseline": "43fcbd458689611244a40e1285de949a14b8518a",
+  "objective": "Provide intelligible local bank movement descriptions without changing bank evidence or inferring unsupported accounting classifications.",
+  "changes": [
+    "Suggest generic deposit/withdrawal labels and explicitly narrated interest only.",
+    "Allow bounded optional user labels; append original narrative in reports and preserve original audit.",
+    "Revoke review and prepared images on edits; clear labels on source changes.",
+    "Add domain and browser acceptance and retained marker."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep particulars as transient report labels, not economic classification",
+      "reason": "Bank movement alone cannot identify underlying cash-book category, ledger or voucher."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Spatial header predecessor",
+      "evidence": "#217 merge 43fcbd458689611244a40e1285de949a14b8518a; six workflows; job 153207056313 emitted spatial header and browser markers."
+    },
+    {
+      "status": "pending",
+      "claim": "Reviewed particulars domain/browser acceptance",
+      "evidence": "Fresh exact-head CI requires ACCOUNTING_BANK_PARTICULARS_PASS."
+    }
+  ],
+  "risks": [
+    "Interest marker may be misread or misinterpreted; explicit review required.",
+    "Owner real source and physical print unobserved."
+  ],
+  "rollback": "Revert successor; original narrative-only bank output remains.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Original narrative and exact amounts retained; editable labels revoke review; all prior regressions pass."
+    },
+    {
+      "task": "Compare private source and local particulars",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Confirm each chosen label against evidence; no real bank data committed."
+    }
+  ]
+}

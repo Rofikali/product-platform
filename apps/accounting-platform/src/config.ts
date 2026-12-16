@@ -1150,10 +1150,27 @@ export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount
 export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:number){return assembleFinacleLineReview(lines,pageCount).rows}
 
 
-export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankStatement,month:string,reviewed:boolean,language:'en'|'as'='en'){
+// Descriptive labels only: no inference of savings, loans, income or expense.
+export function finacleParticularsSuggestion(row:FinacleBankRow,language:'en'|'as'){
+ if(row.depositPaise>0&&row.withdrawalPaise===0){
+   if(/(?:\binterest\b|\bint\s*\.\s*pd\s*:)/i.test(row.narrative))return language==='as'?'বেংকৰ সুত (বিৱৰণ অনুসৰি)':'Bank interest (as narrated)'
+   return language==='as'?'বেংকত জমা':'Bank deposit'
+ }
+ if(row.withdrawalPaise>0&&row.depositPaise===0)return language==='as'?'বেংকৰ পৰা উলিওৱা':'Bank withdrawal'
+ throw Error('FINACLE_ROW_AMOUNT')
+}
+export type FinacleParticulars=Readonly<Record<number,string>>
+export function validateFinacleParticulars(value:string){
+ if(typeof value!=='string'||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_PARTICULARS')
+ return value.trim()
+}
+export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankStatement,month:string,reviewed:boolean,language:'en'|'as'='en',particulars:FinacleParticulars={}){
  if(reviewed!==true)throw Error('FINACLE_REVIEW_REQUIRED')
  const draft=projectFinacleBankDraft(statement),m=draft.months.find(x=>x.month===month)
  if(!m)throw Error('FINACLE_MONTH')
+ const entries=Object.entries(particulars)
+ if(entries.length>statement.rows.length||entries.some(([key,value])=>!/^(0|[1-9]\d*)$/.test(key)||Number(key)>=statement.rows.length||validateFinacleParticulars(value)!==value||!value))throw Error('FINACLE_PARTICULARS')
+ const description=(t:typeof m.transactions[number])=>Object.hasOwn(particulars,t.sourceIndex)?particulars[t.sourceIndex]+' — '+t.narrative:t.narrative
  const labels:Record<AsrlmRole,string>={opening:'Opening bank balance',receiptTotal:'Total bank available',paymentTotal:'Total bank payments',closing:'Closing bank balance',overall:'Grand bank total'}
  const label=(r:AsrlmRole)=>language==='as'?format.roles[r]:labels[r]
  const blank=(text:string)=>([text,'','','','','',''] as (string|number)[])
@@ -1162,8 +1179,8 @@ export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankSta
  if(!Number.isSafeInteger(available)||available!==m.withdrawalPaise+m.closingBankPaise)throw Error('FINACLE_MONTH_BALANCE')
  const english=['Date','Particulars','General ledger folio','Reference','Cash','Bank','Bank-only total']
  const headers=format.columns.map((c,i)=>i===6?(language==='as'?'বেংকৰ মুঠ':'Bank-only total'):language==='as'?c.label:english[i]!)
- const receipts=[row('',label('opening'),m.openingBankPaise),...m.transactions.filter(t=>t.side==='receipt').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('receiptTotal'),available)]
- const payments=[...m.transactions.filter(t=>t.side==='payment').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('paymentTotal'),m.withdrawalPaise),row('',label('closing'),m.closingBankPaise),row('',label('overall'),available)]
+ const receipts=[row('',label('opening'),m.openingBankPaise),...m.transactions.filter(t=>t.side==='receipt').map(t=>row(asrlmDisplayDate(t.ledgerDate),description(t),t.bankPaise)),row('',label('receiptTotal'),available)]
+ const payments=[...m.transactions.filter(t=>t.side==='payment').map(t=>row(asrlmDisplayDate(t.ledgerDate),description(t),t.bankPaise)),row('',label('paymentTotal'),m.withdrawalPaise),row('',label('closing'),m.closingBankPaise),row('',label('overall'),available)]
  const audit=m.transactions.map(t=>[t.ledgerDate,t.valueDate,t.instrument??'',t.narrative,t.sourcePageStart===t.sourcePageEnd?String(t.sourcePageStart):t.sourcePageStart+'–'+t.sourcePageEnd,t.side==='receipt'?t.bankPaise:'',t.side==='payment'?t.bankPaise:''])
  const rows=[blank('BANK-STATEMENT-DERIVED TRAINING DRAFT — NOT A COMPLETE CASH BOOK'),blank('Activity month: '+month+'; coverage limited to supplied statement.'),blank('Cash, ledger folio and voucher fields unknown; totals are BANK ONLY.'),blank((draft.pdfPages?'Parent PDF SHA-256: ':'Source SHA-256: ')+draft.sourceSha256),...(draft.pdfPages??[]).map(p=>blank('PDF page '+p.pageIndex+'/'+p.pageCount+' | Raster PNG SHA-256: '+p.pngSha256+' | '+p.width+' × '+p.height)),blank(language==='as'?format.sides.receipt.title:'Receipts'),headers,...receipts,blank(''),blank(language==='as'?format.sides.payment.title:'Payments'),headers,...payments,blank(''),blank('Original bank movement evidence'),['Ledger date','Value date','Instrument','Original narrative','Source pages','Deposit','Withdrawal'],...audit]
  const physicalHeaders=headers.flatMap((value,i)=>i===4||i===5?[value+' '+(language==='as'?'টকা':'(Rs)'),language==='as'?'পইচা':'Paise']:[value])
