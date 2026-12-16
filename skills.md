@@ -660,3 +660,8 @@ For the isolated Accounting candidate, compare staged compressed language-data b
 ### Accounting release evidence packet — 2026-12-15
 
 Inspect the release evidence packet against independently retained exact build/CI evidence; verify all bound files and non-publication flags. Printed grids, composite timings and printed Assamese aggregates must come from the actual successful browser run, not estimated results. Owner acceptance is always unobserved in generated packet.
+
+
+### Bank statement source workflow — 2026-12-16
+
+For bank statement drafts, validate both date fields, exclusive positive deposit/withdrawal, safe integer paise, source page span, source ordering, running and closing balances. Reverse newest-first rows without sorting away same-date order. Group by ledger date while preserving value date. Use synthetic fixtures only; reject mismatches and leave unknown cash/folio/voucher/classification null.
