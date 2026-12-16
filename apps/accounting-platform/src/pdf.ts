@@ -1,6 +1,9 @@
 import {validateAccountingPdfBatch,type AccountingPdfPage} from './config'
 
 const maxBytes=12*1024*1024,maxSide=4096,maxPixels=8_000_000
+// Encoded scanner images may exceed the normalized OCR raster dimensions.
+// Bound source decoding separately (16M pixels, up to ~64 MB RGBA per image).
+const maxEmbeddedImagePixels=16_000_000
 const hex=async(bytes:ArrayBuffer)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
 export function isAccountingPdf(file:File){
  return file.type==='application/pdf'||(/\.pdf$/i.test(file.name)&&['','application/octet-stream'].includes(file.type))
@@ -18,7 +21,7 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal){
  if(pdf.version!=='6.5.438')throw Error('PDF_RENDERER_VERSION')
  if(signal.aborted)throw Error('PDF_CANCELLED')
  pdf.GlobalWorkerOptions.workerSrc=new URL('/pdf/pdf.worker.mjs',location.origin).href
- const task=pdf.getDocument({data:new Uint8Array(bytes),disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,maxImageSize:maxPixels,canvasMaxAreaInBytes:32_000_000,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,disableWorkerRendering:true,isEvalSupported:false} as Parameters<typeof pdf.getDocument>[0])
+ const task=pdf.getDocument({data:new Uint8Array(bytes),disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,maxImageSize:maxEmbeddedImagePixels,canvasMaxAreaInBytes:32_000_000,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,disableWorkerRendering:true,isEvalSupported:false} as Parameters<typeof pdf.getDocument>[0])
  let timer:ReturnType<typeof setTimeout>|undefined,abort:()=>void=()=>{},rejectPassword:(reason:Error)=>void=()=>{}
  const deadline=new Promise<never>((_,reject)=>{
    timer=setTimeout(()=>reject(Error('PDF_TIMEOUT')),30000)
@@ -43,6 +46,18 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal){
      canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
      render=page.render({canvas,viewport,annotationMode:pdf.AnnotationMode.DISABLE})
      await bounded(render.promise)
+     // Reject blank or very sparse rendered pages before OCR. A skipped large
+     // scan can otherwise leave only a scanner footer and a misleading success.
+     // This is a conservative content check, not proof that all PDF objects
+     // rendered or all text is legible.
+     const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('PDF_RASTER_CANVAS')
+     const pixels=ctx.getImageData(0,0,width,height).data
+     const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
+     for(let y=0;y<end;y+=4)for(let x=0;x<width;x+=4){
+       const offset=(y*width+x)*4
+       if(pixels[offset+3]!>=200&&Math.min(pixels[offset]!,pixels[offset+1]!,pixels[offset+2]!)<180)bands[Math.floor(y*16/height)]!++
+     }
+     if(bands.filter(n=>n>=8).length<2||bands.reduce((n,b)=>n+b,0)<32)throw Error('PDF_RASTER_SPARSE: page '+index+' appears blank or incomplete; export a legible PNG/JPEG locally and retry.')
      const target=canvas
      const blob=await bounded(new Promise<Blob>((ok,fail)=>target.toBlob(b=>b?ok(b):fail(Error('PDF_PNG')),'image/png')))
      if(blob.size<8||blob.size>maxBytes)throw Error('PDF_PNG_LIMIT')
