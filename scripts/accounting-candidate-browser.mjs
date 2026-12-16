@@ -576,6 +576,35 @@ try{
  await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).click();
  const bankPrintSnapshot=await page.evaluate(()=>{const v=window.__bankPrintSnapshot;window.print=window.__bankOriginalPrint;delete window.__bankOriginalPrint;delete window.__bankPrintSnapshot;return v;});
  assert.equal(bankPrintSnapshot.active,true);assert.equal(bankPrintSnapshot.pages.length,2);assert.ok(bankPrintSnapshot.pages[1].includes('TRAINING cheque'));
+ // Actual Chromium PDF output, not only the window.print DOM snapshot.
+ // The test activates the same print class on the existing reviewed report.
+ await page.evaluate(()=>document.querySelector('main').classList.add('bank-draft-print'));
+ await page.emulateMedia({media:'print'});
+ assert.equal(await page.locator('main > .accounting-summary-heading').isVisible(),false);
+ assert.equal(await page.locator('main > .bank-workspace').isVisible(),true);
+ let bankPdfBytes;
+ try{bankPdfBytes=await page.pdf({preferCSSPageSize:true,printBackground:true});}
+ finally{await page.emulateMedia({media:'screen'});await page.evaluate(()=>document.querySelector('main').classList.remove('bank-draft-print'));}
+ assert.equal(bankPdfBytes.subarray(0,4).toString(),'%PDF');
+ const bankPdfInspection=await page.evaluate(async bytes=>{
+   const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+   const task=pdf.getDocument({data:new Uint8Array(bytes),disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+   try{
+     const doc=await task.promise,pages=[];
+     for(let i=1;i<=doc.numPages;i++){
+       const p=await doc.getPage(i),v=p.getViewport({scale:1}),content=await p.getTextContent();
+       pages.push({width:v.width,height:v.height,text:content.items.map(x=>x.str??'').join(' ').replace(/\s+/g,' ')});
+     }
+     return pages;
+   }finally{await task.destroy();}
+ },[...bankPdfBytes]);
+ console.log('ACCOUNTING_BANK_PDF_DIAGNOSTIC '+JSON.stringify(bankPdfInspection.map(p=>({width:p.width,height:p.height,characters:p.text.length,hasDeposit:p.text.includes('TRAINING deposit'),hasCheque:p.text.includes('TRAINING cheque')}))));
+ assert.equal(bankPdfInspection.length,2);
+ assert.ok(bankPdfInspection.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3),'A4 portrait pages required');
+ assert.ok(bankPdfInspection[0].text.includes('TRAINING deposit')&&bankPdfInspection[1].text.includes('TRAINING cheque'));
+ assert.ok(bankPdfInspection[0].text.includes('125.00')&&bankPdfInspection[1].text.includes('115.00'));
+ console.log('ACCOUNTING_BANK_ACTUAL_PDF_PASS — generated Chromium PDF, parsed two A4 portrait pages, reviewed narrative and balances');
+
  await bank.getByRole('button',{name:'Use suggested opening balance 100.00 Cr (page 1)',exact:true}).click();
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
