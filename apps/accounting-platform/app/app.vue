@@ -1553,7 +1553,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <h3>{{asrlmSideLabel(side)}}</h3>
             <template v-if="bankPdfPages"><p class="bank-source-lineage">Parent PDF SHA-256: {{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></template>
             <p v-else class="bank-source-lineage">Source SHA-256: {{bankBatch}}</p>
-            <table><thead><tr><th v-for="(heading,j) in report.physical.headers" :key="j">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?report.physical.receipts:report.physical.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table>
+            <table><colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup><thead><tr><th v-for="(heading,j) in report.physical.headers" :key="j">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?report.physical.receipts:report.physical.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{value}}</td></tr></tbody></table>
           </div>
         </template>
       </div>
@@ -2066,7 +2066,23 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 @media screen{.upload-page{border-top:1px solid #ccd8de;margin-top:20px;padding-top:12px}.upload-page .check{justify-content:flex-start;gap:8px}.upload-page button{margin:5px 4px 5px 0}.upload-page .document-preview{max-height:650px}.upload-page .asrlm-draft table{min-width:950px}}
 @page asrlmSource{size:A4 portrait;margin:12mm}
 .bank-workspace .bank-print-content{display:none}.simple-asrlm .bank-workspace .document-preview{max-height:740px}.bank-register-preview table{min-width:850px;table-layout:fixed}.bank-register-preview th,.bank-register-preview td{overflow-wrap:anywhere;white-space:normal}.bank-workspace td input{min-width:100px;width:100%}.bank-workspace .table-scroll{margin:10px 0}
-@media print{main.bank-draft-print>header,main.bank-draft-print>section:not(.bank-workspace),main.bank-draft-print>.summary,main.bank-draft-print>footer{display:none!important}main.bank-draft-print>.bank-workspace{display:block!important;border:0;padding:0}main.bank-draft-print>.bank-workspace>:not(.bank-print-content){display:none!important}main.bank-draft-print .bank-print-content{display:block!important}main.bank-draft-print .bank-print-page{break-inside:avoid;break-after:page}main.bank-draft-print .bank-print-page:last-child{break-after:auto}main.bank-draft-print .bank-source-lineage{font-size:8pt;overflow-wrap:anywhere}main.bank-draft-print table{width:100%;white-space:normal;table-layout:fixed;font-size:9pt}main.bank-draft-print td,main.bank-draft-print th{overflow-wrap:anywhere;border:1px solid #333;padding:4px}}
+@page bankRegister{size:A4 portrait;margin:12mm}
+@media print{
+ body:has(main.bank-draft-print){page:bankRegister;margin:0;padding:0;background:white}
+ main.bank-draft-print{page:bankRegister;display:block;margin:0;padding:0;max-width:none}
+ main.bank-draft-print>:not(.bank-workspace){display:none!important}
+ main.bank-draft-print>.bank-workspace{display:block!important;border:0;border-radius:0;padding:0;margin:0}
+ main.bank-draft-print>.bank-workspace>:not(.bank-print-content){display:none!important}
+ main.bank-draft-print .bank-print-content{display:block!important}
+ main.bank-draft-print .bank-print-page{break-after:page}
+ main.bank-draft-print .bank-print-page:last-child{break-after:auto}
+ main.bank-draft-print .bank-print-page h2{font-size:13pt;margin:0 0 3mm}
+ main.bank-draft-print .bank-print-page h3{font-size:11pt;margin:2mm 0}
+ main.bank-draft-print .bank-print-page p{font-size:8pt;margin:1mm 0;overflow-wrap:anywhere}
+ main.bank-draft-print table{width:100%;min-width:0;white-space:normal;table-layout:fixed;font-size:8pt}
+ main.bank-draft-print td,main.bank-draft-print th{overflow-wrap:anywhere;border:1px solid #333;padding:1.5mm}
+ main.bank-draft-print th{font-size:7pt}
+}
 @media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt;overflow-wrap:anywhere}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 @media screen{.asrlm-draft input[aria-invalid="true"]{outline:2px solid #b45309;outline-offset:-2px;background:#fff7ed;color:#17212b}.asrlm-correction-panel{border:1px solid #b45309;padding:12px;margin:12px 0}.asrlm-correction-panel li{margin:8px 0}.asrlm-correction-panel select{max-width:100%}}
