@@ -1,0 +1,51 @@
+{
+  "id": "acc-24a-advisory-grid-deskew",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Bounded advisory grid-angle detection and explicit image correction",
+  "baseline": "3ccfd83fbbec27b051eccb06eb1967ad0139ddf6",
+  "objective": "Help users correct tilted ruled documents without altering source identity or silently changing financial OCR.",
+  "changes": [
+    "Estimate signed correction from separated thin ruling groups in normalized pixels.",
+    "Abstain on weak, ambiguous, thick, sparse or out-of-range evidence.",
+    "Advanced full-source suggestion updates manual angle only; existing Apply performs the correction.",
+    "Add domain and browser regression plus evidence marker."
+  ],
+  "decisions": [
+    {
+      "decision": "Use advisory geometry rather than automatic correction or new vision dependency",
+      "reason": "Physical scans and perspective accuracy remain unverified; preserve source identity and operator review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor integration",
+      "evidence": "#205 6/6 workflows, job 153179344583, merge 0922e93c1876681feb0bcd52caab787fcbfa993f; #206 4/4 workflows, job 153179834802, merge 3ccfd83fbbec27b051eccb06eb1967ad0139ddf6."
+    },
+    {
+      "status": "pending",
+      "claim": "Advisory deskew domain and actual browser acceptance",
+      "evidence": "Fresh exact-head CI and ACCOUNTING_GRID_DESKEW_PASS required."
+    }
+  ],
+  "risks": [
+    "Synthetic horizontal rulings only; no perspective, real handwriting or automatic page geometry acceptance.",
+    "Main-thread sampled pixel inspection is bounded but physical device timing unmeasured."
+  ],
+  "rollback": "Revert successor; existing manual deskew remains.",
+  "next": [
+    {
+      "task": "Verify exact-head CI",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Signed estimate, abstention, immutability, browser explicit apply and all prior review/export regressions pass."
+    },
+    {
+      "task": "Evaluate representative private synthetic/dummy photographed documents",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Record angle and extraction accuracy against independent reference; no real financial records in public Git."
+    }
+  ]
+}
