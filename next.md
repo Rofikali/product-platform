@@ -800,3 +800,8 @@ PR #191 merged b6013af8abb457457ddbec298435865cb25fa6dc after six passing PR che
 ### Bank statement source workflow — 2026-12-16
 
 PR #192 merged at 49db3dbb6477592306b6756d7cb4ff623b6b46a2 after six successful checks. Owner supplied bank statement and separate handwritten register layout privately; revised goal is original bank source to proposed ASRLM bank movement draft, not only handwritten register OCR. New candidate implements pure reconciliation foundation; actual PDF ingestion, bank-specific layout OCR, continuation assembly, reviewed register UI and export reuse remain pending. No owner documents in repository.
+
+
+### Finacle image extraction — 2026-12-16
+
+PR #193 merged at 65f01be11ce10ff3c15d828d113bd4271a84007a after six passing PR workflows. Finacle image-source candidate adds editable calibrated OCR lines, wrapped/cross-page assembly, manual header balance confirmation, reconciled monthly bank-only reports with existing exports. Verify candidate exact-head checks; next local PDF admission, automatic header extraction, improved calibration/continuations and actual private dummy scan acceptance. No public deployment.

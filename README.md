@@ -699,3 +699,8 @@ Accounting release candidate now produces an aggregate accounting-release-eviden
 ### Bank statement source workflow — 2026-12-16
 
 Accounting now has a candidate pure bank-statement reconciliation foundation for reviewed structured Finacle-style transaction rows. It preserves original source order/lineage and produces chronological monthly bank movement drafts, without inferring cash-only records or posting. PDF rendering, bank OCR extraction and generated register UI/export integration remain pending.
+
+
+### Finacle image extraction — 2026-12-16
+
+Finacle image extraction candidate: choose bank statement source mode, upload one/two ordered PNG/JPEG pages, inspect and adjust table calibration, edit lines, reconcile printed bank balances, confirm review and export a selected activity month as a derived bank-only ASRLM draft. PDF input and automatic header balances remain pending; experimental layout/OCR accuracy unverified on actual scans.

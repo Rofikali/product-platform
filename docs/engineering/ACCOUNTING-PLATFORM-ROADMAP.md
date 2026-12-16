@@ -318,3 +318,8 @@ Release-evidence packet candidate consolidates actual build/local export, OCR so
 ### Bank statement source workflow — 2026-12-16
 
 New bank-source workflow foundation: typed Finacle-style rows, original source lineage, chronological integer-paise reconciliation and monthly bank-only movement projection; source review and posting remain false. Next separately admit local PDF rendering and bank-specific OCR for multipage/continued rows, then use existing register/export engines for reviewed derived reports with explicit missing cash/folio/reference. No actual owner records committed.
+
+
+### Finacle image extraction — 2026-12-16
+
+Finacle image-source candidate adds local OCR geometry projection, wrapped date and continuation assembly, editable seven-column line review, bank balance reconciliation, monthly derived ASRLM bank-only report and existing CSV/XLSX/print integration. Exact-head CI pending; scanned PDF import and header extraction not implemented. Actual skewed private source acceptance remains unverified.
