@@ -1474,6 +1474,43 @@ try{
  assert.equal(measurements.length,4);
  assert.ok(measurements.some(m=>/[\u0980-\u09FF]/u.test(m.recognized)),'no Assamese-script recognition observed in any sample');
  console.log('ACCOUNTING_ASSAMESE_BENCHMARK_PASS — measured synthetic printed recognition; no handwriting or release acceptance claim');
+ // Paired measurements on the same degraded printed source, no automatic
+ // financial correction and no claim that enhancement always improves OCR.
+ const degradedAssamese=[];
+ for(const [id,expected,angle] of [['receipts','জমা ১০০০',6],['payments','খৰচ ২৫০',-5]]){
+   const bytes=await page.evaluate(async({text,angle})=>{
+     const c=document.createElement('canvas');c.width=1000;c.height=360;
+     const ctx=c.getContext('2d');ctx.fillStyle='#d8d2c8';ctx.fillRect(0,0,c.width,c.height);
+     ctx.translate(500,180);ctx.rotate(angle*Math.PI/180);ctx.font='80px AccountingBenchmark';ctx.fillStyle='#7b756e';ctx.textAlign='center';ctx.fillText(text,0,20);
+     return Array.from(new Uint8Array(await (await new Promise(resolve=>c.toBlob(resolve,'image/png'))).arrayBuffer()));
+   },{text:expected,angle});
+   await page.getByLabel('Select document image').setInputFiles({name:'synthetic-degraded-assamese.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+   await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+   await page.getByLabel('OCR language').selectOption('asm');
+   const original=await page.getByTestId('source-digest').textContent(),initial=await page.getByTestId('preview-digest').textContent();
+   const readMetrics=async()=>{
+     const start=performance.now();
+     await page.getByRole('button',{name:'Recognize text locally'}).click();
+     await draft.waitFor({timeout:70000});
+     const actual=normalize(await draft.inputValue()),reference=normalize(expected);
+     const result={characterEdits:edits(Array.from(reference),Array.from(actual)),referenceCharacters:Array.from(reference).length,wordEdits:edits(tokens(reference),tokens(actual)),referenceWords:tokens(reference).length,numericExact:JSON.stringify(digits(reference))===JSON.stringify(digits(actual)),elapsedMs:Math.round(performance.now()-start)};
+     await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Recognize text locally')?.disabled);
+     return result;
+   };
+   const before=await readMetrics();
+   await page.getByLabel('Manual deskew (degrees clockwise)').fill(String(-angle));
+   await page.getByLabel('Contrast (%)').fill('150');
+   await page.getByText('Convert to grayscale').click();
+   await page.getByLabel('Black and white threshold (0 disables)').fill('155');
+   await page.getByRole('button',{name:'Apply image preparation'}).click();
+   await page.waitForFunction(old=>{const value=document.querySelector('[data-testid="preview-digest"]')?.textContent;return !!value&&value!==old;},initial);
+   assert.equal(await page.getByTestId('source-digest').textContent(),original);
+   const after=await readMetrics();
+   degradedAssamese.push({id,angle,before,after});
+   await page.getByText('No posted transactions.').waitFor();
+   await page.getByRole('button',{name:'Clear document image'}).click();
+ }
+ console.log('ACCOUNTING_ASSAMESE_DEGRADED_PASS '+JSON.stringify({scope:'paired synthetic printed Assamese; known skew correction and contrast/threshold; not handwriting',samples:degradedAssamese}));
  // Actual Assamese-header table: mixed-script identifiers remain explicit,
  // never guessed; all values must match ground truth before the test posts.
  await page.reload();await advanced.check();
