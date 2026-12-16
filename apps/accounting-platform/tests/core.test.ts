@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1303,4 +1303,17 @@ test('advisory grid deskew is bounded, signed, conservative and nonmutating',()=
  }
  for(const source of [draw(0,1,0),draw(6,1,2),draw(0,8),draw(12),draw(15)])assert.equal(suggestGridDeskew(source,width,height),null)
  assert.throws(()=>suggestGridDeskew(new Uint8ClampedArray(4),800,1000),/GRID_DESKEW_PIXELS/)
+})
+
+test('independent ASRLM reference is source-bound, strict and aggregate-only',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json')),digest='a'.repeat(64)
+ const rows=Array.from({length:19},()=>Array<string>(9).fill(''))
+ rows[0]![3]='R101';rows[0]![4]='100'
+ const observed=rows.map(row=>[...row]);observed[0]![4]='101'
+ const before=JSON.stringify(observed),raw=JSON.stringify(['asrlm-reference-v1','receipt',digest,rows])
+ const m=measureAsrlmReferenceJson(f,'receipt',digest,observed,raw)
+ assert.equal(m.cells.exact,1);assert.equal(m.cells.different,1);assert.equal(m.numeric.exact,0)
+ assert.equal(JSON.stringify(observed),before);assert.ok(!JSON.stringify(m).includes('R101'))
+ for(const bad of ['invalid',JSON.stringify(['asrlm-reference-v1','payment',digest,rows]),JSON.stringify(['asrlm-reference-v1','receipt','b'.repeat(64),rows]),JSON.stringify(['asrlm-draft-v1','receipt',digest,rows]),JSON.stringify(['asrlm-reference-v1','receipt',digest,[null]]),JSON.stringify(['asrlm-reference-v1','receipt',digest,Array.from({length:19},()=>Array(9).fill(''))])])assert.throws(()=>measureAsrlmReferenceJson(f,'receipt',digest,observed,bad),/ASRLM_REFERENCE_/)
+ rows[0]![4]='[unclear]';assert.throws(()=>measureAsrlmReferenceJson(f,'receipt',digest,observed,JSON.stringify(['asrlm-reference-v1','receipt',digest,rows])),/ASRLM_REFERENCE_UNRESOLVED/)
 })
