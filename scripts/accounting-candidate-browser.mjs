@@ -626,12 +626,12 @@ try{
  }
  assert.ok(await bank.locator('tbody tr').count()>0);
  const firstLayout=bank.getByText('Adjust transaction-table boundaries',{exact:true}).first();await firstLayout.click();
- const firstPanel=bank.locator('details').filter({has:firstLayout});
+ const firstPanel=firstLayout.locator('..');
  await firstPanel.getByRole('button',{name:'Use scanned first-page layout'}).click();
  assert.equal(await firstPanel.getByLabel('Top',{exact:true}).inputValue(),'428');
  await firstPanel.getByRole('button',{name:'Reproject page 1'}).click();
  const secondLayout=bank.getByText('Adjust transaction-table boundaries',{exact:true}).nth(1);await secondLayout.click();
- const secondPanel=bank.locator('details').filter({has:secondLayout});
+ const secondPanel=secondLayout.locator('..');
  await secondPanel.getByRole('button',{name:'Use scanned continuation layout'}).click();
  assert.equal(await secondPanel.getByLabel('Top',{exact:true}).inputValue(),'80');
  await secondPanel.getByRole('button',{name:'Reproject page 2'}).click();
