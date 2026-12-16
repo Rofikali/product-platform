@@ -1,0 +1,46 @@
+{
+  "id": "acc-32-finacle-multi-month-print",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Monthly bank reconciliation summary and bounded all-activity-month print",
+  "baseline": "c0271f7fcaf9b14f7b3e69fca7610063d7b73110",
+  "objective": "Turn reviewed bank movements into chronological month-wise cash-book drafts in one print operation without fabricating missing months or cash balances.",
+  "changes": [
+    "Display exact observed activity-month counts and reconciled bank totals.",
+    "Add explicit all-month print/PDF for up to 12 activity months, receipt then payment nine physical cells, source identities and coverage notes.",
+    "Preserve selected-month outputs and invalidate print on source-review revocation.",
+    "Synthetic two-month browser regression with exact balances and print sections."
+  ],
+  "decisions": [
+    {
+      "decision": "Limit batch print to 12 observed months; do not generate missing calendar months",
+      "reason": "Bound output and avoid implying unobserved coverage, cash or complete books."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Monthly totals and reviewed all-month print acceptance",
+      "evidence": "Fresh exact-head CI requires ACCOUNTING_BANK_MONTH_BATCH_PASS."
+    }
+  ],
+  "risks": [
+    "Browser print DOM acceptance is not actual PDF/physical pagination; long tables may span physical pages.",
+    "Private source accuracy and devices remain unobserved."
+  ],
+  "rollback": "Revert successor; existing selected-month report outputs remain.",
+  "next": [
+    {
+      "task": "Verify predecessor and exact-head CI",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Two exact monthly balances, four print sections, review revocation and existing exports pass."
+    },
+    {
+      "task": "Print reviewed synthetic month series and inspect independent PDF",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Compare all totals, glyphs, margins and actual pages; no real records committed."
+    }
+  ]
+}
