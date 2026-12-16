@@ -31,7 +31,7 @@ try{
  copyFileSync(join(accepted,'pnpm-workspace.yaml'),join(work,'pnpm-workspace.yaml'));
  const file=join(work,manifest),pkg=JSON.parse(readFileSync(predecessorManifest,'utf8'));
  assert.ok(!Object.hasOwn(pkg.dependencies,'pdfjs-dist'));pkg.dependencies['pdfjs-dist']=version;
- const proposedManifest=JSON.stringify(pkg,null,2)+'\n';assert.equal(proposedManifest,readFileSync(join(root,manifest),'utf8'),'admitted manifest mismatch');writeFileSync(file,proposedManifest);
+ const proposedManifest=JSON.stringify(pkg,null,2)+'\n';assert.equal(proposedManifest,readFileSync(join(root,'migration/accounting-pdf-workspace-verified/pdf-manifest.json'),'utf8'),'admitted manifest mismatch');writeFileSync(file,proposedManifest);
  run('pnpm',['install','--lockfile-only','--ignore-scripts','--strict-peer-dependencies']);
  const lock=readFileSync(join(work,'pnpm-lock.yaml')),policy=readFileSync(join(work,'pnpm-workspace.yaml'));
  assert.deepEqual(policy,readFileSync(join(accepted,'pnpm-workspace.yaml')),'policy drift');

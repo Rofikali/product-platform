@@ -51,7 +51,7 @@ try{
  assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  const advanced=page.getByRole('checkbox',{name:'Advanced tools',exact:true});
- const dataExports=page.getByRole('checkbox',{name:'Show advanced data exports (CSV / temporary Excel)',exact:true});
+ const dataExports=page.getByRole('checkbox',{name:'Show advanced data exports (CSV)',exact:true});
  assert.equal(await dataExports.isChecked(),false);await dataExports.check();
  assert.equal(await page.locator('input[type=file][accept="application/pdf,.pdf,image/png,image/jpeg"]').count(),1);
  assert.equal(await page.getByLabel('Upload ASRLM page and extract',{exact:true}).isVisible(),true);
@@ -260,21 +260,6 @@ try{
  const exported=await readFile(await download.path(),'utf8');
  assert.ok(exported.includes('"2025-04",0.00,1300.00,20.00,1280.00,0.00,0.00,0.00,0.00,"3"'));
  assert.ok(exported.startsWith('\uFEFF"TRAINING'));
- const xlsxDownload=async(type,profile='SHG',start='2025-04-01')=>{
-   await page.getByLabel('Report to export').selectOption(type);
-   const pending=page.waitForEvent('download');
-   await page.getByRole('button',{name:'Download report XLSX'}).click();
-   const file=await pending, path=await file.path();
-   assert.equal(file.suggestedFilename(),'training-'+profile+'-'+start+'-'+type+'.xlsx');
-   execFileSync('unzip',['-tq',path],{stdio:'pipe'});
-   const members=execFileSync('unzip',['-Z1',path],{encoding:'utf8'}).split('\n');
-   assert.ok(members.includes('xl/workbook.xml')&&members.includes('[Content_Types].xml'));
-   assert.ok(!members.some(x=>/externalLinks|vbaProject|embeddings/.test(x)));
-   const sheet=execFileSync('unzip',['-p',path,'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
-   assert.ok(!/<(?:\w+:)?f(?:\s|>)/.test(sheet),'formula cells not allowed');
-   const strings=members.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',path,'xl/sharedStrings.xml'],{encoding:'utf8'}):'';
-   return {sheet,strings};
- };
  const journal=page.getByRole('region',{name:'General journal',exact:true});
  assert.equal(await journal.getByRole('row').count(),7);
  await page.getByLabel('Report to export').selectOption('journal');
@@ -287,9 +272,7 @@ try{
  assert.ok(journalCsv.includes('"\'=1+2"'));
  assert.ok(journalCsv.includes(',300.00,0.00,"",""'));
  assert.ok(journalCsv.includes(',0.00,300.00,"",""'));
- const journalXlsx=await xlsxDownload('journal');
- assert.ok(journalXlsx.sheet.includes('<v>300</v>'));
- console.log('ACCOUNTING_GENERAL_JOURNAL_PASS — posted debit/credit lines and CSV/XLSX');
+ console.log('ACCOUNTING_GENERAL_JOURNAL_PASS — posted debit/credit lines and CSV');
  await page.getByLabel('Financial statement date').fill('2025-04-06');
  const cutoff=page.getByRole('region',{name:'Cutoff trial balance'});
  await cutoff.getByRole('cell',{name:'1,300.00',exact:true}).first().waitFor();
@@ -301,14 +284,9 @@ try{
  const cutoffCsv=await readFile(await cutoffFile.path(),'utf8');
  assert.ok(cutoffCsv.includes('"2025-04-06","Trial balance","Cash",1300.00,0.00,""'));
  assert.ok(cutoffCsv.includes('"2025-04-06","Income and expenditure","Expense","","",0.00'));
- const cutoffXlsxPending=page.waitForEvent('download');
- await page.getByRole('button',{name:'Download report XLSX'}).click();
- const cutoffXlsx=await cutoffXlsxPending;
- assert.equal(cutoffXlsx.suggestedFilename(),'training-SHG-2025-04-01-as-of-2025-04-06.xlsx');
- execFileSync('unzip',['-tq',await cutoffXlsx.path()],{stdio:'pipe'});
  await page.getByLabel('Financial statement date').fill('2025-04-07');
  await cutoff.getByRole('cell',{name:'1,280.00',exact:true}).first().waitFor();
- console.log('ACCOUNTING_CUTOFF_STATEMENTS_PASS — historical trial balance, exact CSV and XLSX');
+ console.log('ACCOUNTING_CUTOFF_STATEMENTS_PASS — historical trial balance, exact CSV');
  await page.getByLabel('Movement start date').fill('2025-04-06');
  await page.getByLabel('Movement end date').fill('2025-04-07');
  const movementTable=page.getByRole('region',{name:'Account movement table',exact:true});
@@ -322,11 +300,6 @@ try{
  const movementCsv=await readFile(await movementFile.path(),'utf8');
  assert.ok(movementCsv.includes('"2025-04-06","2025-04-07","Account movement","Cash",1000.00,1280.00,280.00'));
  assert.ok(movementCsv.includes('"2025-04-06","2025-04-07","Period results","Surplus / deficit","","",-20.00'));
- const movementXlsxPending=page.waitForEvent('download');
- await page.getByRole('button',{name:'Download report XLSX'}).click();
- const movementXlsx=await movementXlsxPending;
- assert.equal(movementXlsx.suggestedFilename(),'training-SHG-2025-04-01-movement-2025-04-06-2025-04-07.xlsx');
- execFileSync('unzip',['-tq',await movementXlsx.path()],{stdio:'pipe'});
  await page.getByLabel('Movement end date').fill('2025-04-05');
  await page.getByRole('region',{name:'Period movement report',exact:true}).getByRole('alert').waitFor();
  await page.getByRole('button',{name:'Download report CSV'}).click();
@@ -346,12 +319,7 @@ try{
  assert.ok(ledgerCsv.includes('"\'=1+2"'));
  await page.getByLabel('Ledger account').selectOption('savings');
  await ledger.getByRole('cell',{name:'1,300.00',exact:true}).first().waitFor();
- const ledgerXlsxDownload=page.waitForEvent('download');
- await page.getByRole('button',{name:'Download report XLSX'}).click();
- const ledgerXlsx=await ledgerXlsxDownload;
- assert.equal(ledgerXlsx.suggestedFilename(),'training-SHG-2025-04-01-ledger-savings.xlsx');
- execFileSync('unzip',['-tq',await ledgerXlsx.path()],{stdio:'pipe'});
- console.log('ACCOUNTING_GENERAL_LEDGER_PASS — cash and savings projections, CSV totals and XLSX integrity');
+ console.log('ACCOUNTING_GENERAL_LEDGER_PASS — cash and savings projections, CSV totals');
  await page.getByLabel('Subsidiary party').selectOption('M01');
  await page.getByLabel('Subsidiary account').selectOption('savings');
  const subsidiary=page.getByRole('region',{name:'Subsidiary ledger',exact:true});
@@ -365,21 +333,7 @@ try{
  assert.ok(partyCsv.includes('"Period movement and closing balance","","",0.00,1300.00,0.00,1300.00'));
  assert.ok(!partyCsv.includes('"B2"'));
  console.log('ACCOUNTING_SUBSIDIARY_LEDGER_PASS — selected member and account, exact CSV totals');
- // Ten downloads already occurred in this rapid test phase. Chromium LocalFrame
- // allows ten burst requests and resets after one second; model human pacing.
- // Keep every real download and content assertion, and do not change browser policy.
- await new Promise(resolve=>setTimeout(resolve,1100));
- const monthlyXlsx=await xlsxDownload('monthly');
- const numeric=await page.evaluate(xml=>{
-   const doc=new DOMParser().parseFromString(xml,'application/xml');
-   if(doc.querySelector('parsererror'))throw Error('Invalid worksheet XML');
-   return Object.fromEntries(Array.from(doc.getElementsByTagNameNS('*','c')).filter(c=>['C3','D3','E3'].includes(c.getAttribute('r'))).map(c=>[c.getAttribute('r'),{type:c.getAttribute('t')??'n',value:Number(c.getElementsByTagNameNS('*','v')[0]?.textContent)}]));
- },monthlyXlsx.sheet);
- assert.deepEqual(numeric,{C3:{type:'n',value:1300},D3:{type:'n',value:20},E3:{type:'n',value:1280}});
- const receiptXlsx=await xlsxDownload('receipt');
- assert.ok((receiptXlsx.sheet+receiptXlsx.strings).includes('=1+2'),'formula-like voucher must remain text');
- console.log('ACCOUNTING_XLSX_PASS — ZIP integrity, typed numeric report totals, literal formula-like reference');
-
+ await page.waitForTimeout(1100);
  await page.emulateMedia({media:'print'});
  assert.equal(await page.getByRole('region',{name:'Cash and bank book table'}).isVisible(),true);
  assert.equal(await page.getByRole('button',{name:'Map reviewed table'}).isVisible(),false);
@@ -532,20 +486,13 @@ try{
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
  const reconciled=bank.getByRole('region',{name:'Reconciled bank statement',exact:true});
  await reconciled.waitFor();
- for(const name of ['Download bank draft CSV','Download bank draft Excel','Print bank draft / PDF'])assert.equal(await reconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
+ for(const name of ['Download bank draft CSV','Print bank draft / PDF','Prepare bank Receipts PNG','Prepare bank Payments JPG'])assert.equal(await reconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  const downloadBank=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
  const bankFile=await downloadBank;
  assert.equal(bankFile.suggestedFilename(),'training-bank-draft-2024-03.csv');
  const bankCsv=await readFile(await bankFile.path(),'utf8');
  assert.ok(bankCsv.includes('BANK-STATEMENT-DERIVED TRAINING DRAFT')&&bankCsv.includes('115.00')&&bankCsv.includes('TRAINING cheque'));
- const bankExcelPending=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft Excel',exact:true}).click();
- const bankExcel=await bankExcelPending;assert.equal(bankExcel.suggestedFilename(),'training-bank-draft-2024-03.xlsx');
- const bankExcelPath=await bankExcel.path();execFileSync('unzip',['-tq',bankExcelPath],{stdio:'pipe'});
- const bankSheet=execFileSync('unzip',['-p',bankExcelPath,'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
- const bankMembers=execFileSync('unzip',['-Z1',bankExcelPath],{encoding:'utf8'}).split('\n');
- const bankStrings=bankMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',bankExcelPath,'xl/sharedStrings.xml'],{encoding:'utf8'}):'';
- assert.ok((bankSheet+bankStrings).includes('TRAINING cheque'));assert.match(bankSheet,/<v>115<\/v>/);
  await page.evaluate(()=>{window.__bankOriginalPrint=window.print;window.print=()=>{window.__bankPrintSnapshot={active:document.querySelector('main').classList.contains('bank-draft-print'),pages:Array.from(document.querySelectorAll('.bank-print-page')).map(e=>e.textContent)};};});
  await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).click();
  const bankPrintSnapshot=await page.evaluate(()=>{const v=window.__bankPrintSnapshot;window.print=window.__bankOriginalPrint;delete window.__bankOriginalPrint;delete window.__bankPrintSnapshot;return v;});
@@ -554,7 +501,7 @@ try{
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
- console.log('ACCOUNTING_FINACLE_HEADER_EXPORT_PASS — explicit OCR header candidates, reviewed Excel ZIP and print handoff, review reset');
+ console.log('ACCOUNTING_FINACLE_HEADER_EXPORT_PASS — explicit OCR header candidates, reviewed CSV and print handoff, review reset');
  await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
@@ -624,7 +571,7 @@ try{
    assert.equal(await grid.getByLabel('ASRLM source row 1 ৰচিদ নং',{exact:true}).inputValue(),ref);
    assert.equal(await grid.getByLabel('ASRLM source row 1 নগদ (rupees)',{exact:true}).inputValue(),'450');
    assert.equal(await grid.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
-   for(const name of ['Save & download CSV','Save & download Excel','Save & print / PDF']){
+   for(const name of ['Save & download CSV','Save & print / PDF','Save & prepare PNG','Save & prepare JPG']){
      const action=grid.getByRole('button',{name,exact:true});assert.equal(await action.isVisible(),true);assert.equal(await action.isDisabled(),true);
    }
  }
@@ -803,23 +750,13 @@ try{
  const pairCsvLines=pairCsvText.replace(/^\uFEFF/,'').trimEnd().split('\r\n');
  assert.equal(pairCsvLines.length,51);
  assert.ok(pairCsvText.indexOf('"R101"')<pairCsvText.indexOf('"V101"'));
- const combinedExcelPending=page.waitForEvent('download');
- await reviewedPair.getByRole('button',{name:'Download both pages Excel',exact:true}).click();
- const combinedExcel=await combinedExcelPending;assert.equal(combinedExcel.suggestedFilename(),'training-asrlm-source-both.xlsx');
- const combinedExcelPath=await combinedExcel.path();
- execFileSync('unzip',['-tq',combinedExcelPath],{stdio:'pipe'});
- const combinedMembers=execFileSync('unzip',['-Z1',combinedExcelPath],{encoding:'utf8'}).split('\n');
- const combinedSheet=execFileSync('unzip',['-p',combinedExcelPath,'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
- const combinedStrings=combinedMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',combinedExcelPath,'xl/sharedStrings.xml'],{encoding:'utf8'}):'';
- assert.ok(!/<f(?:\s|>)/.test(combinedSheet));assert.ok(!combinedMembers.some(n=>n.includes('externalLinks')));
- for(const value of ['R101','V101','আগৰ জমা','হাতত থকা জমা'])assert.ok((combinedSheet+combinedStrings).includes(value),'missing source cell '+value);
  // Print selects both original source sheets. Do not claim physical page
  // fidelity from this DOM check; retain the separate actual PDF regression.
  await page.evaluate(()=>{window.__pairPrintOriginal=window.print;window.print=()=>{window.__pairPrintText=Array.from(document.querySelectorAll('.asrlm-print-sheet')).map(e=>e.textContent);};});
  await reviewedPair.getByRole('button',{name:'Print both reviewed source pages / Save as PDF'}).click();
  const pairPrint=await page.evaluate(()=>{const v=window.__pairPrintText;window.print=window.__pairPrintOriginal;delete window.__pairPrintOriginal;delete window.__pairPrintText;return v;});
  assert.equal(pairPrint.length,2);assert.ok(pairPrint[0].includes('R101'));assert.ok(pairPrint[1].includes('V101'));
- console.log('ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS — actual paired OCR, corrected reviewed drafts, combined CSV and XLSX, two-sheet print selection');
+ console.log('ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS — actual paired OCR, corrected reviewed drafts, combined CSV, two-sheet print selection');
 
  // Primary image downloads are real Canvas output, not source images.
  await dataExports.uncheck();
@@ -838,6 +775,8 @@ try{
    await preparedImages.getByRole('button',{name:'Clear prepared images',exact:true}).click();
  }
  await dataExports.check();
+ assert.equal(await page.getByRole('button',{name:/Excel|XLSX/i}).count(),0);
+ console.log('ACCOUNTING_EXCEL_RETIREMENT_PASS — advanced CSV remains, no spreadsheet download controls');
  console.log('ACCOUNTING_DOCUMENT_IMAGE_EXPORT_PASS — actual reviewed PNG/JPEG, A4 pixels, local font, data formats hidden by default');
 
 
@@ -884,11 +823,6 @@ try{
  const pdfPairCsvPending=page.waitForEvent('download');await reviewedPair.getByRole('button',{name:'Download both pages CSV',exact:true}).click();
  const pdfPairCsv=await readFile(await (await pdfPairCsvPending).path(),'utf8');
  assert.ok(pdfPairCsv.includes(pairPdfHash)&&pdfPairCsv.includes('PDF page 1/2')&&pdfPairCsv.includes('PDF page 2/2')&&rasterHashes.every(h=>pdfPairCsv.includes(h)));
- const pdfPairExcelPending=page.waitForEvent('download');await reviewedPair.getByRole('button',{name:'Download both pages Excel',exact:true}).click();
- const pdfPairExcel=await (await pdfPairExcelPending).path();execFileSync('unzip',['-tq',pdfPairExcel],{stdio:'pipe'});
- const pdfPairMembers=execFileSync('unzip',['-Z1',pdfPairExcel],{encoding:'utf8'}).split('\n');
- const pdfPairXml=execFileSync('unzip',['-p',pdfPairExcel,'xl/worksheets/sheet1.xml'],{encoding:'utf8'})+(pdfPairMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',pdfPairExcel,'xl/sharedStrings.xml'],{encoding:'utf8'}):'');
- assert.ok(pdfPairXml.includes(pairPdfHash)&&rasterHashes.every(h=>pdfPairXml.includes(h)));
  await page.evaluate(()=>{window.__pdfOriginalPrint=window.print;window.print=()=>{window.__pdfPrintText=Array.from(document.querySelectorAll('.asrlm-print-sheet')).map(e=>e.textContent);};});
  await reviewedPair.getByRole('button',{name:'Print both reviewed source pages / Save as PDF'}).click();
  const pdfPrint=await page.evaluate(()=>{const v=window.__pdfPrintText;window.print=window.__pdfOriginalPrint;delete window.__pdfOriginalPrint;delete window.__pdfPrintText;return v;});
@@ -898,7 +832,7 @@ try{
  await reviewedPair.getByRole('button',{name:'Remove Payments source page',exact:true}).click();
  await reviewedPair.getByText('Receipts — No retained source page',{exact:true}).waitFor();
  await reviewedPair.getByText('Payments — No retained source page',{exact:true}).waitFor();
- console.log('ACCOUNTING_ASRLM_PDF_PAIR_PASS — two raster pages, actual OCR, parent/raster evidence, reviewed CSV/XLSX and print handoff');
+ console.log('ACCOUNTING_ASRLM_PDF_PAIR_PASS — two raster pages, actual OCR, parent/raster evidence, reviewed CSV and print handoff');
 
  await advanced.check();
  await page.getByText('No posted transactions.').waitFor();
@@ -943,11 +877,8 @@ try{
  const retained=page.getByRole('region',{name:'Reviewed ASRLM source pages',exact:true});
  await retained.getByText(/Paired source arithmetic matched/).waitFor();
  await page.waitForTimeout(1100);
- const sourceExcel=page.waitForEvent('download');
- await retained.getByRole('button',{name:'Download Receipts source XLSX',exact:true}).click();
- const sourceFile=await sourceExcel;assert.equal(sourceFile.suggestedFilename(),'training-asrlm-source-receipt.xlsx');
- const sourceZip=execFileSync('unzip',['-p',await sourceFile.path(),'xl/worksheets/sheet1.xml'],{encoding:'utf8'});
- assert.match(sourceZip,/<worksheet/);assert.ok(!sourceZip.includes('<f>'));
+ const sourceCsvPending=page.waitForEvent('download');await retained.getByRole('button',{name:'Download Receipts source CSV',exact:true}).click();
+ const sourceCsv=await sourceCsvPending;assert.equal(sourceCsv.suggestedFilename(),'training-asrlm-source-receipt.csv');assert.ok((await readFile(await sourceCsv.path(),'utf8')).includes('আগৰ জমা'));
  await page.getByText('No posted transactions.').waitFor();
  // Verify print selection and exact source text; physical PDF/print acceptance remains separate.
  await page.evaluate(()=>{window.__asrlmOriginalPrint=window.print;window.print=()=>{
@@ -1156,14 +1087,6 @@ try{
  assert.equal(interimFile.suggestedFilename(),'training-VO-2026-04-01-reconciliation.csv');
  const interimCsv=await readFile(await interimFile.path(),'utf8');
  assert.ok(interimCsv.includes('"Cash",1500.00,1499.00,-1.00,"Mismatch","1"'));
- const interimXlsx=await xlsxDownload('reconciliation','VO','2026-04-01');
- assert.ok((interimXlsx.sheet+interimXlsx.strings).includes('Training interim count'));
- const difference=await page.evaluate(xml=>{
-   const doc=new DOMParser().parseFromString(xml,'application/xml');
-   const cell=Array.from(doc.getElementsByTagNameNS('*','c')).find(c=>c.getAttribute('r')==='F3');
-   return {type:cell?.getAttribute('t')??'n',value:Number(cell?.getElementsByTagNameNS('*','v')[0]?.textContent)};
- },interimXlsx.sheet);
- assert.deepEqual(difference,{type:'n',value:-1});
  await page.getByLabel('Observed cash (₹)').fill('1500');
  assert.equal(await interim.getByRole('status').count(),0);
  await page.getByRole('button',{name:'Calculate reconciliation'}).click();
@@ -1398,16 +1321,11 @@ try{
  const offlineReconciled=offlineBank.getByRole('region',{name:'Reconciled bank statement',exact:true});await offlineReconciled.waitFor();
  assert.match(await offlineReconciled.getByText(/Bank balances reconcile:/).textContent(),/2 transactions/);
  const crossPageRow=offlineReconciled.getByRole('row').filter({hasText:'TRAINING cheque'});assert.match(await crossPageRow.textContent(),/1–2/);
- for(const name of ['Download bank draft CSV','Download bank draft Excel','Print bank draft / PDF'])assert.equal(await offlineReconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
+ for(const name of ['Download bank draft CSV','Print bank draft / PDF','Prepare bank Receipts PNG','Prepare bank Payments JPG'])assert.equal(await offlineReconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
  await offlineReconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  const offlineCsvPending=page.waitForEvent('download');await offlineReconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
  const offlineCsv=await readFile(await (await offlineCsvPending).path(),'utf8');
  assert.ok(offlineCsv.includes(offlinePdfHash)&&offlineRasterHashes.every(h=>offlineCsv.includes(h))&&offlineCsv.includes('1–2')&&offlineCsv.includes('TRAINING cheque'));
- const offlineExcelPending=page.waitForEvent('download');await offlineReconciled.getByRole('button',{name:'Download bank draft Excel',exact:true}).click();
- const offlineExcel=await (await offlineExcelPending).path();execFileSync('unzip',['-tq',offlineExcel],{stdio:'pipe'});
- const offlineMembers=execFileSync('unzip',['-Z1',offlineExcel],{encoding:'utf8'}).split('\n');
- const offlineXml=execFileSync('unzip',['-p',offlineExcel,'xl/worksheets/sheet1.xml'],{encoding:'utf8'})+(offlineMembers.includes('xl/sharedStrings.xml')?execFileSync('unzip',['-p',offlineExcel,'xl/sharedStrings.xml'],{encoding:'utf8'}):'');
- assert.ok(offlineXml.includes(offlinePdfHash)&&offlineRasterHashes.every(h=>offlineXml.includes(h))&&offlineXml.includes('1–2'));
  await page.evaluate(()=>{window.__offlinePrint=window.print;window.print=()=>{window.__offlinePrintText=Array.from(document.querySelectorAll('.bank-print-page')).map(e=>e.textContent);};});
  await offlineReconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).click();
  const offlinePrint=await page.evaluate(()=>{const v=window.__offlinePrintText;window.print=window.__offlinePrint;delete window.__offlinePrint;delete window.__offlinePrintText;return v;});
@@ -1418,7 +1336,7 @@ try{
  await page.getByText('No posted transactions.').waitFor();
  const offlineKeysAfter=await page.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.startsWith('accounting-static-v1-'));return (await (await caches.open(name)).keys()).map(r=>r.url).sort();});
  assert.deepEqual(offlineKeysAfter,[...cacheInventory.keys].sort(),'PDF inputs and derived financial data must not enter asset cache');
- console.log('ACCOUNTING_FINACLE_OFFLINE_PDF_PASS — two-page local OCR offline, cross-page reconciliation, reviewed CSV/XLSX and print lineage, unchanged cache');
+ console.log('ACCOUNTING_FINACLE_OFFLINE_PDF_PASS — two-page local OCR offline, cross-page reconciliation, reviewed CSV and print lineage, unchanged cache');
 
  await page.context().setOffline(false);
  await page.getByText(offlineConsent).click();
@@ -1579,14 +1497,6 @@ try{
  const timingCsv=await readFile(await timingFile.path(),'utf8');
  assert.ok(timingCsv.includes('"Deposit in transit","D1","2026-04-01","DEP1","Deposit slip pending credit",200.00'));
  assert.ok(timingCsv.includes('"Remaining difference — matched","","","","",0.00'));
- const timingXlsx=await xlsxDownload('bank-timing','VO','2026-04-01');
- assert.ok((timingXlsx.sheet+timingXlsx.strings).includes('Deposit slip pending credit'));
- const timingAmount=await page.evaluate(xml=>{
-   const doc=new DOMParser().parseFromString(xml,'application/xml');
-   const cell=Array.from(doc.getElementsByTagNameNS('*','c')).find(c=>c.getAttribute('r')==='H6');
-   return {type:cell?.getAttribute('t')??'n',value:Number(cell?.getElementsByTagNameNS('*','v')[0]?.textContent)};
- },timingXlsx.sheet);
- assert.deepEqual(timingAmount,{type:'n',value:200});
  await timing.getByRole('button',{name:'Remove timing item D1'}).click();
  assert.equal(await timing.getByRole('status').count(),0);
  await timing.getByRole('button',{name:'Calculate bank timing reconciliation'}).click();

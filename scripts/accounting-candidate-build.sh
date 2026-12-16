@@ -21,13 +21,14 @@ git archive HEAD | tar -x -C "$tmp"
  cd "$tmp"
  # Use the exact committed, independently accepted lock; no registry
  # re-resolution. Verify against the unchanged canonical baseline before copy.
- node scripts/accounting-workspace-pin.mjs --pdf "$root" "$(pnpm --version)"
- cp -- migration/accounting-pdf-workspace-verified/pnpm-lock.yaml pnpm-lock.yaml
+ node scripts/accounting-workspace-pin.mjs --document-only "$root" "$(pnpm --version)"
+ cp -- migration/accounting-pdf-workspace-verified/document-only-lock.yaml pnpm-lock.yaml
  cp -- migration/accounting-workspace-verified/pnpm-workspace.yaml pnpm-workspace.yaml
  node scripts/accounting-admission-delta.mjs "$root/pnpm-lock.yaml" pnpm-lock.yaml "$root/pnpm-workspace.yaml" pnpm-workspace.yaml | tee "$tmp/preserved-admission.log"
  lock_before="$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
  pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
  test "$lock_before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
+ test ! -e apps/accounting-platform/node_modules/write-excel-file
  pnpm audit --audit-level low
  # Build-only, exact npm versions and frozen lock integrity. Do not commit models.
  node --input-type=module - <<'NODE'
@@ -193,6 +194,7 @@ NODE
  const fontPackage=installed.find(i=>i.name==='@fontsource/noto-sans-bengali'&&i.version===font.version);assert.ok(fontPackage);assert.equal(fontPackage.license,font.license);
  for(const asset of font.assets){const b=regular(join(root,'document-fonts',asset.path),1024*1024);assert.equal(b.length,asset.bytes);assert.equal(hash(b),asset.sha256);}
  const copiedFont={manifestSha256:hash(fontBytes),version:font.version,declaredLicense:font.license,assets:font.assets,noticeFiles:fontPackage.notices,status:'review-required'};
+ assert.ok(!installed.some(i=>['write-excel-file','archiver-node','fflate'].includes(i.name)),'retired Excel dependency in installed inventory');
  const evidence={schema:1,copiedPdf,copiedFont,status:'review-leads-not-redistribution-clearance',publicationAuthorized:false,lockSha256:hash(regular('pnpm-lock.yaml',1024*1024)),vite:{path:reportPath,sha256:hash(reportBytes),reportedIdentities:rows.length,thirdParty:bundle,firstPartyReported:local,noticeGaps:bundle.filter(r=>r.reviewStatus==='notice-gap-review-required').length},copiedOcr:{manifestSha256:hash(ocrBytes),packages:copied,upstreamProvenance:upstream},firstPartyWorkspace:workspaces,installed:{identities:installed.length,conventional:installed.filter(r=>r.notices.length).length,leads:installed.filter(r=>!r.notices.length).map(({name,version,license,status})=>({name,version,license,status}))},limitations:['Vite report does not prove complete runtime attribution, especially worker chunks, CSS, generated code and copied assets.','OCR package declarations and model source licenses must be independently reconciled; no missing notice is treated as cleared.','First-party and original imported source rights are outside this automated review.']};
  const bytes=JSON.stringify(evidence,null,2)+'\n';
  assert.ok(Buffer.byteLength(bytes)<=1024*1024);
@@ -335,7 +337,7 @@ NODE
    cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$tmp/preview-browser.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    # Keep only synthetic aggregate browser measurements in the evidence packet.
-   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_OFFLINE_PDF_PASS |DOCUMENT_IMAGE_EXPORT_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_OFFLINE_PDF_PASS |DOCUMENT_IMAGE_EXPORT_PASS |EXCEL_RETIREMENT_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -384,7 +386,7 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  for(const asset of notices.copiedPdf.assets)assert.ok(inventory.files.some(f=>f.path==='pdf/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256));
  assert.ok(inventory.files.some(f=>f.path==='document-fonts/manifest.json'&&f.sha256===notices.copiedFont.manifestSha256));
  for(const asset of notices.copiedFont.assets)assert.ok(inventory.files.some(f=>f.path==='document-fonts/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256));
- const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_FINACLE_OFFLINE_PDF_PASS','ACCOUNTING_DOCUMENT_IMAGE_EXPORT_PASS','ACCOUNTING_ASRLM_PDF_PAIR_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
+ const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_FINACLE_OFFLINE_PDF_PASS','ACCOUNTING_DOCUMENT_IMAGE_EXPORT_PASS','ACCOUNTING_EXCEL_RETIREMENT_PASS','ACCOUNTING_ASRLM_PDF_PAIR_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
  for(const marker of markers)one(lines,marker);
  const grids=matching(lines,'ACCOUNTING_PRINTED_FULL_GRID_METRICS').map(x=>JSON.parse(x.slice('ACCOUNTING_PRINTED_FULL_GRID_METRICS '.length)));
  assert.equal(grids.length,6);
