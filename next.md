@@ -850,3 +850,6 @@ Stacked on PR #198 exact head cc7224b9cb37a5874be107c4bd770bc0744618d9 while ful
 ### ACC-14 — Offline two-page Finacle PDF acceptance — 2026-12-16
 
 Stacked on #199 exact head 20c7088647c6468845d2794167f9d58a63f4fb23 without restarting the open predecessor CI. Adds actual browser regression using independent synthetic two-page raster bank PDF while disconnected after verified offline cache setup. Tests mixed-source rejection, both page OCR fragments, explicit cross-page date completion and running-balance reconciliation, review-gated CSV/XLSX/print, exact original/raster hashes in each print sheet, and unchanged static cache inventory (no private source/draft caching). Print stylesheet explicitly separates receipt and payment sections. No dependency or canonical root change. Physical print, real representative source and hostile-document acceptance remain unobserved; no publication authorized. Verify predecessor chain first, retarget and rerun exact successor CI before merge.
+
+
+ACC-13 CI correction: job 153161959587 passed earlier bank PDF and image pair regressions but timed out before new ASRLM PDF upload because the advanced-only project reset button was hidden. The test now removes both retained pages using visible simple-mode controls and checks empty retained state; no application review or acceptance gate was relaxed. Fresh CI required.

@@ -821,7 +821,10 @@ try{
 
  // The existing two-image test above remains unchanged. Exercise the same
  // review and retained pair using an independently constructed two-page PDF.
- await page.getByRole('button',{name:'Clear training project'}).click();
+ await reviewedPair.getByRole('button',{name:'Remove Receipts source page',exact:true}).click();
+ await reviewedPair.getByRole('button',{name:'Remove Payments source page',exact:true}).click();
+ await reviewedPair.getByText('Receipts — No retained source page',{exact:true}).waitFor();
+ await reviewedPair.getByText('Payments — No retained source page',{exact:true}).waitFor();
  const asrlmJpegs=[];
  for(const side of ['payment','receipt']){
    const png=await fullAsrlm(side);
@@ -868,8 +871,11 @@ try{
  await reviewedPair.getByRole('button',{name:'Print both reviewed source pages / Save as PDF'}).click();
  const pdfPrint=await page.evaluate(()=>{const v=window.__pdfPrintText;window.print=window.__pdfOriginalPrint;delete window.__pdfOriginalPrint;delete window.__pdfPrintText;return v;});
  assert.equal(pdfPrint.length,2);assert.ok(pdfPrint.every(x=>x.includes(pairPdfHash)));assert.ok(pdfPrint[0].includes(rasterHashes[1])&&pdfPrint[1].includes(rasterHashes[0]));
- await page.getByText('No posted transactions.',{exact:true}).waitFor();
- await page.getByRole('button',{name:'Clear training project'}).click();
+ assert.equal(await page.getByText('No posted transactions.',{exact:true}).count(),1);
+ await reviewedPair.getByRole('button',{name:'Remove Receipts source page',exact:true}).click();
+ await reviewedPair.getByRole('button',{name:'Remove Payments source page',exact:true}).click();
+ await reviewedPair.getByText('Receipts — No retained source page',{exact:true}).waitFor();
+ await reviewedPair.getByText('Payments — No retained source page',{exact:true}).waitFor();
  console.log('ACCOUNTING_ASRLM_PDF_PAIR_PASS — two raster pages, actual OCR, parent/raster evidence, reviewed CSV/XLSX and print handoff');
 
  await advanced.check();

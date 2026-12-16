@@ -26,6 +26,11 @@
       "status": "pending",
       "claim": "Successor ASRLM PDF integration",
       "evidence": "Actual synthetic two-page PDF OCR/review/export test added; fresh exact-head CI required."
+    },
+    {
+      "status": "failed",
+      "claim": "First successor browser execution",
+      "evidence": "PR #199 job 153161959587: preceding image pair and bank PDF acceptance passed; test timed out on hidden Clear training project button in simple mode before new PDF upload. Correct test to use visible retained source removal controls and verify fresh exact-head CI."
     }
   ],
   "risks": [
