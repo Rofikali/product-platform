@@ -117,6 +117,43 @@ export function preserveAdmission(baseLock,candidateLock,basePolicy,candidatePol
  compareAdmission(baseLock,reconstructed,basePolicy,candidatePolicy);
  return reconstructed;
 }
+
+// Extend the accepted four-product lock without changing any pre-existing
+// importer dependency (except the single exact PDF.js addition), package,
+// snapshot, tool lock or shared policy section. This is candidate evidence,
+// not dependency admission or a replacement for frozen installation/audit.
+export function inspectPdfExtension(acceptedLock,proposedLock,version='6.5.438'){
+ assert.equal(version,'6.5.438','unreviewed PDF.js version');
+ const [oldTool,oldApp]=documents(acceptedLock),[newTool,newApp]=documents(proposedLock);
+ assert.deepEqual(newTool,oldTool,'tool lock drift');
+ assert.deepEqual([...newApp.keys()],[...oldApp.keys()],'application lock section drift');
+ for(const k of ['lockfileVersion','settings','catalogs','overrides'])assert.equal(newApp.get(k),oldApp.get(k),k+' drift');
+ const counts={},drift={};
+ for(const k of ['importers','packages','snapshots']){
+   const before=blocks(oldApp.get(k),k),after=blocks(newApp.get(k),k);
+   if(k==='importers'){
+     assert.ok(before.has(account)&&after.has(account),'Accounting importer missing');
+     assert.deepEqual([...after.keys()].sort(),[...before.keys()].sort(),'unexpected importer change');
+     const proposed=after.get(account);
+     const exact='      pdfjs-dist:\n        specifier: '+version+'\n        version: '+version;
+     const lines=proposed.split('\n'),offset=lines.indexOf('      pdfjs-dist:');
+     assert.ok(offset>0&&lines.slice(offset,offset+3).join('\n')===exact,'PDF.js importer must be exact');
+     assert.ok(lines.lastIndexOf('      pdfjs-dist:')===offset,'duplicate PDF.js importer');
+     assert.ok(offset>lines.indexOf('    dependencies:')&&(lines.indexOf('    devDependencies:')<0||offset<lines.indexOf('    devDependencies:')),'PDF.js must be runtime dependency');
+     lines.splice(offset,3);
+     after.set(account,lines.join('\n'));
+   }
+   const removed=[...before.keys()].filter(x=>!after.has(x)).sort();
+   const changed=[...before.keys()].filter(x=>after.has(x)&&before.get(x)!==after.get(x)).sort();
+   const added=[...after.keys()].filter(x=>!before.has(x)).sort();
+   counts[k]={existing:before.size,added:added.length,addedKeys:added};drift[k]={removed,changed};
+ }
+ assert.ok(counts.packages.addedKeys.includes('pdfjs-dist@'+version),'PDF.js package not added');
+ assert.ok(counts.snapshots.addedKeys.includes('pdfjs-dist@'+version),'PDF.js snapshot not added');
+ const additive=Object.values(drift).every(d=>!d.removed.length&&!d.changed.length);
+ return {schema:1,status:additive?'additive-pdf-candidate-not-admitted':'blocked-existing-dependency-drift',additive,acceptedLockSha256:sha(acceptedLock),proposedLockSha256:sha(proposedLock),counts,drift,publicationAuthorized:false};
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=process.argv.slice(2),report=args[0]==='--report';
  if(args[0]==='--preserve'){

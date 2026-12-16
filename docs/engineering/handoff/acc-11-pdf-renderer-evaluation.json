@@ -8,7 +8,8 @@
   "changes": [
     "Pinned standalone dependency lock and audit with no install scripts",
     "Bounded synthetic two-page raster rendering in Chromium using local worker and restrictive CSP",
-    "Evidence artifact records lock, license, asset hashes and page-order PNG identities; rejection tests for malformed, oversize and excess-page input"
+    "Evidence artifact records lock, license, asset hashes and page-order PNG identities; rejection tests for malformed, oversize and excess-page input",
+    "Temporary workspace PDF extension comparator and frozen installation proposal, with exact drift evidence and fail-closed guard"
   ],
   "decisions": [
     {
@@ -27,9 +28,19 @@
       "evidence": "14/14 checks and merged 5ff0b62dc78d6c28564eef34a5d5e50bdb451c0b"
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Standalone PDF evaluation CI",
-      "evidence": "Authored workflow and harness; no execution result yet."
+      "evidence": "PR #196 initial head 7872e9150967d05eacbdcbaf7c5a9f9890178cc8; run 49712744455 job 153136965201 checkout 0cd0905e276aef74b22ba625bca9c84d77c8e8f3; no known vulnerabilities; ACCOUNTING_PDF_ISOLATED_EVALUATION_PASS, lock SHA-256 f062ee6f3b427f617ac4c0667236c2683660aec64a111a7a1c5225d7ccf18f88, 3140370 renderer bytes; artifact 16960681011 archive digest fc7bed6f6daa6a218027ab5312b4a301db0c3bf91c0e34326cfa1943b42c165a. Artifact metadata checked; contents not independently opened."
+    },
+    {
+      "status": "failed",
+      "claim": "Full repository checks",
+      "evidence": "Initial PR #196 12/15 checks; IMGENGINE historical production audit GHSA-rfgr-cjwv-66j6 moderate semver 7.8.5; root and Accounting lock already 7.8.6. Issue #197 tracks remediation without bypass or rewriting history."
+    },
+    {
+      "status": "pending",
+      "claim": "Workspace PDF lock proposal",
+      "evidence": "Generate temporary four-product lock extension; compare existing blocks, frozen install, audit; do not modify accepted lock."
     }
   ],
   "risks": [
@@ -41,7 +52,7 @@
   "next": [
     {
       "task": "Inspect evaluation CI and retained evidence",
-      "status": "pending",
+      "status": "eligible",
       "owner": "Engineering",
       "acceptance": "Frozen audit, local worker, exact page raster and all rejection checks pass; inspect exact license and lock."
     },
@@ -50,6 +61,12 @@
       "status": "pending",
       "owner": "Engineering",
       "acceptance": "Separate verified workspace lock, secure bounded local rendering, parent PDF/page/image identities and actual OCR/browser tests."
+    },
+    {
+      "task": "Resolve historical IMGENGINE security regression",
+      "status": "blocked",
+      "owner": "Engineering",
+      "acceptance": "Issue #197; independently verified successor lock and clean audit, no audit exemption or historical mutation."
     }
   ]
 }
