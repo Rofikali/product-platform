@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLines,assembleFinacleLineReview,finacleCreditAmount,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLines,assembleFinacleLineReview,finacleCreditAmount,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1378,4 +1378,13 @@ test('Finacle reviewed particulars retain source narrative and exact bank-only m
  assert.equal(projectFinacleBankDraft(statement).closingBankPaise,12505)
  assert.throws(()=>finacleMonthlyReport(f,statement,'2024-03',false,'as',{0:'x'}),/FINACLE_REVIEW_REQUIRED/)
  for(const bad of [{1:'x'},{0:''},{0:' x'},{0:'x'.repeat(121)},{0:'x\n'}])assert.throws(()=>finacleMonthlyReport(f,statement,'2024-03',true,'as',bad),/FINACLE_PARTICULARS/)
+})
+
+test('bank source warning requires explicit bank document markers, not ordinary cash-book words',()=>{
+ const tsv=(text:string)=>text.split(' ').map(word=>['5','1','1','1','1','1','1','1','1','1','95',word].join('\t')).join('\n')
+ assert.equal(looksLikeFinacleStatement(tsv('TRAINING BANK STATEMENT')),true)
+ assert.equal(looksLikeFinacleStatement(tsv('Date Ledger Date Value Withdrawal Deposit Balance Narrative')),true)
+ assert.equal(looksLikeFinacleStatement(tsv('Opening Balance 100 Closing Balance 150')),true)
+ assert.equal(looksLikeFinacleStatement(tsv('Receipts Cash Bank Total Deposit')),false)
+ assert.equal(looksLikeFinacleStatement(tsv('জমা খৰচ বেংক মুঠ')),false)
 })

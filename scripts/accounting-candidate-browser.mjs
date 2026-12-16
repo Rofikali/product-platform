@@ -503,6 +503,11 @@ try{
    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
    return Array.from(new Uint8Array(await blob.arrayBuffer()));
  }));
+ await sourceDocument.selectOption('cashbook');
+ await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'training-bank-wrong-source.png',mimeType:'image/png',buffer:bankImage});
+ const switchBank=page.getByRole('button',{name:'Use Finacle bank statement instead',exact:true});await switchBank.waitFor({timeout:120000});
+ await switchBank.click();assert.equal(await sourceDocument.inputValue(),'bank');
+ console.log('ACCOUNTING_BANK_SOURCE_GUIDANCE_PASS — wrong document warning and explicit one-click route');
  await bank.getByLabel('Upload bank statement PDF or images',{exact:true}).setInputFiles({name:'training-bank.png',mimeType:'image/png',buffer:bankImage});
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
  await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
@@ -548,7 +553,7 @@ try{
  assert.deepEqual(await depositRow.locator('td').allTextContents(),['02/03/24','TRAINING deposit','','','','','25','00','25.00']);
  console.log('ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS — reviewed nine-column receipt/payment preview, unknown cash/folio/voucher blank');
  const particulars=reconciled.locator('details[aria-label="Optional cash-book particulars"]');
- await particulars.getByText('Optional: Assamese / English cash-book particulars',{exact:true}).click();
+ assert.equal(await particulars.evaluate(el=>el.open),true);
  const particular=particulars.getByLabel('Particulars for source transaction 2',{exact:true});
  await particular.fill('বেংকত জমা');await particular.press('Tab');
  assert.equal(await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).isDisabled(),true);

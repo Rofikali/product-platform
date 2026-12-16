@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -358,7 +358,7 @@ async function runAsrlmExtraction(fullPage:boolean,file?:File){
  finally{asrlmPipelineBusy.value=false;if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Preparing'))asrlmPipelineStatus.value='Preparation stopped — check the image or crop error';else if(!asrlmDraft.value.length&&asrlmPipelineStatus.value.startsWith('Recognizing'))asrlmPipelineStatus.value='Recognition stopped — check the OCR error or retry with a manual crop'}
 }
 type ExtractionTiming={layoutMs:number;preparationMs:number;preprocessMs:number;recognitionMs:number;activePageMs:number}
-type UploadDraft={id:number;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;referenceJson:string;referenceConfirmed:boolean;referenceError:string;independentMetrics:ReturnType<typeof measureAsrlmReferenceJson>|null;extractionMs:number;split:AsrlmSplitSource|null;pdf:AccountingPdfPage|null;parentPreview:string;timing:ExtractionTiming}
+type UploadDraft={id:number;bankMismatch:boolean;side:AsrlmSide|null;file:File;rows:string[][];unplaced:string[];preview:string;original:string;digest:string;error:string;checked:boolean;reviewed:boolean;ocrRuns:number;aiEligible:boolean;aiSide:AsrlmSide|'';aiText:string;aiReplace:boolean;aiImported:boolean;aiError:string;preparationDiagnostic:string;recognitionCached:boolean;manualFallback:boolean;ocrPreview:string;ocrDigest:string;preprocessStatus:string;numericAttempts:number;numericCandidates:AsrlmNumericCandidate[];numericStatus:string;textAttempts:number;textCandidates:AsrlmNumericCandidate[];textStatus:string;baselineRows:string[][]|null;referenceJson:string;referenceConfirmed:boolean;referenceError:string;independentMetrics:ReturnType<typeof measureAsrlmReferenceJson>|null;extractionMs:number;split:AsrlmSplitSource|null;pdf:AccountingPdfPage|null;parentPreview:string;timing:ExtractionTiming}
 const uploadDrafts=ref<UploadDraft[]>([]),uploadBusy=ref(false),uploadStatus=ref('')
 let uploadEpoch=0,nextUploadId=0,uploadPdfAbort:AbortController|null=null
 const uploadRecognition=new Map<number,{tsv:string;width:number;height:number}>()
@@ -396,6 +396,7 @@ async function createAsrlmOcrVariant(blob:Blob,width:number,height:number){
    return {blob:output,digest:await sha256(output),horizontalLines:result.horizontalLines,verticalLines:result.verticalLines,removedPixels:result.removedPixels}
  }finally{bitmap?.close();if(canvas){canvas.width=0;canvas.height=0}}
 }
+function switchBankMismatch(item:UploadDraft){if(uploadBusy.value||!item.bankMismatch)return;removeUploadDraft(item);advancedTools.value=false;sourceMode.value='bank';void nextTick(()=>document.getElementById('bank-upload-input')?.focus())}
 function draftSource(item:UploadDraft){return {originalSha256:item.original,...(item.split?{split:item.split}:{}),...(item.pdf?{pdf:item.pdf}:{})}}
 function duplicateUploadSource(item:UploadDraft){
  const source=draftSource(item)
@@ -453,6 +454,7 @@ async function processUploadDraft(item:UploadDraft,chosen?:AsrlmSide,alreadyPrep
      recognized={tsv:ocrGeometry.value,width,height}
      uploadRecognition.set(item.id,recognized);item.recognitionCached=true
    }
+   if(looksLikeFinacleStatement(recognized.tsv)){item.bankMismatch=true;item.aiEligible=false;item.recognitionCached=false;uploadRecognition.delete(item.id);item.rows=[];item.side=null;item.error='This looks like a bank statement, not a handwritten ASRLM cash-book page. Use the Finacle workflow instead.';return}
    const result=projectAsrlmFullPage(asrlm,recognized.tsv,recognized.width,recognized.height,chosen)
    if(!result.side){item.error='Page heading could not be read confidently. Choose its type below to continue without running OCR again.';return}
    const side=result.side
@@ -523,7 +525,7 @@ async function selectAsrlmImage(event:Event){
    for(const entry of entries){
      if(epoch!==uploadEpoch)return
      const id=++nextUploadId
-     uploadDrafts.value.push({id,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,referenceJson:'',referenceConfirmed:false,referenceError:'',independentMetrics:null,extractionMs:0,split:entry.split,pdf:entry.pdf??null,parentPreview:entry.parent?URL.createObjectURL(entry.parent):'',timing:{layoutMs,preparationMs:0,preprocessMs:0,recognitionMs:0,activePageMs:0}})
+     uploadDrafts.value.push({id,bankMismatch:false,side:null,file:entry.file,rows:[],unplaced:[],preview:'',original:'',digest:'',error:'',checked:false,reviewed:false,ocrRuns:0,aiEligible:false,aiSide:'',aiText:'',aiReplace:false,aiImported:false,aiError:'',preparationDiagnostic:'',recognitionCached:false,manualFallback:false,ocrPreview:'',ocrDigest:'',preprocessStatus:'',numericAttempts:0,numericCandidates:[],numericStatus:'',textAttempts:0,textCandidates:[],textStatus:'',baselineRows:null,referenceJson:'',referenceConfirmed:false,referenceError:'',independentMetrics:null,extractionMs:0,split:entry.split,pdf:entry.pdf??null,parentPreview:entry.parent?URL.createObjectURL(entry.parent):'',timing:{layoutMs,preparationMs:0,preprocessMs:0,recognitionMs:0,activePageMs:0}})
      const item=uploadDrafts.value.find(x=>x.id===id)!
      uploadStatus.value='Recognizing page '+uploadDrafts.value.length+'…'
      await processUploadDraft(item,undefined,alreadyPrepared)
@@ -1466,7 +1468,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section v-if="sourceMode==='bank'" class="primary-asrlm bank-workspace" aria-label="Bank statement extraction">
       <h2>1. Upload Finacle bank statement pages</h2>
       <p>Training only. Select one PDF (one or two pages, at most 12 MiB) or one/two PNG/JPEG pages in original statement order. PDF rasterization and OCR run locally. Encrypted or unsupported complex PDFs may be rejected. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
-      <label>Upload bank statement PDF or images <input type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg" :disabled="uploadBusy||imageBusy||ocrBusy||imageExportBusy" @change="selectBankImages"></label>
+      <label>Upload bank statement PDF or images <input id="bank-upload-input" type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg" :disabled="uploadBusy||imageBusy||ocrBusy||imageExportBusy" @change="selectBankImages"></label>
       <p v-if="bankStatus" role="status">{{bankStatus}}</p>
       <div v-for="(page,index) in bankPages" :key="page.digest">
         <h3>Source page {{index+1}} — {{page.name}}</h3>
@@ -1508,7 +1510,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <tr v-for="m in bankProjection.months" :key="m.month"><td>{{m.month}}</td><td>{{m.transactions.length}}</td><td>{{money(m.openingBankPaise)}}</td><td>{{money(m.depositPaise)}}</td><td>{{money(m.withdrawalPaise)}}</td><td>{{money(m.closingBankPaise)}}</td></tr>
             </tbody></table></div>
           </div>
-          <details aria-label="Optional cash-book particulars">
+          <details open aria-label="Optional cash-book particulars">
             <summary>Optional: Assamese / English cash-book particulars</summary>
             <p>Choose a descriptive movement label or enter your own. The original bank narrative is always appended in every report; no income, expense, savings, loan or transfer classification is inferred. Labels apply only to this reviewed source and are cleared when source rows or balances change.</p>
             <div v-for="month in bankProjection.months" :key="month.month">
@@ -1558,6 +1560,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </section>
     <section v-if="sourceMode==='cashbook'" class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
       <div class="asrlm-direct-upload" role="region" aria-label="Direct ASRLM image extraction">
+        <p v-if="!advancedTools"><strong>Bank PDF → Assamese cash book?</strong> Use the bank statement workflow, not this handwritten-page extractor. <button type="button" :disabled="uploadBusy||imageBusy||ocrBusy||imageExportBusy" @click="sourceMode='bank'">Open bank-to-cash-book workflow</button></p>
         <p>{{advancedTools?'Manual preparation mode. Use the same file picker; automatic ASRLM extraction can be started below.':'Select one PDF containing one or two upright cash-book pages (12 MiB maximum), one or two PNG/JPEG images, or a single image containing two equal-size upright pages side by side or stacked. PDF pages are rendered locally in original order. The app splits supported composite layouts at the midpoint and identifies the headings locally. Check the crop and source before reviewing; unclear headings require confirmation.'}}</p>
         <label v-if="advancedTools" for="asrlm-upload-side">ASRLM upload page type</label><select v-if="advancedTools" id="asrlm-upload-side" v-model="asrlmDraftSide" :disabled="asrlmPipelineBusy||ocrBusy||imageBusy"><option v-for="side in sides" :key="side" :value="side">{{asrlmSideLabel(side)}}</option></select>
         <label>{{advancedTools?'Select document image':'Upload ASRLM page and extract'}} <input type="file" :accept="advancedTools?'image/png,image/jpeg':'application/pdf,.pdf,image/png,image/jpeg'" :multiple="!advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||ocrBusy||imageBusy||mappingBusy" @change="selectAsrlmImage"></label>
@@ -1579,7 +1582,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p v-if="item.textStatus" role="status">{{item.textStatus}}</p>
           <details v-if="item.ocrPreview"><summary>Compare OCR-only grid-suppressed image</summary><p>Experimental recognition input only. Verify against the unchanged source image; some handwriting touching grid lines may be affected.</p><img :src="item.ocrPreview" alt="Grid-suppressed recognition input" class="document-preview"><p>OCR input SHA-256: <code data-testid="asrlm-ocr-input-digest">{{item.ocrDigest}}</code></p></details>
           <p v-if="item.error" role="alert">{{item.error}} <span v-if="item.error.includes('ASRLM_AMOUNT')">— Compare the indicated row’s rupees and paise with the source image. Do not guess a missing amount.</span></p>
-          <template v-if="!item.rows.length&&!uploadBusy">
+          <div v-if="item.bankMismatch&&!uploadBusy"><p>The bank workflow generates Assamese জমা / খৰচ pages after reconciliation. Upload the original bank PDF or images again there.</p><button type="button" @click="switchBankMismatch(item)">Use Finacle bank statement instead</button></div>
+          <template v-if="!item.rows.length&&!uploadBusy&&!item.bankMismatch">
             <details v-if="item.preview"><summary>View original page heading</summary><img :src="item.preview" alt="Source page for heading confirmation" class="document-preview"></details>
             <p v-if="item.preparationDiagnostic" role="status">{{item.preparationDiagnostic}}</p>
             <template v-if="item.recognitionCached"><button v-for="side in sides" :key="side" type="button" @click="chooseUploadSide(item,side)">Use {{asrlmSideLabel(side)}}</button></template>

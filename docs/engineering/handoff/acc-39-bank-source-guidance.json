@@ -1,0 +1,52 @@
+{
+  "id": "acc-39-bank-source-guidance",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Bank versus handwritten cash-book source selection and visible Assamese particulars",
+  "baseline": "b7a9bffd2ffbfd965bbc680b1fa5bddf3c6b639a",
+  "objective": "Prevent obvious bank statements from populating the handwritten cash-book grid and make the correct route and clickable labels discoverable.",
+  "changes": [
+    "Add direct bank workflow button before cash-book upload.",
+    "Detect conservative explicit bank OCR markers and stop wrong-source grid projection, offer explicit switch and re-upload.",
+    "Open bank particulars by default after reconciliation; retain original narrative and review gates.",
+    "Add synthetic domain and actual wrong-source browser regression."
+  ],
+  "decisions": [
+    {
+      "decision": "Explicit route switch and original re-upload rather than silent source reinterpretation",
+      "reason": "Avoid discarding unrelated drafts or confusing bank source provenance with derived cash-book pages."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Reviewed particulars predecessor",
+      "evidence": "#218 merge b7a9bffd2ffbfd965bbc680b1fa5bddf3c6b639a; six exact-head workflows successful."
+    },
+    {
+      "status": "pending",
+      "claim": "Wrong source warning and visible particulars",
+      "evidence": "Fresh exact-head CI requires ACCOUNTING_BANK_SOURCE_GUIDANCE_PASS and prior particulars acceptance."
+    }
+  ],
+  "risks": [
+    "OCR marker detection cannot identify every low-quality or unfamiliar document; direct manual route always available.",
+    "Actual owner source unverified.",
+    "Separate #219 actual PDF pagination assertion failed and remains unresolved."
+  ],
+  "rollback": "Revert successor; prior source selector and particulars panel remain.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Synthetic bank source cannot produce handwritten grid; explicit switch opens bank uploader; existing particulars and exports pass."
+    },
+    {
+      "task": "Verify actual private bank statement and chosen Assamese labels",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Correct source workflow, every bank row and balance verified, labels checked; no real records in public Git."
+    }
+  ]
+}

@@ -1306,3 +1306,16 @@ export function measureAsrlmReferenceJson(format:AsrlmFormat,side:AsrlmSide,sour
  if(!reference.some(row=>row.some(cell=>cell.trim()))||asrlmAiHasUnclear(reference))throw Error('ASRLM_REFERENCE_UNRESOLVED')
  return measureAsrlmCellAccuracy(format,observed,reference)
 }
+
+
+// Conservative wrong-document warning, not an automatic classification.
+// Never use extracted financial values or personal header details.
+export function looksLikeFinacleStatement(tsv:string){
+ if(typeof tsv!=='string'||tsv.length>1_000_000)return false
+ const lines=tsv.split(/\r?\n/);if(lines.length>5001)return false
+ const words=lines.flatMap(line=>{const p=line.split('\t');return p.length===12&&p[0]==='5'&&p[1]==='1'?[p[11]!]:[]})
+ const text=words.join(' ').toLowerCase().replace(/[^a-z]+/g,' ').trim()
+ const has=(label:string)=>(' '+text+' ').includes(' '+label+' ')
+ return has('bank statement')||(has('opening balance')&&has('closing balance'))||
+   ((has('ledger date')||has('date ledger'))&&(has('value date')||has('date value'))&&has('withdrawal')&&has('deposit')&&has('balance'))
+}
