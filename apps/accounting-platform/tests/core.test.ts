@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1282,4 +1282,25 @@ test('PDF raster provenance validates parent, exact page ordering, dimensions an
  assert.equal(report.postingAuthorized,false)
  assert.throws(()=>projectFinacleBankDraft({...statement,pageCount:1}),/FINACLE_PDF_PAGE_COUNT/)
  assert.throws(()=>projectFinacleBankDraft({...statement,sourceSha256:'e'.repeat(64)}),/PDF_BATCH_IDENTITY/)
+})
+
+test('advisory grid deskew is bounded, signed, conservative and nonmutating',()=>{
+ const width=800,height=1000
+ const draw=(angle:number,thickness=1,count=7)=>{
+   const pixels=new Uint8ClampedArray(width*height*4).fill(255)
+   for(let x=80;x<720;x++)for(let n=0;n<count;n++){
+     const y=Math.round(200+n*100+(x-(width-1)/2)*Math.tan(angle*Math.PI/180))
+     for(let d=-thickness;d<=thickness;d++){
+       const i=((y+d)*width+x)*4;pixels[i]=pixels[i+1]=pixels[i+2]=0
+     }
+   }
+   return pixels
+ }
+ for(const [angle,expected] of [[0,0],[6,-6],[-5,5]] as const){
+   const source=draw(angle),before=source.slice()
+   assert.deepEqual(suggestGridDeskew(source,width,height),{correctionDegrees:expected,lineGroups:7})
+   assert.deepEqual(source,before)
+ }
+ for(const source of [draw(0,1,0),draw(6,1,2),draw(0,8),draw(12),draw(15)])assert.equal(suggestGridDeskew(source,width,height),null)
+ assert.throws(()=>suggestGridDeskew(new Uint8ClampedArray(4),800,1000),/GRID_DESKEW_PIXELS/)
 })
