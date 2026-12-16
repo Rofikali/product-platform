@@ -1096,7 +1096,8 @@ export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankSta
  const row=(date:string,description:string,bank:number)=>([date,description,'','','',bank,bank] as (string|number)[])
  const available=m.openingBankPaise+m.depositPaise
  if(!Number.isSafeInteger(available)||available!==m.withdrawalPaise+m.closingBankPaise)throw Error('FINACLE_MONTH_BALANCE')
- const headers=format.columns.map((c,i)=>i===6?(language==='as'?'বেংকৰ মুঠ':'Bank-only total'):c[language])
+ const english=['Date','Particulars','General ledger folio','Reference','Cash','Bank','Bank-only total']
+ const headers=format.columns.map((c,i)=>i===6?(language==='as'?'বেংকৰ মুঠ':'Bank-only total'):language==='as'?c.label:english[i]!)
  const receipts=[row('',label('opening'),m.openingBankPaise),...m.transactions.filter(t=>t.side==='receipt').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('receiptTotal'),available)]
  const payments=[...m.transactions.filter(t=>t.side==='payment').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('paymentTotal'),m.withdrawalPaise),row('',label('closing'),m.closingBankPaise),row('',label('overall'),available)]
  const audit=m.transactions.map(t=>[t.ledgerDate,t.valueDate,t.instrument??'',t.narrative,t.sourcePageStart===t.sourcePageEnd?String(t.sourcePageStart):t.sourcePageStart+'–'+t.sourcePageEnd,t.side==='receipt'?t.bankPaise:'',t.side==='payment'?t.bankPaise:''])
