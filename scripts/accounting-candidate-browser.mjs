@@ -1701,6 +1701,27 @@ try{
 
 
 
+ // Strong synthetic grid evidence produces a suggestion, never an automatic edit.
+ await page.reload();await advanced.check();await page.getByText('No posted transactions.').waitFor();
+ const tiltedGrid=await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=800;c.height=1000;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,800,1000);ctx.fillStyle='#000';
+   for(let x=80;x<720;x++)for(let n=0;n<7;n++){const y=Math.round(200+n*100+(x-399.5)*Math.tan(6*Math.PI/180));ctx.fillRect(x,y-1,1,3);}
+   return Array.from(new Uint8Array(await (await new Promise(resolve=>c.toBlob(resolve,'image/png'))).arrayBuffer()));
+ });
+ await page.getByLabel('Select document image').setInputFiles({name:'synthetic-grid-skew.png',mimeType:'image/png',buffer:Buffer.from(tiltedGrid)});
+ await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
+ const gridSource=await page.getByTestId('source-digest').textContent(),gridPreview=await page.getByTestId('preview-digest').textContent();
+ await page.getByRole('button',{name:'Suggest deskew from grid'}).click();
+ await page.getByText(/Suggested correction: -6° from 7 thin ruling groups/).waitFor();
+ assert.equal(await page.getByLabel('Manual deskew (degrees clockwise)').inputValue(),'-6');
+ assert.equal(await page.getByTestId('source-digest').textContent(),gridSource);assert.equal(await page.getByTestId('preview-digest').textContent(),gridPreview);
+ await page.getByRole('button',{name:'Apply image preparation'}).click();
+ await page.waitForFunction(old=>document.querySelector('[data-testid="preview-digest"]')?.textContent!==old,gridPreview);
+ assert.equal(await page.getByTestId('source-digest').textContent(),gridSource);
+ await page.getByRole('button',{name:'Clear document image'}).click();
+ console.log('ACCOUNTING_GRID_DESKEW_PASS — synthetic ruled page, explicit suggestion and apply, unchanged original identity');
+
  // Separate degraded printed fixture: faint text and known +6 degree skew.
  // Report both outcomes; no claim of representative photograph/handwriting accuracy.
  await page.reload();await advanced.check();await page.getByText('No posted transactions.').waitFor();
