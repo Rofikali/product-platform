@@ -981,3 +981,106 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
  })
 }
+
+
+// Seven printed Finacle columns. Each line is a source observation, not a
+// completed transaction. Coordinates and page-specific calibration remain
+// explicit so a misaligned scan cannot silently acquire a new interpretation.
+export type FinacleLine=Readonly<{page:number;cells:readonly string[]}>
+export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[]}>
+export function extractFinaclePageLines(tsv:string,width:number,height:number,page:number,layout:FinacleLayout){
+ if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_GEOMETRY_LIMIT')
+ const {top,bottom,edges}=layout
+ if(!Number.isInteger(top)||!Number.isInteger(bottom)||top<0||bottom>1000||top>=bottom||edges.length!==8||edges.some((n,i)=>!Number.isInteger(n)||n<0||n>1000||(i>0&&n<=edges[i-1]!)))throw Error('FINACLE_LAYOUT')
+ const lines=tsv.trimEnd().split(/\r?\n/)
+ if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
+ if(lines.length>5000)throw Error('FINACLE_GEOMETRY_LIMIT')
+ type Word={x:number;y:number;h:number;text:string;column:number}
+ const words:Word[]=[],unplaced:string[]=[]
+ for(const line of lines){
+   const p=line.split('\t')
+   if(p.length!==12||!['1','2','3','4','5'].includes(p[0]??'')||p[1]!=='1'||p.slice(1,10).some(x=>!/^\d+$/.test(x)))throw Error('FINACLE_GEOMETRY_FORMAT')
+   if(p[0]!=='5')continue
+   const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
+   const value=p[11]!.trim()
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_GEOMETRY_WORD')
+   if((y+h)*1000<=top*height||y*1000>=bottom*height)continue
+   const column=edges.slice(1).findIndex((end,i)=>x*1000>=edges[i]!*width&&(x+w)*1000<=end*width)
+   if(column<0||y*1000<top*height||(y+h)*1000>bottom*height){unplaced.push(value);continue}
+   words.push({x,y:y+h/2,h,text:value,column})
+   if(words.length>2000)throw Error('FINACLE_GEOMETRY_LIMIT')
+ }
+ words.sort((a,b)=>a.y-b.y||a.x-b.x)
+ const groups:{anchor:Word;words:Word[]}[]=[]
+ for(const word of words){
+   const matches=groups.filter(g=>Math.abs(g.anchor.y-word.y)<=Math.min(g.anchor.h,word.h)*0.55)
+   if(matches.length>1){unplaced.push(word.text);continue}
+   if(matches[0])matches[0].words.push(word)
+   else groups.push({anchor:word,words:[word]})
+ }
+ const fragments:FinacleLine[]=groups.map(g=>({page,cells:Array.from({length:7},(_,i)=>g.words.filter(w=>w.column===i).sort((a,b)=>a.x-b.x).map(w=>w.text).join(' '))}))
+ return {fragments,unplaced}
+}
+function finacleDate(raw:string){
+ const value=digits(raw).replace(/\s+/g,'')
+ const m=/^(\d{2})[-/](\d{2})[-/](20\d{2})$/.exec(value)
+ if(!m)throw Error('FINACLE_DATE')
+ const iso=m[3]+'-'+m[2]+'-'+m[1],t=new Date(iso+'T00:00:00Z')
+ if(!Number.isFinite(t.getTime())||t.toISOString().slice(0,10)!==iso)throw Error('FINACLE_DATE')
+ return iso
+}
+export function finacleCreditAmount(raw:string,side:'Cr'|'Dr',blank=false){
+ if(blank&&!raw.trim())return 0
+ const m=/^(.+?)\s+(Cr|Dr)$/i.exec(digits(raw.trim()))
+ if(!m||m[2]!.toLowerCase()!==side.toLowerCase()||!/\.\d{2}$/.test(m[1]!))throw Error('FINACLE_AMOUNT')
+ return asrlmTotal(m[1]!)
+}
+// Only a new day/month prefix begins a new row. Year-only continuations
+// may extend a pending date; amount fields may never be concatenated.
+export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:number){
+ if(!Number.isInteger(pageCount)||pageCount<1||pageCount>20||lines.length>8000)throw Error('FINACLE_LINE_LIMIT')
+ const rows:FinacleBankRow[]=[]
+ let pending:{cells:string[];start:number;end:number}|null=null,previousPage=1
+ function finish(){
+   if(!pending)return
+   const {cells,start,end}=pending
+   try{
+     const [ledger,value,instrument,withdrawal,deposit,balance,narrative]=cells as [string,string,string,string,string,string,string]
+     const row={ledgerDate:finacleDate(ledger),valueDate:finacleDate(value),instrument:instrument||null,narrative,withdrawalPaise:finacleCreditAmount(withdrawal,'Dr',true),depositPaise:finacleCreditAmount(deposit,'Cr',true),balancePaise:finacleCreditAmount(balance,'Cr'),sourcePageStart:start,sourcePageEnd:end}
+     if(!narrative.trim()||((row.withdrawalPaise>0)===(row.depositPaise>0)))throw Error('FINACLE_ROW_FIELDS')
+     rows.push(Object.freeze(row))
+     if(rows.length>FINACLE_BANK_ROW_LIMIT)throw Error('FINACLE_LINE_LIMIT')
+   }catch(e){throw Error('Source pages '+start+'–'+end+', transaction '+(rows.length+1)+': '+(e instanceof Error?e.message:'FINACLE_ROW'))}
+   pending=null
+ }
+ for(const [index,line] of lines.entries()){
+   if(!Number.isInteger(line.page)||line.page<previousPage||line.page>pageCount||line.cells.length!==7||line.cells.some(v=>typeof v!=='string'||v.length>500||/[\u0000-\u001f\u007f]/u.test(v)))throw Error('FINACLE_LINE_'+(index+1))
+   previousPage=line.page
+   const cells=line.cells.map(s=>s.trim())
+   if(cells.every(s=>!s))continue
+   const start=/^\d{2}[-/]\s*\d{2}(?:[-/]|$)/.test(digits(cells[0]!))
+   if(start){finish();pending={cells:[...cells],start:line.page,end:line.page};continue}
+   if(!pending||line.page-pending.start>1)throw Error('FINACLE_ORPHAN_LINE_'+(index+1))
+   // Cross-page continuation must complete a date or a missing monetary
+   // field; narrative-only material at a page boundary is ambiguous.
+   if(line.page>pending.end&&!cells.slice(0,6).some(Boolean))throw Error('FINACLE_AMBIGUOUS_CONTINUATION_'+(index+1))
+   for(let column=0;column<7;column++){
+     const value=cells[column]!;if(!value)continue
+     const previous=pending.cells[column]!
+     if(!previous){pending.cells[column]=value;continue}
+     if(column===7-1){pending.cells[column]=previous+' '+value;continue}
+     if(column<=1&&/^\d{2}[-/]\d{2}[-/]?$/.test(digits(previous).replace(/\s+/g,''))&&/^20\d{2}$/.test(digits(value))){
+       pending.cells[column]=previous.replace(/[-/]$/,'')+'-'+value;continue
+     }
+     // Wrapped value date may have day, month and year on separate lines.
+     if(column===1&&/^\d{2}[-/]?$/.test(digits(previous))&&/^\d{2}[-/]?$/.test(digits(value))){
+       pending.cells[column]=previous.replace(/[-/]$/,'')+'-'+value;continue
+     }
+     throw Error('FINACLE_CONFLICTING_CONTINUATION_'+(index+1)+'_'+(column+1))
+   }
+   pending.end=line.page
+ }
+ finish()
+ if(!rows.length)throw Error('FINACLE_NO_TRANSACTIONS')
+ return Object.freeze(rows)
+}
