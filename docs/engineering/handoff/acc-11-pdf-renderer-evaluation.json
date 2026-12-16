@@ -10,7 +10,8 @@
     "Bounded synthetic two-page raster rendering in Chromium using local worker and restrictive CSP",
     "Evidence artifact records lock, license, asset hashes and page-order PNG identities; rejection tests for malformed, oversize and excess-page input",
     "Temporary workspace PDF extension comparator and frozen installation proposal, with exact drift evidence and fail-closed guard",
-    "Preserve accepted importers and peer-resolution blocks for known resolver drift; retain raw and corrected diagnostics and regression cases"
+    "Preserve accepted importers and peer-resolution blocks for known resolver drift; retain raw and corrected diagnostics and regression cases",
+    "Typed PDF parent/page/raster provenance with bounds, ordered batch validation, duplicate identity rejection, reviewed report retention and synthetic unit tests"
   ],
   "decisions": [
     {
@@ -41,12 +42,17 @@
     {
       "status": "failed",
       "claim": "Workspace PDF lock proposal",
-      "evidence": "PR #196 head baa486bf1641c319f308d957d19401231270aa34; run 49715917232 job 153147480706: standalone PDF evaluation and comparator tests passed. Raw proposal added 13 packages and 13 snapshots; changed IMGENGINE and Design importers and removed 16 existing peer snapshots; no existing package or snapshot block changed. Strict comparator correctly rejected raw output before frozen install. Diagnostic artifact 16961369834. Fresh preserved-lock candidate required."
+      "evidence": "PR #196 head baa486bf1641c319f308d957d19401231270aa34; run 49715917232 job 153147480706: standalone PDF evaluation and comparator tests passed. Raw proposal added 13 packages and 13 snapshots; changed IMGENGINE and Design importers and removed 15 existing peer snapshots; no existing package or snapshot block changed. Strict comparator correctly rejected raw output before frozen install. Diagnostic artifact 16961369834. Fresh preserved-lock candidate required."
     },
     {
       "status": "pending",
       "claim": "Preserved PDF workspace proposal",
       "evidence": "Use exact original peer contexts and imports, exact Accounting PDF addition, no conflicting block edits. Compare final proposal, frozen install and audit; execution not observed."
+    },
+    {
+      "status": "pending",
+      "claim": "PDF provenance contract tests",
+      "evidence": "Synthetic domain tests for page bounds, ordered batch, source conflicts and lineage in reviewed exports. No PDF uploader or renderer integration."
     }
   ],
   "risks": [

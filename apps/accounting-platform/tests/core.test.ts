@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1246,4 +1246,40 @@ test('Finacle header suggestions require explicit labelled Cr balances and retai
  assert.equal(extractFinacleHeaderCandidates('Opening Balance: 1,23,456.78 Cr',2)[0]!.paise,12345678)
  assert.throws(()=>extractFinacleHeaderCandidates('x',0),/FINACLE_HEADER_LIMIT/)
  assert.throws(()=>extractFinacleHeaderCandidates(Array.from({length:9},(_,i)=>'Opening Balance: '+i+'.00 Cr').join('\n'),1),/FINACLE_HEADER_LIMIT/)
+})
+
+
+test('PDF raster provenance validates parent, exact page ordering, dimensions and duplicate page guards',()=>{
+ const one:AccountingPdfPage={parentSha256:'a'.repeat(64),pageCount:2,pageIndex:1,pngSha256:'b'.repeat(64),width:1443,height:2048}
+ const two:AccountingPdfPage={...one,pageIndex:2,pngSha256:'c'.repeat(64)}
+ const batch=validateAccountingPdfBatch(one.parentSha256,[one,two])
+ assert.deepEqual(batch,[one,two]);assert.ok(Object.isFrozen(batch)&&Object.isFrozen(batch[0]))
+ for(const page of [{...one,width:4096,height:4096},{...one,pageIndex:0},{...one,pageCount:1,pageIndex:2},{...one,pngSha256:one.parentSha256},{...one,parentSha256:'bad'}])assert.throws(()=>validateAccountingPdfPage(page as AccountingPdfPage),/PDF_PAGE_IDENTITY/)
+ for(const pages of [[two,one],[one],[one,{...two,pngSha256:one.pngSha256}],[one,{...two,parentSha256:'d'.repeat(64)}]])assert.throws(()=>validateAccountingPdfBatch(one.parentSha256,pages),/PDF_BATCH_IDENTITY/)
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const receipt=Array.from({length:19},()=>Array<string>(9).fill('')),payment=receipt.map(r=>[...r])
+ receipt[0]=['01/12/26','আগৰ জমা','','','100','00','','','100']
+ receipt[1]=['','মুঠ জমা','','','100','00','','','100']
+ payment[0]=['','মুঠ খৰচ','','','0','00','','','0']
+ payment[1]=['10/12/26','হাতত থকা জমা','','','100','00','','','100']
+ payment[2]=['','সৰ্বমুঠ','','','100','00','','','100']
+ const r=captureAsrlmPage(f,'receipt',receipt,one.pngSha256,'d'.repeat(64),true,undefined,one)
+ const p=captureAsrlmPage(f,'payment',payment,two.pngSha256,'e'.repeat(64),true,undefined,two)
+ assert.deepEqual(r.pdf,one);assert.equal(asrlmSourceConflicts(r,p),false)
+ assert.equal(reconcileAsrlmSourcePair(f,r,p).overall.total,10000)
+ assert.match(asrlmSourceCsvRows(f,r)[4]![0]!,/PDF page 1\/2/)
+ assert.ok(asrlmSourceCsvRows(f,r)[4]![0]!.includes(one.parentSha256))
+ assert.throws(()=>captureAsrlmPage(f,'receipt',receipt,two.pngSha256,'d'.repeat(64),true,undefined,one),/ASRLM_PDF_IDENTITY/)
+ assert.throws(()=>captureAsrlmPage(f,'receipt',receipt,one.pngSha256,'d'.repeat(64),true,{parentSha256:'f'.repeat(64),layout:'horizontal',index:0,width:2886,height:2048},one),/ASRLM_PDF_IDENTITY/)
+ assert.equal(asrlmSourceConflicts(r,{originalSha256:one.parentSha256}),true)
+ assert.equal(asrlmSourceConflicts(r,{originalSha256:'f'.repeat(64),pdf:{...one,pngSha256:'f'.repeat(64)}}),true)
+ assert.throws(()=>reconcileAsrlmSourcePair(f,r,{...p,pdf:{...two,pageIndex:1}}),/ASRLM_PAIR_IDENTITY/)
+ const statement:FinacleBankStatement={sourceSha256:one.parentSha256,pageCount:2,pdfPages:batch,order:'oldest-first',openingBankPaise:10000,closingBankPaise:11000,rows:[{ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING',withdrawalPaise:0,depositPaise:1000,balancePaise:11000,sourcePageStart:1,sourcePageEnd:2}]}
+ assert.deepEqual(projectFinacleBankDraft(statement).pdfPages,batch)
+ const report=finacleMonthlyReport(f,statement,'2024-03',true)
+ assert.ok(report.rows.some(row=>String(row[0]).includes('Parent PDF SHA-256: '+one.parentSha256)))
+ assert.ok(report.rows.some(row=>String(row[0]).includes('PDF page 2/2 | Raster PNG SHA-256: '+two.pngSha256)))
+ assert.equal(report.postingAuthorized,false)
+ assert.throws(()=>projectFinacleBankDraft({...statement,pageCount:1}),/FINACLE_PDF_PAGE_COUNT/)
+ assert.throws(()=>projectFinacleBankDraft({...statement,sourceSha256:'e'.repeat(64)}),/PDF_BATCH_IDENTITY/)
 })

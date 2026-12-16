@@ -519,6 +519,28 @@ export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly 
 // Split pages preserve the digest of the uploaded composite and the exact
 // nonoverlapping region of the normalized composite. The crop file retains
 // its own digest; no fabricated digest or relaxation of duplicate guards.
+
+// PDF raster lineage is distinct from split-image lineage. This is only an
+// identity contract: digest verification and safe rendering occur at admission.
+export type AccountingPdfPage=Readonly<{parentSha256:string;pageCount:1|2;pageIndex:1|2;pngSha256:string;width:number;height:number}>
+export function validateAccountingPdfPage(page:AccountingPdfPage){
+ if(!page||typeof page!=='object'||!(/^[a-f0-9]{64}$/.test(page.parentSha256))||!(/^[a-f0-9]{64}$/.test(page.pngSha256))||page.parentSha256===page.pngSha256||
+   ![1,2].includes(page.pageCount)||![1,2].includes(page.pageIndex)||page.pageIndex>page.pageCount||
+   !Number.isSafeInteger(page.width)||!Number.isSafeInteger(page.height)||page.width<1||page.height<1||page.width>4096||page.height>4096||page.width*page.height>8_000_000)throw Error('ACCOUNTING_PDF_PAGE_IDENTITY')
+ return Object.freeze({parentSha256:page.parentSha256,pageCount:page.pageCount,pageIndex:page.pageIndex,pngSha256:page.pngSha256,width:page.width,height:page.height})
+}
+export function validateAccountingPdfBatch(parentSha256:string,pages:readonly AccountingPdfPage[]){
+ if(!Array.isArray(pages)||![1,2].includes(pages.length))throw Error('ACCOUNTING_PDF_BATCH_IDENTITY')
+ const seen=new Set<string>()
+ const checked=pages.map((raw,index)=>{
+   const page=validateAccountingPdfPage(raw)
+   if(page.parentSha256!==parentSha256||page.pageCount!==pages.length||page.pageIndex!==index+1||seen.has(page.pngSha256))throw Error('ACCOUNTING_PDF_BATCH_IDENTITY')
+   seen.add(page.pngSha256)
+   return page
+ })
+ return Object.freeze(checked)
+}
+
 export type AsrlmSplitSource=Readonly<{parentSha256:string;layout:'horizontal'|'vertical';index:0|1;width:number;height:number}>
 export function planAsrlmSplit(width:number,height:number){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<100||height<100||width>4096||height>4096||width*height>8_000_000)throw Error('ASRLM_SPLIT_DIMENSIONS')
@@ -534,17 +556,23 @@ function validateAsrlmSplitSource(split:AsrlmSplitSource|undefined){
  if(!/^[a-f0-9]{64}$/.test(split.parentSha256)||![0,1].includes(split.index)||planAsrlmSplit(split.width,split.height)?.layout!==split.layout)throw Error('ASRLM_SPLIT_IDENTITY')
  return Object.freeze({...split})
 }
-export function asrlmSourceConflicts(a:{originalSha256:string;split?:AsrlmSplitSource},b:{originalSha256:string;split?:AsrlmSplitSource}){
+type AsrlmSourceIdentity={originalSha256:string;split?:AsrlmSplitSource;pdf?:AccountingPdfPage}
+export function asrlmSourceConflicts(a:AsrlmSourceIdentity,b:AsrlmSourceIdentity){
  if(a.originalSha256===b.originalSha256)return true
+ if(a.pdf?.parentSha256===b.originalSha256||b.pdf?.parentSha256===a.originalSha256)return true
+ if(a.pdf&&b.pdf&&a.pdf.parentSha256===b.pdf.parentSha256)return a.pdf.pageCount!==b.pdf.pageCount||a.pdf.pageIndex===b.pdf.pageIndex
+ if(a.pdf&&b.split&&a.pdf.parentSha256===b.split.parentSha256||b.pdf&&a.split&&b.pdf.parentSha256===a.split.parentSha256)return true
  if(a.split?.parentSha256===b.originalSha256||b.split?.parentSha256===a.originalSha256)return true
  if(a.split&&b.split&&a.split.parentSha256===b.split.parentSha256)return a.split.layout!==b.split.layout||a.split.width!==b.split.width||a.split.height!==b.split.height||a.split.index===b.split.index
  return false
 }
-export function captureAsrlmPage(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],originalSha256:string,previewSha256:string,reviewed:boolean,split?:AsrlmSplitSource){
+export function captureAsrlmPage(format:AsrlmFormat,side:AsrlmSide,rows:readonly AsrlmCells[],originalSha256:string,previewSha256:string,reviewed:boolean,split?:AsrlmSplitSource,pdf?:AccountingPdfPage){
  if(reviewed!==true)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
  if(!/^[a-f0-9]{64}$/.test(originalSha256)||!/^[a-f0-9]{64}$/.test(previewSha256))throw Error('ASRLM_SOURCE_DIGEST')
  const provenance=validateAsrlmSplitSource(split)
  if(provenance?.parentSha256===originalSha256)throw Error('ASRLM_SPLIT_IDENTITY')
+ const pdfSource=pdf===undefined?undefined:validateAccountingPdfPage(pdf)
+ if(pdfSource&&(provenance||pdfSource.pngSha256!==originalSha256))throw Error('ASRLM_PDF_IDENTITY')
  const report=reviewAsrlmBody(format,side,rows)
  let openingDate='',closingDate='',last='',firstTransaction='',lastTransaction=''
  for(const row of rows){
@@ -560,13 +588,13 @@ export function captureAsrlmPage(format:AsrlmFormat,side:AsrlmSide,rows:readonly
    }
  }
  const snapshot=Object.freeze(rows.map(row=>Object.freeze([...row])))
- return Object.freeze({formatId:format.id,formatVersion:format.version,side,originalSha256,previewSha256,...(provenance?{split:provenance}:{}),rows:snapshot,openingDate,closingDate,firstTransaction,lastTransaction,report,postingAuthorized:false as const})
+ return Object.freeze({formatId:format.id,formatVersion:format.version,side,originalSha256,previewSha256,...(provenance?{split:provenance}:{}),...(pdfSource?{pdf:pdfSource}:{}),rows:snapshot,openingDate,closingDate,firstTransaction,lastTransaction,report,postingAuthorized:false as const})
 }
 export type AsrlmSourcePage=ReturnType<typeof captureAsrlmPage>
 export function reconcileAsrlmSourcePair(format:AsrlmFormat,receipt:AsrlmSourcePage,payment:AsrlmSourcePage){
  // Revalidate the snapshots instead of trusting a cached summary.
- const r=captureAsrlmPage(format,'receipt',receipt.rows,receipt.originalSha256,receipt.previewSha256,true,receipt.split)
- const p=captureAsrlmPage(format,'payment',payment.rows,payment.originalSha256,payment.previewSha256,true,payment.split)
+ const r=captureAsrlmPage(format,'receipt',receipt.rows,receipt.originalSha256,receipt.previewSha256,true,receipt.split,receipt.pdf)
+ const p=captureAsrlmPage(format,'payment',payment.rows,payment.originalSha256,payment.previewSha256,true,payment.split,payment.pdf)
  if(receipt.side!=='receipt'||payment.side!=='payment'||receipt.formatId!==format.id||payment.formatId!==format.id||receipt.formatVersion!==format.version||payment.formatVersion!==format.version||asrlmSourceConflicts(r,p))throw Error('ASRLM_PAIR_IDENTITY')
  if(!r.openingDate||!p.closingDate||r.openingDate>p.closingDate)throw Error('ASRLM_PAIR_PERIOD')
  for(const date of [r.firstTransaction,r.lastTransaction,p.firstTransaction,p.lastTransaction])if(date&&(date<r.openingDate||date>p.closingDate))throw Error('ASRLM_PAIR_PERIOD')
@@ -574,11 +602,11 @@ export function reconcileAsrlmSourcePair(format:AsrlmFormat,receipt:AsrlmSourceP
  return Object.freeze({from:r.openingDate,to:p.closingDate,receipts:r.report.movement,payments:p.report.movement,opening:r.report.opening,closing:p.report.closing!,overall:r.report.overall,transactions:r.report.transactions+p.report.transactions,postingAuthorized:false as const})
 }
 export function asrlmSourceCsvRows(format:AsrlmFormat,page:AsrlmSourcePage):string[][]{
- const checked=captureAsrlmPage(format,page.side,page.rows,page.originalSha256,page.previewSha256,true,page.split)
+ const checked=captureAsrlmPage(format,page.side,page.rows,page.originalSha256,page.previewSha256,true,page.split,page.pdf)
  if(page.formatId!==format.id||page.formatVersion!==format.version)throw Error('ASRLM_PAIR_IDENTITY')
  const line=(text:string)=>[text,...Array<string>(8).fill('')]
  const headers=format.columns.flatMap(col=>col.split===undefined?[col.label]:[col.label,''])
- return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'+(checked.split?' | Composite '+checked.split.layout+' region '+(checked.split.index+1)+'/2 | Parent SHA-256 '+checked.split.parentSha256+' | Crop SHA-256 '+checked.originalSha256:'')),headers,...checked.rows.map(row=>[...row])]
+ return [line(format.notice),line(format.organisationTitle),line(format.bookTitle),line(format.sides[page.side].title),line('Reviewed source transcription — not posted'+(checked.split?' | Composite '+checked.split.layout+' region '+(checked.split.index+1)+'/2 | Parent SHA-256 '+checked.split.parentSha256+' | Crop SHA-256 '+checked.originalSha256:checked.pdf?' | PDF page '+checked.pdf.pageIndex+'/'+checked.pdf.pageCount+' | Parent PDF SHA-256 '+checked.pdf.parentSha256+' | Raster PNG SHA-256 '+checked.originalSha256:'')),headers,...checked.rows.map(row=>[...row])]
 }
 
 
@@ -931,7 +959,7 @@ export type FinacleBankRow=Readonly<{
  sourcePageStart:number;sourcePageEnd:number
 }>
 export type FinacleBankStatement=Readonly<{
- sourceSha256:string;pageCount:number;order:'newest-first'|'oldest-first';
+ sourceSha256:string;pageCount:number;order:'newest-first'|'oldest-first';pdfPages?:readonly AccountingPdfPage[];
  openingBankPaise:number;closingBankPaise:number;rows:readonly FinacleBankRow[]
 }>
 export const FINACLE_BANK_ROW_LIMIT=2000
@@ -945,6 +973,8 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  }
  const bounded=(s:string,max:number)=>typeof s==='string'&&s.trim().length>0&&s.length<=max&&!/[\u0000-\u001f\u007f]/u.test(s)
  if(!/^[a-f0-9]{64}$/.test(statement.sourceSha256)||!Number.isInteger(statement.pageCount)||statement.pageCount<1||statement.pageCount>20||!['newest-first','oldest-first'].includes(statement.order))fail('SOURCE')
+ const pdfPages=statement.pdfPages===undefined?undefined:validateAccountingPdfBatch(statement.sourceSha256,statement.pdfPages)
+ if(pdfPages&&pdfPages.length!==statement.pageCount)fail('PDF_PAGE_COUNT')
  if(!amount(statement.openingBankPaise)||!amount(statement.closingBankPaise)||!Array.isArray(statement.rows)||statement.rows.length>FINACLE_BANK_ROW_LIMIT)fail('BOUNDS')
  let previousPage=1,previousEnd=1
  for(const [i,r] of statement.rows.entries()){
@@ -975,7 +1005,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  }
  if(balance!==statement.closingBankPaise)fail('CLOSING_BALANCE')
  return Object.freeze({
-   scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,
+   scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,...(pdfPages?{pdfPages}:{}),
    openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
    transactionCount:indexed.length,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
@@ -1101,7 +1131,7 @@ export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankSta
  const receipts=[row('',label('opening'),m.openingBankPaise),...m.transactions.filter(t=>t.side==='receipt').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('receiptTotal'),available)]
  const payments=[...m.transactions.filter(t=>t.side==='payment').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('paymentTotal'),m.withdrawalPaise),row('',label('closing'),m.closingBankPaise),row('',label('overall'),available)]
  const audit=m.transactions.map(t=>[t.ledgerDate,t.valueDate,t.instrument??'',t.narrative,t.sourcePageStart===t.sourcePageEnd?String(t.sourcePageStart):t.sourcePageStart+'–'+t.sourcePageEnd,t.side==='receipt'?t.bankPaise:'',t.side==='payment'?t.bankPaise:''])
- const rows=[blank('BANK-STATEMENT-DERIVED TRAINING DRAFT — NOT A COMPLETE CASH BOOK'),blank('Activity month: '+month+'; coverage limited to supplied statement.'),blank('Cash, ledger folio and voucher fields unknown; totals are BANK ONLY.'),blank('Source SHA-256: '+draft.sourceSha256),blank(language==='as'?format.sides.receipt.title:'Receipts'),headers,...receipts,blank(''),blank(language==='as'?format.sides.payment.title:'Payments'),headers,...payments,blank(''),blank('Original bank movement evidence'),['Ledger date','Value date','Instrument','Original narrative','Source pages','Deposit','Withdrawal'],...audit]
+ const rows=[blank('BANK-STATEMENT-DERIVED TRAINING DRAFT — NOT A COMPLETE CASH BOOK'),blank('Activity month: '+month+'; coverage limited to supplied statement.'),blank('Cash, ledger folio and voucher fields unknown; totals are BANK ONLY.'),blank((draft.pdfPages?'Parent PDF SHA-256: ':'Source SHA-256: ')+draft.sourceSha256),...(draft.pdfPages??[]).map(p=>blank('PDF page '+p.pageIndex+'/'+p.pageCount+' | Raster PNG SHA-256: '+p.pngSha256+' | '+p.width+' × '+p.height)),blank(language==='as'?format.sides.receipt.title:'Receipts'),headers,...receipts,blank(''),blank(language==='as'?format.sides.payment.title:'Payments'),headers,...payments,blank(''),blank('Original bank movement evidence'),['Ledger date','Value date','Instrument','Original narrative','Source pages','Deposit','Withdrawal'],...audit]
  return {month,headers,receipts,payments,rows,postingAuthorized:false as const,completeCashBook:false as const}
 }
 
