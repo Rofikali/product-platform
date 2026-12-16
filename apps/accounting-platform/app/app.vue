@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -94,20 +94,30 @@ const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=re
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
 const bankBatch=ref(''),bankStatus=ref(''),bankError=ref(''),bankReviewed=ref(false),bankMonth=ref('')
 const bankStatement=shallowRef<FinacleBankStatement|null>(null),bankPrint=ref(false),bankPrintAll=ref(false)
+const bankParticulars=shallowRef<FinacleParticulars>({}),bankParticularsError=ref('')
 const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>([]),bankErrorLine=ref<number|null>(null)
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
-const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value):null)
+const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value,bankParticulars.value):null)
 const bankPrintReports=computed(()=>{
  if(!bankReport.value)return []
  if(!bankPrintAll.value)return [bankReport.value]
  if(!bankStatement.value||!bankProjection.value||bankProjection.value.months.length>12)return []
- return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value))
+ return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value,bankParticulars.value))
 })
 watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
-function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null}
+function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
+function changeBankParticulars(index:number,value:string){
+ if(uploadBusy.value||imageExportBusy.value||!bankStatement.value?.rows[index])return
+ bankReviewed.value=false;clearDocumentImages();bankParticularsError.value=''
+ try{
+   const label=validateFinacleParticulars(value),next={...bankParticulars.value}
+   if(label)next[index]=label;else delete next[index]
+   bankParticulars.value=next
+ }catch{bankParticularsError.value='Use at most 120 characters and no control characters. The previous valid label is retained.'}
+}
 function clearBankDraft(){
  bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';invalidateBankReview()
@@ -1497,7 +1507,22 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <tr v-for="m in bankProjection.months" :key="m.month"><td>{{m.month}}</td><td>{{m.transactions.length}}</td><td>{{money(m.openingBankPaise)}}</td><td>{{money(m.depositPaise)}}</td><td>{{money(m.withdrawalPaise)}}</td><td>{{money(m.closingBankPaise)}}</td></tr>
             </tbody></table></div>
           </div>
-          <label class="check"><input type="checkbox" v-model="bankReviewed" :disabled="uploadBusy"> I compared every transaction, page, date, balance and narrative with the source.</label>
+          <details aria-label="Optional cash-book particulars">
+            <summary>Optional: Assamese / English cash-book particulars</summary>
+            <p>Choose a descriptive movement label or enter your own. The original bank narrative is always appended in every report; no income, expense, savings, loan or transfer classification is inferred. Labels apply only to this reviewed source and are cleared when source rows or balances change.</p>
+            <div v-for="month in bankProjection.months" :key="month.month">
+              <h4>{{month.month}}</h4>
+              <div v-for="row in month.transactions" :key="row.sourceIndex" class="bank-particulars-row">
+                <p>{{row.ledgerDate}} · {{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}} · {{row.narrative}}</p>
+                <label>Particulars for source transaction {{row.sourceIndex+1}} <input :value="bankParticulars[row.sourceIndex]??''" maxlength="120" :disabled="uploadBusy||imageExportBusy" @change="changeBankParticulars(row.sourceIndex,($event.target as HTMLInputElement).value)" @input="bankReviewed=false;clearDocumentImages()"></label>
+                <button type="button" :disabled="uploadBusy||imageExportBusy" @click="changeBankParticulars(row.sourceIndex,finacleParticularsSuggestion(row,language))">Use {{finacleParticularsSuggestion(row,language)}}</button>
+                <button type="button" :disabled="uploadBusy||imageExportBusy" @click="changeBankParticulars(row.sourceIndex,'')">Clear particulars</button>
+              </div>
+            </div>
+            <p v-if="bankParticularsError" role="alert">{{bankParticularsError}}</p>
+          </details>
+          <label class="check"><input type="checkbox" v-model="bankReviewed" :disabled="uploadBusy||!!bankParticularsError"> I compared every transaction, page, date, balance and narrative with the source.</label>
+          <p>Any chosen particulars must also be reviewed; they are descriptive labels, not accounting classifications.</p>
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <p>Cash records, ledger folios and voucher numbers are unknown. No journal posting. The report is not a complete cash book.</p>
           <label>Activity month <select v-model="bankMonth" :disabled="!bankReviewed||imageExportBusy"><option v-for="month in bankProjection.months" :key="month.month" :value="month.month">{{month.month}}</option></select></label>
