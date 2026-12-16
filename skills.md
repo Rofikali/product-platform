@@ -718,3 +718,8 @@ Stacked on #199 exact head 20c7088647c6468845d2794167f9d58a63f4fb23 without rest
 
 
 ACC-13 CI correction: job 153161959587 passed earlier bank PDF and image pair regressions but timed out before new ASRLM PDF upload because the advanced-only project reset button was hidden. The test now removes both retained pages using visible simple-mode controls and checks empty retained state; no application review or acceptance gate was relaxed. Fresh CI required.
+
+
+### ACC-15/16 — Approved document-first export strategy (2026-12-16)
+
+Owner approved PDF, PNG and JPEG as primary formats; remove Excel after verified lock retirement; retain CSV and JSON recovery in advanced data tools. Predecessor #199 and #200 exact heads passed 14/14 and actual ASRLM PDF and offline bank PDF markers; #198 still awaiting full parity. This successor introduces bounded local Canvas rendering from reviewed rows with A4-proportioned 2480 × 3508 pixel pages, local pinned Assamese font with OFL notice, explicit per-file download (avoids multi-download browser blocking), source provenance and review gate. CSV and temporary Excel hidden behind an opt-in data export toggle in simple view; old Excel runtime remains pending dependency retirement and existing verified regression compatibility. No claim of actual 300 DPI metadata, physical printing, handwriting accuracy, or size reduction until fresh build measurement. Next: retire Excel source/tests and exact successor lock, compare static inventories and loading; then optimize OCR/WASM assets without changing supported language coverage. No production deployment.

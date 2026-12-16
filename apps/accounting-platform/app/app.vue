@@ -7,6 +7,7 @@ import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&ur
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
+import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
@@ -74,6 +75,17 @@ function basicCashBookExport(side:AsrlmSide):CsvCell[][]{
 }
 const asrlmDraftSide=ref<AsrlmSide>('receipt'),asrlmDraft=ref<string[][]>([]),asrlmDraftError=ref('')
 const advancedTools=ref(false)
+const dataExportTools=ref(false),imageExportBusy=ref(false)
+const documentImages=shallowRef<readonly {name:string;blob:Blob}[]>([])
+function clearDocumentImages(){documentImages.value=[]}
+watch(project,clearDocumentImages,{flush:'sync'})
+async function prepareDocumentImages(sheet:DocumentImageSheet,format:DocumentImageFormat,filename:string,current:()=>boolean){
+ if(imageExportBusy.value)return
+ imageExportBusy.value=true;clearDocumentImages()
+ try{const blobs=await renderDocumentImages(sheet,format);if(!current())return;documentImages.value=blobs.map((blob,i)=>({blob,name:filename+'-page-'+(i+1)+'.'+(format==='jpeg'?'jpg':'png')}))}
+ finally{imageExportBusy.value=false}
+}
+function downloadPreparedDocumentImage(index:number){const item=documentImages.value[index];if(item)downloadReport(item.blob,item.name)}
 const sourceMode=ref<'cashbook'|'bank'>('cashbook')
 type BankPage={name:string;digest:string;preview:string;tsv:string;width:number;height:number;top:number;bottom:number;edges:string;unplaced:string[]}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<{page:number;cells:string[]}[]>([])
@@ -86,7 +98,7 @@ const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value):null)
-function invalidateBankReview(){bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value=''}
+function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value=''}
 function clearBankDraft(){
  bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';invalidateBankReview()
@@ -166,6 +178,15 @@ function checkBankStatement(){
    bankStatement.value=statement;bankMonth.value=draft.months[0]?.month??''
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_RECONCILIATION'}
 }
+async function prepareBankImages(side:AsrlmSide,format:DocumentImageFormat){
+ const report=bankReport.value;if(!report||imageExportBusy.value||uploadBusy.value)return
+ bankError.value=''
+ try{
+   const rows=side==='receipt'?report.receipts:report.payments
+   const notes=['BANK-STATEMENT-DERIVED TRAINING DRAFT — not a complete cash book','Activity month: '+report.month+'; cash, folio and voucher unknown; bank-only amounts',...(bankPdfPages.value?[`Parent PDF SHA-256: ${bankBatch.value}`,...bankPdfPages.value.map(p=>`PDF page ${p.pageIndex}/${p.pageCount} | Raster PNG SHA-256: ${p.pngSha256}`)]:[`Source SHA-256: ${bankBatch.value}`])]
+   await prepareDocumentImages({title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.headers,widths:[114,255,108,74,168,165,116],rows:rows.map(r=>r.map(v=>typeof v==='number'?money(v):v)),notes},format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
+ }catch(e){bankError.value=e instanceof Error?e.message:'DOCUMENT_IMAGE_EXPORT'}
+}
 async function exportBankReport(format:'csv'|'xlsx'|'pdf'){
  const report=bankReport.value
  if(uploadBusy.value||xlsxBusy.value||!report)return
@@ -224,6 +245,7 @@ function retainAsrlmPage(){
  }catch(e){asrlmDraftError.value=e instanceof Error?e.message:'ASRLM_SOURCE_REVIEW_FAILED'}
 }
 function removeAsrlmPage(side:AsrlmSide){
+ clearDocumentImages()
  const next={...asrlmPages.value};delete next[side];asrlmPages.value=Object.freeze(next);asrlmPairError.value=''
 }
 function exportAsrlmSource(side:AsrlmSide){
@@ -232,6 +254,15 @@ function exportAsrlmSource(side:AsrlmSide){
    const page=asrlmPages.value[side];if(!page)throw Error('ASRLM_SOURCE_REVIEW_REQUIRED')
    downloadReport(new Blob([csvReport(asrlmSourceCsvRows(asrlm,page))],{type:'text/csv;charset=utf-8'}),'training-asrlm-source-'+side+'.csv')
  }catch(e){asrlmPairError.value=e instanceof Error?e.message:'ASRLM_EXPORT_FAILED'}
+}
+async function prepareAsrlmImages(side:AsrlmSide,format:DocumentImageFormat){
+ const page=asrlmPages.value[side];if(!page||uploadBusy.value||imageExportBusy.value)return
+ asrlmPairError.value=''
+ try{
+   const sourceRows=asrlmSourceCsvRows(asrlm,page)
+   const headings=asrlm.columns.flatMap(c=>c.split===undefined?[c.label]:[c.label+' (₹)',c.label+' (পইচা)'])
+   await prepareDocumentImages({title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings,widths:physicalColumns.map(c=>c.width),rows:page.rows,notes:sourceRows.slice(0,5).map(r=>r[0]!)},format,'training-asrlm-source-'+side,()=>asrlmPages.value[side]===page)
+ }catch(e){asrlmPairError.value=e instanceof Error?e.message:'DOCUMENT_IMAGE_EXPORT'}
 }
 async function printAsrlmSource(side:AsrlmSide|'both'){
  if(side==='both'&&!asrlmPair.value?.report)return
@@ -562,12 +593,13 @@ function retainUploadDraft(item:UploadDraft){
    return true
  }catch(e){item.error=e instanceof Error?e.message:'Unable to save source page.';return false}
 }
-function saveAndExportUploadDraft(item:UploadDraft,format:'csv'|'xlsx'|'pdf'){
+function saveAndExportUploadDraft(item:UploadDraft,format:'csv'|'xlsx'|'pdf'|DocumentImageFormat){
  const side=item.side
  if(!side||!retainUploadDraft(item))return
  if(format==='csv')exportAsrlmSource(side)
  else if(format==='xlsx')void exportAsrlmSourceXlsx(side)
- else void printAsrlmSource(side)
+ else if(format==='pdf')void printAsrlmSource(side)
+ else void prepareAsrlmImages(side,format)
 }
 function pairedSourceRows(){
  if(!asrlmPair.value?.report||!asrlmPages.value.receipt||!asrlmPages.value.payment)throw Error('ASRLM_PAIR_REVIEW_REQUIRED')
@@ -1351,6 +1383,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" :disabled="uploadBusy" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
+      <label class="check"><input type="checkbox" v-model="dataExportTools"> Show advanced data exports (CSV / temporary Excel)</label>
       <label v-if="!advancedTools">Source document <select aria-label="Source document" v-model="sourceMode" :disabled="uploadBusy||imageBusy||ocrBusy||xlsxBusy"><option value="cashbook">Handwritten ASRLM cash book</option><option value="bank">Finacle bank statement</option></select></label>
       <label v-if="sourceMode==='cashbook'" class="check"><input type="checkbox" v-model="advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||imageBusy||ocrBusy||mappingBusy"> Advanced tools</label>
       <button v-if="advancedTools" type="button" @click="reset">Clear training project</button>
@@ -1418,9 +1451,10 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <p>Cash records, ledger folios and voucher numbers are unknown. No journal posting. The report is not a complete cash book.</p>
           <label>Activity month <select v-model="bankMonth" :disabled="!bankReviewed||xlsxBusy"><option v-for="month in bankProjection.months" :key="month.month" :value="month.month">{{month.month}}</option></select></label>
-          <button type="button" :disabled="!bankReport||xlsxBusy" @click="exportBankReport('csv')">Download bank draft CSV</button>
-          <button type="button" :disabled="!bankReport||xlsxBusy" @click="exportBankReport('xlsx')">Download bank draft Excel</button>
+          <button v-if="dataExportTools" type="button" :disabled="!bankReport||xlsxBusy" @click="exportBankReport('csv')">Download bank draft CSV</button>
+          <button v-if="dataExportTools" type="button" :disabled="!bankReport||xlsxBusy" @click="exportBankReport('xlsx')">Download bank draft Excel</button>
           <button type="button" :disabled="!bankReport||xlsxBusy" @click="exportBankReport('pdf')">Print bank draft / PDF</button>
+          <div v-for="side in sides" :key="side"><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'png')">Prepare bank {{asrlm.sides[side].english}} PNG</button><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'jpeg')">Prepare bank {{asrlm.sides[side].english}} JPG</button></div>
         </div>
         <button type="button" :disabled="uploadBusy||xlsxBusy" @click="clearBankDraft">Remove bank draft</button>
       </template>
@@ -1541,9 +1575,10 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             </div>
             <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy" @click="retainUploadDraft(item)">Retain reviewed ASRLM source page</button>
             <div class="opening-actions" role="group" aria-label="Reviewed page downloads">
-               <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'csv')">Save &amp; download CSV</button>
-               <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'xlsx')">Save &amp; download Excel</button>
+               <button v-if="dataExportTools" type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'csv')">Save &amp; download CSV</button>
+               <button v-if="dataExportTools" type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'xlsx')">Save &amp; download Excel</button>
                <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||xlsxBusy" @click="saveAndExportUploadDraft(item,'pdf')">Save &amp; print / PDF</button>
+               <button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||imageExportBusy" @click="saveAndExportUploadDraft(item,'png')">Save &amp; prepare PNG</button><button type="button" :disabled="!item.checked||!item.reviewed||uploadBusy||imageExportBusy" @click="saveAndExportUploadDraft(item,'jpeg')">Save &amp; prepare JPG</button>
              </div>
              <p>Check totals and confirm every source cell to enable downloads. Saving retains this page below; the other formats remain available there. Source exports preserve the original Assamese labels and transcription.</p>
           </template>
@@ -1669,9 +1704,10 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <p>Pages are retained in memory only, not posted to the journal. Download or print before reloading. To replace a page, remove it first.</p>
       <div v-for="side in sides" :key="side">
         <p>{{asrlmSideLabel(side)}} — {{asrlmPages[side]?'Source copy retained':'No retained source page'}}</p>
-        <button type="button" :disabled="!asrlmPages[side]" @click="exportAsrlmSource(side)">Download {{asrlm.sides[side].english}} source CSV</button>
-          <button type="button" :disabled="!asrlmPages[side]||xlsxBusy" @click="exportAsrlmSourceXlsx(side)">Download {{asrlm.sides[side].english}} source XLSX</button>
+        <button v-if="dataExportTools||advancedTools" type="button" :disabled="!asrlmPages[side]" @click="exportAsrlmSource(side)">Download {{asrlm.sides[side].english}} source CSV</button>
+          <button v-if="dataExportTools||advancedTools" type="button" :disabled="!asrlmPages[side]||xlsxBusy" @click="exportAsrlmSourceXlsx(side)">Download {{asrlm.sides[side].english}} source XLSX</button>
           <button type="button" :disabled="!asrlmPages[side]" @click="printAsrlmSource(side)">Print {{asrlm.sides[side].english}} source page / Save as PDF</button>
+          <button type="button" :disabled="!asrlmPages[side]||imageExportBusy" @click="prepareAsrlmImages(side,'png')">Prepare {{asrlm.sides[side].english}} PNG</button><button type="button" :disabled="!asrlmPages[side]||imageExportBusy" @click="prepareAsrlmImages(side,'jpeg')">Prepare {{asrlm.sides[side].english}} JPG</button>
          <template v-if="asrlmPages[side]">
           <p v-if="asrlmPages[side]?.pdf" data-testid="asrlm-retained-pdf">PDF page {{asrlmPages[side]?.pdf?.pageIndex}}/{{asrlmPages[side]?.pdf?.pageCount}} · Parent SHA-256 {{asrlmPages[side]?.pdf?.parentSha256}}</p>
           <p v-if="asrlmPages[side]?.split" data-testid="asrlm-retained-composite">Combined source region {{(asrlmPages[side]?.split?.index??0)+1}} of 2 · {{asrlmPages[side]?.split?.layout}}</p>
@@ -1686,8 +1722,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
        </div>
        <p v-else>Combined downloads require both reviewed pages to be saved and reconciled.</p>
        <div class="opening-actions"><button type="button" :disabled="!asrlmPair?.report" @click="printAsrlmSource('both')">Print both reviewed source pages / Save as PDF</button>
-        <button type="button" :disabled="!asrlmPair?.report" @click="exportAsrlmPairCsv">Download both pages CSV</button>
-        <button type="button" :disabled="!asrlmPair?.report||xlsxBusy" @click="exportAsrlmSourceXlsx('both')">Download both pages Excel</button></div>
+        <button v-if="dataExportTools||advancedTools" type="button" :disabled="!asrlmPair?.report" @click="exportAsrlmPairCsv">Download both pages CSV</button>
+        <button v-if="dataExportTools||advancedTools" type="button" :disabled="!asrlmPair?.report||xlsxBusy" @click="exportAsrlmSourceXlsx('both')">Download both pages Excel</button></div>
       <p v-if="asrlmPairError" role="alert">{{asrlmPairError}}</p>
       <div v-if="asrlmPrint" class="asrlm-print-content">
         <div v-for="page in asrlmPrintPages" :key="page.side" class="asrlm-print-sheet">
@@ -1701,6 +1737,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         </div>
       </div>
     </section>
+    <section v-if="imageExportBusy||documentImages.length" class="primary-asrlm" aria-label="Prepared document images"><h2>Download prepared document images</h2><p v-if="imageExportBusy" role="status">Preparing document images locally…</p><p>Each image is A4-proportioned (2480 × 3508 pixels). Choose each file to download; the browser may not preserve 300 DPI print metadata.</p><button v-for="(item,index) in documentImages" :key="item.name" type="button" @click="downloadPreparedDocumentImage(index)">Download {{item.name}}</button><button v-if="documentImages.length" type="button" @click="clearDocumentImages">Clear prepared images</button></section>
     <section class="basic-cashbook" aria-label="Basic Assamese cash book">
       <h2>{{language==='en'?'Basic cash book':'কেচ বহী'}}</h2>
       <p>Owner-sample training format. Reviewed postings flow into the matching page. The filled samples indicate rupees and paise; this version renders those subdivisions. Original scans are not reproduced and official approval is not claimed.</p>

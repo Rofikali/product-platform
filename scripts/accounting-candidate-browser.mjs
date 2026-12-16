@@ -51,6 +51,8 @@ try{
  assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
  const advanced=page.getByRole('checkbox',{name:'Advanced tools',exact:true});
+ const dataExports=page.getByRole('checkbox',{name:'Show advanced data exports (CSV / temporary Excel)',exact:true});
+ assert.equal(await dataExports.isChecked(),false);await dataExports.check();
  assert.equal(await page.locator('input[type=file][accept="application/pdf,.pdf,image/png,image/jpeg"]').count(),1);
  assert.equal(await page.getByLabel('Upload ASRLM page and extract',{exact:true}).isVisible(),true);
  assert.equal(await page.getByRole('heading',{name:'Financial year and opening balances'}).isVisible(),false);
@@ -819,6 +821,26 @@ try{
  assert.equal(pairPrint.length,2);assert.ok(pairPrint[0].includes('R101'));assert.ok(pairPrint[1].includes('V101'));
  console.log('ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS — actual paired OCR, corrected reviewed drafts, combined CSV and XLSX, two-sheet print selection');
 
+ // Primary image downloads are real Canvas output, not source images.
+ await dataExports.uncheck();
+ assert.equal(await reviewedPair.getByRole('button',{name:'Download both pages CSV',exact:true}).count(),0);
+ assert.equal(await reviewedPair.getByRole('button',{name:'Download both pages Excel',exact:true}).count(),0);
+ const preparedImages=page.getByRole('region',{name:'Prepared document images',exact:true});
+ for(const [side,format,ext,mime] of [['Receipts','PNG','png','image/png'],['Payments','JPG','jpg','image/jpeg']]){
+   await reviewedPair.getByRole('button',{name:'Prepare '+side+' '+format,exact:true}).click();
+   const name='training-asrlm-source-'+(side==='Receipts'?'receipt':'payment')+'-page-1.'+ext;
+   const button=preparedImages.getByRole('button',{name:'Download '+name,exact:true});await button.waitFor({timeout:60000});
+   const pending=page.waitForEvent('download');await button.click();const file=await pending;assert.equal(file.suggestedFilename(),name);
+   const bytes=await readFile(await file.path());assert.ok(bytes.length>1024);
+   if(ext==='png')assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');else assert.equal(bytes.subarray(0,2).toString('hex'),'ffd8');
+   const dimensions=await page.evaluate(async({bytes,mime})=>{const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:mime}));const result=[bitmap.width,bitmap.height];bitmap.close();return result;},{bytes:[...bytes],mime});
+   assert.deepEqual(dimensions,[2480,3508]);
+   await preparedImages.getByRole('button',{name:'Clear prepared images',exact:true}).click();
+ }
+ await dataExports.check();
+ console.log('ACCOUNTING_DOCUMENT_IMAGE_EXPORT_PASS — actual reviewed PNG/JPEG, A4 pixels, local font, data formats hidden by default');
+
+
  // The existing two-image test above remains unchanged. Exercise the same
  // review and retained pair using an independently constructed two-page PDF.
  await reviewedPair.getByRole('button',{name:'Remove Receipts source page',exact:true}).click();
@@ -1322,6 +1344,7 @@ try{
  await page.getByRole('button',{name:'Clear document image'}).click();
  await advanced.uncheck();
  await page.getByRole('combobox',{name:'Source document',exact:true}).selectOption('bank');
+ await dataExports.check();
  const offlineBankJpegs=[];
  for(const index of [1,2]){
    offlineBankJpegs.push(Buffer.from(await page.evaluate(async index=>{

@@ -108,6 +108,24 @@ NODE
  console.log('ACCOUNTING_PDF_STATIC_ASSETS_PASS '+JSON.stringify({version:pin.version,assets:pin.assets,publicationAuthorized:false}));
 NODE
 
+
+ # Local font used by image exports, exact frozen package. Copy license alongside.
+ node --input-type=module - <<'NODE'
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
+ import {join} from 'node:path';
+ import {createHash} from 'node:crypto';
+ const source='apps/accounting-platform/node_modules/@fontsource/noto-sans-bengali',dest='apps/accounting-platform/public/document-fonts';
+ const meta=JSON.parse(readFileSync(join(source,'package.json'),'utf8'));assert.equal(meta.version,'5.2.11');assert.equal(meta.license,'OFL-1.1');
+ mkdirSync(dest,{recursive:true});
+ const files=[['files/noto-sans-bengali-bengali-400-normal.woff2','noto-sans-bengali.woff2']];
+ const licenses=readdirSync(source).filter(n=>/^(license|ofl)(\.|$)/i.test(n));assert.ok(licenses.length);
+ for(const n of licenses)files.push([n,n]);
+ const assets=files.map(([from,path])=>{const b=readFileSync(join(source,from));assert.ok(b.length>0&&b.length<1024*1024);writeFileSync(join(dest,path),b,{flag:'wx'});return {path,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')};});
+ writeFileSync(join(dest,'manifest.json'),JSON.stringify({version:meta.version,license:meta.license,assets,publicationAuthorized:false},null,2)+'\n',{flag:'wx'});
+ console.log('ACCOUNTING_DOCUMENT_FONT_PASS '+JSON.stringify({version:meta.version,assets,publicationAuthorized:false}));
+NODE
+
  pnpm --filter @product-platform/accounting-platform run typecheck
  pnpm --filter @product-platform/accounting-platform run build:static
  test -s apps/accounting-platform/.output/public/index.html
@@ -312,7 +330,7 @@ NODE
    cp -- "$tmp/portable-verification.log" "$tmp/accounting-notice-evidence.json" "$tmp/local-acceptance-server.log" "$tmp/preview-browser.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    cp -- pnpm-lock.yaml pnpm-workspace.yaml "$tmp/preserved-admission.log" "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR/"
    # Keep only synthetic aggregate browser measurements in the evidence packet.
-   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_OFFLINE_PDF_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_OFFLINE_PDF_PASS |DOCUMENT_IMAGE_EXPORT_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -359,7 +377,7 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  assert.ok(inventory.files.some(f=>f.path==='ocr/manifest.json'&&f.sha256===notices.copiedOcr.manifestSha256));
  assert.ok(inventory.files.some(f=>f.path==='pdf/manifest.json'&&f.sha256===notices.copiedPdf.manifestSha256));
  for(const asset of notices.copiedPdf.assets)assert.ok(inventory.files.some(f=>f.path==='pdf/'+asset.path&&f.bytes===asset.bytes&&f.sha256===asset.sha256));
- const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_FINACLE_OFFLINE_PDF_PASS','ACCOUNTING_ASRLM_PDF_PAIR_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
+ const markers=['ACCOUNTING_OCR_UPSTREAM_NOTICE_PASS','ACCOUNTING_FINACLE_PDF_INPUT_PASS','ACCOUNTING_FINACLE_OFFLINE_PDF_PASS','ACCOUNTING_DOCUMENT_IMAGE_EXPORT_PASS','ACCOUNTING_ASRLM_PDF_PAIR_PASS','ACCOUNTING_ASRLM_PAIRED_EXPORT_PASS','ACCOUNTING_OFFLINE_PASS','ACCOUNTING_STATIC_HEADERS_BROWSER_PASS','ACCOUNTING_CANDIDATE_BROWSER_PASS'];
  for(const marker of markers)one(lines,marker);
  const grids=matching(lines,'ACCOUNTING_PRINTED_FULL_GRID_METRICS').map(x=>JSON.parse(x.slice('ACCOUNTING_PRINTED_FULL_GRID_METRICS '.length)));
  assert.equal(grids.length,6);
