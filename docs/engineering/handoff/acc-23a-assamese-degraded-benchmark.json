@@ -1,7 +1,7 @@
 {
   "id": "acc-23a-assamese-degraded-benchmark",
   "date": "2026-12-16",
-  "status": "in-progress",
+  "status": "verified",
   "scope": "Paired degraded synthetic printed Assamese OCR evidence",
   "baseline": "e5dfe9f4a8ba02ccc89f3dcadc5425a1657d1bfe",
   "objective": "Measure outcomes on identical degraded printed sources before/after explicit known-angle correction and enhancement; preserve human review and report failures honestly.",
@@ -23,9 +23,9 @@
       "evidence": "Jobs 153179344583 and 153179834802 emitted four printed samples with zero character/word edits and four exact numeric matches."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Paired degraded printed benchmark",
-      "evidence": "Fresh exact-head CI must emit ACCOUNTING_ASSAMESE_DEGRADED_PASS with both before/after measurements."
+      "evidence": "PR #208 merged b06fafb4bf6d3caeeece2cfa039cee4afcc37fab; 4/4 applicable workflows; job 153182304375 emitted ACCOUNTING_ASSAMESE_DEGRADED_PASS and browser acceptance. Both phrases exact before/after, zero character edits over 15 reference characters and zero word edits over four words; numeric 2/2 exact. Receipts 834/830 ms, payments 836/840 ms. Synthetic printed only; no demonstrated accuracy improvement."
     }
   ],
   "risks": [
@@ -37,7 +37,7 @@
   "next": [
     {
       "task": "Verify exact-head benchmark evidence and predecessor merge",
-      "status": "pending",
+      "status": "completed",
       "owner": "Engineering",
       "acceptance": "Both paired measurements present and prior regressions pass; no accuracy threshold or improvement claim inferred."
     },
