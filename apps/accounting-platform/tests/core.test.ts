@@ -1324,7 +1324,10 @@ test('Finacle scanned layout and conservative header boundary suggestion',()=>{
  assert.equal(suggestFinacleHeaderTop(source,1000,1000),435)
  assert.equal(suggestFinacleHeaderTop(source.replace('Narrative','Other'),1000,1000),null)
  assert.equal(suggestFinacleHeaderTop(source+'\n'+line('Narrative',730,416),1000,1000),null)
- assert.equal(finacleScannedLayout('first').top,428);assert.equal(finacleScannedLayout('continuation').bottom,430)
+ assert.equal(finacleScannedLayout('first').top,428);assert.equal(finacleScannedLayout('continuation').bottom,475)
+ const continuation=['2024','03-','000001','10.00','25.00','125.00','TRAINING'].map((value,i)=>['5','1','1','1','1','1',[180,235,280,365,450,550,665][i],120,30,15,'90',value].join('\t')).join('\n')
+ const projected=extractFinaclePageLines(continuation,1000,1000,2,finacleScannedLayout('continuation'))
+ assert.deepEqual(projected.fragments[0]?.cells,['2024','03-','000001','10.00','25.00','125.00','TRAINING'])
 })
 test('bank physical cash-book columns preserve paise and unknown fields',()=>{
  const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
