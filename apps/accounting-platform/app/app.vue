@@ -1244,7 +1244,7 @@ async function offlineReport(reg:ServiceWorkerRegistration){
    worker.postMessage('ACCOUNTING_OFFLINE_STATUS',[channel.port2])
  })
  if(report.complete!==true||!Number.isSafeInteger(report.files)||report.files<1||!Number.isSafeInteger(report.bytes)||report.bytes<1)throw Error('OFFLINE_CACHE_INCOMPLETE')
- offlineStatus.value='Offline static assets prepared: '+report.files+' files. No financial records cached.'
+ offlineStatus.value='Offline static assets prepared: '+report.files+' files · '+(report.bytes/1048576).toFixed(2)+' MiB of static asset bodies. No financial records cached.'
 }
 async function manageOffline(action:'install'|'inspect'|'clear'){
  if(!offlineConsent.value||offlineBusy.value)return
@@ -1876,7 +1876,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <button type="button" :disabled="!savedProject||storageBusy||backupBusy" @click="previewSavedProject">Preview saved project for restore</button>
       </div>
     </section>
-    <section aria-label="Offline static assets"><h2>Optional offline application assets</h2><p>On a dedicated accounting origin only. Installation downloads the application, local OCR models and other static files. No images, OCR drafts or accounting records are cached by this worker. Browser eviction and software updates may interrupt offline access; maintain independent backups. First install online. Offline mode is not automatic financial storage.</p>
+    <section aria-label="Offline static assets"><h2>Optional offline application assets</h2><p>On a dedicated accounting origin only. Normal online use loads OCR and PDF assets when needed. Optional offline preparation downloads the complete application, local OCR models and other static files; this is a larger one-time asset download. No images, OCR drafts or accounting records are cached by this worker. Browser eviction and software updates may interrupt offline access; maintain independent backups. First install online. Offline mode is not automatic financial storage.</p>
       <label class="check"><input v-model="offlineConsent" type="checkbox" :disabled="offlineBusy"> Allow accounting offline asset management on this browser</label>
       <button type="button" :disabled="!offlineConsent||offlineBusy" @click="manageOffline('install')">Prepare offline assets</button>
       <button type="button" :disabled="!offlineConsent||offlineBusy" @click="manageOffline('inspect')">Inspect offline assets</button>
