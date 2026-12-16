@@ -6,7 +6,8 @@ import { createImageWorker, type ImageWorker } from '@product-platform/image-too
 import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&url'
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
-import {extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
+import {type AccountingPdfPage,extractFinacleHeaderCandidates,type FinacleHeaderCandidate,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, spreadsheetCells, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -80,13 +81,14 @@ const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=re
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
 const bankBatch=ref(''),bankStatus=ref(''),bankError=ref(''),bankReviewed=ref(false),bankMonth=ref('')
 const bankStatement=shallowRef<FinacleBankStatement|null>(null),bankPrint=ref(false)
-let bankEpoch=0
+let bankEpoch=0,bankPdfAbort:AbortController|null=null
+const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value):null)
 function invalidateBankReview(){bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value=''}
 function clearBankDraft(){
- bankEpoch++;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
+ bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';invalidateBankReview()
 }
 watch(project,clearBankDraft,{flush:'sync'})
@@ -112,11 +114,19 @@ function addBankLine(page:number){
  bankLines.value.splice(index<0?bankLines.value.length:index,0,{page,cells:Array(7).fill('')})
 }
 async function selectBankImages(event:Event){
- const input=event.target as HTMLInputElement,files=Array.from(input.files??[]);input.value=''
- if(uploadBusy.value||!files.length)return
- if(files.length>2){bankError.value='Select one or two page images in original statement order.';return}
- clearBankDraft();uploadBusy.value=true;const epoch=bankEpoch
+ const input=event.target as HTMLInputElement,selected=Array.from(input.files??[]);input.value=''
+ if(uploadBusy.value||!selected.length)return
+ clearBankDraft()
+ const pdfCount=selected.filter(isAccountingPdf).length
+ if(selected.length>2||pdfCount>0&&(selected.length!==1||pdfCount!==1)){bankError.value='Select one PDF or one/two PNG/JPEG page images, never mixed.';return}
+ uploadBusy.value=true;const epoch=bankEpoch
  try{
+   let files=selected,pdfSource:Awaited<ReturnType<typeof renderAccountingPdf>>|undefined
+   if(pdfCount){
+     bankStatus.value='Rendering PDF locally…';const abort=new AbortController();bankPdfAbort=abort
+     pdfSource=await renderAccountingPdf(selected[0]!,abort.signal);if(epoch!==bankEpoch)return
+     files=pdfSource.files
+   }
    const hashes:string[]=[]
    for(const [index,file] of files.entries()){
      bankStatus.value='Recognizing bank page '+(index+1)+'…'
@@ -124,6 +134,7 @@ async function selectBankImages(event:Event){
      if(epoch!==bankEpoch)return
      if(imageError.value||!preparedBlob||!previewDigest.value||!sourceDigest.value)throw Error(imageError.value||'FINACLE_IMAGE')
      const original=sourceDigest.value,digest=previewDigest.value,blob=preparedBlob,width=previewWidth.value,height=previewHeight.value
+     if(pdfSource&&pdfSource.pages[index]?.pngSha256!==original)throw Error('PDF_RASTER_IDENTITY')
      if(hashes.includes(original))throw Error('Duplicate bank statement page.')
      hashes.push(original);ocrLanguage.value='eng'
      await recognizeImage(undefined,true)
@@ -139,17 +150,18 @@ async function selectBankImages(event:Event){
      bankLines.value.push(...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})))
    }
    // An ordered image batch identity, not a fabricated original PDF digest.
-   bankBatch.value=await sha256(new Blob([JSON.stringify({type:'finacle-image-batch-v1',pages:hashes})],{type:'application/json'}))
+   const identity=pdfSource?pdfSource.parentSha256:await sha256(new Blob([JSON.stringify({type:'finacle-image-batch-v1',pages:hashes})],{type:'application/json'}))
    if(epoch!==bankEpoch)return
+   bankBatch.value=identity;bankPdfPages.value=pdfSource?.pages
    bankStatus.value='Extraction complete. Compare page order, column alignment, all fragments and both header balances.'
- }catch(e){if(epoch===bankEpoch){bankBatch.value='';bankError.value=e instanceof Error?e.message:'FINACLE_EXTRACTION'}}
- finally{uploadBusy.value=false;clearImage()}
+ }catch(e){if(epoch===bankEpoch){const error=e instanceof Error?e.message:'FINACLE_EXTRACTION';clearBankDraft();bankError.value=error;bankStatus.value=''}}
+ finally{bankPdfAbort=null;uploadBusy.value=false;clearImage()}
 }
 function checkBankStatement(){
  invalidateBankReview()
  try{
-   if(!bankBatch.value||!bankPages.value.length)throw Error('Upload the statement page images first.')
-   const statement:FinacleBankStatement={sourceSha256:bankBatch.value,pageCount:bankPages.value.length,order:bankOrder.value,openingBankPaise:finacleCreditAmount(bankOpening.value,'Cr'),closingBankPaise:finacleCreditAmount(bankClosing.value,'Cr'),rows:assembleFinacleLines(bankLines.value,bankPages.value.length)}
+   if(!bankBatch.value||!bankPages.value.length)throw Error('Upload the statement PDF or page images first.')
+   const statement:FinacleBankStatement={sourceSha256:bankBatch.value,pageCount:bankPages.value.length,...(bankPdfPages.value?{pdfPages:bankPdfPages.value}:{}),order:bankOrder.value,openingBankPaise:finacleCreditAmount(bankOpening.value,'Cr'),closingBankPaise:finacleCreditAmount(bankClosing.value,'Cr'),rows:assembleFinacleLines(bankLines.value,bankPages.value.length)}
    const draft=projectFinacleBankDraft(statement)
    bankStatement.value=statement;bankMonth.value=draft.months[0]?.month??''
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_RECONCILIATION'}
@@ -1359,8 +1371,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
     <section v-if="sourceMode==='bank'" class="primary-asrlm bank-workspace" aria-label="Bank statement extraction">
       <h2>1. Upload Finacle bank statement pages</h2>
-      <p>Training only. Select one or two PNG/JPEG pages in original statement order. PDF input is not yet available. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
-      <label>Upload bank statement images <input type="file" multiple accept="image/png,image/jpeg" :disabled="uploadBusy||imageBusy||ocrBusy||xlsxBusy" @change="selectBankImages"></label>
+      <p>Training only. Select one PDF (one or two pages, at most 12 MiB) or one/two PNG/JPEG pages in original statement order. PDF rasterization and OCR run locally. Encrypted or unsupported complex PDFs may be rejected. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
+      <label>Upload bank statement PDF or images <input type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg" :disabled="uploadBusy||imageBusy||ocrBusy||xlsxBusy" @change="selectBankImages"></label>
       <p v-if="bankStatus" role="status">{{bankStatus}}</p>
       <div v-for="(page,index) in bankPages" :key="page.digest">
         <h3>Source page {{index+1}} — {{page.name}}</h3>
@@ -1375,6 +1387,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       </div>
       <template v-if="bankPages.length">
         <h2>2. Review bank statement lines</h2>
+        <details v-if="bankPdfPages"><summary>Original PDF source evidence</summary><p data-testid="bank-pdf-parent">{{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" :data-testid="'bank-pdf-page-'+p.pageIndex">PDF page {{p.pageIndex}}/{{p.pageCount}} · {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></details>
         <p>Keep date fragments on their original lines and page. Join wrapped dates only through the reconciliation step. Add or remove lines only after comparing the source.</p>
         <div role="region" aria-label="OCR balance suggestions">
           <p>Suggested header balances are not verified. Compare the source image before using one; conflicting candidates are shown separately. Manual entry is always available.</p>
@@ -1406,7 +1419,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       <p v-if="bankError" role="alert">{{bankError}}</p>
       <div v-if="bankReport" class="bank-print-content">
         <h2>ASRLM bank-statement-derived draft — {{bankReport.month}}</h2><p>Training only. Bank-only amounts; cash, folio and voucher fields unknown. Coverage limited to statement activity. Not posted.</p>
-        <div v-for="side in ['receipt','payment'] as const" :key="side" class="bank-print-page"><h3>{{asrlmSideLabel(side)}}</h3><table><thead><tr><th v-for="heading in bankReport.headers" :key="heading">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?bankReport.receipts:bankReport.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{typeof value==='number'?money(value):value}}</td></tr></tbody></table></div>
+        <div v-for="side in ['receipt','payment'] as const" :key="side" class="bank-print-page"><h3>{{asrlmSideLabel(side)}}</h3><p v-if="bankPdfPages">Parent PDF SHA-256: {{bankBatch}}</p><table><thead><tr><th v-for="heading in bankReport.headers" :key="heading">{{heading}}</th></tr></thead><tbody><tr v-for="(row,index) in side==='receipt'?bankReport.receipts:bankReport.payments" :key="index"><td v-for="(value,j) in row" :key="j">{{typeof value==='number'?money(value):value}}</td></tr></tbody></table></div>
       </div>
     </section>
     <section v-if="sourceMode==='cashbook'" class="primary-asrlm" aria-label="Image preparation"><h2>{{advancedTools?'Prepare a cash book image':'1. Upload your cash book'}}</h2><p v-if="advancedTools">One PNG or JPEG, at most 12 MiB, 8 million pixels and 4096 pixels per side. Image stays in memory. OCR is experimental and may misread handwriting or numbers. Preparation runs in a dedicated worker with a 15-second processing timeout. Crop coordinates use the normalized source, before rotation.</p>
