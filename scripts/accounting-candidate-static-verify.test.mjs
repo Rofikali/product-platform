@@ -92,3 +92,16 @@ test('reuse requires recorded packet, exact checkout, separate evidence and unch
  const inventory=join(evidence,'static-inventory.json'),original=readFileSync(inventory);writeFileSync(inventory,'{}');assert.throws(verify,/separate evidence mismatch/);writeFileSync(inventory,original);
  writeFileSync(join(candidate,'public/index.html'),'changed');assert.throws(verify);
 });
+
+ test('Docker listener is explicit and preserves host and method restrictions',async t=>{
+ const x=fixture(t),{server}=createLocalAcceptanceServer(x.dir,commit,x.meta.inventorySha256);
+ await listenLocal(server,0,{docker:true});
+ try{
+   assert.equal(server.address().address,'0.0.0.0');
+   const url='http://127.0.0.1:'+server.address().port;
+   assert.equal((await fetch(url)).status,200);
+   assert.equal((await fetch(url,{headers:{Host:'evil.example'}})).status,421);
+   assert.equal((await fetch(url,{method:'POST'})).status,405);
+   assert.equal((await fetch(url+'/static-inventory.json')).status,404);
+ }finally{await new Promise((ok,fail)=>server.close(e=>e?fail(e):ok()));}
+});
