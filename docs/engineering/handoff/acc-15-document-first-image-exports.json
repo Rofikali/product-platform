@@ -1,0 +1,63 @@
+{
+  "id": "acc-15-document-first-image-exports",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Owner-approved PDF/PNG/JPEG primary formats, advanced data exports and staged Excel retirement",
+  "baseline": "4b3d4011e84ff6e240acca0f70fb2dd414dfd5b4",
+  "objective": "Provide bounded local reviewed document images before removing verified Excel dependency; retain CSV and JSON data portability.",
+  "changes": [
+    "Canvas A4 pixel document renderer with grapheme wrapping, pagination, explicit file downloads",
+    "Local pinned Assamese font and OFL notice",
+    "Reviewed bank and retained ASRLM receipt/payment image actions",
+    "Advanced data export toggle defaults off; old Excel temporarily retained until lock retirement",
+    "Actual PNG/JPEG browser decode tests, format signatures, dimensions and default-hidden data export controls",
+    "Invalidate prepared images and reject stale async output after source/review changes; cap total bytes; independently verify font asset manifest/notice evidence."
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve existing pinned dependency lock during image integration",
+      "reason": "Avoid unverified manifest drift; Excel retirement is the next explicit successor milestone."
+    },
+    {
+      "decision": "Render 2480 × 3508 pixels rather than promise 300 DPI metadata",
+      "reason": "Browser Canvas encoders may write 96 DPI metadata; physical output requires separate verification."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor candidate acceptance",
+      "evidence": "PR #199 job 153164048998 emitted ACCOUNTING_ASRLM_PDF_PAIR_PASS; PR #200 job 153164207409 emitted ACCOUNTING_FINACLE_OFFLINE_PDF_PASS; both 14/14 checks passed."
+    },
+    {
+      "status": "pending",
+      "claim": "New document images",
+      "evidence": "Fresh typecheck, static font/notice evidence, actual browser PNG/JPEG and reviewed source regression required."
+    },
+    {
+      "status": "passed",
+      "claim": "Predecessor chain merge",
+      "evidence": "PR #198 merged d29852bd3803db41a4746fea8299f8dbd3ad90dd; #199 merged 686bc609e229e962a1e6ac5a811e00a1b78e9b2c; #200 merged 1eb23e755c4760f5e1bbddd787e7607bafa2ea25; exact tested trees preserved."
+    }
+  ],
+  "risks": [
+    "No claimed size reduction until measured. Font distribution notice requires review.",
+    "Excel dependency remains temporarily; no native runtime or paid service.",
+    "Browser image DPI metadata and representative physical printing not established."
+  ],
+  "rollback": "Revert successor, keeping predecessor validated PDF and data exports.",
+  "next": [
+    {
+      "task": "Verify document image candidate and predecessor merge chain",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Exact-head CI, real image decode and reviewed-source controls; merge in order."
+    },
+    {
+      "task": "Retire Excel and measure exact build size",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Remove runtime/importer and exclusive dependency graph safely; frozen install, audit, preserve unrelated graph, update tests and compare exact inventories."
+    }
+  ]
+}
