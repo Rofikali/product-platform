@@ -88,3 +88,8 @@ OCR source notice links refer only to staged same-origin immutable build assets.
 ### Accounting release evidence packet — 2026-12-15
 
 Use the root Accounting candidate harness for exact artifact-bound technical evidence. Generated packet records aggregate synthetic metrics only and does not certify actual user records or approval. No change to source review, journal posting, dependency lock or deployment.
+
+
+### Bank statement source workflow — 2026-12-16
+
+Do not reuse ASRLM captured-source schema or fabricate a second image digest to present a derived bank statement register as an original handwritten page. Bank-source drafts preserve unknown cash, folio, voucher and classification, and cannot directly post. Use separate source review and evidence model; no real records in fixtures.

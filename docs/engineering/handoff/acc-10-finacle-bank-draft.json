@@ -1,0 +1,71 @@
+{
+  "id": "acc-10-finacle-bank-draft",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Pure bank-statement reconciliation and derived monthly movement foundation",
+  "baseline": "49db3dbb6477592306b6756d7cb4ff623b6b46a2",
+  "objective": "Support original bank-statement to ASRLM draft workflow while preserving unknown cash data and source provenance.",
+  "changes": [
+    "Bounded Finacle structured row contract with source SHA-256, original order, dates, instrument, narrative and source page spans",
+    "Chronological running balance validation, monthly bank movement projections and immutable draft output",
+    "Synthetic tests for continuation lineage, date choice, invalid data and arithmetic mismatch",
+    "Root continuity documentation and private-input handling requirements"
+  ],
+  "decisions": [
+    {
+      "decision": "Use ledger date for default monthly grouping, preserve value date",
+      "reason": "They differ in bank statements and both remain relevant."
+    },
+    {
+      "decision": "Do not infer cash balance, voucher, folio or classification",
+      "reason": "Bank movements alone cannot establish full cash-book or journal facts."
+    },
+    {
+      "decision": "Keep original private files out of public repository",
+      "reason": "Owner supplied real bank and handwritten records; use independently constructed synthetic tests only."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor PR #192",
+      "evidence": "Six successful PR workflows; merged 49db3dbb6477592306b6756d7cb4ff623b6b46a2."
+    },
+    {
+      "status": "pending",
+      "claim": "Candidate exact-head CI",
+      "evidence": "Synthetic contract/regression authored; execution not yet observed."
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual PDF importer, bank OCR and derived register UI",
+      "evidence": "Not implemented; requires separate dependency admission and source review integration."
+    }
+  ],
+  "risks": [
+    "Bank arithmetic does not prove OCR source completeness or transaction classification",
+    "Cross-page extraction must be implemented and reviewed independently",
+    "Missing cash-only movements and source references prevent complete cash book"
+  ],
+  "rollback": "Revert scoped PR; no runtime dependency, persisted schema, journal or provider changes.",
+  "next": [
+    {
+      "task": "Verify exact-head CI",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All applicable workflows pass; synthetic reconciliation and invalid input checks pass."
+    },
+    {
+      "task": "Admit local PDF rendering and bank-specific OCR",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Verified dependency lock, bounded same-origin rendering, continuation and review tests."
+    },
+    {
+      "task": "Integrate reviewed derived monthly report and existing exports",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "No invented cash/refs/classifications or automatic posting; user can review source evidence and export clearly labeled derived report."
+    }
+  ]
+}

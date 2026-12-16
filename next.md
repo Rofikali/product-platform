@@ -795,3 +795,8 @@ PR #190 merged at d43e40a9c87279057121cb2be2c177ab372d04e1 after six passing che
 ### Accounting release evidence packet — 2026-12-15
 
 PR #191 merged b6013af8abb457457ddbec298435865cb25fa6dc after six passing PR checks. English/Assamese compressed model bytes matched pinned upstream Git blobs, and exact license served locally. Next verify release evidence packet candidate CI, then use exact packet with private owner handwriting/device/print/rights/policy/provider review. PDF input and vision model remain later admitted features; no production deployment.
+
+
+### Bank statement source workflow — 2026-12-16
+
+PR #192 merged at 49db3dbb6477592306b6756d7cb4ff623b6b46a2 after six successful checks. Owner supplied bank statement and separate handwritten register layout privately; revised goal is original bank source to proposed ASRLM bank movement draft, not only handwritten register OCR. New candidate implements pure reconciliation foundation; actual PDF ingestion, bank-specific layout OCR, continuation assembly, reviewed register UI and export reuse remain pending. No owner documents in repository.

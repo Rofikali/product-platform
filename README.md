@@ -694,3 +694,8 @@ Accounting OCR provenance candidate: exact pinned upstream language-model identi
 ### Accounting release evidence packet — 2026-12-15
 
 Accounting release candidate now produces an aggregate accounting-release-evidence.json when the existing evidence directory is requested. It records exact artifact/lock/source hashes, synthetic OCR benchmark, local export/offline/security tests and unobserved owner acceptance gates; no raw document or financial records. PR #191 upstream-byte/notice tests passed; publication remains gated.
+
+
+### Bank statement source workflow — 2026-12-16
+
+Accounting now has a candidate pure bank-statement reconciliation foundation for reviewed structured Finacle-style transaction rows. It preserves original source order/lineage and produces chronological monthly bank movement drafts, without inferring cash-only records or posting. PDF rendering, bank OCR extraction and generated register UI/export integration remain pending.

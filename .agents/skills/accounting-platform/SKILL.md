@@ -97,3 +97,8 @@ Verify exact upstream tessdata license bytes and both traineddata compressed Git
 ### Accounting release evidence packet — 2026-12-15
 
 For final preparation use accounting-release-evidence.json from an actual successful build and verify independently retained checkout, inventory and evidence hashes. Record owner observations privately; no synthetic benchmark, notice byte match or CI pass can waive actual acceptance and publication gates.
+
+
+### Bank statement source workflow — 2026-12-16
+
+For bank statement import, reconcile chronological running balances from explicit opening and closing bank balances; preserve source page spans, both dates and narrative. A transfer is not necessarily income and a withdrawal is not necessarily expense. Use generic synthetic statement fixtures. Bank-source projection is not a verified complete cash book.

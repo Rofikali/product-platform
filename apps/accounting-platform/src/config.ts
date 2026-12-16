@@ -920,3 +920,64 @@ export function measureAsrlmCellAccuracy(format:AsrlmFormat,observed:readonly As
  const result=(t:ReturnType<typeof tally>)=>({...t,accuracy:t.compared?t.exact/t.compared:null})
  return {cells:result(cells),numeric:result(numeric),particulars:result(particulars)}
 }
+
+
+// Bank-statement-derived drafts are deliberately separate from captured ASRLM
+// source pages and the journal. A bank statement cannot establish cash entries,
+// general-ledger folios, voucher references, or economic classifications.
+export type FinacleBankRow=Readonly<{
+ ledgerDate:string;valueDate:string;instrument:string|null;narrative:string;
+ withdrawalPaise:number;depositPaise:number;balancePaise:number;
+ sourcePageStart:number;sourcePageEnd:number
+}>
+export type FinacleBankStatement=Readonly<{
+ sourceSha256:string;pageCount:number;order:'newest-first'|'oldest-first';
+ openingBankPaise:number;closingBankPaise:number;rows:readonly FinacleBankRow[]
+}>
+export const FINACLE_BANK_ROW_LIMIT=2000
+export function projectFinacleBankDraft(statement:FinacleBankStatement){
+ const fail=(code:string)=>{throw Error('FINACLE_'+code)}
+ const amount=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER
+ const date=(s:string)=>{
+   if(typeof s!=='string'||!/^(20\d{2})-\d{2}-\d{2}$/.test(s))return false
+   const t=new Date(s+'T00:00:00Z')
+   return Number.isFinite(t.getTime())&&t.toISOString().slice(0,10)===s
+ }
+ const bounded=(s:string,max:number)=>typeof s==='string'&&s.trim().length>0&&s.length<=max&&!/[\u0000-\u001f\u007f]/u.test(s)
+ if(!/^[a-f0-9]{64}$/.test(statement.sourceSha256)||!Number.isInteger(statement.pageCount)||statement.pageCount<1||statement.pageCount>20||!['newest-first','oldest-first'].includes(statement.order))fail('SOURCE')
+ if(!amount(statement.openingBankPaise)||!amount(statement.closingBankPaise)||!Array.isArray(statement.rows)||statement.rows.length>FINACLE_BANK_ROW_LIMIT)fail('BOUNDS')
+ let previousPage=1,previousEnd=1
+ for(const [i,r] of statement.rows.entries()){
+   if(!date(r.ledgerDate)||!date(r.valueDate)||!bounded(r.narrative,500)||(r.instrument!==null&&!bounded(r.instrument,80)))fail('ROW_FIELDS_'+(i+1))
+   if(!amount(r.depositPaise)||!amount(r.withdrawalPaise)||!amount(r.balancePaise)||((r.depositPaise>0)===(r.withdrawalPaise>0)))fail('ROW_AMOUNT_'+(i+1))
+   if(!Number.isInteger(r.sourcePageStart)||!Number.isInteger(r.sourcePageEnd)||r.sourcePageStart<previousPage||r.sourcePageStart<previousEnd||r.sourcePageEnd<r.sourcePageStart||r.sourcePageEnd-r.sourcePageStart>1||r.sourcePageEnd>statement.pageCount)fail('ROW_SOURCE_'+(i+1))
+   previousPage=r.sourcePageStart;previousEnd=r.sourcePageEnd
+ }
+ const indexed=statement.rows.map((row,index)=>({row,sourceIndex:index}))
+ if(statement.order==='newest-first')indexed.reverse()
+ let balance=statement.openingBankPaise,deposits=0,withdrawals=0,previousDate=''
+ const months=new Map<string,{month:string;openingBankPaise:number;depositPaise:number;withdrawalPaise:number;closingBankPaise:number;transactions:ReturnType<typeof movement>[]}>()
+ function movement(r:FinacleBankRow,sourceIndex:number){
+   return Object.freeze({...r,sourceIndex,side:r.depositPaise>0?'receipt' as const:'payment' as const,bankPaise:r.depositPaise||r.withdrawalPaise,cashPaise:null,ledgerFolio:null,voucherReference:null,classification:null})
+ }
+ for(const {row:r,sourceIndex} of indexed){
+   if(previousDate&&r.ledgerDate<previousDate)fail('DATE_ORDER')
+   const month=r.ledgerDate.slice(0,7)
+   let m=months.get(month)
+   if(!m){m={month,openingBankPaise:balance,depositPaise:0,withdrawalPaise:0,closingBankPaise:balance,transactions:[]};months.set(month,m)}
+   const next=balance+r.depositPaise-r.withdrawalPaise
+   if(!amount(next)||next!==r.balancePaise)fail('RUNNING_BALANCE_'+(sourceIndex+1))
+   deposits+=r.depositPaise;withdrawals+=r.withdrawalPaise
+   m.depositPaise+=r.depositPaise;m.withdrawalPaise+=r.withdrawalPaise
+   if(!amount(deposits)||!amount(withdrawals)||!amount(m.depositPaise)||!amount(m.withdrawalPaise))fail('TOTAL_BOUNDS')
+   balance=next;previousDate=r.ledgerDate;m.closingBankPaise=balance
+   m.transactions.push(movement(r,sourceIndex))
+ }
+ if(balance!==statement.closingBankPaise)fail('CLOSING_BALANCE')
+ return Object.freeze({
+   scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,
+   openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
+   transactionCount:indexed.length,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
+   cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
+ })
+}
