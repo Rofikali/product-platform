@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
-import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLines,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
+import {validateAccountingPdfPage,validateAccountingPdfBatch,type AccountingPdfPage,extractFinacleHeaderCandidates,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLines,assembleFinacleLineReview,finacleCreditAmount,finacleMonthlyReport,projectFinacleBankDraft,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,ASRLM_TEXT_RETRY_LIMIT,asrlmNumericTargets,asrlmNumericCandidate,ASRLM_NUMERIC_RETRY_LIMIT,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,asrlmTitleCrop,detectAsrlmSide,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,compileBookConfig,extractConfiguredTable,formatIsoDateCandidate,mapOcrDraft,mapOcrTable,measureOcrQuality,type ProfileId} from '../src/config.ts'
 const read=(p:string)=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 for(const filename of ['shg-fy-2025-26.json','vo-fy-2025-26.json'])test(filename+' journal projections',()=>{
  const f=read('../../../fixtures/accounting/'+filename)
@@ -1337,4 +1337,16 @@ test('bank physical cash-book columns preserve paise and unknown fields',()=>{
  assert.deepEqual(report.physical.receipts[1],['02/03/24','TRAINING','','','','','25','05','25.05'])
  assert.deepEqual(report.physical.payments.at(-2)?.slice(4),['','','125','05','125.05'])
  assert.equal(report.postingAuthorized,false);assert.equal(report.completeCashBook,false)
+})
+
+test('Finacle line review preserves split ledger dates and exact source line ranges',()=>{
+ const line=(page:number,...cells:string[])=>({page,cells})
+ const lines=[line(1,'31-','31-','','','','',''),line(1,'03-','03-','','','','',''),line(2,'2024','2024','','','25.05 Cr','125.05 Cr','TRAINING deposit'),line(2,'02-03-2024','02-03-2024','','','10.00 Cr','100.00 Cr','TRAINING earlier')]
+ const before=JSON.stringify(lines),result=assembleFinacleLineReview(lines,2)
+ assert.equal(result.rows[0]!.ledgerDate,'2024-03-31');assert.equal(result.rows[0]!.valueDate,'2024-03-31')
+ assert.deepEqual(result.spans,[{firstLine:1,lastLine:3},{firstLine:4,lastLine:4}])
+ assert.deepEqual([result.rows[0]!.sourcePageStart,result.rows[0]!.sourcePageEnd],[1,2]);assert.equal(JSON.stringify(lines),before)
+ assert.ok(Object.isFrozen(result.spans)&&Object.isFrozen(result.spans[0]))
+ assert.throws(()=>assembleFinacleLineReview(lines.map((x,i)=>i===2?line(2,'2024','2024','','','25.05 Cr','125.05 Cr',''):x),2),/lines 1–3.*FINACLE_ROW_FIELDS/)
+ assert.throws(()=>assembleFinacleLineReview([line(1,'31-','31-','','','','',''),line(2,'2024','2024','','','25.05 Cr','125.05 Cr','TRAINING')],2),/FINACLE_CONFLICTING/)
 })
