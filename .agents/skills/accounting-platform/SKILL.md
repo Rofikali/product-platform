@@ -102,3 +102,8 @@ For final preparation use accounting-release-evidence.json from an actual succes
 ### Bank statement source workflow — 2026-12-16
 
 For bank statement import, reconcile chronological running balances from explicit opening and closing bank balances; preserve source page spans, both dates and narrative. A transfer is not necessarily income and a withdrawal is not necessarily expense. Use generic synthetic statement fixtures. Bank-source projection is not a verified complete cash book.
+
+
+### Finacle image extraction — 2026-12-16
+
+Bank statement extraction: choose source mode, select ordered images, compare page calibration and all OCR fragments, reproject from cached TSV if needed, confirm printed Cr opening/closing balances. Assemble wrapped dates and adjacent page continuation only if fields compatible; reject conflicts. Review reconciled rows then select month and export existing formats as bank-only draft. No real record fixtures.
