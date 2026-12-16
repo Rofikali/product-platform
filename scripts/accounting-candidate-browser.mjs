@@ -617,7 +617,30 @@ try{
      const action=grid.getByRole('button',{name,exact:true});assert.equal(await action.isVisible(),true);assert.equal(await action.isDisabled(),true);
    }
  }
- await benchmarkPage(paymentDraft,'payment','separate');await benchmarkPage(receiptDraft,'receipt','separate');
+ await benchmarkPage(paymentDraft,'payment','separate');const receiptMetrics=await benchmarkPage(receiptDraft,'receipt','separate');
+ const referencePanel=receiptDraft.locator('details[aria-label="Independent OCR reference benchmark"]');
+ await referencePanel.getByText('Optional: independent dummy-page OCR benchmark',{exact:true}).click();
+ const referenceTemplate=JSON.parse(await referencePanel.getByLabel('Blank reference JSON template').inputValue());
+ assert.deepEqual(referenceTemplate.slice(0,2),['asrlm-reference-v1','receipt']);
+ assert.equal(referenceTemplate[3].length,19);assert.ok(referenceTemplate[3].every(row=>row.length===9&&row.every(cell=>cell==='')));
+ const referenceInput=referencePanel.getByLabel('Paste independent reference JSON');
+ const referenceConfirm=referencePanel.getByLabel('I independently transcribed this exact dummy page');
+ const measureReference=referencePanel.getByRole('button',{name:'Measure independent OCR reference'});
+ const gridBeforeReference=await receiptDraft.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('input')].map(input=>input.value)));
+ await referenceInput.fill(JSON.stringify(['asrlm-reference-v1','receipt','f'.repeat(64),printedReference('receipt')]));
+ assert.equal(await measureReference.isDisabled(),true);await referenceConfirm.check();await measureReference.click();
+ await referencePanel.getByRole('alert').filter({hasText:'ASRLM_REFERENCE_IDENTITY'}).waitFor();
+ await referenceInput.fill(JSON.stringify([...referenceTemplate.slice(0,3),printedReference('receipt')]));
+ await referenceConfirm.check();await measureReference.click();
+ const referenceResults=referencePanel.getByRole('region',{name:'Independent reference results'});
+ await referenceResults.waitFor();
+ assert.equal(await referenceResults.getByTestId('independent-reference-cells').textContent(),'Exact occupied cells: '+receiptMetrics.cells.exact+' / '+receiptMetrics.cells.compared);
+ assert.equal(await referenceInput.inputValue(),'');assert.equal(await referenceConfirm.isChecked(),false);
+ assert.deepEqual(await receiptDraft.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('input')].map(input=>input.value))),gridBeforeReference);
+ assert.equal(await receiptDraft.getByRole('button',{name:'Retain reviewed ASRLM source page'}).isDisabled(),true);
+ await referencePanel.getByRole('button',{name:'Clear independent benchmark'}).click();assert.equal(await referenceResults.count(),0);
+ await referencePanel.getByText('Optional: independent dummy-page OCR benchmark',{exact:true}).click();
+ console.log('ACCOUNTING_INDEPENDENT_REFERENCE_PASS — source-bound reference, exact aggregate, transient text and no review authorization');
  const malformed=paymentDraft.locator('tbody tr').nth(1).locator('input').nth(4);
  assert.equal(await malformed.inputValue(),'450.00');
  await paymentDraft.getByTestId('asrlm-numeric-attempts').filter({hasText:'Targeted numeric rereads: 1'}).waitFor();
