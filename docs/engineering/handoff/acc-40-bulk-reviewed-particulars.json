@@ -1,0 +1,46 @@
+{
+  "id": "acc-40-bulk-reviewed-particulars",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Explicit bulk bank particulars suggestions",
+  "baseline": "a967f20b8211fc9ab99a8f3d2181bb32ec1af976",
+  "objective": "Reduce repetitive user clicks for unlabelled bank transactions while preserving custom labels, original source evidence and manual review.",
+  "changes": [
+    "Fill only missing labels with existing selected-language suggestions in one explicit action.",
+    "Count unlabelled transactions and disable at zero.",
+    "Revoke review and prepared output, preserve custom labels and original amounts.",
+    "Add browser acceptance for custom Assamese label, additional suggestion and re-review."
+  ],
+  "decisions": [
+    {
+      "decision": "Bulk descriptive suggestions only, no automatic classification",
+      "reason": "Bank movements alone cannot establish underlying economic purpose."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Bulk particulars browser acceptance",
+      "evidence": "Fresh exact-head CI requires ACCOUNTING_BANK_BULK_PARTICULARS_PASS."
+    }
+  ],
+  "risks": [
+    "Representative private bank statement still needs user comparison.",
+    "Stacked on #221, integrate into main in order."
+  ],
+  "rollback": "Revert successor; individual suggestions remain.",
+  "next": [
+    {
+      "task": "Verify fresh exact-head CI and integrate",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Preserve existing label, fill missing only, revoke review, exact bank amount and original narrative, all previous regressions."
+    },
+    {
+      "task": "Check Assamese labels on private source",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Choose Assamese field language and confirm every applied label before export."
+    }
+  ]
+}
