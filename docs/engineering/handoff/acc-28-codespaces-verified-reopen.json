@@ -1,0 +1,46 @@
+{
+  "id": "acc-28-codespaces-verified-reopen",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Private Accounting-only Codespaces operation and exact accepted candidate reuse",
+  "baseline": "b96f17d888c3110e361eb7c22ed3482247061505",
+  "objective": "Provide reliable owner run instructions and avoid repeating expensive builds when reopening an unchanged locally accepted candidate.",
+  "changes": [
+    "Update existing Codespaces runbook and root/app documentation with exact pinned commands, private port, troubleshooting and stop instructions.",
+    "Add explicit reuse with independently recorded evidence packet SHA-256, exact checkout and separate metadata validation, existing byte-level static verifier.",
+    "Test refusal of wrong commit, packet hash, missing acceptance, tampered evidence and changed assets."
+  ],
+  "decisions": [
+    {
+      "decision": "Reuse only an exact previously accepted local candidate; no automatic latest-run selection or new build bypass",
+      "reason": "Reduce repeated compute without weakening source, artifact, browser or private-origin controls."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Reuse integrity and existing browser/preview regressions",
+      "evidence": "Fresh exact-head CI required; verify reusable candidate domain fixture and full Accounting browser candidate."
+    }
+  ],
+  "risks": [
+    "Actual Codespaces proxy and owner device are not exercised by simulated Host CI.",
+    "Codespaces compute/storage may incur charges beyond included allowance; no paid infrastructure authorized.",
+    "Evidence packet is unsigned; expected digest must be retained independently and reuse does not represent fresh browser execution."
+  ],
+  "rollback": "Revert launcher/verifier/test changes; existing full-build launcher remains.",
+  "next": [
+    {
+      "task": "Verify exact-head workflows and merge",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All applicable checks pass, including reuse tamper rejection and existing full browser candidate."
+    },
+    {
+      "task": "Run private Codespaces on current main and observe actual port and synthetic extraction",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Exact pins, successful launcher, private 4173, dummy OCR/export, no actual financial data, stop after use."
+    }
+  ]
+}
