@@ -1018,6 +1018,35 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
 // explicit so a misaligned scan cannot silently acquire a new interpretation.
 export type FinacleLine=Readonly<{page:number;cells:readonly string[]}>
 export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[]}>
+// Explicit alternate calibration for scanned Finacle forms. The bank layout
+// is not an official schema or arbitrary perspective detector.
+export function finacleScannedLayout(kind:'first'|'continuation'):FinacleLayout{
+ if(kind==='first')return {top:428,bottom:940,edges:[0,175,240,330,450,565,685,1000]}
+ if(kind==='continuation')return {top:55,bottom:430,edges:[0,100,150,245,350,455,565,1000]}
+ throw Error('FINACLE_LAYOUT')
+}
+export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):number|null{
+ if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)return null
+ const names=['withdrawal','deposit','balance','narrative'],matches=names.map(()=>[] as {x:number;y:number;bottom:number}[])
+ const lines=tsv.split(/\r?\n/);if(lines.length>5001)return null
+ for(const line of lines){
+   const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
+   const index=names.indexOf(p[11]!.trim().toLowerCase());if(index<0)continue
+   const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<50||confidence>100)continue
+   if(y/height<.15||y/height>.8)continue
+   matches[index]!.push({x:(x+w/2)/width,y:(y+h/2)/height,bottom:(y+h)/height})
+ }
+ if(matches.some(m=>m.length===0||m.length>12))return null
+ const bands:number[]=[]
+ for(const a of matches[0]!)for(const b of matches[1]!)for(const c of matches[2]!)for(const d of matches[3]!){
+   const group=[a,b,c,d],ys=group.map(w=>w.y)
+   if(!group.every((w,i)=>i===0||w.x>group[i-1]!.x+.025)||Math.max(...ys)-Math.min(...ys)>.035)continue
+   // Suggest an upper boundary; user must inspect and remove any residual header.
+   bands.push(Math.ceil(Math.max(...group.map(w=>w.bottom))*1000))
+ }
+ return bands.length===1?bands[0]!:null
+}
 export function extractFinaclePageLines(tsv:string,width:number,height:number,page:number,layout:FinacleLayout){
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_GEOMETRY_LIMIT')
  const {top,bottom,edges}=layout
@@ -1132,7 +1161,16 @@ export function finacleMonthlyReport(format:AsrlmFormat,statement:FinacleBankSta
  const payments=[...m.transactions.filter(t=>t.side==='payment').map(t=>row(asrlmDisplayDate(t.ledgerDate),t.narrative,t.bankPaise)),row('',label('paymentTotal'),m.withdrawalPaise),row('',label('closing'),m.closingBankPaise),row('',label('overall'),available)]
  const audit=m.transactions.map(t=>[t.ledgerDate,t.valueDate,t.instrument??'',t.narrative,t.sourcePageStart===t.sourcePageEnd?String(t.sourcePageStart):t.sourcePageStart+'–'+t.sourcePageEnd,t.side==='receipt'?t.bankPaise:'',t.side==='payment'?t.bankPaise:''])
  const rows=[blank('BANK-STATEMENT-DERIVED TRAINING DRAFT — NOT A COMPLETE CASH BOOK'),blank('Activity month: '+month+'; coverage limited to supplied statement.'),blank('Cash, ledger folio and voucher fields unknown; totals are BANK ONLY.'),blank((draft.pdfPages?'Parent PDF SHA-256: ':'Source SHA-256: ')+draft.sourceSha256),...(draft.pdfPages??[]).map(p=>blank('PDF page '+p.pageIndex+'/'+p.pageCount+' | Raster PNG SHA-256: '+p.pngSha256+' | '+p.width+' × '+p.height)),blank(language==='as'?format.sides.receipt.title:'Receipts'),headers,...receipts,blank(''),blank(language==='as'?format.sides.payment.title:'Payments'),headers,...payments,blank(''),blank('Original bank movement evidence'),['Ledger date','Value date','Instrument','Original narrative','Source pages','Deposit','Withdrawal'],...audit]
- return {month,headers,receipts,payments,rows,postingAuthorized:false as const,completeCashBook:false as const}
+ const physicalHeaders=headers.flatMap((value,i)=>i===4||i===5?[value+' '+(language==='as'?'টকা':'(Rs)'),language==='as'?'পইচা':'Paise']:[value])
+ const physical=(values:readonly (string|number)[])=>values.flatMap((value,i)=>{
+   if(i===4||i===5){
+     if(value==='')return ['','']
+     if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw Error('FINACLE_PHYSICAL_AMOUNT')
+     return [Math.floor(value/100).toLocaleString('en-IN'),String(value%100).padStart(2,'0')]
+   }
+   return [typeof value==='number'?(Math.floor(value/100).toLocaleString('en-IN')+'.'+String(value%100).padStart(2,'0')):value]
+ })
+ return {month,headers,receipts,payments,rows,physical:{headers:physicalHeaders,receipts:receipts.map(physical),payments:payments.map(physical)},postingAuthorized:false as const,completeCashBook:false as const}
 }
 
 
