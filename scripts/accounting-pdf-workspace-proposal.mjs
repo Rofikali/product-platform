@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdtempSync,readFileSync,writeFileSync,copyFileSync,rmSync,lstatSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,isAbsolute,relative} from 'node:path';
-import {inspectPdfExtension} from './accounting-admission-delta.mjs';
+import {inspectPdfExtension,preservePdfExtension} from './accounting-admission-delta.mjs';
 import {verifyPinnedWorkspace} from './accounting-workspace-pin.mjs';
 
 const root=process.cwd(),out=process.argv[2],version='6.5.438';
@@ -35,19 +35,26 @@ try{
  const lock=readFileSync(join(work,'pnpm-lock.yaml')),policy=readFileSync(join(work,'pnpm-workspace.yaml'));
  assert.deepEqual(policy,readFileSync(join(accepted,'pnpm-workspace.yaml')),'policy drift');
  assert.ok(lock.length<=1024*1024);
- const report=inspectPdfExtension(readFileSync(join(accepted,'pnpm-lock.yaml')),lock,version);
- // Retain the proposed bytes and exact diagnostic even when the graph drifts.
- writeFileSync(join(out,'workspace-proposed-lock.yaml'),lock,{flag:'wx'});
+ const acceptedLock=readFileSync(join(accepted,'pnpm-lock.yaml'));
+ const raw=inspectPdfExtension(acceptedLock,lock,version);
+ // Keep raw resolver evidence even when unexpected drift blocks preservation.
+ writeFileSync(join(out,'workspace-generated-lock.yaml'),lock,{flag:'wx'});
  writeFileSync(join(out,'workspace-proposed-manifest.json'),readFileSync(file),{flag:'wx'});
+ writeFileSync(join(out,'workspace-generated-delta.json'),JSON.stringify(raw,null,2)+'\n',{flag:'wx'});
+ console.log('ACCOUNTING_PDF_WORKSPACE_RAW_DELTA '+JSON.stringify({status:raw.status,counts:Object.fromEntries(Object.entries(raw.counts).map(([k,v])=>[k,{existing:v.existing,added:v.added}])),driftCounts:Object.fromEntries(Object.entries(raw.drift).map(([k,v])=>[k,{removed:v.removed.length,changed:v.changed.length}]))}));
+ const preserved=preservePdfExtension(acceptedLock,lock,version);
+ const report=inspectPdfExtension(acceptedLock,preserved,version);
+ assert.ok(report.additive,'PDF workspace proposal changes existing dependency graph');
+ writeFileSync(join(out,'workspace-proposed-lock.yaml'),preserved,{flag:'wx'});
  writeFileSync(join(out,'workspace-extension-delta.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+ writeFileSync(join(work,'pnpm-lock.yaml'),preserved);
  console.log('ACCOUNTING_PDF_WORKSPACE_DELTA '+JSON.stringify({status:report.status,counts:Object.fromEntries(Object.entries(report.counts).map(([k,v])=>[k,{existing:v.existing,added:v.added}])),drift:report.drift}));
- assert.ok(report.additive,'PDF workspace proposal changes existing dependency graph; independent remediation required');
  run('pnpm',['install','--frozen-lockfile','--ignore-scripts','--strict-peer-dependencies']);
  assert.equal(sha(readFileSync(join(work,'pnpm-lock.yaml'))),report.proposedLockSha256);
  run('pnpm',['audit','--audit-level','low']);
  const meta=JSON.parse(readFileSync(join(work,'apps/accounting-platform/node_modules/pdfjs-dist/package.json'),'utf8'));
  assert.equal(meta.version,version);assert.equal(meta.license,'Apache-2.0');
- const receipt={schema:1,status:'verified-workspace-proposal-not-admitted',checkout,pdfVersion:version,node:process.version,pnpm,acceptedLockSha256:report.acceptedLockSha256,proposedLockSha256:report.proposedLockSha256,manifestSha256:sha(readFileSync(file)),policySha256:sha(policy),standaloneLockSha256:evaluation.lockSha256,publicationAuthorized:false};
+ const receipt={schema:1,status:'verified-workspace-proposal-not-admitted',checkout,pdfVersion:version,node:process.version,pnpm,acceptedLockSha256:report.acceptedLockSha256,proposedLockSha256:report.proposedLockSha256,manifestSha256:sha(readFileSync(file)),policySha256:sha(policy),standaloneLockSha256:evaluation.lockSha256,generatedLockSha256:raw.proposedLockSha256,publicationAuthorized:false};
  writeFileSync(join(out,'workspace-proposal-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});
  console.log('ACCOUNTING_PDF_WORKSPACE_PROPOSAL_PASS '+JSON.stringify(receipt));
 }finally{

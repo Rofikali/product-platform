@@ -154,6 +154,33 @@ export function inspectPdfExtension(acceptedLock,proposedLock,version='6.5.438')
  return {schema:1,status:additive?'additive-pdf-candidate-not-admitted':'blocked-existing-dependency-drift',additive,acceptedLockSha256:sha(acceptedLock),proposedLockSha256:sha(proposedLock),counts,drift,publicationAuthorized:false};
 }
 
+
+// Construct a separate proposal using the already reviewed peer-preservation
+// policy. Raw pnpm output stays available for review. Never replace accepted
+// imports other than the exact PDF addition or rewrite any existing block.
+export function preservePdfExtension(acceptedLock,generatedLock,version='6.5.438'){
+ const raw=inspectPdfExtension(acceptedLock,generatedLock,version);
+ assert.deepEqual(raw.drift.importers.removed,[],'removed importer');
+ assert.ok(raw.drift.importers.changed.every(k=>['apps/design-platform/web','apps/imgengine-free'].includes(k)),'unexpected importer drift');
+ assert.deepEqual(raw.drift.packages.removed,[],'removed existing package');
+ for(const k of ['packages','snapshots'])assert.deepEqual(raw.drift[k].changed,[],'conflicting existing '+k+' blocks');
+ if(raw.additive)return Buffer.from(generatedLock);
+ const [,oldApp]=documents(acceptedLock),[,newApp]=documents(generatedLock);
+ assert.deepEqual([...oldApp.keys()],['lockfileVersion','settings','catalogs','overrides','importers','packages','snapshots']);
+ const sections=[];
+ for(const k of ['importers','packages','snapshots']){
+   const before=blocks(oldApp.get(k),k),after=blocks(newApp.get(k),k);
+   const retained=[...before].map(([key,body])=>k==='importers'&&key===account?after.get(key):body);
+   const added=[...after].filter(([key])=>!before.has(key)).map(([,body])=>body);
+   sections.push([k+':',...retained,...added].join('\n\n'));
+ }
+ const [prefix,app]=acceptedLock.toString('utf8').split('\n---\n');
+ const start=app.indexOf('\nimporters:');assert.ok(start>0,'missing importers boundary');
+ const result=Buffer.from(prefix+'\n---\n'+app.slice(0,start)+'\n'+sections.join('\n\n')+'\n');
+ assert.ok(inspectPdfExtension(acceptedLock,result,version).additive,'preserved proposal not additive');
+ return result;
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=process.argv.slice(2),report=args[0]==='--report';
  if(args[0]==='--preserve'){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inspectPdfExtension,compareAdmission,inspectAdmission,preserveAdmission,verifyAdmissionReceipt} from './accounting-admission-delta.mjs';
+import {preservePdfExtension,inspectPdfExtension,compareAdmission,inspectAdmission,preserveAdmission,verifyAdmissionReceipt} from './accounting-admission-delta.mjs';
 const policy={packages:['packages/*','apps/imgengine-free','apps/design-platform/web','apps/language-platform'],ignoreScripts:true,strictPeerDependencies:true};
 const encode=x=>Buffer.from(JSON.stringify(x)+'\n');
 const tool="---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  pnpm@12.26.0: {}\nsnapshots:\n  pnpm@12.26.0: {}\n";
@@ -94,4 +94,25 @@ test('PDF extension allows only the exact Accounting runtime dependency and addi
  assert.equal(inspectPdfExtension(accepted,Buffer.from(proposed.toString().replace('sha512-example','sha512-changed'))).additive,false);
  assert.throws(()=>inspectPdfExtension(accepted,Buffer.from(proposed.toString().replace('specifier: 6.5.438','specifier: ^6.5.438'))));
  assert.throws(()=>inspectPdfExtension(accepted,Buffer.from(proposed.toString().replace('pdfjs-dist@6.5.438: {}','other@6.5.438: {}'))));
+});
+
+
+test('PDF preservation retains accepted unrelated peer contexts and rejects unexpected changes',()=>{
+ const accepted=Buffer.from(next.toString().replace('  apps/accounting-platform: {}','  apps/accounting-platform:\n    dependencies:\n      accounting-dependency:\n        specifier: 1.0.0\n        version: 1.0.0')+'  old-peer@1.0.0: {}\n');
+ const generated=Buffer.from(accepted.toString().replace('version: 3.5.47','version: 3.5.48').replace('        version: 1.0.0\npackages:','        version: 1.0.0\n      pdfjs-dist:\n        specifier: 6.5.438\n        version: 6.5.438\npackages:').replace('packages:\n  accounting-dependency@','packages:\n  pdfjs-dist@6.5.438: {}\n  accounting-dependency@').replace('snapshots:\n  accounting-dependency@','snapshots:\n  pdfjs-dist@6.5.438: {}\n  accounting-dependency@').replace('  old-peer@1.0.0: {}\n','')+'  new-peer@1.0.0: {}\n');
+ assert.equal(inspectPdfExtension(accepted,generated).additive,false);
+ const preserved=preservePdfExtension(accepted,generated);
+ assert.equal(inspectPdfExtension(accepted,preserved).additive,true);
+ assert.ok(preserved.toString().includes('version: 3.5.47'));
+ assert.ok(!preserved.toString().includes('version: 3.5.48'));
+ assert.ok(preserved.toString().includes('  old-peer@1.0.0: {}'));
+ assert.ok(preserved.toString().includes('  new-peer@1.0.0: {}'));
+ assert.deepEqual(preservePdfExtension(accepted,generated),preserved);
+ assert.deepEqual(preservePdfExtension(accepted,preserved),preserved);
+ for(const text of [
+  generated.toString().replace('version: 1.0.0','version: 1.0.1'),
+  generated.toString().replace('sha512-example','sha512-other'),
+  generated.toString().replace('  vue@3.5.47: {}','  vue@3.5.47:\n    dependencies:\n      foo: 1.0.0'),
+  generated.toString().replace('  vue@3.5.47:\n    resolution: {integrity: sha512-example}\n',''),
+ ])assert.throws(()=>preservePdfExtension(accepted,Buffer.from(text)));
 });

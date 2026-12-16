@@ -9,7 +9,8 @@
     "Pinned standalone dependency lock and audit with no install scripts",
     "Bounded synthetic two-page raster rendering in Chromium using local worker and restrictive CSP",
     "Evidence artifact records lock, license, asset hashes and page-order PNG identities; rejection tests for malformed, oversize and excess-page input",
-    "Temporary workspace PDF extension comparator and frozen installation proposal, with exact drift evidence and fail-closed guard"
+    "Temporary workspace PDF extension comparator and frozen installation proposal, with exact drift evidence and fail-closed guard",
+    "Preserve accepted importers and peer-resolution blocks for known resolver drift; retain raw and corrected diagnostics and regression cases"
   ],
   "decisions": [
     {
@@ -38,9 +39,14 @@
       "evidence": "Initial PR #196 12/15 checks; IMGENGINE historical production audit GHSA-rfgr-cjwv-66j6 moderate semver 7.8.5; root and Accounting lock already 7.8.6. Issue #197 tracks remediation without bypass or rewriting history."
     },
     {
-      "status": "pending",
+      "status": "failed",
       "claim": "Workspace PDF lock proposal",
-      "evidence": "Generate temporary four-product lock extension; compare existing blocks, frozen install, audit; do not modify accepted lock."
+      "evidence": "PR #196 head baa486bf1641c319f308d957d19401231270aa34; run 49715917232 job 153147480706: standalone PDF evaluation and comparator tests passed. Raw proposal added 13 packages and 13 snapshots; changed IMGENGINE and Design importers and removed 16 existing peer snapshots; no existing package or snapshot block changed. Strict comparator correctly rejected raw output before frozen install. Diagnostic artifact 16961369834. Fresh preserved-lock candidate required."
+    },
+    {
+      "status": "pending",
+      "claim": "Preserved PDF workspace proposal",
+      "evidence": "Use exact original peer contexts and imports, exact Accounting PDF addition, no conflicting block edits. Compare final proposal, frozen install and audit; execution not observed."
     }
   ],
   "risks": [
