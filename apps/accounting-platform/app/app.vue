@@ -95,17 +95,18 @@ const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'olde
 const bankBatch=ref(''),bankStatus=ref(''),bankError=ref(''),bankReviewed=ref(false),bankMonth=ref('')
 const bankStatement=shallowRef<FinacleBankStatement|null>(null),bankPrint=ref(false),bankPrintAll=ref(false)
 const bankParticulars=shallowRef<FinacleParticulars>({}),bankParticularsError=ref('')
+const bankReportParticulars=computed(()=>Object.fromEntries(Object.entries(bankParticulars.value).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value)))
 const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>([]),bankErrorLine=ref<number|null>(null)
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
-const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value,bankParticulars.value):null)
+const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value,bankReportParticulars.value):null)
 const bankPrintReports=computed(()=>{
  if(!bankReport.value)return []
  if(!bankPrintAll.value)return [bankReport.value]
  if(!bankStatement.value||!bankProjection.value||bankProjection.value.months.length>12)return []
- return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value,bankParticulars.value))
+ return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value,bankReportParticulars.value))
 })
 watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
 function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
@@ -113,8 +114,8 @@ function changeBankParticulars(index:number,value:string){
  if(uploadBusy.value||imageExportBusy.value||!bankStatement.value?.rows[index])return
  bankReviewed.value=false;clearDocumentImages();bankParticularsError.value=''
  try{
-   const label=validateFinacleParticulars(value),next={...bankParticulars.value}
-   if(label)next[index]=label;else delete next[index]
+   validateFinacleParticulars(value);const next={...bankParticulars.value}
+   if(value)next[index]=value;else delete next[index]
    bankParticulars.value=next
  }catch{bankParticularsError.value='Use at most 120 characters and no control characters. The previous valid label is retained.'}
 }
@@ -1514,7 +1515,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <h4>{{month.month}}</h4>
               <div v-for="row in month.transactions" :key="row.sourceIndex" class="bank-particulars-row">
                 <p>{{row.ledgerDate}} · {{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}} · {{row.narrative}}</p>
-                <label>Particulars for source transaction {{row.sourceIndex+1}} <input :value="bankParticulars[row.sourceIndex]??''" maxlength="120" :disabled="uploadBusy||imageExportBusy" @change="changeBankParticulars(row.sourceIndex,($event.target as HTMLInputElement).value)" @input="bankReviewed=false;clearDocumentImages()"></label>
+                <label>Particulars for source transaction {{row.sourceIndex+1}} <input :value="bankParticulars[row.sourceIndex]??''" maxlength="120" :disabled="uploadBusy||imageExportBusy" @input="changeBankParticulars(row.sourceIndex,($event.target as HTMLInputElement).value)"></label>
                 <button type="button" :disabled="uploadBusy||imageExportBusy" @click="changeBankParticulars(row.sourceIndex,finacleParticularsSuggestion(row,language))">Use {{finacleParticularsSuggestion(row,language)}}</button>
                 <button type="button" :disabled="uploadBusy||imageExportBusy" @click="changeBankParticulars(row.sourceIndex,'')">Clear particulars</button>
               </div>
