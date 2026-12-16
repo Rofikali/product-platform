@@ -642,7 +642,8 @@ try{
    const c=document.createElement('canvas');c.width=size.width;c.height=size.height;
    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
    ctx.scale(c.width/(index?2048:1443),c.height/(index?1443:2048));ctx.fillStyle='#000';ctx.font='34px Arial';
-   if(index===0){ctx.fillText('Opening Balance: 100.00 Cr',100,350);ctx.fillText('Closing Balance: 115.00 Cr',100,450);
+   if(index===0){
+     ctx.font='30px Arial';ctx.fillText('Opening Balance',100,350);ctx.fillText('100.00 Cr',415,350);ctx.fillText('Closing Balance',790,350);ctx.fillText('115.00 Cr',1090,350);ctx.font='34px Arial';
      ctx.fillText('20-03-2024',40,1250);ctx.fillText('20-03-2024',258,1250);ctx.fillText('10.00 Dr',490,1250);ctx.fillText('115.00 Cr',835,1250);ctx.fillText('TRAINING cheque',1000,1250);
    }else{ctx.font='22px Arial';ctx.fillText('2024',360,180);ctx.fillText('03-',470,180);ctx.fillText('25.00 Cr',930,180);ctx.fillText('125.00 Cr',1130,180);ctx.fillText('TRAINING deposit',1360,180);ctx.fillText('02-03-',360,330);ctx.fillText('02-',470,330);ctx.fillText('TRAINING CONTINUATION',1360,330);}
    return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
@@ -656,6 +657,15 @@ try{
    assert.ok(pixels.dark>100&&pixels.width*pixels.height<=8_000_000,'scan must retain visible content within output budget');
  }
  assert.ok(await bank.locator('tbody tr').count()>0);
+ const openingSpatial=bank.getByRole('button',{name:'Use suggested opening balance 100.00 Cr (page 1)',exact:true});
+ const closingSpatial=bank.getByRole('button',{name:'Use suggested closing balance 115.00 Cr (page 1)',exact:true});
+ await openingSpatial.waitFor();await closingSpatial.waitFor();
+ assert.equal(await bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).inputValue(),'');
+ assert.equal(await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).inputValue(),'');
+ await openingSpatial.click();await closingSpatial.click();
+ assert.equal(await bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).inputValue(),'100.00 Cr');
+ assert.equal(await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).inputValue(),'115.00 Cr');
+ console.log('ACCOUNTING_BANK_SPATIAL_HEADER_PASS — actual two-column scanned labels and explicit credit balance selection');
  const firstLayout=bank.getByText('Adjust transaction-table boundaries',{exact:true}).first();await firstLayout.click();
  const firstPanel=firstLayout.locator('..');
  await firstPanel.getByRole('button',{name:'Use scanned first-page layout'}).click();
