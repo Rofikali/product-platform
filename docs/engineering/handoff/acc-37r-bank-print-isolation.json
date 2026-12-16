@@ -1,0 +1,55 @@
+{
+  "id": "acc-37r-bank-print-isolation",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "A4 portrait bank register print isolation and actual PDF regression",
+  "baseline": "693f738f8d944583e30aa49a9c0f470d8c1a505e",
+  "objective": "Eliminate unintended print content and extra pages in short reviewed bank drafts; verify actual generated PDF bytes.",
+  "changes": [
+    "Isolate bank-only print content and named portrait page at body/main.",
+    "Use physical nine-column widths and compact print margins/headings.",
+    "Preserve actual Chromium PDF parse and exact two-page assertion; add synthetic page diagnostics."
+  ],
+  "decisions": [
+    {
+      "decision": "Rebuild the failed #219 patch from current main",
+      "reason": "Preserve merged #220 without conflict or history rewrite; do not weaken failed page-count assertion."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Source guidance predecessor",
+      "evidence": "#220 merge 693f738f8d944583e30aa49a9c0f470d8c1a505e; six exact-head workflows passed."
+    },
+    {
+      "status": "failed",
+      "claim": "Prior #219 actual PDF page count",
+      "evidence": "Job 153210222395, four pages instead of two."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected actual PDF acceptance",
+      "evidence": "Fresh exact-head CI requires ACCOUNTING_BANK_ACTUAL_PDF_PASS."
+    }
+  ],
+  "risks": [
+    "Physical printer, long and all-month PDF pagination not independently verified.",
+    "Only synthetic source; real private statement remains unverified."
+  ],
+  "rollback": "Revert successor; existing reviewed bank print remains.",
+  "next": [
+    {
+      "task": "Verify fresh exact-head CI",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Two actual A4 portrait pages, exact synthetic balances and narrative, all previous regressions."
+    },
+    {
+      "task": "Review long and physical output",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "Inspect independent PDF and printed margins, Assamese glyphs and page breaks."
+    }
+  ]
+}
