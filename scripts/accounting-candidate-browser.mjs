@@ -19,7 +19,10 @@ assert.equal(Object.keys(headers).length,7);
 assert.match(headers['Content-Security-Policy'],/script-src 'self' 'wasm-unsafe-eval'/);
 assert.ok(!headers['Content-Security-Policy'].split(';').find(s=>s.trim().startsWith('script-src ')).includes("'unsafe-inline'"));
 assert.ok(!headers['Content-Security-Policy'].includes("'unsafe-eval'"));
-const requested=new Set();
+const requested=new Set(),served=[];
+// Count successful response bodies at the local server, not compressed wire bytes.
+const mark=()=>({index:served.length,start:performance.now()});
+function measure(m){const entries=served.slice(m.index);return {elapsedMs:Math.round(performance.now()-m.start),requests:entries.length,bodyBytes:entries.reduce((n,x)=>n+x.bytes,0),ocrRequests:entries.filter(x=>x.path.startsWith('/ocr/')).length,ocrBytes:entries.filter(x=>x.path.startsWith('/ocr/')).reduce((n,x)=>n+x.bytes,0),pdfRequests:entries.filter(x=>x.path.startsWith('/pdf/')).length};}
 const server=createServer(async(req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
@@ -29,7 +32,7 @@ const server=createServer(async(req,res)=>{
   if(pathname==='/__accounting-ocr-probe.js'){const bytes=await readFile(resolve('apps/accounting-platform/node_modules/tesseract.js/dist/tesseract.min.js'));res.writeHead(200,{...headers,'Content-Type':'text/javascript'});res.end(bytes);return;}
   const file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   assert.ok(file.startsWith(root+sep));
-  const bytes=await readFile(file);res.writeHead(200,{...headers,'Content-Type':types[extname(file)]??'application/octet-stream'});res.end(bytes);
+  const bytes=await readFile(file);served.push({path:pathname,bytes:bytes.length});res.writeHead(200,{...headers,'Content-Type':types[extname(file)]??'application/octet-stream'});res.end(bytes);
  }catch{res.writeHead(404,headers);res.end();}
 });
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok)});
@@ -46,12 +49,16 @@ try{
  page.on('worker',worker=>workerUrls.push(worker.url()));
  page.on('pageerror',e=>errors.push(e.message));
  await page.context().route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===origin)return route.continue();unexpected.push(url.origin);return route.abort();});
+ const startupMark=mark();
  const navigation=await page.goto(origin);
  assert.equal(navigation.headers()['content-security-policy'],headers['Content-Security-Policy']);
  assert.equal(navigation.headers()['x-frame-options'],'DENY');
  assert.equal(navigation.headers()['x-content-type-options'],'nosniff');
- assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  await page.getByRole('heading',{name:'Accounting Platform',exact:true}).waitFor();
+ await page.waitForLoadState('networkidle');
+ const startup=measure(startupMark);
+ assert.ok(startup.bodyBytes>0);assert.equal(startup.ocrRequests,0,'OCR assets must not be requested at startup');assert.equal(startup.pdfRequests,0,'PDF assets must not be requested at startup');
+ assert.equal((await page.request.get(origin+'/_headers')).status(),404);
  const advanced=page.getByRole('checkbox',{name:'Advanced tools',exact:true});
  const dataExports=page.getByRole('checkbox',{name:'Show advanced data exports (CSV)',exact:true});
  assert.equal(await dataExports.isChecked(),false);await dataExports.check();
@@ -160,9 +167,12 @@ try{
  await page.getByLabel('Select document image').setInputFiles({name:'printed-english.png',mimeType:'image/png',buffer:Buffer.from(textImage)});
  await page.getByRole('img',{name:'Prepared document preview'}).waitFor();
  await page.getByLabel('OCR language').selectOption('both');
+ const firstOcrMark=mark();
  await page.getByRole('button',{name:'Recognize text locally'}).click();
  const draft=page.getByLabel('Recognized text draft');
  await draft.waitFor({timeout:70000});
+ const firstOcr=measure(firstOcrMark);
+ assert.ok(firstOcr.ocrRequests>0&&firstOcr.ocrBytes>0);assert.equal(firstOcr.pdfRequests,0);
  const recognized=await draft.inputValue();
  assert.match(recognized,/SAVINGS\s+1000/i,'printed English OCR regression');
  assert.ok(requested.has('/ocr/worker.min.js'));
@@ -203,8 +213,10 @@ try{
  await page.getByRole('button',{name:'Apply image preparation'}).click();
  await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply image preparation')?.disabled);
  assert.equal(await draft.count(),0);
+ const repeatOcrMark=mark();
  await page.getByRole('button',{name:'Recognize text locally'}).click();
  await draft.waitFor({timeout:70000});
+ const repeatOcr=measure(repeatOcrMark);assert.equal(repeatOcr.pdfRequests,0);
  assert.match(await draft.inputValue(),/SAVINGS\s+1000/i);
  assert.equal(await page.getByText('I checked this text against the source image').isChecked(),false);
  console.log('ACCOUNTING_ENHANCEMENT_OCR_PASS — new preview invalidated old review and printed text recognized');
@@ -1265,15 +1277,22 @@ try{
  assert.deepEqual(await page.evaluate(()=>caches.keys()),[]);
  await page.evaluate(()=>caches.open('test-unrelated-cache').then(()=>{}));
  await page.getByText(offlineConsent).click();
+ const offlineMark=mark();
  await page.getByRole('button',{name:'Prepare offline assets'}).click();
  await offline.getByRole('status').filter({hasText:'Offline static assets prepared:'}).waitFor({timeout:125000});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const cacheInventory=await page.evaluate(async()=>{
    const names=(await caches.keys()).filter(k=>k.startsWith('accounting-static-v1-'));
-   const keys=await Promise.all(names.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)));
-   return {names,keys:keys.flat()};
+   const keys=[];let bytes=0;
+   for(const name of names){const cache=await caches.open(name);for(const request of await cache.keys()){const response=await cache.match(request);if(!response)throw Error('Missing cache response');keys.push(request.url);bytes+=(await response.arrayBuffer()).byteLength;}}
+   return {names,keys,bytes};
  });
+ const offlinePreparation=measure(offlineMark);
  assert.equal(cacheInventory.names.length,1);
+ assert.ok(cacheInventory.bytes>0);assert.ok(offlinePreparation.ocrBytes>0&&offlinePreparation.pdfRequests>0);
+ const statusText=await offline.getByRole('status').filter({hasText:'Offline static assets prepared:'}).textContent();
+ assert.ok(statusText.includes((cacheInventory.bytes/1048576).toFixed(2)+' MiB'));
+ console.log('ACCOUNTING_DEMAND_LOADING_PASS '+JSON.stringify({scope:'loopback Chromium, HTTP cache disabled by routing; body bytes not wire bytes; repeat new worker',startup,firstOcr,repeatOcr,offlinePreparation,offlineCacheBytes:cacheInventory.bytes,offlineCacheFiles:cacheInventory.keys.length}));
  assert.ok(cacheInventory.keys.includes(origin+'/index.html'));
  assert.ok(cacheInventory.keys.includes(origin+'/ocr/eng.traineddata.gz'));
  assert.ok(cacheInventory.keys.includes(origin+'/ocr/asm.traineddata.gz'));

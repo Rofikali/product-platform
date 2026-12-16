@@ -1,0 +1,51 @@
+{
+  "id": "acc-20-demand-loading-evidence",
+  "date": "2026-12-16",
+  "status": "in-progress",
+  "scope": "Demand-loading regression, offline footprint visibility and synthetic phase measurements",
+  "baseline": "e0fb3bf499ce3ddb0534e16b83bb3ccee0fe9dee",
+  "objective": "Quantify existing demand-driven online OCR and full opt-in offline behavior without sacrificing compatibility, privacy or accounting validation.",
+  "changes": [
+    "Instrument actual loopback response bodies and elapsed times for initial startup, first and repeat OCR, and explicit offline preparation.",
+    "Assert no OCR/PDF asset requests at clean startup and no PDF assets during ordinary OCR.",
+    "Verify actual cache body bytes and show measured static body MiB in offline status.",
+    "Bind aggregate marker and phase measurements into exact candidate evidence."
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve existing dynamic imports, explicit full offline consent, and all runtime variants",
+      "reason": "The demand-driven architecture is already implemented; establish reproducible baseline before altering loading or worker lifecycle."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor integration",
+      "evidence": "PR #204 merged e0fb3bf499ce3ddb0534e16b83bb3ccee0fe9dee after three successful workflows; previous main #203 push six successful workflows."
+    },
+    {
+      "status": "pending",
+      "claim": "Actual Chromium demand-loading and offline footprint acceptance",
+      "evidence": "Fresh candidate CI must emit ACCOUNTING_DEMAND_LOADING_PASS and bind aggregate results into technical evidence."
+    }
+  ],
+  "risks": [
+    "HTTP routing disables browser HTTP cache; body bytes are not compressed transfer bytes and repeat OCR is a new worker, not persistent worker reuse.",
+    "No mobile CPU/RAM, physical device or representative handwriting evidence from loopback Chromium."
+  ],
+  "rollback": "Revert this PR; no lock, asset cache policy or financial domain change.",
+  "next": [
+    {
+      "task": "Review exact candidate CI and retained aggregate measurements",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All applicable workflows pass; no OCR/PDF startup requests, existing offline and financial regressions preserved."
+    },
+    {
+      "task": "Measure representative cold/warm network, CPU and memory on devices",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Separate browser cache and full offline readiness; use synthetic documents, record device/browser conditions and measured limitations."
+    }
+  ]
+}
