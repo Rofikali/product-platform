@@ -1,5 +1,10 @@
 # Product Platform task registry
 
+
+### ACC-28 — Accounting-only Codespaces build and verified reopen (2026-12-16)
+
+Current owner workflow: clean committed main in GitHub Codespaces, Node 24.23.0 and pnpm 12.26.0, `bash scripts/accounting-candidate-codespaces.sh` (first setup may explicitly use `--install-browser-deps`), private port 4173. See [Accounting Codespaces runbook](docs/architecture/ACCOUNTING-PLATFORM-CODESPACES.md) for full commands; do not run unified products or install inside the Accounting app. New candidate `--reuse ABSOLUTE_RUN_DIR RECORDED_PACKET_SHA256` independently verifies previously recorded evidence packet SHA-256, exact current checkout, browser acceptance marker, separate inventory/template hashes and every static asset before serving; never reuses after commit change or mismatched evidence, never downloads models or reruns browser tests on reuse. Reuse is not a fresh test or signed approval. Retain digest separately from run output. No public forwarding or deployment; Codespaces usage can incur charges beyond allowance. Actual remote proxy and physical device not observed. Require fresh CI before merging the launcher change.
+
 ### Accounting language and export UX — 2026-12-15
 
 Review localized ASRLM cash-book headings and visible download actions on the exact PR head. After green CI and merge, test both field languages and per-page/combined exports in private Codespaces. Consider a bounded, manually pasted JSON draft adapter for synthetic AI-assisted transcription as a separate milestone; no external services or API keys in the static app.
