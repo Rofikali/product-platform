@@ -1322,7 +1322,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" :disabled="uploadBusy" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
-      <label v-if="!advancedTools">Source document <select v-model="sourceMode" :disabled="uploadBusy||imageBusy||ocrBusy||xlsxBusy"><option value="cashbook">Handwritten ASRLM cash book</option><option value="bank">Finacle bank statement</option></select></label>
+      <label v-if="!advancedTools">Source document <select aria-label="Source document" v-model="sourceMode" :disabled="uploadBusy||imageBusy||ocrBusy||xlsxBusy"><option value="cashbook">Handwritten ASRLM cash book</option><option value="bank">Finacle bank statement</option></select></label>
       <label v-if="sourceMode==='cashbook'" class="check"><input type="checkbox" v-model="advancedTools" :disabled="uploadBusy||asrlmPipelineBusy||imageBusy||ocrBusy||mappingBusy"> Advanced tools</label>
       <button v-if="advancedTools" type="button" @click="reset">Clear training project</button>
     </section>

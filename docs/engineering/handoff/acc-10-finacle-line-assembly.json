@@ -30,7 +30,7 @@
     {
       "status": "pending",
       "claim": "Current candidate CI",
-      "evidence": "Synthetic unit and Chromium regression authored; exact-head execution not observed."
+      "evidence": "Initial PR #194 head e4e509dc93a95f96e5b887b27cb652468f2d3fd7: 13 checks passed; accounting candidate job 153114561980 failed on exact Source document locator after both composite OCR layouts passed. Explicit accessible selector name and mode/review-gate regressions added; fresh exact-head CI required."
     },
     {
       "status": "not-run",

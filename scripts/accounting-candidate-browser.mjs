@@ -485,7 +485,12 @@ try{
  // Exercise the actual bank-image uploader and local worker on an independently
  // rendered synthetic statement. Correct the OCR lines against the known image
  // before checking reconciliation; this is not an accuracy assertion.
- await page.getByLabel('Source document',{exact:true}).selectOption('bank');
+ const sourceDocument=page.getByRole('combobox',{name:'Source document',exact:true});
+ assert.equal(await advanced.isChecked(),false);
+ assert.equal(await sourceDocument.inputValue(),'cashbook');
+ await sourceDocument.selectOption('bank');
+ assert.equal(await sourceDocument.inputValue(),'bank');
+ assert.equal(await page.getByLabel('Upload ASRLM page and extract',{exact:true}).count(),0);
  const bank=page.getByRole('region',{name:'Bank statement extraction',exact:true});
  // A section with an accessible name has an implicit region role.
  const bankImage=Buffer.from(await page.evaluate(async()=>{
@@ -519,7 +524,7 @@ try{
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
  const reconciled=bank.getByRole('region',{name:'Reconciled bank statement',exact:true});
  await reconciled.waitFor();
- assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ for(const name of ['Download bank draft CSV','Download bank draft Excel','Print bank draft / PDF'])assert.equal(await reconciled.getByRole('button',{name,exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  const downloadBank=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
  const bankFile=await downloadBank;
@@ -529,7 +534,10 @@ try{
  await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
- await page.getByLabel('Source document',{exact:true}).selectOption('cashbook');
+ await sourceDocument.selectOption('cashbook');
+ assert.equal(await sourceDocument.inputValue(),'cashbook');
+ assert.equal(await bank.count(),0);
+ assert.equal(await page.getByText('No posted transactions.',{exact:true}).count(),1);
  console.log('ACCOUNTING_FINACLE_IMAGE_DRAFT_PASS — local image OCR, explicit source correction, balance mismatch rejected and reviewed bank-only CSV');
 
  await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles([
