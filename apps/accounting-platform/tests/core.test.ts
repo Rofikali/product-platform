@@ -1,3 +1,4 @@
+import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
 import test from 'node:test'
@@ -1579,4 +1580,45 @@ test('bank PDF evidence has separate six-page bound, ordered unique hashes and a
  const rows=assembleFinacleLineReview(candidate.pages.flatMap(p=>p.fragments),6).rows
  const draft=projectFinacleBankDraft({sourceSha256:parent,pageCount:6,order:candidate.order,pdfPages:pages,openingBankPaise:10000,closingBankPaise:16000,rows})
  assert.equal(draft.closingBankPaise,16000);assert.equal(draft.pdfPages?.length,6)
+})
+
+
+test('full-year participant ledger reconciles cash and bank, requires evidence for every source row, and never posts',()=>{
+ const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:9000,rows:[
+   ['2025-01-01',2000,0,8000],['2025-01-02',0,500,8500],['2025-01-03',0,1000,9500],
+   ['2025-01-04',300,0,9200],['2025-01-05',0,100,9300],['2025-01-06',0,200,9500],['2025-01-07',500,0,9000]
+ ].map(([d,w,c,b],i)=>({ledgerDate:String(d),valueDate:String(d),instrument:null,narrative:'Synthetic bank '+i,withdrawalPaise:Number(w),depositPaise:Number(c),balancePaise:Number(b),sourcePageStart:1,sourcePageEnd:1}))}
+ const period={startMonth:'2025-01',coverageStart:'2025-01-01',coverageEnd:'2025-12-31',coverageConfirmed:true}
+ const base=(i:number,date:string)=>({id:'P'+i,date,reference:'SYN-CASH-'+i,ledgerFolio:'1',particulars:'synthetic',verified:true as const})
+ const records:FinacleCashSupplement['records']=[
+   {...base(1,'2025-01-01'),kind:'cash',category:'savings',amountPaise:500,participant:'M01'},
+   {...base(2,'2025-01-02'),kind:'cash',category:'loan',amountPaise:1000,participant:'M01'},
+   {...base(3,'2025-01-03'),kind:'cash',category:'principal',amountPaise:200,participant:'M01'},
+   {...base(4,'2025-01-04'),kind:'cash',category:'interest',amountPaise:100,participant:'M01'},
+   {...base(5,'2025-01-05'),kind:'cash',category:'savings-refund',amountPaise:100,participant:'M01'},
+   {...base(6,'2025-01-07'),kind:'contra',sourceIndex:6}]
+ const bank:FinaclePartyBankInput[]=[
+   ...(['loan','principal','savings','refund','interest'] as const).map((kind,sourceIndex)=>({sourceIndex,kind,participant:'M01',reference:'SYN-BANK-'+sourceIndex})),
+   {sourceIndex:5,kind:'non-party',reference:'SYN-BANK-5'}]
+ const party={participant:'M01',openingSavingsPaise:1000,closingSavingsPaise:2100,openingLoanPaise:3000,closingLoanPaise:5300,openingEvidence:'Synthetic opening ledger',closingEvidence:'Synthetic closing ledger'}
+ const ledger:FinaclePartyLedgerInput={reviewed:true,parties:[party],bank}
+ const supplement:FinacleCashSupplement={mode:'verified-cash',sourceSha256:statement.sourceSha256,periodStart:period.startMonth,openingCashPaise:2000,closingCashPaise:2200,openingEvidence:'SYN cash opening',closingEvidence:'SYN cash closing',records,partyLedger:ledger,reviewed:true}
+ const before=JSON.stringify([statement,supplement]),c=projectFinacleCashSupplement(statement,period,true,supplement)
+ assert.ok(c.partyLedger);assert.equal(c.partyLedger.postingAuthorized,false);assert.equal(c.partyLedger.independentlyAudited,false)
+ assert.deepEqual(c.partyLedger.parties,[{...party,contributionsPaise:1500,refundsPaise:400,disbursementsPaise:3000,principalRecoveredPaise:700,interestPaise:200}])
+ assert.equal(c.partyLedger.lines.length,10);assert.equal(c.contraCount,1);assert.equal(c.closingCashPaise,2200)
+ const format=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const result=finacleAnnualPages(format,statement,period,true,'en',{},supplement)
+ assert.ok(result.pages.some(p=>p.rows.some(r=>r[1]!.includes('Loan disbursement · M01 — Synthetic bank 0')&&r[3]==='SYN-BANK-0')))
+ assert.equal(JSON.stringify([statement,supplement]),before)
+ const run=(change:Partial<FinaclePartyLedgerInput>)=>projectFinacleCashSupplement(statement,period,true,{...supplement,partyLedger:{...ledger,...change}})
+ assert.throws(()=>run({bank:bank.slice(0,5)}),/PARTY_BANK_UNCLASSIFIED/)
+ assert.throws(()=>run({bank:[...bank,bank[0]!]}),/PARTY_BANK_LINK/)
+ assert.throws(()=>run({bank:[...bank,{sourceIndex:6,kind:'non-party',reference:'contra'}]}),/PARTY_BANK_LINK/)
+ assert.throws(()=>run({bank:[{sourceIndex:0,kind:'savings',participant:'M01',reference:'SYN-BANK-0'},...bank.slice(1)]}),/PARTY_BANK_KIND/)
+ assert.throws(()=>run({parties:[{...party,closingLoanPaise:5301}]}),/PARTY_CLOSING_MISMATCH/)
+ assert.throws(()=>run({parties:[{...party,openingEvidence:''}]}),/CASH_EVIDENCE/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,{...period,coverageEnd:'2025-01-31'},true,supplement),/PARTY_FULL_COVERAGE/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:records.map((t,i)=>i===2?{...t,kind:'cash' as const,category:'instalment' as const,amountPaise:200}:t)}),/PARTY_UNSPLIT_INSTALMENT/)
+ assert.throws(()=>run({parties:[{...party,participant:'M02'}]}),/PARTY_CASH_LINK/)
 })
