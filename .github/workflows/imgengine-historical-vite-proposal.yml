@@ -1,0 +1,74 @@
+name: Historical IMGENGINE Vite patch proposal
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/imgengine-historical-vite-proposal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Resolve pinned security proposal outside checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$PWD"
+          work="$(mktemp -d "$RUNNER_TEMP/imgengine-vite.XXXXXXXX")"
+          evidence="$RUNNER_TEMP/imgengine-vite-proposal"
+          mkdir -m 700 "$evidence"
+          trap 'rm -rf "$work"' EXIT
+          npm install --prefix "$work/tools" --ignore-scripts --no-audit --no-fund pnpm@10.34.9
+          export PATH="$work/tools/node_modules/.bin:$PATH"
+          test "$(pnpm --version)" = 10.34.9
+          node --input-type=module - "$work/stage" <<'NODE'
+          import {stageHistoricalProduct} from './scripts/historical-source-snapshot.mjs';
+          import {applyHistoricalImgengineSecurityOverlay} from './scripts/product-workspace.mjs';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const dir=process.argv[2];
+          stageHistoricalProduct(process.cwd(),'imgengine-free',dir);
+          const lock=join(dir,'pnpm-lock.yaml'),manifest=join(dir,'package.json');
+          writeFileSync(lock,applyHistoricalImgengineSecurityOverlay(readFileSync(lock)));
+          const p=JSON.parse(readFileSync(manifest,'utf8'));
+          Object.assign(p.pnpm.overrides,{vite:'8.3.7',rolldown:'1.2.17',semver:'7.8.6'});
+          writeFileSync(manifest,JSON.stringify(p,null,2)+'\n');
+          NODE
+          cd "$work/stage"
+          pnpm install --lockfile-only --ignore-scripts --strict-peer-dependencies
+          cp package.json pnpm-lock.yaml "$evidence/"
+          test -z "$(grep -E 'vite@8\.3\.6|rolldown@1\.2\.16|semver@7\.8\.5' pnpm-lock.yaml || true)"
+          sha256sum package.json pnpm-lock.yaml | tee "$evidence/sha256.txt"
+          pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
+          pnpm audit --prod --audit-level low --json > "$evidence/audit.json" || status=$?
+          node --input-type=module - "$evidence/audit.json" "${status:-0}" <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const a=JSON.parse(readFileSync(process.argv[2],'utf8')),counts=a.metadata?.vulnerabilities;
+          assert.ok(counts&&['low','moderate','high','critical'].every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0));
+          assert.equal(counts.moderate+counts.high+counts.critical,0);
+          assert.equal(Number(process.argv[3]),Object.values(counts).reduce((a,b)=>a+b,0)===0?0:1);
+          console.log('IMGENGINE_VITE_PROPOSAL_AUDIT '+JSON.stringify(counts));
+          NODE
+          cd "$repo"
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo 'IMGENGINE_VITE_PROPOSAL_PASS — isolated resolution only; not admitted or published'
+      - name: Retain exact proposal for review, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: imgengine-vite-proposal
+          path: ${{ runner.temp }}/imgengine-vite-proposal/
+          if-no-files-found: warn
+          retention-days: 3
