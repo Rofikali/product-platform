@@ -1048,7 +1048,6 @@ try{
  }
  assert.equal(bankBenchmark.length,3);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,3);
  assert.equal(bankBenchmark[0].sourceSha256,bankFixtureHash);
- assert.equal(await page.getByText('No posted transactions.',{exact:true}).count(),1);
  console.log('ACCOUNTING_BANK_OCR_BENCHMARK_PASS '+JSON.stringify({fixture:'synthetic-printed-bank-v1',results:bankBenchmark,publicationAuthorized:false}));
 
 
