@@ -1487,7 +1487,7 @@ test('reviewed cash supplement links contra once, preserves bank facts and recon
  const meeting={date:'2025-01-02',reference:'SYN minutes 1',attendance:2,verified:true as const}
  const withMeetings:FinacleCashSupplement={...supplement,meetings:[meeting,{date:'2025-01-03',reference:'SYN minutes 2',attendance:3,verified:true}],records:supplement.records.map((t,i)=>i===0?{...record('S1','2025-01-02'),kind:'cash' as const,category:'savings' as const,amountPaise:500,participant:'M01',meetingDate:meeting.date}:t)}
  const linked=projectFinacleCashSupplement(statement,period,true,withMeetings)
- assert.deepEqual(linked.meetings.map(m=>[m.date,m.attendance,m.identifiedParticipants,m.linkedRecords,m.recordedSavingsPaise]),[['2025-01-02',2,1,1,500],['2025-01-03',3,0,0,0]])
+ assert.deepEqual(linked.meetings.map(m=>[m.date,m.attendance,m.identifiedParticipants,m.linkedRecords,m.recordedSavingsPaise]),[['2025-01-02',2,1,1,500],['2025-01-03',3,0,0,null]])
  assert.deepEqual(linked.participantActivity,[{participant:'M01',savingsPaise:500,refundPaise:0,loanDisbursedPaise:0,principalRecoveredPaise:0,interestPaise:0}])
  assert.equal(linked.closingCashPaise,c.closingCashPaise)
  assert.ok(finacleAnnualPages(f,statement,period,true,'as',{},withMeetings).pages.some(p=>p.rows.some(r=>r[1]!.includes('M01 · সভা 02/01/25'))))
