@@ -1744,7 +1744,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <BankReviewPanel :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" @focus-line="focusBankLine" @particulars="changeBankParticulars" @review="bankReviewed=$event"/>
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <p>Cash records, ledger folios and voucher numbers are unknown. No journal posting. The report is not a complete cash book.</p>
-          <label>Activity month <select v-model="bankMonth" :disabled="!bankReviewed||imageExportBusy"><option v-for="month in bankProjection.months" :key="month.month" :value="month.month">{{month.month}}</option></select></label>
+          <label>Activity month <select v-model="bankMonth" aria-label="Activity month" :disabled="!bankReviewed||imageExportBusy"><option v-for="month in bankProjection.months" :key="month.month" :value="month.month">{{month.month}}</option></select></label>
           <div v-if="bankReport" class="bank-register-preview" role="region" aria-label="Bank-only cash-book preview">
             <p>{{asrlmOrganisationLabel}} · {{asrlmBookLabel}} · {{bankReport.month}} · Bank-only training draft</p>
             <div v-for="side in ['receipt','payment'] as const" :key="side" class="table-scroll">
