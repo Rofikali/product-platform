@@ -1,0 +1,42 @@
+{
+  "id": "sec-img-01-vite-proposal",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Historical IMGENGINE isolated dependency resolution proposal",
+  "baseline": "28b71eef873addc23c8ddb669a8c51305615c271",
+  "objective": "Obtain reproducible pinned patched graph and audit before separate full acceptance.",
+  "changes": [
+    "Isolated pinned resolver, immutable historical stage, artifact with exact hashes"
+  ],
+  "decisions": [
+    {
+      "decision": "Vite 8.3.7/Rolldown 1.2.17 and semver 7.8.6 proposal only",
+      "reason": "Official patch and preserve prior semver fix; review exact graph before admission."
+    }
+  ],
+  "verification": [
+    {
+      "status": "failed",
+      "claim": "First toolchain preflight",
+      "evidence": "Run 50031774129, job 154231132008 stopped before proposal; corrected cwd."
+    },
+    {
+      "status": "pending",
+      "claim": "Frozen install and audit",
+      "evidence": "IMGENGINE_VITE_PROPOSAL_PASS required."
+    }
+  ],
+  "risks": [
+    "Resolver may change unrelated versions; reject unreviewed graph.",
+    "Full acceptance remains blocked."
+  ],
+  "rollback": "Revert proposal workflow only; historical source and accepted overlay unchanged.",
+  "next": [
+    {
+      "task": "Review exact graph and pin overlay",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Exact hashes, full audit and browser acceptance."
+    }
+  ]
+}
