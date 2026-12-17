@@ -1,0 +1,71 @@
+{
+  "id": "acc-41-verified-cash-contra",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Source-bound full-year verified cash supplement and linked contra, non-posting annual reports",
+  "baseline": "96c90a4bf1db84a2e839495a7de8d2a587384973",
+  "objective": "Extend ACC-40 with user-reviewed opening/closing cash, evidence, ordered cash records and explicit opposite cash legs for selected bank rows.",
+  "changes": [
+    "Pure integer-paise cash projection, source and period binding, chronology and cash closing checks",
+    "Optional cash entry and confirmed contra UI; separate export labels and revocation",
+    "Combined 19-row annual registers and original bank provenance; synthetic core/browser tests"
+  ],
+  "decisions": [
+    {
+      "decision": "Full-year cash coverage and independent opening/closing evidence required",
+      "reason": "Unknown cash balances are not zero; prevent unsupported carry-forward."
+    },
+    {
+      "decision": "Explicit source index and one contra identity for both sides",
+      "reason": "Avoid automatic classifications and duplicate bank movements."
+    },
+    {
+      "decision": "No journal posting or practice mode in this PR",
+      "reason": "Protect real accounting and avoid treating simulation as verified evidence."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-40 predecessor exact-head PR CI and actual synthetic 24-page PDF",
+      "evidence": "PR #224, Accounting job 154123261581, merge 96c90a4bf1db84a2e839495a7de8d2a587384973."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-41 exact-head candidate CI and actual selected-month PDF",
+      "evidence": "Synthetic core and Chromium tests committed; ACCOUNTING_BANK_CASH_CONTRA_PASS required."
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual owner Windows Chrome and printed documents",
+      "evidence": "Separate manual acceptance."
+    }
+  ],
+  "risks": [
+    "User attestation does not prove financial completeness or correct economic classification.",
+    "Full-year cash supplement is a draft, not an independently audited journal.",
+    "Existing two-page bank PDF limit remains.",
+    "Long text may require extra pages."
+  ],
+  "rollback": "Reviewed revert of ACC-41 PR; preserve ACC-40 bank-only path.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "Six applicable workflows, new browser marker, no bypass."
+    },
+    {
+      "task": "Implement isolated practice scenario generator",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Explicit sample marking, configurable member count, savings/meetings and cash/loan schedules; never real journal."
+    },
+    {
+      "task": "Owner physical acceptance",
+      "status": "pending",
+      "owner": "Owner/Codex",
+      "acceptance": "Verified exact-main candidate, Windows Chrome loopback, actual A4 printing."
+    }
+  ]
+}
