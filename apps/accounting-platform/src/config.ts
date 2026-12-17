@@ -1319,3 +1319,100 @@ export function looksLikeFinacleStatement(tsv:string){
  return has('bank statement')||(has('opening balance')&&has('closing balance'))||
    ((has('ledger date')||has('date ledger'))&&(has('value date')||has('date value'))&&has('withdrawal')&&has('deposit')&&has('balance'))
 }
+
+
+// Annual bank-only report policy v1. Reporting boundaries and source coverage
+// are independent: neither transaction dates nor a balanced ledger prove coverage.
+export const FINACLE_ANNUAL_POLICY=Object.freeze({
+ version:1,weekEnds:Object.freeze([7,14,21,28,31]),
+ weekNames:Object.freeze({en:Object.freeze(['First','Second','Third','Fourth','Fifth']),as:Object.freeze(['প্ৰথম','দ্বিতীয়','তৃতীয়','চতুৰ্থ','পঞ্চম'])}),
+ weekSuffix:Object.freeze({en:Object.freeze({receipt:' weekly receipts',payment:' weekly payments'}),as:Object.freeze({receipt:' সাপ্তাহিক জমা',payment:' সাপ্তাহিক খৰচ'})})
+})
+export type FinacleAnnualPeriod=Readonly<{startMonth:string;coverageStart:string;coverageEnd:string;coverageConfirmed:boolean}>
+export type FinacleCoverage='covered'|'partial'|'uncovered'
+type AnnualMovement=ReturnType<typeof projectFinacleBankDraft>['months'][number]['transactions'][number]
+function annualDate(s:string){
+ if(typeof s!=='string'||!/^20\d{2}-\d{2}-\d{2}$/.test(s))throw Error('FINACLE_ANNUAL_DATE')
+ const d=new Date(s+'T00:00:00Z')
+ if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)throw Error('FINACLE_ANNUAL_DATE')
+ return s
+}
+function annualSum(a:number,b:number){
+ const n=a+b;if(!Number.isSafeInteger(n)||n<0)throw Error('FINACLE_ANNUAL_TOTAL_BOUNDS');return n
+}
+export function finacleAnnualDraft(statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean){
+ if(reviewed!==true||period.coverageConfirmed!==true)throw Error('FINACLE_ANNUAL_REVIEW_REQUIRED')
+ if(!/^20\d{2}-(01|04)$/.test(period.startMonth))throw Error('FINACLE_ANNUAL_PERIOD')
+ const start=annualDate(period.coverageStart),end=annualDate(period.coverageEnd)
+ if(start>end)throw Error('FINACLE_ANNUAL_COVERAGE')
+ const draft=projectFinacleBankDraft(statement),transactions=draft.months.flatMap(m=>m.transactions)
+ if(transactions.some(t=>t.ledgerDate<start||t.ledgerDate>end))throw Error('FINACLE_ANNUAL_COVERAGE_ROWS')
+ const year=Number(period.startMonth.slice(0,4)),offset=Number(period.startMonth.slice(5))-1
+ if(year===2099&&offset!==0)throw Error('FINACLE_ANNUAL_PERIOD')
+ const balanceBefore=(date:string)=>{let balance=draft.openingBankPaise;for(const t of transactions){if(t.ledgerDate>=date)break;balance=t.balancePaise}return balance}
+ let deposits=0,withdrawals=0,count=0
+ const months=Array.from({length:12},(_,index)=>{
+   const first=new Date(Date.UTC(year,offset+index,1)).toISOString().slice(0,10)
+   const last=new Date(Date.UTC(year,offset+index+1,0)).toISOString().slice(0,10)
+   const month=first.slice(0,7),days=Number(last.slice(8))
+   const coverage:FinacleCoverage=end<first||start>last?'uncovered':start<=first&&end>=last?'covered':'partial'
+   const rows=transactions.filter(t=>t.ledgerDate>=first&&t.ledgerDate<=last)
+   let credits=0,debits=0
+   for(const t of rows){credits=annualSum(credits,t.depositPaise);debits=annualSum(debits,t.withdrawalPaise)}
+   deposits=annualSum(deposits,credits);withdrawals=annualSum(withdrawals,debits);count+=rows.length
+   const opening=coverage!=='uncovered'&&start<=first?balanceBefore(first):null
+   const closing=coverage!=='uncovered'&&end>=last?(rows.at(-1)?.balancePaise??balanceBefore(first)):null
+   // Even a partial month may have a known month-end, but a partial activity
+   // total is not a complete-month total. No value is inferred for cash.
+   const observed=coverage==='uncovered'?null:rows.at(-1)?.balancePaise??balanceBefore(first)
+   if(opening!==null&&closing!==null&&annualSum(opening,credits)!==annualSum(closing,debits))throw Error('FINACLE_ANNUAL_MONTH_BALANCE')
+   const weeks=FINACLE_ANNUAL_POLICY.weekEnds.flatMap((limit,i)=>{
+     const from=i*7+1;if(from>days)return []
+     const to=Math.min(limit,days)
+     return [Object.freeze({week:i+1,from,to,transactions:Object.freeze(rows.filter(t=>Number(t.ledgerDate.slice(8))>=from&&Number(t.ledgerDate.slice(8))<=to))})]
+   })
+   return Object.freeze({month,first,last,coverage,openingBankPaise:opening,closingBankPaise:closing,lastObservedBankPaise:observed,
+     depositPaise:coverage==='uncovered'?null:credits,withdrawalPaise:coverage==='uncovered'?null:debits,
+     cashOpeningPaise:null,cashClosingPaise:null,weeks:Object.freeze(weeks),transactionCount:rows.length})
+ })
+ return Object.freeze({period:Object.freeze({...period}),sourceSha256:draft.sourceSha256,months:Object.freeze(months),
+   depositPaise:deposits,withdrawalPaise:withdrawals,transactionCount:count,postingAuthorized:false as const,completeCashBook:false as const})
+}
+export type FinacleAnnualPage=Readonly<{month:string;side:AsrlmSide;part:number;parts:number;coverage:FinacleCoverage;headings:readonly string[];rows:readonly (readonly string[])[]}>
+export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,language:'en'|'as'='en',particulars:FinacleParticulars={}){
+ const draft=finacleAnnualDraft(statement,period,reviewed)
+ const entries=Object.entries(particulars)
+ if(entries.length>statement.rows.length||entries.some(([key,value])=>!/^(0|[1-9]\d*)$/.test(key)||Number(key)>=statement.rows.length||validateFinacleParticulars(value)!==value||!value))throw Error('FINACLE_PARTICULARS')
+ const headers=format.columns.map((c,i)=>language==='as'?(i===6?'বেংকৰ মুঠ':c.label):['Date','Particulars','General ledger folio','Reference','Cash','Bank','Bank-only total'][i]!)
+ const headings=Object.freeze(headers.flatMap((v,i)=>i===4||i===5?[v+' '+(language==='as'?'টকা':'(Rs)'),language==='as'?'পইচা':'Paise']:[v]))
+ const amount=(n:number)=>Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
+ const row=(date:string,label:string,n:number|null)=>Object.freeze([date,label,'','','','',n===null?'':Math.floor(n/100).toLocaleString('en-IN'),n===null?'':String(n%100).padStart(2,'0'),n===null?'':amount(n)])
+ const desc=(t:AnnualMovement)=>Object.hasOwn(particulars,t.sourceIndex)?particulars[t.sourceIndex]+' — '+t.narrative:t.narrative
+ const label=(en:string,as:string)=>language==='as'?as:en
+ const pages:FinacleAnnualPage[]=[]
+ for(const m of draft.months)for(const side of ['receipt','payment'] as const){
+   const chunks:(readonly string[])[][]=[[]]
+   const add=(r:readonly string[])=>{let current=chunks.at(-1)!;if(current.length>=format.rowsPerPage){current=[];chunks.push(current)}current.push(r)}
+   if(side==='receipt')add(row('',label('Opening bank balance','আৰম্ভণিৰ বেংক বাকী'),m.openingBankPaise))
+   for(const week of m.weeks){
+     const heading=row('',FINACLE_ANNUAL_POLICY.weekNames[language][week.week-1]!+FINACLE_ANNUAL_POLICY.weekSuffix[language][side]+' ('+week.from+'–'+week.to+')',null)
+     const movements=week.transactions.filter(t=>t.side===side)
+     if(movements.length&&chunks.at(-1)!.length===format.rowsPerPage-1)chunks.push([])
+     add(heading)
+     for(const t of movements)add(row(asrlmDisplayDate(t.ledgerDate),desc(t),t.bankPaise))
+   }
+   if(side==='receipt'){
+     add(row('',label('Recorded bank receipts','নথিভুক্ত বেংক জমা'),m.depositPaise))
+     add(row('',label('Total bank available','মুঠ বেংক জমা'),m.coverage==='covered'&&m.openingBankPaise!==null&&m.depositPaise!==null?annualSum(m.openingBankPaise,m.depositPaise):null))
+   }else{
+     add(row('',label('Recorded bank payments','নথিভুক্ত বেংক খৰচ'),m.withdrawalPaise))
+     add(row('',label('Closing bank balance','শেষৰ বেংক বাকী'),m.closingBankPaise))
+     add(row('',label('Grand bank total','সৰ্বমুঠ বেংক'),m.coverage==='covered'&&m.closingBankPaise!==null&&m.withdrawalPaise!==null?annualSum(m.closingBankPaise,m.withdrawalPaise):null))
+   }
+   for(const [i,rows] of chunks.entries()){
+     while(rows.length<format.rowsPerPage)rows.push(row('','',null))
+     pages.push(Object.freeze({month:m.month,side,part:i+1,parts:chunks.length,coverage:m.coverage,headings,rows:Object.freeze(rows)}))
+   }
+ }
+ return Object.freeze({draft,pages:Object.freeze(pages)})
+}
