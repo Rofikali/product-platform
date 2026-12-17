@@ -1,0 +1,66 @@
+{
+  "id": "acc-40-annual-bank-draft",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Reviewed Finacle annual bank-derived draft and local A4 document exports",
+  "baseline": "4122ba758d337e7a8c146ea6f00a96b02d89ffbb",
+  "objective": "One bank upload, source review, explicit coverage and reporting year, twelve monthly receipt/payment registers with date-based weeks, direct local PDF.",
+  "changes": [
+    "Coverage-aware 12-month bank projection and 19-row continuation sections",
+    "Reviewed annual preview, selected-section PNG/JPEG and direct annual/month A4 raster PDFs",
+    "Synthetic domain and actual Chromium download/parser regression; retained CI evidence marker"
+  ],
+  "decisions": [
+    {
+      "decision": "Explicit statement coverage dates and separate reporting year",
+      "reason": "Running balance reconciliation does not prove source coverage."
+    },
+    {
+      "decision": "Reuse Canvas JPEG and a bounded minimal PDF container",
+      "reason": "Assamese glyph shaping through existing local font, no dependency or remote processor; text is non-searchable."
+    },
+    {
+      "decision": "Bank-only non-posting draft",
+      "reason": "Unverified cash, loan purpose and meeting data cannot be inferred."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact PR and main CI with ACCOUNTING_BANK_ANNUAL_PASS",
+      "evidence": "Synthetic regression committed; results not yet observed."
+    },
+    {
+      "status": "not-run",
+      "claim": "Physical Windows Chrome, representative source and A4 print acceptance",
+      "evidence": "Requires owner-controlled verified exact-main preview."
+    }
+  ],
+  "risks": [
+    "Long narratives can add rendered pages; 180-page/64 MiB cap rejects oversized PDF, not truncates.",
+    "Coverage confirmation is owner attestation, not independent completeness verification.",
+    "Existing PDF limit remains two pages.",
+    "Separate supplemental cash, contra and practice not yet implemented."
+  ],
+  "rollback": "Revert reviewed feature PR; legacy bank/month exports and journal unchanged.",
+  "next": [
+    {
+      "task": "Verify exact PR checks and required review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "No bypass; actual 24-page synthetic PDF and applicable checks passed."
+    },
+    {
+      "task": "Verify actual exact-main artifact and owner local print",
+      "status": "pending",
+      "owner": "Owner/Codex",
+      "acceptance": "CI artifact digest checked, 127.0.0.1:4173, coverage and PDF/PNG/JPEG acceptance."
+    },
+    {
+      "task": "Implement verified supplemental records, contra and isolated practice mode",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Explicit provenance, cash/bank reconciliation and mode isolation tests."
+    }
+  ]
+}
