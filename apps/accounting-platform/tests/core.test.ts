@@ -1,5 +1,5 @@
 import test from 'node:test'
-import {finacleAnnualDraft,finacleAnnualPages} from '../src/config.ts'
+import {finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
@@ -1443,4 +1443,49 @@ test('complete annual period and continuation pages preserve every movement with
  assert.equal(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).length,35)
  assert.equal(new Set(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).map(r=>r[1])).size,35)
  assert.equal(body.filter(r=>r[1]==='Total bank available').length,1)
+})
+
+
+test('reviewed cash supplement links contra once, preserves bank facts and reconciles cash independently',()=>{
+ const statement:FinacleBankStatement={sourceSha256:'c'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:9000,rows:[
+   {ledgerDate:'2025-01-05',valueDate:'2025-01-05',instrument:null,narrative:'SYNTHETIC bank withdrawal',depositPaise:0,withdrawalPaise:2000,balancePaise:8000,sourcePageStart:1,sourcePageEnd:1},
+   {ledgerDate:'2025-01-12',valueDate:'2025-01-12',instrument:null,narrative:'SYNTHETIC cash deposit',depositPaise:1000,withdrawalPaise:0,balancePaise:9000,sourcePageStart:1,sourcePageEnd:1}
+ ]}
+ const period={startMonth:'2025-01',coverageStart:'2025-01-01',coverageEnd:'2025-12-31',coverageConfirmed:true}
+ const record=(id:string,date:string)=>({id,date,reference:'SYN-'+id,ledgerFolio:'1',particulars:'training',verified:true as const})
+ const supplement:FinacleCashSupplement={mode:'verified-cash',sourceSha256:statement.sourceSha256,periodStart:period.startMonth,openingCashPaise:1000,closingCashPaise:2200,openingEvidence:'Synthetic opening',closingEvidence:'Synthetic closing',reviewed:true,records:[
+   {...record('S1','2025-01-02'),kind:'cash',category:'savings',amountPaise:500},
+   {...record('T1','2025-01-05'),kind:'contra',sourceIndex:0},
+   {...record('T2','2025-01-12'),kind:'contra',sourceIndex:1},
+   {...record('E1','2025-01-13'),kind:'cash',category:'expense',amountPaise:300}
+ ]}
+ const before=JSON.stringify([statement,supplement]),f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const c=projectFinacleCashSupplement(statement,period,true,supplement)
+ assert.deepEqual([c.openingCashPaise,c.receiptPaise,c.paymentPaise,c.closingCashPaise,c.contraCount],[1000,2500,1300,2200,2])
+ assert.equal(c.months[1]!.openingCashPaise,2200);assert.equal(c.months[11]!.closingCashPaise,2200)
+ assert.equal(c.postingAuthorized,false);assert.equal(c.completeCashBook,false)
+ const {pages,draft,cash}=finacleAnnualPages(f,statement,period,true,'as',{},supplement)
+ assert.equal(pages.length,24);assert.equal(draft.depositPaise,1000);assert.equal(draft.withdrawalPaise,2000)
+ assert.ok(cash);assert.equal(cash.contraCount,2)
+ const receipt=pages.filter(p=>p.month==='2025-01'&&p.side==='receipt').flatMap(p=>p.rows)
+ const payment=pages.filter(p=>p.month==='2025-01'&&p.side==='payment').flatMap(p=>p.rows)
+ assert.deepEqual(receipt.find(r=>r[1]!.includes('C [T1]'))?.slice(2),['1','SYN-T1','20','00','','','20.00'])
+ assert.deepEqual(payment.find(r=>r[1]!.includes('C [T1]'))?.slice(2),['1','SYN-T1','','','20','00','20.00'])
+ assert.deepEqual(receipt.find(r=>r[1]!.includes('C [T2]'))?.slice(2),['1','SYN-T2','','','10','00','10.00'])
+ assert.deepEqual(payment.find(r=>r[1]!.includes('C [T2]'))?.slice(2),['1','SYN-T2','10','00','','','10.00'])
+ assert.ok(payment.some(r=>r[1]!.includes('SYNTHETIC bank withdrawal')))
+ assert.ok(receipt.some(r=>r[1]!.includes('সাপ্তাহিক জমা — training')))
+ assert.equal(JSON.stringify([statement,supplement]),before)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,sourceSha256:'d'.repeat(64)}),/CASH_REVIEW_REQUIRED/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,false,supplement),/ANNUAL_REVIEW_REQUIRED/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,closingCashPaise:2201}),/CASH_CLOSING_BALANCE/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:[...supplement.records,{...record('T3','2025-01-13'),kind:'contra',sourceIndex:1}]}),/CASH_CONTRA_LINK/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:[{...record('E2','2025-01-01'),kind:'cash',category:'expense',amountPaise:1001}]}),/CASH_INSUFFICIENT/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:[...supplement.records].reverse()}),/CASH_ORDER/)
+ const partial={...period,coverageEnd:'2025-01-31'}
+ const incomplete=finacleAnnualPages(f,statement,partial,true,'en',{},supplement)
+ const feb=incomplete.pages.find(p=>p.month==='2025-02'&&p.side==='receipt')!
+ assert.deepEqual(feb.rows[0]!.slice(4),['22','00','','',''])
+ const bankOnly=finacleAnnualPages(f,statement,period,true)
+ assert.equal(bankOnly.cash,null);assert.ok(bankOnly.pages.every(p=>p.rows.every(r=>r[4]===''&&r[5]==='')))
 })
