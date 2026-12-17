@@ -957,11 +957,16 @@ try{
    finally{done=true;await loop;await sample();if(session)await session.detach();}
    return {status:samples>=2?'sampled':'unavailable',scope:'sum-of-reported-chromium-process-rss',intervalMs:250,samples,skipped,firstRssBytes:first,lastRssBytes:last,maxSampledRssBytes:max,reason:samples>=2?null:reason??'INSUFFICIENT_COMPLETE_SAMPLES'};
  }
+ const readPdfTiming=async()=>{
+   const details=bank.getByText('Local PDF processing diagnostics',{exact:true});await details.click();
+   const timing=JSON.parse(await bank.getByTestId('bank-pdf-timing').textContent());await details.click();return timing;
+ };
  const sixPdf=multiDigitalBankPdf(6),sixHash=createHash('sha256').update(sixPdf).digest('hex');
  const sixMemory=await observeChromiumRss(async()=>{
  await bankUpload.setInputFiles({name:'synthetic-six-pages.pdf',mimeType:'application/pdf',buffer:sixPdf});
  await bank.getByText('Digital PDF text extracted locally — 6 candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.',{exact:true}).waitFor({timeout:90000});
  });
+ const sixTiming=await readPdfTiming();assert.equal(sixTiming.inputBytes,sixPdf.length);
  await bank.getByText('Original PDF source evidence',{exact:true}).click();
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),sixHash);
  const sixRasterHashes=[];
@@ -990,13 +995,17 @@ try{
    ctx.fillText('10.00 Cr',660,960);ctx.fillText((110+index*10)+'.00 Cr',835,960);ctx.fillText('TRAINING receipt '+(index+1),1000,960);
    return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
  },i)));
+ const threePdf=rasterPdf(threeScans);
  const scanMemory=await observeChromiumRss(async()=>{
- await bankUpload.setInputFiles({name:'synthetic-three-scans.pdf',mimeType:'application/pdf',buffer:rasterPdf(threeScans)});
+ await bankUpload.setInputFiles({name:'synthetic-three-scans.pdf',mimeType:'application/pdf',buffer:threePdf});
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:180000});
  });
+ const threeTiming=await readPdfTiming();assert.equal(threeTiming.inputBytes,threePdf.length);
  assert.equal(await bank.getByText('Recognition: Local OCR',{exact:true}).count(),3);
  for(let i=1;i<=3;i++)await bank.getByRole('img',{name:'Bank statement source page '+i,exact:true}).waitFor();
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ assert.equal(await bank.getByTestId('bank-pdf-timing').count(),0);
+ console.log('ACCOUNTING_PDF_STAGE_TIMING '+JSON.stringify({sixDigital:sixTiming,threeScanned:threeTiming,publicationAuthorized:false}));
  console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six digital pages, three actual scanned OCR pages, seven-page rejection and complete reviewed source hashes');
  console.log('ACCOUNTING_BROWSER_MEMORY_DIAGNOSTIC '+JSON.stringify({sixDigital:sixMemory,threeScanned:scanMemory,publicationAuthorized:false,limitations:'sampled aggregate RSS may double-count shared pages; not a true peak, device guarantee or memory optimization claim'}));
 

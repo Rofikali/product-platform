@@ -107,6 +107,7 @@ const bankReportParticulars=computed(()=>Object.fromEntries(Object.entries(bankP
 const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>([]),bankErrorLine=ref<number|null>(null)
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
+const bankPdfTiming=shallowRef<Awaited<ReturnType<typeof renderAccountingPdf>>['performance']|null>(null)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value,bankReportParticulars.value):null)
@@ -257,7 +258,7 @@ function changeBankParticulars(index:number,value:string){
  }catch{bankParticularsError.value='Use at most 120 characters and no control characters. The previous valid label is retained.'}
 }
 function clearBankDraft(){
- bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
+ bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;bankPdfTiming.value=null;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';invalidateBankReview()
 }
 watch(project,clearBankDraft,{flush:'sync'})
@@ -384,7 +385,7 @@ async function selectBankImages(event:Event){
          bankLines.value.push(...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})))
          for(const header of result.headers)if(!bankHeaderCandidates.value.some(c=>c.page===header.page&&c.kind===header.kind&&c.paise===header.paise))bankHeaderCandidates.value.push(header)
        }
-       bankBatch.value=pdfSource.parentSha256;bankPdfPages.value=pdfSource.pages
+       bankBatch.value=pdfSource.parentSha256;bankPdfPages.value=pdfSource.pages;bankPdfTiming.value=pdfSource.performance
        bankOpening.value=candidate.opening.raw;bankClosing.value=candidate.closing.raw;bankOrder.value=candidate.order
        bankStatus.value='Digital PDF text extracted locally — '+candidate.transactionCount+' candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.'
        return
@@ -425,7 +426,7 @@ async function selectBankImages(event:Event){
    // An ordered image batch identity, not a fabricated original PDF digest.
    const identity=pdfSource?pdfSource.parentSha256:await sha256(new Blob([JSON.stringify({type:'finacle-image-batch-v1',pages:hashes})],{type:'application/json'}))
    if(epoch!==bankEpoch)return
-   bankBatch.value=identity;bankPdfPages.value=pdfSource?.pages
+   bankBatch.value=identity;bankPdfPages.value=pdfSource?.pages;bankPdfTiming.value=pdfSource?.performance??null
    bankStatus.value='Extraction complete. Compare page order, column alignment, all fragments and both header balances.'
  }catch(e){if(epoch===bankEpoch){const error=e instanceof Error?e.message:'FINACLE_EXTRACTION';clearBankDraft();bankError.value=error;bankStatus.value=''}}
  finally{bankPdfAbort=null;uploadBusy.value=false;clearImage()}
@@ -1706,6 +1707,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
       </div>
       <template v-if="bankPages.length">
         <h2>2. Review bank statement lines</h2>
+        <details v-if="bankPdfTiming"><summary>Local PDF processing diagnostics</summary><p>Timing includes PDF processing, not subsequent OCR or review. Device-dependent; no accuracy guarantee.</p><pre data-testid="bank-pdf-timing">{{JSON.stringify(bankPdfTiming)}}</pre></details>
         <details v-if="bankPdfPages"><summary>Original PDF source evidence</summary><p data-testid="bank-pdf-parent">{{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" :data-testid="'bank-pdf-page-'+p.pageIndex">PDF page {{p.pageIndex}}/{{p.pageCount}} · {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></details>
         <p>Keep date fragments on their original lines and page. Join wrapped dates only through the reconciliation step. Add or remove lines only after comparing the source.</p>
         <div role="region" aria-label="OCR balance suggestions">
