@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "id": "finacle-seven-column-v1",
+  "columns": [
+    {
+      "id": "ledgerDate",
+      "ocrLabel": "ledger date",
+      "digitalLabels": [
+        "ledger date",
+        "date ledger"
+      ]
+    },
+    {
+      "id": "valueDate",
+      "ocrLabel": "value date",
+      "digitalLabels": [
+        "value date",
+        "date value"
+      ]
+    },
+    {
+      "id": "instrument",
+      "ocrLabel": "instrument",
+      "digitalLabels": [
+        "instrument",
+        "instrument no",
+        "instrument no.",
+        "instrument number"
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "ocrLabel": "withdrawal",
+      "digitalLabels": [
+        "withdrawal",
+        "withdrawal dr",
+        "withdrawal (dr)"
+      ]
+    },
+    {
+      "id": "deposit",
+      "ocrLabel": "deposit",
+      "digitalLabels": [
+        "deposit",
+        "deposit cr",
+        "deposit (cr)"
+      ]
+    },
+    {
+      "id": "balance",
+      "ocrLabel": "balance",
+      "digitalLabels": [
+        "balance",
+        "balance cr",
+        "balance (cr)"
+      ]
+    },
+    {
+      "id": "narrative",
+      "ocrLabel": "narrative",
+      "digitalLabels": [
+        "narrative"
+      ]
+    }
+  ],
+  "scanned": {
+    "first": {
+      "top": 428,
+      "bottom": 940,
+      "edges": [
+        0,
+        175,
+        240,
+        330,
+        450,
+        565,
+        685,
+        1000
+      ]
+    },
+    "continuation": {
+      "top": 80,
+      "bottom": 475,
+      "edges": [
+        0,
+        220,
+        267,
+        335,
+        440,
+        535,
+        645,
+        1000
+      ]
+    },
+    "portraitContinuation": {
+      "top": 75,
+      "bottom": 490,
+      "edges": [
+        0,
+        100,
+        170,
+        245,
+        350,
+        455,
+        540,
+        1000
+      ]
+    },
+    "landscapeRatio": 1.15
+  }
+}

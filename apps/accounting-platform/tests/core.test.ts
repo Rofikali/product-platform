@@ -1,4 +1,4 @@
-import {compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1812,4 +1812,21 @@ test('Finacle candidate comparison is positional only with unique anchors and ne
  assert.match(describeFinacleComparison(a,b),/Syntax is not accuracy/)
  assert.equal(JSON.stringify([a,b]),before)
  assert.throws(()=>compareFinacleCandidates([{page:1,cells:['invalid']}],b),/CANDIDATE_LIMIT/)
+})
+
+test('configured Finacle adapter preserves semantic order, immutable presets and exact labels',()=>{
+ const raw=read('../config/bank-adapter.json'),compiled=compileFinacleAdapter(raw)
+ assert.deepEqual(compiled,FINACLE_ADAPTER)
+ assert.deepEqual(finacleInitialScannedLayout(0,1000,1000),finacleScannedLayout('first'))
+ assert.deepEqual(finacleInitialScannedLayout(1,1200,1000),finacleScannedLayout('continuation'))
+ assert.deepEqual(finacleInitialScannedLayout(1,1000,1200),{top:75,bottom:490,edges:[0,100,170,245,350,455,540,1000]})
+ assert.ok(Object.isFrozen(compiled.columns)&&Object.isFrozen(compiled.columns[0]!.digitalLabels)&&Object.isFrozen(compiled.presets.first.edges))
+ for(const mutate of [(x:any)=>x.version=2,(x:any)=>x.id='other',(x:any)=>x.columns.reverse(),(x:any)=>x.columns[3].digitalLabels.push('.*'),(x:any)=>x.columns[4].digitalLabels.push('withdrawal'),(x:any)=>x.scanned.first.edges[3]=0,(x:any)=>x.scanned.first.bottom=1200,(x:any)=>x.scanned.landscapeRatio=Infinity,(x:any)=>x.extra=true]){
+   const invalid=structuredClone(raw);mutate(invalid);assert.throws(()=>compileFinacleAdapter(invalid),/FINACLE_ADAPTER_CONFIG/)
+ }
+ assert.throws(()=>finacleInitialScannedLayout(-1,1000,1000),/FINACLE_LAYOUT/)
+ assert.throws(()=>finacleInitialScannedLayout(1,0,1000),/FINACLE_LAYOUT/)
+ const changed=structuredClone(raw);changed.scanned.first.top=400
+ assert.equal(compileFinacleAdapter(changed).presets.first.top,400)
+ assert.equal(FINACLE_ADAPTER.presets.first.top,428)
 })

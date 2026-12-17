@@ -1,3 +1,4 @@
+import bankAdapterSource from '../config/bank-adapter.json' with {type:'json'}
 // A deliberately narrow, non-executable configuration compiler for the first view.
 export type ProfileId = 'SHG' | 'VO'
 export const fieldIds = ['date','particulars','party','reference','receipt','payment','balance','bankReceipt','bankPayment','bankBalance'] as const
@@ -1036,16 +1037,53 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
 // explicit so a misaligned scan cannot silently acquire a new interpretation.
 export type FinacleLine=Readonly<{page:number;cells:readonly string[]}>
 export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[];rowTiltDegrees?:number}>
-// Explicit alternate calibration for scanned Finacle forms. The bank layout
-// is not an official schema or arbitrary perspective detector.
-export function finacleScannedLayout(kind:'first'|'continuation'):FinacleLayout{
- if(kind==='first')return {top:428,bottom:940,edges:[0,175,240,330,450,565,685,1000]}
- if(kind==='continuation')return {top:80,bottom:475,edges:[0,220,267,335,440,535,645,1000]}
- throw Error('FINACLE_LAYOUT')
+// The adapter may calibrate the existing seven semantic fields, never change
+// their accounting meaning, execute patterns, or loosen reconciliation.
+const bankColumnIds=['ledgerDate','valueDate','instrument','withdrawal','deposit','balance','narrative'] as const
+const bankPresetIds=['first','continuation','portraitContinuation'] as const
+export type BankPresetId=typeof bankPresetIds[number]
+export function compileFinacleAdapter(raw:unknown){
+ const fail=()=>{throw Error('FINACLE_ADAPTER_CONFIG')}
+ const object=(value:unknown,keys:readonly string[])=>{
+   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||!keys.every(k=>Object.hasOwn(value,k)))return fail() as never
+   return value as Record<string,unknown>
+ }
+ const root=object(raw,['version','id','columns','scanned'])
+ if(root.version!==1||root.id!=='finacle-seven-column-v1'||!Array.isArray(root.columns)||root.columns.length!==7)fail()
+ const aliases=new Set<string>()
+ const columns=(root.columns as unknown[]).map((value,i)=>{
+   const c=object(value,['id','ocrLabel','digitalLabels'])
+   if(c.id!==bankColumnIds[i]||typeof c.ocrLabel!=='string'||!/^[a-z]+(?: [a-z]+)?$/.test(c.ocrLabel)||!Array.isArray(c.digitalLabels)||c.digitalLabels.length<1||c.digitalLabels.length>8)fail()
+   const digitalLabels=(c.digitalLabels as unknown[]).map(label=>{
+     if(typeof label!=='string'||label.length>40||!/^[a-z][a-z0-9 .()]*$/.test(label)||label.trim()!==label||label.includes('  ')||aliases.has(label))return fail() as never
+     aliases.add(label);return label
+   })
+   if(!digitalLabels.includes(c.ocrLabel as string))fail()
+   return Object.freeze({id:bankColumnIds[i]!,ocrLabel:c.ocrLabel as string,digitalLabels:Object.freeze(digitalLabels)})
+ })
+ const s=object(root.scanned,[...bankPresetIds,'landscapeRatio'])
+ if(typeof s.landscapeRatio!=='number'||!Number.isFinite(s.landscapeRatio)||s.landscapeRatio<1||s.landscapeRatio>2)fail()
+ const presets=Object.fromEntries(bankPresetIds.map(id=>{
+   const p=object(s[id],['top','bottom','edges']),top=p.top,bottom=p.bottom
+   if(typeof top!=='number'||typeof bottom!=='number'||!Number.isSafeInteger(top)||!Number.isSafeInteger(bottom)||top<0||bottom>1000||top>=bottom||!Array.isArray(p.edges)||p.edges.length!==8) return fail() as never
+   const edges=p.edges as number[]
+   if(edges[0]!==0||edges[7]!==1000||edges.some((e,i)=>!Number.isSafeInteger(e)||e<0||e>1000||(i>0&&e<=edges[i-1]!)))fail()
+   return [id,Object.freeze({top,bottom,edges:Object.freeze([...edges])})] as const
+ })) as Record<BankPresetId,FinacleLayout>
+ return Object.freeze({id:'finacle-seven-column-v1' as const,columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
+}
+export const FINACLE_ADAPTER=compileFinacleAdapter(bankAdapterSource)
+export function finacleScannedLayout(kind:BankPresetId):FinacleLayout{
+ if(!Object.hasOwn(FINACLE_ADAPTER.presets,kind))throw Error('FINACLE_LAYOUT')
+ return FINACLE_ADAPTER.presets[kind]
+}
+export function finacleInitialScannedLayout(index:number,width:number,height:number):FinacleLayout{
+ if(!Number.isSafeInteger(index)||index<0||index>=20||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096)throw Error('FINACLE_LAYOUT')
+ return finacleScannedLayout(index===0?'first':width>height*FINACLE_ADAPTER.landscapeRatio?'continuation':'portraitContinuation')
 }
 export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):number|null{
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)return null
- const names=['withdrawal','deposit','balance','narrative'],matches=names.map(()=>[] as {x:number;y:number;bottom:number}[])
+ const names=FINACLE_ADAPTER.columns.slice(3).map(c=>c.ocrLabel),matches=names.map(()=>[] as {x:number;y:number;bottom:number}[])
  const lines=tsv.split(/\r?\n/);if(lines.length>5001)return null
  for(const line of lines){
    const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
@@ -1081,10 +1119,10 @@ export function suggestFinacleColumnLayout(tsv:string,width:number,height:number
    words.push({left:x,right:x+w,top:y,bottom:y+h,center:y+h/2-slope*(x+w/2-width/2),label})
    if(words.length>2000)return null
  }
- const anchors=words.filter(w=>w.label==='ledger'||w.label==='ledger date')
+ const labels=FINACLE_ADAPTER.columns.map(c=>c.ocrLabel)
+ const anchors=words.filter(w=>w.label===labels[0]||w.label===labels[0]!.split(' ')[0])
  if(!anchors.length||anchors.length>12)return null
  const candidates:FinacleLayout[]=[]
- const labels=['ledger date','value date','instrument','withdrawal','deposit','balance','narrative']
  for(const anchor of anchors){
    const band=words.filter(w=>Math.abs(w.center-anchor.center)<=Math.min(w.bottom-w.top,anchor.bottom-anchor.top)*.6).sort((a,b)=>a.left-b.left)
    const groups:{left:number;right:number;bottom:number}[]=[]
@@ -1723,7 +1761,7 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
 // required by the existing word parser, not a probability or accuracy claim.
 export type FinaclePdfTextRun=Readonly<{left:number;top:number;width:number;height:number;text:string}>
 export type FinacleDigitalPage=Readonly<{width:number;height:number;runs:readonly FinaclePdfTextRun[]}>
-const digitalHeaders=[/^(ledger date|date ledger)$/i,/^(value date|date value)$/i,/^(instrument(?: (?:no\.?|number))?)$/i,/^withdrawal(?: \(?dr\)?)?$/i,/^deposit(?: \(?cr\)?)?$/i,/^balance(?: \(?cr\)?)?$/i,/^narrative$/i]
+const digitalHeaders=FINACLE_ADAPTER.columns.map(c=>c.digitalLabels)
 export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  const {width,height,runs}=page
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||runs.length<8||runs.length>2000)throw Error('FINACLE_DIGITAL_GEOMETRY')
@@ -1740,7 +1778,7 @@ export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  for(const g of groups){g.words.sort((a,b)=>a.left-b.left);if(g.words.some((w,i)=>i>0&&w.left<g.words[i-1]!.left+g.words[i-1]!.width-1))throw Error('FINACLE_DIGITAL_OVERLAP')}
  // Recognize seven explicit, separately positioned header runs on one
  // baseline. Multi-line, merged, rotated and unfamiliar headers abstain.
- const matches=groups.filter(g=>g.words.length===7&&g.words.every((w,i)=>digitalHeaders[i]!.test(w.text.trim().replace(/\s+/g,' '))))
+ const matches=groups.filter(g=>g.words.length===7&&g.words.every((w,i)=>digitalHeaders[i]!.includes(w.text.trim().toLowerCase().replace(/\s+/g,' '))))
  if(matches.length!==1)throw Error('FINACLE_DIGITAL_HEADER')
  const header=matches[0]!,headerIndex=groups.indexOf(header)
  const top=Math.ceil(Math.max(...header.words.map(w=>w.top+w.height))*1000/height)
