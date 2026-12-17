@@ -1029,7 +1029,9 @@ try{
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  // The bank draft CSV is scoped to the selected activity month, not the whole statement.
  // Verify every month independently, preserving the full parent/raster lineage in each export.
- const eightMonthPicker=reconciled.getByLabel('Activity month',{exact:true});
+ const eightMonthPicker=reconciled.getByRole('combobox',{name:'Activity month',exact:true});
+ await eightMonthPicker.waitFor();
+ assert.equal(await eightMonthPicker.isEnabled(),true);
  assert.deepEqual(await eightMonthPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),Array.from({length:8},(_,i)=>'2024-0'+(i+1)));
  for(let i=1;i<=8;i++){
    await eightMonthPicker.selectOption('2024-0'+i);
