@@ -1542,3 +1542,30 @@ test('digital Finacle text is accepted only for unique positioned headers and ex
  const reversed={...page,runs:runs.map(r=>r.top===230?{...r,top:260}:r.top===260?{...r,top:230}:r)}
  assert.equal(finacleDigitalBatch([reversed],source)?.order,'newest-first')
 })
+
+
+test('bank PDF evidence has separate six-page bound, ordered unique hashes and aggregate pixel budget',()=>{
+ const parent='a'.repeat(64)
+ const pages:AccountingPdfPage[]=Array.from({length:6},(_,i)=>({parentSha256:parent,pageCount:6,pageIndex:i+1,pngSha256:(i+1).toString(16).repeat(64),width:1443,height:2048}))
+ assert.equal(validateAccountingPdfBatch(parent,pages,'bank').length,6)
+ assert.throws(()=>validateAccountingPdfBatch(parent,pages),/PDF_BATCH_IDENTITY/)
+ assert.throws(()=>validateAccountingPdfPage(pages[0]!),/PDF_PAGE_IDENTITY/)
+ assert.throws(()=>validateAccountingPdfBatch(parent,[...pages.slice(1),pages[0]!],'bank'),/PDF_BATCH_IDENTITY/)
+ assert.throws(()=>validateAccountingPdfBatch(parent,pages.map((p,i)=>i===5?{...p,pngSha256:pages[0]!.pngSha256}:p),'bank'),/PDF_BATCH_IDENTITY/)
+ assert.throws(()=>validateAccountingPdfBatch(parent,pages.map(p=>({...p,width:4096,height:1900})),'bank'),/PDF_BATCH_IDENTITY/)
+ assert.throws(()=>validateAccountingPdfBatch(parent,Array.from({length:7},(_,i)=>({...pages[0]!,pageCount:7,pageIndex:i+1,pngSha256:(i+1).toString(16).repeat(64)})),'bank'),/PDF_BATCH_IDENTITY/)
+ const header=['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative']
+ const xs=[15,155,295,385,515,645,775]
+ const row=(top:number,texts:readonly string[])=>texts.flatMap((text,i)=>text?[{left:xs[i]!,top,width:Math.max(12,text.length*6),height:12,text}]:[])
+ const textPages=pages.map((_,i)=>({width:1000,height:1000,runs:[
+   ...(i===0?[{left:15,top:30,width:150,height:12,text:'Opening balance: 100.00 Cr'},{left:15,top:60,width:150,height:12,text:'Closing balance: 160.00 Cr'}]:[]),
+   ...row(180,header),...row(230,['01-0'+(i+1)+'-2024','01-0'+(i+1)+'-2024','SYN-'+(i+1),'','10.00 Cr',(110+i*10)+'.00 Cr','Synthetic receipt '+(i+1)])
+ ]}))
+ const candidate=finacleDigitalBatch(textPages,parent)
+ assert.ok(candidate);assert.equal(candidate.transactionCount,6);assert.equal(candidate.order,'oldest-first')
+ assert.equal(finacleDigitalBatch([...textPages,textPages[0]!],parent),null)
+ assert.equal(finacleDigitalBatch(textPages.slice(0,5),parent),null)
+ const rows=assembleFinacleLineReview(candidate.pages.flatMap(p=>p.fragments),6).rows
+ const draft=projectFinacleBankDraft({sourceSha256:parent,pageCount:6,order:candidate.order,pdfPages:pages,openingBankPaise:10000,closingBankPaise:16000,rows})
+ assert.equal(draft.closingBankPaise,16000);assert.equal(draft.pdfPages?.length,6)
+})

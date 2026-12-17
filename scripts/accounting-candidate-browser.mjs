@@ -809,6 +809,68 @@ try{
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_FINACLE_DIGITAL_PDF_PASS — positioned digital text, explicit source lineage, review gate and corrupt layer OCR fallback');
+ // Six-page bounded bank-only PDF: independent vector fixture with one
+ // transaction per page, exact running balances and unique raster evidence.
+ function multiDigitalBankPdf(count){
+   const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],kids=[];
+   for(let i=0;i<count;i++){
+     const id=objs.length+1;kids.push(id+' 0 R');
+     const xs=[40,180,320,430,560,690,820],date='01-0'+(i+1)+'-2024';
+     const cells=[
+       ...(i===0?[[70,1120,'Opening balance: 100.00 Cr'],[70,1070,'Closing balance: '+(100+count*10)+'.00 Cr']]:[]),
+       ...['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative'].map((t,j)=>[xs[j],900,t]),
+       ...[date,date,'SYN-'+(i+1),'','10.00 Cr',(110+i*10)+'.00 Cr','Synthetic receipt '+(i+1)].flatMap((t,j)=>t?[[xs[j],760,t]]:[])
+     ];
+     const content=cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
+     objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 1200] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'\nendstream');
+   }
+   objs[1]='<< /Type /Pages /Count '+count+' /Kids ['+kids.join(' ')+'] >>';
+   const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let size=chunks[0].length;
+   for(const [i,obj] of objs.entries()){offsets.push(size);const next=Buffer.from((i+1)+' 0 obj\n'+obj+'\nendobj\n');chunks.push(next);size+=next.length;}
+   chunks.push(Buffer.from('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+size+'\n%%EOF\n'));
+   return Buffer.concat(chunks);
+ }
+ await bankUpload.setInputFiles({name:'synthetic-seven-pages.pdf',mimeType:'application/pdf',buffer:multiDigitalBankPdf(7)});
+ await bank.getByRole('alert').filter({hasText:'PDF_PAGE_LIMIT'}).waitFor();
+ assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+ const sixPdf=multiDigitalBankPdf(6),sixHash=createHash('sha256').update(sixPdf).digest('hex');
+ await bankUpload.setInputFiles({name:'synthetic-six-pages.pdf',mimeType:'application/pdf',buffer:sixPdf});
+ await bank.getByText('Digital PDF text extracted locally — 6 candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.',{exact:true}).waitFor({timeout:90000});
+ await bank.getByText('Original PDF source evidence',{exact:true}).click();
+ assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),sixHash);
+ const sixRasterHashes=[];
+ for(let i=1;i<=6;i++){
+   const evidence=await bank.getByTestId('bank-pdf-page-'+i).textContent();
+   assert.match(evidence,new RegExp('PDF page '+i+'/6 · [a-f0-9]{64}'));
+   sixRasterHashes.push(evidence.match(/[a-f0-9]{64}/)[0]);
+   await bank.getByRole('img',{name:'Bank statement source page '+i,exact:true}).waitFor();
+ }
+ assert.equal(new Set(sixRasterHashes).size,6);
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ const sixDownload=page.waitForEvent('download');
+ await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+ const sixCsv=await readFile(await (await sixDownload).path(),'utf8');
+ assert.ok(sixCsv.includes(sixHash)&&sixRasterHashes.every(h=>sixCsv.includes(h))&&sixCsv.includes('Synthetic receipt 1'));
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ const threeScans=[];
+ for(let i=0;i<3;i++)threeScans.push(Buffer.from(await page.evaluate(async index=>{
+   const c=document.createElement('canvas');c.width=1443;c.height=2048;const ctx=c.getContext('2d');
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';ctx.font='34px Arial';
+   ctx.fillText('SYNTHETIC BANK PAGE '+(index+1),70,270);
+   ctx.fillText('Opening Balance',70,390);ctx.fillText('100.00 Cr',415,390);
+   ctx.fillText('01-0'+(index+1)+'-2024',40,960);ctx.fillText('01-0'+(index+1)+'-2024',258,960);
+   ctx.fillText('10.00 Cr',660,960);ctx.fillText((110+index*10)+'.00 Cr',835,960);ctx.fillText('TRAINING receipt '+(index+1),1000,960);
+   return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
+ },i)));
+ await bankUpload.setInputFiles({name:'synthetic-three-scans.pdf',mimeType:'application/pdf',buffer:rasterPdf(threeScans)});
+ await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:180000});
+ assert.equal(await bank.getByText('Recognition: Local OCR',{exact:true}).count(),3);
+ for(let i=1;i<=3;i++)await bank.getByRole('img',{name:'Bank statement source page '+i,exact:true}).waitFor();
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six digital pages, three actual scanned OCR pages, seven-page rejection and complete reviewed source hashes');
+
 
 
  // High-resolution scanner regression: embedded JPEG dimensions exceed the

@@ -1,4 +1,4 @@
-import {validateAccountingPdfBatch,type AccountingPdfPage,type FinacleDigitalPage,type FinaclePdfTextRun} from './config'
+import {BANK_PDF_PAGE_LIMIT,BANK_PDF_TOTAL_PIXELS,BANK_PDF_TOTAL_PNG_BYTES,validateAccountingPdfBatch,type AccountingPdfPage,type FinacleDigitalPage,type FinaclePdfTextRun} from './config'
 
 const maxBytes=12*1024*1024,maxSide=4096,maxPixels=8_000_000
 // Encoded scanner images may exceed the normalized OCR raster dimensions.
@@ -24,7 +24,7 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
  const task=pdf.getDocument({data:new Uint8Array(bytes),disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,maxImageSize:maxEmbeddedImagePixels,canvasMaxAreaInBytes:32_000_000,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,disableWorkerRendering:true,isEvalSupported:false} as Parameters<typeof pdf.getDocument>[0])
  let timer:ReturnType<typeof setTimeout>|undefined,abort:()=>void=()=>{},rejectPassword:(reason:Error)=>void=()=>{}
  const deadline=new Promise<never>((_,reject)=>{
-   timer=setTimeout(()=>reject(Error('PDF_TIMEOUT')),30000)
+   timer=setTimeout(()=>reject(Error('PDF_TIMEOUT')),readBankText?60000:30000)
    abort=()=>reject(Error('PDF_CANCELLED'));signal.addEventListener('abort',abort,{once:true})
    rejectPassword=reject
  })
@@ -34,8 +34,9 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
  try{
    if(signal.aborted)abort()
    const doc=await bounded(task.promise)
-   if(![1,2].includes(doc.numPages))throw Error('PDF_PAGE_LIMIT')
+   if(!Number.isSafeInteger(doc.numPages)||doc.numPages<1||doc.numPages>(readBankText?BANK_PDF_PAGE_LIMIT:2))throw Error('PDF_PAGE_LIMIT')
    const files:File[]=[],pages:AccountingPdfPage[]=[],digital:(FinacleDigitalPage|null)[]=[]
+   let totalPixels=0,totalPngBytes=0
    for(let index=1;index<=doc.numPages;index++){
      const page=await bounded(doc.getPage(index)),base=page.getViewport({scale:1})
      if(!Number.isFinite(base.width)||!Number.isFinite(base.height)||base.width<=0||base.height<=0)throw Error('PDF_RASTER_LIMIT')
@@ -43,6 +44,8 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
      const scale=Math.min(2048/Math.max(base.width,base.height),4095/base.width,4095/base.height,Math.sqrt(7_990_000/(base.width*base.height)))
      const viewport=page.getViewport({scale}),width=Math.ceil(viewport.width),height=Math.ceil(viewport.height)
      if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>maxSide||height>maxSide||width*height>maxPixels)throw Error('PDF_RASTER_LIMIT')
+     totalPixels+=width*height
+     if(readBankText&&totalPixels>BANK_PDF_TOTAL_PIXELS)throw Error('PDF_BATCH_RASTER_LIMIT')
      if(readBankText){
        let candidate:FinacleDigitalPage|null=null
        try{
@@ -84,12 +87,14 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
      const target=canvas
      const blob=await bounded(new Promise<Blob>((ok,fail)=>target.toBlob(b=>b?ok(b):fail(Error('PDF_PNG')),'image/png')))
      if(blob.size<8||blob.size>maxBytes)throw Error('PDF_PNG_LIMIT')
+     totalPngBytes+=blob.size
+     if(readBankText&&totalPngBytes>BANK_PDF_TOTAL_PNG_BYTES)throw Error('PDF_BATCH_PNG_LIMIT')
      const pngSha256=await bounded(hex(await blob.arrayBuffer()))
-     pages.push({parentSha256,pageCount:doc.numPages as 1|2,pageIndex:index as 1|2,pngSha256,width,height})
+     pages.push({parentSha256,pageCount:doc.numPages,pageIndex:index,pngSha256,width,height})
      files.push(new File([blob],'PDF page '+index+'.png',{type:'image/png'}))
      render=undefined;page.cleanup();canvas.width=canvas.height=0;canvas=undefined
    }
-   return {parentSha256,pages:validateAccountingPdfBatch(parentSha256,pages),files,digital}
+   return {parentSha256,pages:validateAccountingPdfBatch(parentSha256,pages,readBankText?'bank':'asrlm'),files,digital}
  }finally{
    clearTimeout(timer);signal.removeEventListener('abort',abort)
    if(render)render.cancel()

@@ -507,3 +507,14 @@ ACC-42 PR #226 merged at 9e3b1f5ed9c0556692aab7186c02b8a425426f68 after six succ
 | ACC-43B (M06, M08, M25) | Candidate | Whole-batch fallback, preserved limits, independent synthetic PDF tests. |
 | ACC-44 (M04–M06) | Pending | OpenCV.js admission and representative preprocessing comparisons; no unbenchmarked automatic filter. |
 | ACC-45 (M08) | Pending | Bounded larger PDF input and sequential memory evaluation. |
+
+
+### ACC-45 — Bounded six-page bank PDF intake (candidate, 2026-12-17)
+Baseline b26f736e77d0e426d2b184dd036e4fc898e9a06d, PR #227 merged with six PR and six exact-main workflows passed (main run 50005441900, job 154141676053). Independent of blocked OpenCV admission: bank PDF accepts one to six pages with existing 12 MiB original limit, 4,096-side/8M per-raster ceiling, 24M aggregate raster pixels, 24 MiB aggregate PNG and 24 MiB normalized preview bounds, 60s render deadline. Handwritten ASRLM PDF import remains one/two pages and 30s. Scope-specific provenance validator requires exact order, unique raster hashes and parent digest; bank digital fast path validates all pages or uses OCR for the whole batch. Sequential rendering clears the canvas and page resources; sequential OCR reuses existing bounded workflow; retained compressed files/previews have explicit aggregate caps. This is not a measured browser peak-memory guarantee. Keep all source hashes and explicit user review, reject seven pages, duplicates, overbudget batches, corrupt input; do not truncate or silently skip pages. Six-page synthetic vector PDF and three-page scanned PDF browser tests, strict two-page ASRLM regression, core aggregate and provenance validation. Require ACCOUNTING_BANK_BOUNDED_PDF_PASS and applicable exact-head workflows. Candidate only, no new dependency, external processing, AI models, paid service, real financial data or deployment. Larger than six pages and representative accuracy remain pending independently bounded evaluation. OpenCV PR #228 initial job 154143417966 failed strict CSP; preserve security, no unsafe-eval. Existing exact-main Docker loopback runbook remains valid after merge and successful main CI.
+
+| Milestone | State | Acceptance |
+| --- | --- | --- |
+| ACC-43 | Merged / main verified | Digital text and local OCR fallback. |
+| ACC-44A | Blocked in independent PR #228 | Strict CSP rejected dynamic execution; no application dependency. |
+| ACC-45A (M08/M23/M24) | Candidate | Six-page bank-specific limits and aggregate resource budgets. |
+| ACC-45B (M07/M09/M25) | Candidate | Six digital pages, three scanned OCR pages, exact lineage and seven-page rejection. |
