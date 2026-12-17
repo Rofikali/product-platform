@@ -1,3 +1,4 @@
+import {finacleDigitalBatch} from '../src/config.ts'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
 import test from 'node:test'
 import {finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
@@ -1519,4 +1520,25 @@ test('isolated practice year reconciles every participant, loan and contra witho
  assert.throws(()=>generatePracticeBook({...settings,loanPaise:0},format),/PRACTICE_AMOUNT/)
  const noLoan=generatePracticeBook({...settings,loanPaise:0,monthlyInterestPaise:0},format)
  assert.equal(noLoan.totals.loans,0);assert.equal(noLoan.totals.interest,0)
+})
+
+
+test('digital Finacle text is accepted only for unique positioned headers and exact reconciled batches',()=>{
+ const header=['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative']
+ const xs=[15,155,295,385,515,645,775]
+ const row=(top:number,texts:readonly string[])=>texts.flatMap((text,i)=>text?[{left:xs[i]!,top,width:Math.max(12,text.length*6),height:12,text}]:[])
+ const runs=[{left:15,top:30,width:150,height:12,text:'Opening balance: 100.00 Cr'},{left:15,top:60,width:150,height:12,text:'Closing balance: 125.00 Cr'},...row(180,header),...row(230,['01-02-2024','01-02-2024','SYN-1','','50.00 Cr','150.00 Cr','Synthetic receipt']),...row(260,['02-03-2024','02-03-2024','SYN-2','25.00 Dr','','125.00 Cr','Synthetic payment'])]
+ const page={width:1000,height:1000,runs},source='a'.repeat(64)
+ const a=finacleDigitalBatch([page],source)
+ assert.ok(a);assert.equal(a.order,'oldest-first');assert.equal(a.transactionCount,2);assert.equal(a.opening.paise,10000);assert.equal(a.closing.paise,12500);assert.equal(a.reviewRequired,true)
+ assert.deepEqual(a.pages[0]!.fragments.map(f=>f.cells[6]),['Synthetic receipt','Synthetic payment'])
+ assert.equal(finacleDigitalBatch([null],source),null)
+ assert.equal(finacleDigitalBatch([{...page,runs:runs.map(r=>r.text==='125.00 Cr'?{...r,text:'126.00 Cr'}:r)}],source),null)
+ assert.equal(finacleDigitalBatch([{...page,runs:runs.filter(r=>r.top!==260)}],source),null)
+ assert.equal(finacleDigitalBatch([{...page,runs:[...runs,{left:15,top:900,width:90,height:12,text:'Unknown footer'}]}],source),null)
+ assert.equal(finacleDigitalBatch([{...page,runs:runs.map(r=>r.text==='SYN-1'?{...r,width:120}:r)}],source),null)
+ assert.equal(finacleDigitalBatch([{...page,runs:[...runs,{left:15,top:100,width:150,height:12,text:'Closing balance: 126.00 Cr'}]}],source),null)
+ assert.equal(finacleDigitalBatch([page,page],source),null)
+ const reversed={...page,runs:runs.map(r=>r.top===230?{...r,top:260}:r.top===260?{...r,top:230}:r)}
+ assert.equal(finacleDigitalBatch([reversed],source)?.order,'newest-first')
 })
