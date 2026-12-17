@@ -363,9 +363,11 @@ export type AsrlmRole=typeof asrlmRoles[number]
 export type AsrlmSide='receipt'|'payment'
 type AsrlmColumn=Readonly<{id:typeof asrlmIds[number];label:string;end:number;split?:number}>
 type AsrlmCrop=Readonly<{left:number;top:number;right:number;bottom:number}>
-export type AsrlmFormat=Readonly<{version:1;id:'asrlm-basic';status:'owner-sample-training-only';notice:string;organisationTitle:string;bookTitle:string;rowsPerPage:19;dateFormat:'DD/MM/YY';century:2000;columns:readonly AsrlmColumn[];sides:Readonly<Record<AsrlmSide,Readonly<{title:string;english:string;summary:readonly AsrlmRole[]}>>>;roles:Readonly<Record<AsrlmRole,string>>;ocr:Readonly<{geometry:'cropped-body-nine-columns';maxWords:1000;classification:'exact-labels-manual-side';posting:'review-required-no-direct-post';pageCrop:Readonly<Record<AsrlmSide,AsrlmCrop>>}>}>
+export type AsrlmFormat=Readonly<{annual:FinacleAnnualPolicy;version:1;id:'asrlm-basic';status:'owner-sample-training-only';notice:string;organisationTitle:string;bookTitle:string;rowsPerPage:19;dateFormat:'DD/MM/YY';century:2000;columns:readonly AsrlmColumn[];sides:Readonly<Record<AsrlmSide,Readonly<{title:string;english:string;summary:readonly AsrlmRole[]}>>>;roles:Readonly<Record<AsrlmRole,string>>;ocr:Readonly<{geometry:'cropped-body-nine-columns';maxWords:1000;classification:'exact-labels-manual-side';posting:'review-required-no-direct-post';pageCrop:Readonly<Record<AsrlmSide,AsrlmCrop>>}>}>
 export function compileAsrlmFormat(input:unknown):AsrlmFormat{
- const r=obj(input,['version','id','status','notice','organisationTitle','bookTitle','rowsPerPage','dateFormat','century','columns','sides','roles','ocr'])
+ const keys=['version','id','status','notice','organisationTitle','bookTitle','rowsPerPage','dateFormat','century','columns','sides','roles','ocr']
+ const annualPresent=!!input&&typeof input==='object'&&Object.hasOwn(input,'annual')
+ const r=obj(input,annualPresent?[...keys,'annual']:keys)
  if(r.version!==1||r.id!=='asrlm-basic'||r.status!=='owner-sample-training-only'||r.rowsPerPage!==19||r.dateFormat!=='DD/MM/YY'||r.century!==2000||!Array.isArray(r.columns)||r.columns.length!==7)return fail()
  const columns:AsrlmColumn[]=[];let previous=0
  for(const [i,id] of asrlmIds.entries()){
@@ -399,7 +401,7 @@ export function compileAsrlmFormat(input:unknown):AsrlmFormat{
  }
  const pageCrop=Object.freeze({receipt:compileCrop('receipt'),payment:compileCrop('payment')})
  if(o.geometry!=='cropped-body-nine-columns'||o.maxWords!==1000||o.classification!=='exact-labels-manual-side'||o.posting!=='review-required-no-direct-post')return fail()
- return Object.freeze({version:1,id:'asrlm-basic',status:'owner-sample-training-only',notice:label(r.notice),organisationTitle:label(r.organisationTitle),bookTitle:label(r.bookTitle),rowsPerPage:19,dateFormat:'DD/MM/YY',century:2000,columns:Object.freeze(columns),sides,roles:Object.freeze(roles),ocr:Object.freeze({geometry:'cropped-body-nine-columns',maxWords:1000,classification:'exact-labels-manual-side',posting:'review-required-no-direct-post',pageCrop})})
+ return Object.freeze({annual:annualPresent?compileFinacleAnnualPolicy(r.annual):FINACLE_ANNUAL_POLICY,version:1,id:'asrlm-basic',status:'owner-sample-training-only',notice:label(r.notice),organisationTitle:label(r.organisationTitle),bookTitle:label(r.bookTitle),rowsPerPage:19,dateFormat:'DD/MM/YY',century:2000,columns:Object.freeze(columns),sides,roles:Object.freeze(roles),ocr:Object.freeze({geometry:'cropped-body-nine-columns',maxWords:1000,classification:'exact-labels-manual-side',posting:'review-required-no-direct-post',pageCrop})})
 }
 // Approximate full-page scan crop from owner sample proportions; not detection.
 export function asrlmPageCrop(format:AsrlmFormat,side:AsrlmSide,width:number,height:number){
@@ -1332,11 +1334,28 @@ export function looksLikeFinacleStatement(tsv:string){
 
 // Annual bank-only report policy v1. Reporting boundaries and source coverage
 // are independent: neither transaction dates nor a balanced ledger prove coverage.
-export const FINACLE_ANNUAL_POLICY=Object.freeze({
+export type FinacleAnnualPolicy=Readonly<{version:1;weekEnds:readonly number[];weekNames:Readonly<Record<'en'|'as',readonly string[]>>;weekSuffix:Readonly<Record<'en'|'as',Readonly<Record<AsrlmSide,string>>>>}>
+export const FINACLE_ANNUAL_POLICY:FinacleAnnualPolicy=Object.freeze({
  version:1,weekEnds:Object.freeze([7,14,21,28,31]),
  weekNames:Object.freeze({en:Object.freeze(['First','Second','Third','Fourth','Fifth']),as:Object.freeze(['প্ৰথম','দ্বিতীয়','তৃতীয়','চতুৰ্থ','পঞ্চম'])}),
  weekSuffix:Object.freeze({en:Object.freeze({receipt:' weekly receipts',payment:' weekly payments'}),as:Object.freeze({receipt:' সাপ্তাহিক জমা',payment:' সাপ্তাহিক খৰচ'})})
 })
+export function compileFinacleAnnualPolicy(input:unknown):FinacleAnnualPolicy{
+ const r=obj(input,['version','weekEnds','weekNames','weekSuffix'])
+ // Weekly intervals are fixed in this revision; configuration changes labels,
+ // not accounting dates or the established 1–7, 8–14, ... grouping contract.
+ if(r.version!==1||!Array.isArray(r.weekEnds)||r.weekEnds.length!==5||[7,14,21,28,31].some((v,i)=>r.weekEnds[i]!==v))return fail()
+ const names=obj(r.weekNames,['en','as']),suffixes=obj(r.weekSuffix,['en','as'])
+ const compileNames=(lang:'en'|'as')=>{
+   const values=names[lang]
+   if(!Array.isArray(values)||values.length!==5)return fail()
+   const out=Array.from(values,v=>label(v))
+   if(new Set(out.map(aliasKey)).size!==5)return fail()
+   return Object.freeze(out)
+ }
+ const compileSuffix=(lang:'en'|'as')=>{const v=obj(suffixes[lang],['receipt','payment']);return Object.freeze({receipt:label(v.receipt),payment:label(v.payment)})}
+ return Object.freeze({version:1,weekEnds:FINACLE_ANNUAL_POLICY.weekEnds,weekNames:Object.freeze({en:compileNames('en'),as:compileNames('as')}),weekSuffix:Object.freeze({en:compileSuffix('en'),as:compileSuffix('as')})})
+}
 export type FinacleAnnualPeriod=Readonly<{startMonth:string;coverageStart:string;coverageEnd:string;coverageConfirmed:boolean}>
 export type FinacleCoverage='covered'|'partial'|'uncovered'
 type AnnualMovement=ReturnType<typeof projectFinacleBankDraft>['months'][number]['transactions'][number]
@@ -1412,7 +1431,7 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
    const add=(r:readonly string[])=>{let current=chunks.at(-1)!;if(current.length>=format.rowsPerPage){current=[];chunks.push(current)}current.push(r)}
    if(side==='receipt')add(row('',cash?label('Opening cash / bank balances','আৰম্ভণিৰ নগদ / বেংক বাকী'):label('Opening bank balance','আৰম্ভণিৰ বেংক বাকী'),m.openingBankPaise,cashOpening,'','',combined(m.openingBankPaise,cashOpening)))
    for(const week of m.weeks){
-     const heading=row('',FINACLE_ANNUAL_POLICY.weekNames[language][week.week-1]!+FINACLE_ANNUAL_POLICY.weekSuffix[language][side]+' ('+week.from+'–'+week.to+')',null)
+     const heading=row('',format.annual.weekNames[language][week.week-1]!+' '+format.annual.weekSuffix[language][side].trim()+' ('+week.from+'–'+week.to+')',null)
      const movements=week.transactions.filter(t=>t.side===side).map(t=>{
        const link=contra.get(t.sourceIndex)
        const classification=classified.get(t.sourceIndex)
@@ -1709,4 +1728,32 @@ export function projectFinaclePartyLedger(draft:ReturnType<typeof finacleAnnualD
    return Object.freeze({...p.source,contributionsPaise:p.contributions,refundsPaise:p.refunds,disbursementsPaise:p.disbursements,principalRecoveredPaise:p.principal,interestPaise:p.interest})
  })
  return Object.freeze({mode:'reviewed-party-ledger' as const,parties:Object.freeze(parties),lines:Object.freeze(lines.map(t=>Object.freeze(t))),bankClassifications:Object.freeze(bankClassifications),postingAuthorized:false as const,independentlyAudited:false as const})
+}
+
+
+// Separate compact report projections. A participant's two balance equations,
+// evidence and all selected movement references travel with the report. The
+// renderer can paginate long IDs/evidence without silently clipping rows.
+export function finacleParticipantReport(statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,supplement:FinacleCashSupplement,participant:string,language:'en'|'as'='en'){
+ const ledger=projectFinacleCashSupplement(statement,period,reviewed,supplement).partyLedger
+ if(!ledger)throw Error('FINACLE_PARTY_REPORT_REVIEW')
+ const p=ledger.parties.find(t=>t.participant===participant)
+ if(!p)throw Error('FINACLE_PARTY_REPORT_ID')
+ const tr=(en:string,as:string)=>language==='as'?as:en
+ const money=(n:number)=>Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
+ const summary=[
+   [tr('Opening savings','আৰম্ভণিৰ সঞ্চয়'),money(p.openingSavingsPaise)],
+   [tr('Savings contributions','সঞ্চয় জমা'),money(p.contributionsPaise)],
+   [tr('Savings refunds','সঞ্চয় ঘূৰাই দিয়া'),money(p.refundsPaise)],
+   [tr('Closing savings','শেষৰ সঞ্চয়'),money(p.closingSavingsPaise)],
+   [tr('Opening loan','আৰম্ভণিৰ ঋণ'),money(p.openingLoanPaise)],
+   [tr('Loan disbursements','ঋণ প্ৰদান'),money(p.disbursementsPaise)],
+   [tr('Principal recovered','মূলধন আদায়'),money(p.principalRecoveredPaise)],
+   [tr('Closing outstanding loan','শেষৰ আদায় কৰিবলগীয়া ঋণ'),money(p.closingLoanPaise)],
+   [tr('Interest collected (separate)','সুদ আদায় (পৃথক)'),money(p.interestPaise)]
+ ]
+ const lines=ledger.lines.filter(t=>t.participant===participant).map(t=>[t.date,FINACLE_PARTY_KINDS[t.kind][language],t.channel==='cash'?tr('Cash','নগদ'):tr('Bank','বেংক'),money(t.amountPaise),t.reference,t.sourceIndex===undefined?'':String(t.sourceIndex+1)])
+ const notes=['USER-REVIEWED PARTICIPANT REPORT — NOT POSTED OR INDEPENDENTLY AUDITED',participant+' · '+period.startMonth+' · 12 months','Source SHA-256: '+statement.sourceSha256,'Opening evidence: '+p.openingEvidence,'Closing evidence: '+p.closingEvidence,'Amounts in INR. No intraday sequence or independent completeness certification.']
+ const freezeRows=(rows:string[][])=>Object.freeze(rows.map(row=>Object.freeze(row)))
+ return Object.freeze({participant,summary:freezeRows(summary),lines:freezeRows(lines),notes:Object.freeze(notes),summaryHeadings:Object.freeze([tr('Balance / activity','বাকী / লেনদেন'),tr('Amount (Rs)','টকা')]),lineHeadings:Object.freeze([tr('Date','তাৰিখ'),tr('Kind','প্ৰকাৰ'),tr('Channel','মাধ্যম'),tr('Amount (Rs)','টকা'),tr('Evidence','প্ৰমাণ'),tr('Bank row','বেংক শাৰী')]),postingAuthorized:false as const})
 }
