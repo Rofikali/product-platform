@@ -12,6 +12,10 @@
     {
       "decision": "Vite 8.3.7/Rolldown 1.2.17 and semver 7.8.6 proposal only",
       "reason": "Official patch and preserve prior semver fix; review exact graph before admission."
+    },
+    {
+      "decision": "Test exact Rolldown 1.2.19",
+      "reason": "Registry-reported patch in the same minor line; require frozen install and audit, not an unrestricted update."
     }
   ],
   "verification": [
@@ -24,6 +28,11 @@
       "status": "pending",
       "claim": "Frozen install and audit",
       "evidence": "IMGENGINE_VITE_PROPOSAL_PASS required."
+    },
+    {
+      "status": "failed",
+      "claim": "Second resolution attempt",
+      "evidence": "Job 154233595967: isolated pnpm verified; registry ERR_PNPM_NO_MATCHING_VERSION for 1.2.17, previous tag reports 1.2.19."
     }
   ],
   "risks": [
