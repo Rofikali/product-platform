@@ -1792,15 +1792,32 @@ export function finacleParticipantSheets(report:ReturnType<typeof finaclePartici
 // Optional, same-dimension OCR input only. Never modifies the source RGBA.
 // Quantiles are deliberately conservative for sparse printed bank tables;
 // cross median can remove fine marks, so both modes require explicit review.
-export type FinaclePreprocessMode='contrast'|'median-contrast'
-export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,height:number,mode:FinaclePreprocessMode){
- if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||input.length!==width*height*4||!(input instanceof Uint8ClampedArray)||!['contrast','median-contrast'].includes(mode))throw Error('FINACLE_PREPROCESS_LIMIT')
+export type FinaclePreprocessMode='contrast'|'median-contrast'|'deskew-contrast'
+export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,height:number,mode:FinaclePreprocessMode,angleDegrees=0){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||input.length!==width*height*4||!(input instanceof Uint8ClampedArray)||!['contrast','median-contrast','deskew-contrast'].includes(mode))throw Error('FINACLE_PREPROCESS_LIMIT')
+ if(!Number.isFinite(angleDegrees)||Math.abs(angleDegrees)>3||(mode==='deskew-contrast'?(angleDegrees===0||width<2||height<2):angleDegrees!==0))throw Error('FINACLE_PREPROCESS_ANGLE')
  const count=width*height,gray=new Uint8Array(count)
  for(let i=0;i<count;i++){
    const j=i*4,a=input[j+3]!,v=(77*input[j]!+150*input[j+1]!+29*input[j+2]!+128)>>8
    gray[i]=Math.round((v*a+255*(255-a))/255)
  }
- const filtered=mode==='median-contrast'?gray.slice():gray
+ let filtered=mode==='median-contrast'?gray.slice():gray
+ if(mode==='deskew-contrast'){
+   // Rotate opposite the observed clockwise slope, fitting the entire source
+   // into the existing canvas. White padding, inverse bilinear interpolation;
+   // no clipping or enlargement. Coordinates are candidate-space, not source.
+   const radians=angleDegrees*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians),a=Math.abs(s)
+   const scale=Math.min(width/(width*c+height*a),height/(height*c+width*a))
+   const cx=(width-1)/2,cy=(height-1)/2
+   filtered=new Uint8Array(count);filtered.fill(255)
+   const sample=(x:number,y:number)=>x<0||y<0||x>=width||y>=height?255:gray[y*width+x]!
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+     const dx=(x-cx)/scale,dy=(y-cy)/scale,ox=c*dx-s*dy+cx,oy=s*dx+c*dy+cy
+     if(ox<=-1||oy<=-1||ox>=width||oy>=height)continue
+     const ix=Math.floor(ox),iy=Math.floor(oy),fx=ox-ix,fy=oy-iy
+     filtered[y*width+x]=Math.round((sample(ix,iy)*(1-fx)+sample(ix+1,iy)*fx)*(1-fy)+(sample(ix,iy+1)*(1-fx)+sample(ix+1,iy+1)*fx)*fy)
+   }
+ }
  if(mode==='median-contrast'){
    // Five-sample cross median, constant scratch storage, no image rotation.
    const scratch=new Uint8Array(5)

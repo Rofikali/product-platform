@@ -1741,3 +1741,24 @@ test('reconciled repeated bank observations remain intact and expose original so
  assert.deepEqual(projectFinacleBankDraft({...statement,rows:[rows[0]!],closingBankPaise:1100}).duplicateCandidates,[])
  assert.throws(()=>projectFinacleBankDraft({...statement,rows:[rows[0]!,rows[0]!],closingBankPaise:1100}),/FINACLE_RUNNING_BALANCE/)
 })
+
+test('fitted bank deskew corrects positive and negative slopes without changing source dimensions or bytes',()=>{
+ const w=240,h=160,cx=(w-1)/2,cy=(h-1)/2
+ for(const angle of [-3,1.5,3]){
+   const image=new Uint8ClampedArray(w*h*4).fill(255)
+   const slope=Math.tan(angle*Math.PI/180)
+   for(let x=15;x<w-15;x++)for(let y=0;y<h;y++)if(Math.abs(y-cy-(x-cx)*slope)<=2){
+     const i=(y*w+x)*4;image[i]=image[i+1]=image[i+2]=0
+   }
+   const before=image.slice(),output=finaclePreprocessPixels(image,w,h,'deskew-contrast',angle).pixels
+   assert.deepEqual(image,before);assert.equal(output.length,image.length)
+   let total=0,center=0
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(output[(y*w+x)*4]!<100){total++;if(Math.abs(y-cy)<=3)center++}
+   assert.ok(total>500);assert.ok(center/total>.95)
+   for(const i of [0,w-1,(h-1)*w,w*h-1])assert.equal(output[i*4],255)
+   assert.ok(output.every((v,i)=>i%4!==3||v===255))
+ }
+ const image=new Uint8ClampedArray(w*h*4).fill(255)
+ for(const a of [0,3.1,-3.1,NaN,Infinity])assert.throws(()=>finaclePreprocessPixels(image,w,h,'deskew-contrast',a),/PREPROCESS_ANGLE/)
+ assert.throws(()=>finaclePreprocessPixels(image,w,h,'contrast',1),/PREPROCESS_ANGLE/)
+})

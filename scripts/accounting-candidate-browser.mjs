@@ -1050,7 +1050,7 @@ try{
    {ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING deposit',withdrawalPaise:0,depositPaise:2500,balancePaise:12500,sourcePageStart:1,sourcePageEnd:1}
  ];
  const bankFixtureHash=createHash('sha256').update(bankImage).digest('hex');
- const bankBenchmark=[],tiltBenchmark=[],preprocessBenchmark=[];
+ const bankBenchmark=[],tiltBenchmark=[],preprocessBenchmark=[],deskewBenchmark=[];
  for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg']){
    const original=variant==='original';
    const bytes=original?bankImage:Buffer.from(await page.evaluate(async({source,variant})=>{
@@ -1134,9 +1134,10 @@ try{
      const preview=bank.getByRole('img',{name:'Bank statement source page 1',exact:true}),originalUrl=await preview.getAttribute('src');
      const panel=bank.locator('details[aria-label="Optional local OCR preprocessing"]');
      await panel.locator('summary').click();
-     const mode=variant==='low-contrast-jpeg'?'contrast':'median-contrast';
+     for(const mode of variant==='low-contrast-jpeg'?['contrast']:['median-contrast','deskew-contrast']){
+     if(mode==='deskew-contrast')await bank.getByLabel('Row tilt (degrees)',{exact:true}).fill('1.2');
      const startedRetry=performance.now();
-     await panel.getByRole('button',{name:mode==='contrast'?'Retry contrast OCR':'Retry noise and contrast OCR',exact:true}).click();
+     await panel.getByRole('button',{name:mode==='contrast'?'Retry contrast OCR':mode==='median-contrast'?'Retry noise and contrast OCR':'Retry deskew and contrast OCR',exact:true}).click();
      await bank.getByText('OCR retry complete. Compare every candidate field against the unchanged source.',{exact:true}).waitFor({timeout:120000});
      const elapsedRetryMs=Math.round(performance.now()-startedRetry);
      assert.equal(await preview.getAttribute('src'),originalUrl);
@@ -1151,12 +1152,14 @@ try{
      if(retryRows)try{projectFinacleBankDraft({sourceSha256,pageCount:1,order:'newest-first',openingBankPaise:10000,closingBankPaise:11500,rows:retryRows});retryReconciles=true}catch{}
      let exact=0,exactAmounts=0;const compared=Math.max(bankReference.length,retryRows?.length??0);
      for(let i=0;i<compared;i++)if(bankReference[i]&&retryRows?.[i])for(const field of fields)if(bankReference[i][field]===retryRows[i][field]){exact++;if(numeric.includes(field))exactAmounts++}
-     preprocessBenchmark.push({variant,mode,sourceSha256,processedSha256:retryDigest,elapsedMs:elapsedRetryMs,baselineExactFields:result.exactFields,exactFields:exact,comparedFields:compared*7,exactNumeric:exactAmounts,comparedNumeric:compared*3,assembledRows:retryRows?.length??null,assemblyError:retryError,reconciles:retryReconciles,reviewAuthorized:false});
+     (mode==='deskew-contrast'?deskewBenchmark:preprocessBenchmark).push({variant,mode,sourceSha256,processedSha256:retryDigest,elapsedMs:elapsedRetryMs,baselineExactFields:result.exactFields,exactFields:exact,comparedFields:compared*7,exactNumeric:exactAmounts,comparedNumeric:compared*3,assembledRows:retryRows?.length??null,assemblyError:retryError,reconciles:retryReconciles,reviewAuthorized:false});
      await panel.getByRole('button',{name:'Restore original OCR words',exact:true}).click();
      assert.equal(await panel.getByTestId('bank-retry-digest').count(),0);
      assert.equal(await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),fragments.length);
      for(let i=0;i<fragments.length;i++)for(const [j,col] of bankColumns.entries())assert.equal(await bank.getByLabel('Bank line '+(i+1)+' '+col,{exact:true}).inputValue(),fragments[i].cells[j]);
      assert.equal(await preview.getAttribute('src'),originalUrl);
+     if(mode==='deskew-contrast')assert.equal(await bank.getByLabel('Row tilt (degrees)',{exact:true}).inputValue(),'0');
+     }
    }
    await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  }
@@ -1167,6 +1170,8 @@ try{
  console.log('ACCOUNTING_BANK_ROW_TILT_PASS '+JSON.stringify({results:tiltBenchmark,publicationAuthorized:false}));
  assert.equal(preprocessBenchmark.length,2);
  console.log('ACCOUNTING_BANK_PREPROCESS_PASS '+JSON.stringify({results:preprocessBenchmark,publicationAuthorized:false}));
+ assert.equal(deskewBenchmark.length,1);
+ console.log('ACCOUNTING_BANK_IMAGE_DESKEW_PASS '+JSON.stringify({results:deskewBenchmark,publicationAuthorized:false}));
 
 
  await sourceDocument.selectOption('cashbook');

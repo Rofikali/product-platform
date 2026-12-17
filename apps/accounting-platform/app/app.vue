@@ -273,6 +273,7 @@ function projectBankPage(index:number){
 async function retryBankRecognition(index:number,mode:FinaclePreprocessMode){
  const page=bankPages.value[index]
  if(!page?.sourceBlob||page.recognition!=='ocr'||uploadBusy.value||imageBusy.value||ocrBusy.value||imageExportBusy.value)return
+ const angle=mode==='deskew-contrast'?Number(page.rowTiltDegrees??0):0
  const epoch=bankEpoch;uploadBusy.value=true;bankError.value='';invalidateBankReview()
  const current=()=>epoch===bankEpoch&&bankPages.value[index]===page
  let bitmap:ImageBitmap|undefined,canvas:HTMLCanvasElement|undefined
@@ -284,7 +285,7 @@ async function retryBankRecognition(index:number,mode:FinaclePreprocessMode){
    canvas=document.createElement('canvas');canvas.width=page.width;canvas.height=page.height
    const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('FINACLE_PREPROCESS_CANVAS')
    ctx.drawImage(bitmap,0,0);bitmap.close();bitmap=undefined
-   const image=ctx.getImageData(0,0,page.width,page.height),processed=finaclePreprocessPixels(image.data,page.width,page.height,mode)
+   const image=ctx.getImageData(0,0,page.width,page.height),processed=finaclePreprocessPixels(image.data,page.width,page.height,mode,angle)
    image.data.set(processed.pixels);ctx.putImageData(image,0,0)
    const blob=await new Promise<Blob>((resolve,reject)=>canvas!.toBlob(v=>v?resolve(v):reject(Error('FINACLE_PREPROCESS_ENCODE')),'image/png'))
    canvas.width=canvas.height=0;canvas=undefined
@@ -294,9 +295,9 @@ async function retryBankRecognition(index:number,mode:FinaclePreprocessMode){
    await recognizeImage(undefined,true,{blob,digest})
    if(!current())return
    if(ocrError.value||ocrSource.value!==digest||!ocrGeometry.value)throw Error(ocrError.value||'FINACLE_PREPROCESS_OCR')
-   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:Number(page.rowTiltDegrees??0)}
+   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:mode==='deskew-contrast'?0:Number(page.rowTiltDegrees??0)}
    const result=extractFinaclePageLines(ocrGeometry.value,page.width,page.height,index+1,layout)
-   page.tsv=ocrGeometry.value;page.unplaced=result.unplaced;page.retryNotice=mode+' · SHA-256 '+digest
+   page.tsv=ocrGeometry.value;page.unplaced=result.unplaced;if(mode==='deskew-contrast')page.rowTiltDegrees=0;page.retryNotice=mode+(angle?' ('+angle+'°)':'')+' · SHA-256 '+digest
    bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
    bankStatus.value='OCR retry complete. Compare every candidate field against the unchanged source.'
  }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_PREPROCESS_FAILED';bankStatus.value='OCR retry failed; previous fragments retained.'}}
@@ -1671,7 +1672,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <label v-if="page.recognition!=='pdf-text'">Row tilt (degrees) <input v-model.number="page.rowTiltDegrees" type="number" min="-3" max="3" step="0.1" :disabled="uploadBusy"></label><p v-if="page.recognition!=='pdf-text'">Optional: use the visible row angle, positive when text descends to the right. Changes grouping only, not text or columns. Reproject and compare every cell; prior edits on this page are replaced.</p>
           <button type="button" :disabled="uploadBusy" @click="projectBankPage(index)">Reproject page {{index+1}}</button>
         </details>
-        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankRecognition(index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
+        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy||!page.rowTiltDegrees" @click="retryBankRecognition(index,'deskew-contrast')">Retry deskew and contrast OCR</button><p>Deskew uses the entered row angle, fits the whole image and resets row tilt to zero on success. Check column boundaries again; original preview stays unchanged.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankRecognition(index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
         <p v-if="page.unplaced.length">Unplaced words: {{page.unplaced.join(' · ')}}. Compare and restore any missing source fields below.</p>
       </div>
       <template v-if="bankPages.length">
