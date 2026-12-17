@@ -1,3 +1,4 @@
+import {finaclePreprocessPixels} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1663,4 +1664,19 @@ test('bank row tilt compensation preserves source words and column boundaries',(
  for(const bad of [NaN,Infinity,3.1,-3.1,0.05])assert.throws(()=>extractFinaclePageLines(tsv,width,height,1,{...layout,rowTiltDegrees:bad}),/FINACLE_ROW_TILT/)
  const crossing=[5,1,1,1,1,1,135,300,15,10,90,'Crosses'].join('\t')
  assert.deepEqual(extractFinaclePageLines(tsv+'\n'+crossing,width,height,1,{...layout,rowTiltDegrees:tilt}).unplaced,['Crosses'])
+})
+
+
+test('optional bank contrast and cross-median retain source pixels and bounded dimensions',()=>{
+ const w=9,h=9,input=new Uint8ClampedArray(w*h*4)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,v=x<4?70:190;input[i]=input[i+1]=input[i+2]=v;input[i+3]=255}
+ const impulse=(4*w+6)*4;input[impulse]=input[impulse+1]=input[impulse+2]=10
+ const before=input.slice(),contrast=finaclePreprocessPixels(input,w,h,'contrast'),median=finaclePreprocessPixels(input,w,h,'median-contrast')
+ assert.deepEqual(input,before);assert.equal(contrast.pixels.length,input.length);assert.equal(median.pixels.length,input.length)
+ assert.equal(contrast.low,10);assert.equal(contrast.high,190);assert.equal(contrast.pixels[impulse],0)
+ assert.equal(median.low,70);assert.equal(median.high,190);assert.equal(median.pixels[impulse],255)
+ assert.ok(median.pixels.every((v,i)=>i%4!==3||v===255))
+ assert.throws(()=>finaclePreprocessPixels(new Uint8ClampedArray(16),2,2,'contrast'),/PREPROCESS_LOW_RANGE/)
+ assert.throws(()=>finaclePreprocessPixels(input,4097,9,'contrast'),/PREPROCESS_LIMIT/)
+ assert.throws(()=>finaclePreprocessPixels(input,9,8,'contrast'),/PREPROCESS_LIMIT/)
 })
