@@ -1028,7 +1028,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
 // completed transaction. Coordinates and page-specific calibration remain
 // explicit so a misaligned scan cannot silently acquire a new interpretation.
 export type FinacleLine=Readonly<{page:number;cells:readonly string[]}>
-export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[]}>
+export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[];rowTiltDegrees?:number}>
 // Explicit alternate calibration for scanned Finacle forms. The bank layout
 // is not an official schema or arbitrary perspective detector.
 export function finacleScannedLayout(kind:'first'|'continuation'):FinacleLayout{
@@ -1061,6 +1061,9 @@ export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):n
 export function extractFinaclePageLines(tsv:string,width:number,height:number,page:number,layout:FinacleLayout){
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_GEOMETRY_LIMIT')
  const {top,bottom,edges}=layout
+ const tilt=layout.rowTiltDegrees??0
+ if(typeof tilt!=='number'||!Number.isFinite(tilt)||Math.abs(tilt)>3||Math.abs(tilt*10-Math.round(tilt*10))>1e-8)throw Error('FINACLE_ROW_TILT')
+ const slope=Math.tan(tilt*Math.PI/180)
  if(!Number.isInteger(top)||!Number.isInteger(bottom)||top<0||bottom>1000||top>=bottom||edges.length!==8||edges.some((n,i)=>!Number.isInteger(n)||n<0||n>1000||(i>0&&n<=edges[i-1]!)))throw Error('FINACLE_LAYOUT')
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
@@ -1077,7 +1080,8 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    if((y+h)*1000<=top*height||y*1000>=bottom*height)continue
    const column=edges.slice(1).findIndex((end,i)=>x*1000>=edges[i]!*width&&(x+w)*1000<=end*width)
    if(column<0||y*1000<top*height||(y+h)*1000>bottom*height){unplaced.push(value);continue}
-   words.push({x,y:y+h/2,h,text:value,column})
+   // Adjust row grouping only; original word bounds, column and text remain unchanged.
+   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,text:value,column})
    if(words.length>2000)throw Error('FINACLE_GEOMETRY_LIMIT')
  }
  words.sort((a,b)=>a.y-b.y||a.x-b.x)
