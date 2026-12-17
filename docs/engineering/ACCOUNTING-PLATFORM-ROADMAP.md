@@ -518,3 +518,7 @@ ACC-43 PR #227 merged at b26f736e77d0e426d2b184dd036e4fc898e9a06d after six exac
 | ACC-44A (M02/M04/M05/M06) | Candidate | Isolated OpenCV package and four synthetic printed line comparison; exact CI evidence required. |
 | ACC-44B | Pending | Representative table OCR and peak-memory, cancellation, upstream provenance/third-party rights, admitted optional worker. |
 | ACC-45 | Pending | Larger PDF input with independently bounded sequential processing. |
+
+
+#### ACC-44A observed security blocker (2026-12-17)
+The first exact-head isolated OpenCV evaluation (PR #228, run 50005969964, job 154143417966, head 9467c7602d4908e6dbebb200544dbaaee51e344f) failed during Chromium OpenCV initialization: Emscripten Embind attempted dynamic JavaScript evaluation prohibited by `script-src 'self' 'wasm-unsafe-eval'`. No OCR comparison completed. The application CSP and dependency manifests remain unchanged. The follow-up records a bounded rejection receipt and retains it even when the workflow fails; it rethrows the failure and does not convert it to acceptance. Runtime admission is BLOCKED until a pinned, provenance-reviewed build can initialize without JavaScript `unsafe-eval` (Emscripten documents `DYNAMIC_EXECUTION=0`: https://emscripten.org/docs/tools_reference/settings_reference.html#dynamic-execution). Do not relax CSP, introduce a native development toolchain without separate authorization, or report successful OpenCV processing. Continue independent PDF and accounting milestones from verified main.
