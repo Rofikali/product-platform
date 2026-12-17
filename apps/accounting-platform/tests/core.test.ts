@@ -1680,3 +1680,44 @@ test('optional bank contrast and cross-median retain source pixels and bounded d
  assert.throws(()=>finaclePreprocessPixels(input,4097,9,'contrast'),/PREPROCESS_LIMIT/)
  assert.throws(()=>finaclePreprocessPixels(input,9,8,'contrast'),/PREPROCESS_LIMIT/)
 })
+
+
+// ACC-53: a split week must retain its context and month-end summaries
+// must never be scattered across register pages. All records are synthetic.
+test('annual register continuations repeat nonfinancial week context and keep summaries together',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const period={startMonth:'2025-01',coverageStart:'2025-01-01',coverageEnd:'2025-12-31',coverageConfirmed:true}
+ for(const language of ['en','as'] as const)for(const direction of ['receipt','payment'] as const){
+   for(const count of [11,12,13,17,18,19,35,36,53]){
+     const credit=direction==='receipt',opening=10000
+     const rows=Array.from({length:count},(_,i)=>({ledgerDate:'2025-01-02',valueDate:'2025-01-02',instrument:null,narrative:'SYNTHETIC ACC53 '+i,withdrawalPaise:credit?0:1,depositPaise:credit?1:0,balancePaise:opening+(credit?1:-1)*(i+1),sourcePageStart:1,sourcePageEnd:1}))
+     const statement:FinacleBankStatement={sourceSha256:'d'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:opening,closingBankPaise:opening+(credit?count:-count),rows}
+     const original=JSON.stringify(statement)
+     const {pages,draft}=finacleAnnualPages(f,statement,period,true,language)
+     const month=pages.filter(p=>p.month==='2025-01'&&p.side===direction)
+     assert.ok(month.every((p,i)=>p.part===i+1&&p.parts===month.length&&p.rows.length===19))
+     const body=month.flatMap(p=>p.rows)
+     const tx=body.filter(r=>r[1]!.startsWith('SYNTHETIC ACC53 '))
+     assert.deepEqual(tx.map(r=>r[1]),rows.map(r=>r.narrative))
+     assert.ok(tx.every(r=>r[8]==='0.01'))
+     const marker=language==='as'?'(অব্যাহত)':'(continued)'
+     const week=f.annual.weekNames[language][0]!
+     for(const p of month.slice(1)){
+       if(p.rows[1]?.[1]?.startsWith('SYNTHETIC ACC53 ')){
+         assert.ok(p.rows[0]![1]!.startsWith(week))
+         assert.ok(p.rows[0]![1]!.endsWith(marker))
+         assert.equal(p.rows[0]![0],'')
+         assert.ok(p.rows[0]!.slice(2).every(c=>c===''))
+       }
+       assert.ok(!p.rows[0]![1]!.startsWith('SYNTHETIC ACC53 '))
+     }
+     const summary=credit?(language==='as'?['নথিভুক্ত বেংক জমা','মুঠ বেংক জমা']:['Recorded bank receipts','Total bank available']):(language==='as'?['নথিভুক্ত বেংক খৰচ','শেষৰ বেংক বাকী','সৰ্বমুঠ বেংক']:['Recorded bank payments','Closing bank balance','Grand bank total'])
+     for(const label of summary){
+       assert.equal(body.filter(r=>r[1]===label).length,1)
+       assert.ok(month.at(-1)!.rows.some(r=>r[1]===label))
+     }
+     assert.equal(draft.transactionCount,count)
+     assert.equal(JSON.stringify(statement),original)
+   }
+ }
+})

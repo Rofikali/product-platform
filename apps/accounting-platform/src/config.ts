@@ -1452,8 +1452,18 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
      movements.sort((a,b)=>a.date.localeCompare(b.date))
      if(movements.length&&chunks.at(-1)!.length===format.rowsPerPage-1)chunks.push([])
      add(heading)
-     for(const t of movements)add(t.cells)
+     // Continuation headings are presentation-only: repeat week context when
+     // its transaction rows spill, never copy money or a transaction.
+     const continuation=row('',heading[1]!+' '+label('(continued)','(অব্যাহত)'),null)
+     for(const t of movements){
+       if(chunks.at(-1)!.length===format.rowsPerPage){chunks.push([]);add(continuation)}
+       add(t.cells)
+     }
    }
+   // Keep the final month's summary block together, even if this leaves
+   // blank lines on the previous page. Every summary is still emitted once.
+   const summaryRows=side==='receipt'?2:3
+   if(chunks.at(-1)!.length+summaryRows>format.rowsPerPage)chunks.push([])
    if(side==='receipt'){
      const bankAvailable=m.coverage==='covered'&&m.openingBankPaise!==null&&m.depositPaise!==null?annualSum(m.openingBankPaise,m.depositPaise):null
      const cashAvailable=cm?annualSum(cm.openingCashPaise,cm.receiptPaise):null
