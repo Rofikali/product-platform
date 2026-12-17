@@ -1770,3 +1770,38 @@ export function finacleParticipantSheets(report:ReturnType<typeof finaclePartici
  for(let i=0;i<report.lines.length;i+=150)details.push({title:title+' — '+(language==='as'?'লেনদেন':'Movements'),headings:report.lineHeadings,widths:[16,23,12,17,23,9],rows:report.lines.slice(i,i+150),notes:[...report.notes,'Movement records '+(i+1)+'–'+Math.min(i+150,report.lines.length)+' / '+report.lines.length]})
  return {summary,details}
 }
+
+
+// Optional, same-dimension OCR input only. Never modifies the source RGBA.
+// Quantiles are deliberately conservative for sparse printed bank tables;
+// cross median can remove fine marks, so both modes require explicit review.
+export type FinaclePreprocessMode='contrast'|'median-contrast'
+export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,height:number,mode:FinaclePreprocessMode){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||input.length!==width*height*4||!(input instanceof Uint8ClampedArray)||!['contrast','median-contrast'].includes(mode))throw Error('FINACLE_PREPROCESS_LIMIT')
+ const count=width*height,gray=new Uint8Array(count)
+ for(let i=0;i<count;i++){
+   const j=i*4,a=input[j+3]!,v=(77*input[j]!+150*input[j+1]!+29*input[j+2]!+128)>>8
+   gray[i]=Math.round((v*a+255*(255-a))/255)
+ }
+ const filtered=mode==='median-contrast'?gray.slice():gray
+ if(mode==='median-contrast'){
+   // Five-sample cross median, constant scratch storage, no image rotation.
+   const scratch=new Uint8Array(5)
+   for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
+     const i=y*width+x
+     scratch[0]=gray[i]!;scratch[1]=gray[i-1]!;scratch[2]=gray[i+1]!;scratch[3]=gray[i-width]!;scratch[4]=gray[i+width]!
+     for(let j=1;j<5;j++){const v=scratch[j]!;let k=j;while(k>0&&scratch[k-1]!>v){scratch[k]=scratch[k-1]!;k--}scratch[k]=v}
+     filtered[i]=scratch[2]!
+   }
+ }
+ const hist=new Uint32Array(256)
+ for(const v of filtered)hist[v]=hist[v]!+1
+ const tail=Math.floor(count/1000)
+ let low=0,high=255,n=0
+ while(low<255&&n+hist[low]!<=tail)n+=hist[low++]!
+ n=0;while(high>0&&n+hist[high]!<=tail)n+=hist[high--]!
+ if(high-low<24)throw Error('FINACLE_PREPROCESS_LOW_RANGE')
+ const output=new Uint8ClampedArray(input.length)
+ for(let i=0;i<count;i++){const v=Math.max(0,Math.min(255,Math.round((filtered[i]!-low)*255/(high-low)))),j=i*4;output[j]=output[j+1]=output[j+2]=v;output[j+3]=255}
+ return {pixels:output,low,high}
+}
