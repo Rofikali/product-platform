@@ -470,3 +470,16 @@ Owner master directive: one local statement upload → review → confirmed repo
 | ACC-40G | Larger bank PDFs, digital text extraction, full bilingual/localized form review, actual physical device/print, representative OCR benchmark, release readiness. | Pending independently bounded security/admission and owner acceptance; preserve existing limits, no production deployment. |
 
 Changes in feature branch feat/accounting-annual-weekly-draft. Link actual PR, exact-head CI and reviewed merge only after independently observed. No real bank statements, dependencies, lock changes, paid service or production authorization. Do not report 100% OCR accuracy or certify uncovered months. Continue existing Docker preview and private Codespaces runbooks; no local host install or unrelated application tests for admitted accounting-only changes.
+
+
+### ACC-41 — Verified cash supplements and contra entries (candidate, 2026-12-17)
+PR #224 merged at 96c90a4bf1db84a2e839495a7de8d2a587384973 after six successful PR workflows. Job 154123261581 emitted ACCOUNTING_BANK_ANNUAL_PASS (actual 24-page synthetic A4 PDF) and ACCOUNTING_DOCKER_PREVIEW_PASS. ACC-41 extends the same non-posting annual draft with explicit full-year cash opening/closing balances, evidence references, ordered user-reviewed cash receipts/payments and source-index-bound contra pairs. Unknown bank classifications stay unknown; both transfer legs share C identity, one exact amount and reference, no invented income or expense. Cash reconciliation rejects mismatches, duplicate references/links, insufficient cash, invalid dates, and mismatched source/period. Combined totals remain blank when bank coverage is incomplete; no automatic posting. Edit/review revocation hides supplemented annual exports. The existing local PDF/PNG/JPEG path distinguishes supplemented drafts. Synthetic core/browser tests and ACCOUNTING_BANK_CASH_CONTRA_PASS are required; no claim of independent record completeness, journal/loan-ledger certification, production readiness or physical print. Practice-mode generator, meeting schedules, larger/digital PDF input and independent OCR acceptance remain separate milestones. See ACC-41 handoff and roadmap. Preserve existing exact-main CI/Docker loopback runbook and no paid services.
+
+| Milestone | State | Acceptance |
+| --- | --- | --- |
+| ACC-40 | PR verified and merged | Actual synthetic annual PDF, six PR workflows; exact main separately checked. |
+| ACC-41A | Candidate | Pure cash supplement, opening/closing evidence and chronological movements. |
+| ACC-41B | Candidate | Two linked contra legs, no duplicate source or altered amounts. |
+| ACC-41C | Candidate | Review-gated UI and combined nine-column exports, incomplete bank coverage flags. |
+| ACC-41D | Pending verification | Core and Chromium tests, exact head CI, required review. |
+| ACC-42 | Pending | Independent practice generator with marked simulated records and no real journal access. |

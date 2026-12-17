@@ -7,7 +7,7 @@ import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&ur
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
-import {finacleAnnualPages,type FinacleAnnualPage} from '../src/config'
+import {finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -111,9 +111,36 @@ const bankPrintReports=computed(()=>{
  return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value,bankReportParticulars.value))
 })
 watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
+type CashEdit={id:string;date:string;kind:'cash'|'contra';category:FinacleCashCategory;amount:string;sourceIndex:number;reference:string;ledgerFolio:string;particulars:string}
+const bankCashEnabled=ref(false),bankCashReviewed=ref(false),bankCashOpening=ref(''),bankCashClosing=ref(''),bankCashOpeningEvidence=ref(''),bankCashClosingEvidence=ref('')
+const bankCashRows=ref<CashEdit[]>([])
+let bankCashSequence=0
+const cashCategories=Object.entries(FINACLE_CASH_CATEGORIES) as [FinacleCashCategory,typeof FINACLE_CASH_CATEGORIES[FinacleCashCategory]][]
+function addBankCashRecord(kind:'cash'|'contra'){
+ if(bankCashRows.value.length>=FINACLE_CASH_RECORD_LIMIT||imageExportBusy.value)return
+ bankCashRows.value.push({id:'cash-'+(++bankCashSequence),date:'',kind,category:'savings',amount:'',sourceIndex:-1,reference:'',ledgerFolio:'',particulars:''})
+}
+function chooseBankContra(row:CashEdit){
+ const source=bankStatement.value?.rows[row.sourceIndex]
+ if(source)row.date=source.ledgerDate
+}
+function resetBankCash(){
+ bankCashEnabled.value=false;bankCashReviewed.value=false;bankCashOpening.value='';bankCashClosing.value='';bankCashOpeningEvidence.value='';bankCashClosingEvidence.value='';bankCashRows.value=[];bankCashSequence=0
+}
+watch(bankStatement,resetBankCash,{flush:'sync'})
+watch([bankCashEnabled,bankCashOpening,bankCashClosing,bankCashOpeningEvidence,bankCashClosingEvidence,bankCashRows,bankAnnualStart,bankCoverageStart,bankCoverageEnd,bankReviewed,bankCoverageConfirmed],()=>{bankCashReviewed.value=false},{deep:true,flush:'sync'})
+function verifiedBankCashSupplement():FinacleCashSupplement|undefined{
+ if(!bankCashEnabled.value)return undefined
+ if(!bankCashReviewed.value||!bankStatement.value)throw Error('FINACLE_CASH_REVIEW_REQUIRED')
+ const records:FinacleCashRecord[]=bankCashRows.value.map(row=>{
+   const base={id:row.id,date:row.date,reference:row.reference.trim(),ledgerFolio:row.ledgerFolio.trim(),particulars:row.particulars.trim(),verified:true as const}
+   return row.kind==='cash'?{...base,kind:'cash',category:row.category,amountPaise:parseRupees(row.amount)}:{...base,kind:'contra',sourceIndex:row.sourceIndex}
+ })
+ return {mode:'verified-cash',sourceSha256:bankStatement.value.sourceSha256,periodStart:bankAnnualStart.value,openingCashPaise:parseRupees(bankCashOpening.value,true),closingCashPaise:parseRupees(bankCashClosing.value,true),openingEvidence:bankCashOpeningEvidence.value.trim(),closingEvidence:bankCashClosingEvidence.value.trim(),records,reviewed:true}
+}
 const bankAnnualResult=computed(()=>{
- if(!bankStatement.value||!bankReviewed.value||!bankCoverageConfirmed.value)return {report:null,error:''}
- try{return {report:finacleAnnualPages(asrlm,bankStatement.value,{startMonth:bankAnnualStart.value,coverageStart:bankCoverageStart.value,coverageEnd:bankCoverageEnd.value,coverageConfirmed:true},true,language.value,bankReportParticulars.value),error:''}}
+ if(!bankStatement.value||!bankReviewed.value||!bankCoverageConfirmed.value||(bankCashEnabled.value&&!bankCashReviewed.value))return {report:null,error:''}
+ try{return {report:finacleAnnualPages(asrlm,bankStatement.value,{startMonth:bankAnnualStart.value,coverageStart:bankCoverageStart.value,coverageEnd:bankCoverageEnd.value,coverageConfirmed:true},true,language.value,bankReportParticulars.value,verifiedBankCashSupplement()),error:''}}
  catch(e){return {report:null,error:e instanceof Error?e.message:'FINACLE_ANNUAL_REPORT'}}
 })
 const bankAnnualPreview=computed(()=>bankAnnualResult.value.report?.pages.filter(p=>p.month===bankAnnualMonth.value)??[])
@@ -141,8 +168,8 @@ async function printBankAnnual(){
 function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
  return {title:asrlmOrganisationLabel.value+' · '+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+page.month,
    headings:page.headings,widths:physicalColumns.map(c=>c.width),rows:page.rows,
-   notes:['BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+' · Cash, folio and voucher unknown',
-   'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256)]}
+   notes:[bankAnnualResult.value.report?.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+(bankAnnualResult.value.report?.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
+   'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(bankAnnualResult.value.report?.cash?[...(page.month===bankAnnualResult.value.report.draft.months[0]!.month?['Opening cash evidence: '+bankAnnualResult.value.report.cash.openingEvidence]:[]),...(page.month===bankAnnualResult.value.report.draft.months.at(-1)!.month?['Closing cash evidence: '+bankAnnualResult.value.report.cash.closingEvidence]:[])]:[])]}
 }
 const bankAnnualExportStatus=ref('')
 watch([bankAnnualResult,bankAnnualMonth],()=>{bankAnnualExportStatus.value=''},{flush:'sync'})
@@ -156,7 +183,7 @@ async function downloadBankAnnualPdf(monthOnly:boolean){
  try{
    const pdf=await renderDocumentPdf(selected.map(bankAnnualSheet),current)
    if(!current())return
-   downloadReport(pdf.blob,'bank-derived-'+(monthOnly?month:bankAnnualStart.value)+'-draft.pdf')
+   downloadReport(pdf.blob,(result.cash?'cash-supplemented-':'bank-derived-')+(monthOnly?month:bankAnnualStart.value)+'-draft.pdf')
    bankAnnualExportStatus.value='Prepared '+pdf.pageCount+' A4 PDF pages.'
  }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_PDF';bankAnnualExportStatus.value=''}}
  finally{imageExportBusy.value=false}
@@ -167,7 +194,7 @@ async function prepareBankAnnualImage(page:FinacleAnnualPage,format:DocumentImag
  bankError.value=''
  try{
    await prepareDocumentImages(bankAnnualSheet(page),
-     format,'bank-annual-'+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
+     format,(result.cash?'cash-supplemented-':'bank-annual-')+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_IMAGE'}
 }
 function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
@@ -1610,9 +1637,41 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <label>Statement coverage start <input v-model="bankCoverageStart" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
             <label>Statement coverage end <input v-model="bankCoverageEnd" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
             <label class="check"><input v-model="bankCoverageConfirmed" type="checkbox" :disabled="!bankReviewed||!bankAnnualStart||!bankCoverageStart||!bankCoverageEnd||imageExportBusy"> I confirmed these dates against the complete supplied statement.</label>
+            <details aria-label="Verified cash supplements">
+              <summary>Optional: add verified cash records and confirmed contra transfers</summary>
+              <label class="check"><input v-model="bankCashEnabled" type="checkbox" :disabled="!bankCoverageConfirmed||!bankReviewed||imageExportBusy"> Include verified cash records in annual draft</label>
+              <p v-if="bankCashEnabled">Use only actual cash records for the entire selected reporting year, in chronological and same-day cash movement order. Do not re-enter bank movements as cash; link a confirmed transfer instead. Blank opening/closing balances are not zero. Nothing is posted to the journal.</p>
+              <fieldset v-if="bankCashEnabled" :disabled="!bankCoverageConfirmed||!bankReviewed||imageExportBusy">
+                <label>Verified opening cash (₹) <input v-model="bankCashOpening" inputmode="decimal"></label>
+                <label>Opening cash evidence <input v-model="bankCashOpeningEvidence" maxlength="120"></label>
+                <label>Verified closing cash (₹) <input v-model="bankCashClosing" inputmode="decimal"></label>
+                <label>Closing cash evidence <input v-model="bankCashClosingEvidence" maxlength="120"></label>
+                <div v-for="(row,i) in bankCashRows" :key="row.id" class="cash-supplement-row">
+                  <strong>{{i+1}}. {{row.kind==='contra'?'Confirmed contra':'Cash record'}}</strong>
+                  <label :for="'cash-date-'+row.id">Cash date {{i+1}}</label><input :id="'cash-date-'+row.id" v-model="row.date" type="date">
+                  <template v-if="row.kind==='cash'">
+                    <label>Cash category {{i+1}} <select v-model="row.category" :aria-label="'Cash category '+(i+1)"><option v-for="[id,category] in cashCategories" :key="id" :value="id">{{category[language]}} ({{category.side}})</option></select></label>
+                    <label>Cash amount {{i+1}} (₹) <input v-model="row.amount" inputmode="decimal"></label>
+                  </template>
+                  <template v-else>
+                    <label>Linked bank transaction {{i+1}} <select v-model="row.sourceIndex" :aria-label="'Linked bank transaction '+(i+1)" @change="chooseBankContra(row)"><option :value="-1">Select reviewed source row</option><option v-for="(bankRow,index) in bankStatement?.rows??[]" :key="index" :value="index">{{index+1}} · {{bankRow.ledgerDate}} · {{bankRow.narrative}} · ₹{{money(bankRow.depositPaise||bankRow.withdrawalPaise)}}</option></select></label>
+                    <p>Cash amount and opposite side are derived only from the selected bank row. Both sides receive one C identity.</p>
+                  </template>
+                  <label>Cash evidence reference {{i+1}} <input v-model="row.reference" maxlength="80"></label>
+                  <label>Ledger folio {{i+1}} <input v-model="row.ledgerFolio" maxlength="80"></label>
+                  <label>Cash particulars {{i+1}} <input v-model="row.particulars" maxlength="120"></label>
+                  <button type="button" @click="bankCashRows.splice(i,1)">Remove cash record {{i+1}}</button>
+                </div>
+                <button type="button" :disabled="bankCashRows.length>=FINACLE_CASH_RECORD_LIMIT" @click="addBankCashRecord('cash')">Add cash record</button>
+                <button type="button" :disabled="bankCashRows.length>=FINACLE_CASH_RECORD_LIMIT" @click="addBankCashRecord('contra')">Add confirmed contra</button>
+                <label class="check"><input v-model="bankCashReviewed" type="checkbox"> I verified the opening and closing cash, every cash record, transfer purpose and full-year cash coverage.</label>
+              </fieldset>
+              <p v-if="bankCashEnabled&&!bankCashReviewed">Annual export is withheld until supplementary records are reviewed. Disable the supplement to return explicitly to bank-only mode.</p>
+            </details>
             <p v-if="bankAnnualResult.error" role="alert">{{bankAnnualResult.error}}</p>
             <template v-if="bankAnnualResult.report">
               <p>{{bankAnnualResult.report.pages.length}} register pages (12 months; continuation pages where required). Recorded bank credits ₹{{money(bankAnnualResult.report.draft.depositPaise)}} · recorded debits ₹{{money(bankAnnualResult.report.draft.withdrawalPaise)}}. Opening/closing balances are excluded from activity totals.</p>
+              <p v-if="bankAnnualResult.report.cash">Cash-supplemented draft · opening ₹{{money(bankAnnualResult.report.cash.openingCashPaise)}} · recorded cash receipts ₹{{money(bankAnnualResult.report.cash.receiptPaise)}} · recorded cash payments ₹{{money(bankAnnualResult.report.cash.paymentPaise)}} · closing ₹{{money(bankAnnualResult.report.cash.closingCashPaise)}} · confirmed contra pairs {{bankAnnualResult.report.cash.contraCount}}. Register movement totals include contra; they are not income or expense totals. Bank coverage warnings remain.</p>
               <label>Annual preview month <select v-model="bankAnnualMonth" aria-label="Annual preview month" :disabled="imageExportBusy"><option v-for="m in bankAnnualResult.report.draft.months" :key="m.month" :value="m.month">{{m.month}} — {{m.coverage}}</option></select></label>
               <div v-for="page in bankAnnualPreview" :key="page.side+'-'+page.part" class="bank-register-preview">
                 <p>{{page.month}} · {{asrlmSideLabel(page.side)}} · Part {{page.part}}/{{page.parts}} · {{annualCoverageLabel(page)}}</p>
@@ -1635,7 +1694,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <div v-for="page in bankAnnualResult.report.pages" :key="page.month+'-'+page.side+'-'+page.part" class="bank-print-page annual-bank-page">
           <h2>{{asrlmOrganisationLabel}} · {{asrlmBookLabel}}</h2>
           <h3>{{page.month}} · {{asrlmSideLabel(page.side)}} · Part {{page.part}}/{{page.parts}}</h3>
-          <p>Bank-statement-derived draft — not a complete cash book. {{annualCoverageLabel(page)}}. Cash, folio and voucher unknown.</p>
+          <p>{{bankAnnualResult.report.cash?'Cash-supplemented draft — not posted or certified.':'Bank-statement-derived draft — not a complete cash book.'}} {{annualCoverageLabel(page)}}. {{bankAnnualResult.report.cash?'Cash from user-reviewed records; unclassified bank movements retained.':'Cash, folio and voucher unknown.'}}</p>
           <p class="bank-source-lineage">Source SHA-256: {{bankBatch}}</p>
           <template v-if="bankPdfPages"><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}}</p></template>
           <table><colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup><thead><tr><th v-for="(h,j) in page.headings" :key="j">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in page.rows" :key="i"><td v-for="(cell,j) in row" :key="j">{{cell}}</td></tr></tbody></table>
@@ -2160,7 +2219,7 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 @media screen{main.simple-asrlm{max-width:1440px}main.simple-asrlm>section:not(.settings):not(.primary-asrlm):not(.asrlm-reviewed-source):not([aria-label="Candidate notices"]),main.simple-asrlm>.summary,main.simple-asrlm>.accounting-summary-heading{display:none}.simple-asrlm .document-preview{max-height:300px}.asrlm-direct-upload{display:grid;gap:10px;max-width:760px}.asrlm-direct-upload>select{width:max-content}.asrlm-draft .table-scroll{margin:12px 0}.asrlm-draft table{min-width:950px;table-layout:fixed;white-space:normal}.asrlm-draft th{overflow-wrap:anywhere}.asrlm-draft td{padding:3px}.asrlm-draft input{width:100%;min-width:0;padding:7px 4px;font-size:14px}.asrlm-draft caption,.asrlm-saved-table caption{text-align:center;font-size:18px}.asrlm-review>summary{font-size:20px;font-weight:700;cursor:pointer}.asrlm-reviewed-source button,.asrlm-draft button{margin:4px}.asrlm-saved-table{white-space:normal;min-width:760px}.asrlm-saved-table td{height:30px}button:disabled{opacity:.55;cursor:not-allowed}}
 @media screen{.upload-page{border-top:1px solid #ccd8de;margin-top:20px;padding-top:12px}.upload-page .check{justify-content:flex-start;gap:8px}.upload-page button{margin:5px 4px 5px 0}.upload-page .document-preview{max-height:650px}.upload-page .asrlm-draft table{min-width:950px}}
 @page asrlmSource{size:A4 portrait;margin:12mm}
-.bank-workspace .bank-print-content{display:none}.simple-asrlm .bank-workspace .document-preview{max-height:740px}.bank-register-preview table{min-width:850px;table-layout:fixed}.bank-register-preview th,.bank-register-preview td{overflow-wrap:anywhere;white-space:normal}.bank-workspace td input{min-width:100px;width:100%}.bank-workspace .table-scroll{margin:10px 0}
+.cash-supplement-row{border:1px solid #aaa;padding:0.75rem;margin:0.5rem 0}.bank-workspace .bank-print-content{display:none}.simple-asrlm .bank-workspace .document-preview{max-height:740px}.bank-register-preview table{min-width:850px;table-layout:fixed}.bank-register-preview th,.bank-register-preview td{overflow-wrap:anywhere;white-space:normal}.bank-workspace td input{min-width:100px;width:100%}.bank-workspace .table-scroll{margin:10px 0}
 @page bankRegister{size:A4 portrait;margin:12mm}
 @media print{
  body:has(main.bank-draft-print){page:bankRegister;margin:0;padding:0;background:white}
