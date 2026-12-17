@@ -1027,10 +1027,21 @@ try{
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
- const eightDownload=page.waitForEvent('download');
- await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
- const eightCsv=await readFile(await (await eightDownload).path(),'utf8');
- assert.ok(eightCsv.includes(eightHash)&&eightRasterHashes.every(h=>eightCsv.includes(h))&&eightCsv.includes('Synthetic receipt 8'));
+ // The bank draft CSV is scoped to the selected activity month, not the whole statement.
+ // Verify every month independently, preserving the full parent/raster lineage in each export.
+ const eightMonthPicker=reconciled.getByLabel('Activity month',{exact:true});
+ assert.deepEqual(await eightMonthPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),Array.from({length:8},(_,i)=>'2024-0'+(i+1)));
+ for(let i=1;i<=8;i++){
+   await eightMonthPicker.selectOption('2024-0'+i);
+   const eightDownload=page.waitForEvent('download');
+   await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+   const downloaded=await eightDownload;
+   assert.equal(downloaded.suggestedFilename(),'training-bank-draft-2024-0'+i+'.csv');
+   const eightCsv=await readFile(await downloaded.path(),'utf8');
+   assert.ok(eightCsv.includes(eightHash),'missing parent PDF digest in month '+i);
+   for(const [index,hash] of eightRasterHashes.entries())assert.ok(eightCsv.includes(hash),'missing source page '+(index+1)+' digest in month '+i);
+   for(let j=1;j<=8;j++)assert.equal(eightCsv.includes('Synthetic receipt '+j),j===i,'unexpected monthly narrative membership: month '+i+', receipt '+j);
+ }
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_BANK_EIGHT_PAGE_PASS '+JSON.stringify({pageCount:8,sourceSha256:eightHash,uniqueRasterHashes:eightRasterHashes.length,totalPixels:eightTiming.pages.reduce((n,p)=>n+p.pixels,0),totalPngBytes:eightTiming.pages.reduce((n,p)=>n+p.pngBytes,0),overBudgetRejected:true,nineRejected:true,publicationAuthorized:false}));
  console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six and eight digital pages, three actual scanned OCR pages, nine-page and aggregate raster rejection, complete reviewed source hashes');
