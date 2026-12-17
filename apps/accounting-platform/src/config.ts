@@ -1519,3 +1519,64 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
  return Object.freeze({mode:'verified-cash' as const,months:Object.freeze(months),openingCashPaise:supplement.openingCashPaise,closingCashPaise:balance,receiptPaise:receipts,paymentPaise:payments,contraCount:links.size,
   movements:Object.freeze(movements),openingEvidence:supplement.openingEvidence,closingEvidence:supplement.closingEvidence,postingAuthorized:false as const,completeCashBook:false as const})
 }
+
+
+// Positioned PDF text is a separate recognition source, not measured OCR
+// confidence. The TSV adapter is internal geometry only; 100 is a sentinel
+// required by the existing word parser, not a probability or accuracy claim.
+export type FinaclePdfTextRun=Readonly<{left:number;top:number;width:number;height:number;text:string}>
+export type FinacleDigitalPage=Readonly<{width:number;height:number;runs:readonly FinaclePdfTextRun[]}>
+const digitalHeaders=[/^(ledger date|date ledger)$/i,/^(value date|date value)$/i,/^(instrument(?: (?:no\.?|number))?)$/i,/^withdrawal(?: \(?dr\)?)?$/i,/^deposit(?: \(?cr\)?)?$/i,/^balance(?: \(?cr\)?)?$/i,/^narrative$/i]
+export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
+ const {width,height,runs}=page
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||runs.length<8||runs.length>2000)throw Error('FINACLE_DIGITAL_GEOMETRY')
+ const words=[...runs]
+ for(const w of words)if(![w.left,w.top,w.width,w.height].every(Number.isSafeInteger)||w.left<0||w.top<0||w.width<1||w.height<1||w.left+w.width>width||w.top+w.height>height||typeof w.text!=='string'||!w.text.trim()||w.text.length>120||/[\u0000-\u001f\u007f\ufffd]/u.test(w.text))throw Error('FINACLE_DIGITAL_RUN')
+ const center=(w:FinaclePdfTextRun)=>w.top+w.height/2
+ words.sort((a,b)=>center(a)-center(b)||a.left-b.left)
+ const groups:{anchor:FinaclePdfTextRun;words:FinaclePdfTextRun[]}[]=[]
+ for(const w of words){
+   const matches=groups.filter(g=>Math.abs(center(g.anchor)-center(w))<=Math.min(g.anchor.height,w.height)*.55)
+   if(matches.length>1)throw Error('FINACLE_DIGITAL_AMBIGUOUS')
+   if(matches[0])matches[0].words.push(w);else groups.push({anchor:w,words:[w]})
+ }
+ for(const g of groups){g.words.sort((a,b)=>a.left-b.left);if(g.words.some((w,i)=>i>0&&w.left<g.words[i-1]!.left+g.words[i-1]!.width-1))throw Error('FINACLE_DIGITAL_OVERLAP')}
+ // Recognize seven explicit, separately positioned header runs on one
+ // baseline. Multi-line, merged, rotated and unfamiliar headers abstain.
+ const matches=groups.filter(g=>g.words.length===7&&g.words.every((w,i)=>digitalHeaders[i]!.test(w.text.trim().replace(/\s+/g,' '))))
+ if(matches.length!==1)throw Error('FINACLE_DIGITAL_HEADER')
+ const header=matches[0]!,headerIndex=groups.indexOf(header)
+ const top=Math.ceil(Math.max(...header.words.map(w=>w.top+w.height))*1000/height)
+ const edges=[0,...header.words.slice(1).map(w=>Math.floor(w.left*1000/width)-3),1000]
+ const layout={top,bottom:1000,edges}
+ // All subsequent text is accounted for. Unknown footers, overlapping
+ // columns and unplaced runs deliberately cause the entire batch to fall
+ // back instead of treating a plausible subtotal as a complete statement.
+ if(groups.length<=headerIndex+1)throw Error('FINACLE_DIGITAL_EMPTY')
+ const tsv=words.map((w,i)=>[5,1,1,1,1,i+1,w.left,w.top,w.width,w.height,100,w.text.trim()].join('\t')).join('\n')
+ const result=extractFinaclePageLines(tsv,width,height,index,layout)
+ if(result.unplaced.length||!result.fragments.length)throw Error('FINACLE_DIGITAL_UNPLACED')
+ const text=groups.slice(0,headerIndex).map(g=>g.words.map(w=>w.text.trim()).join(' ')).join('\n')
+ const headers=[...extractFinacleHeaderCandidates(text,index),...extractFinacleSpatialHeaderCandidates(tsv,width,height,index,top)]
+ return Object.freeze({tsv,text,layout,fragments:Object.freeze(result.fragments),headers:Object.freeze(headers),runCount:words.length})
+}
+export function finacleDigitalBatch(pages:readonly (FinacleDigitalPage|null)[],sourceSha256:string){
+ if(![1,2].includes(pages.length)||pages.some(p=>p===null))return null
+ try{
+   const candidates=pages.map((p,i)=>finacleDigitalPage(p!,i+1))
+   const headers=candidates.flatMap(p=>p.headers)
+   const balance=(kind:'opening'|'closing')=>{
+     const values=headers.filter(c=>c.kind===kind)
+     if(!values.length||new Set(values.map(c=>c.paise)).size!==1)throw Error('FINACLE_DIGITAL_BALANCE_LABEL')
+     return values[0]!
+   }
+   const opening=balance('opening'),closing=balance('closing')
+   const fragments=candidates.flatMap(c=>c.fragments),assembled=assembleFinacleLineReview(fragments,pages.length)
+   if(!assembled.rows.length||new Set(assembled.rows.map(r=>JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise]))).size!==assembled.rows.length)throw Error('FINACLE_DIGITAL_DUPLICATE')
+   const orders=(['newest-first','oldest-first'] as const).filter(order=>{
+     try{projectFinacleBankDraft({sourceSha256,pageCount:pages.length,order,openingBankPaise:opening.paise,closingBankPaise:closing.paise,rows:assembled.rows});return true}catch{return false}
+   })
+   if(!orders.length||(orders.length>1&&assembled.rows.length>1))throw Error('FINACLE_DIGITAL_RECONCILIATION')
+   return Object.freeze({pages:Object.freeze(candidates),opening,closing,order:orders[0]!,transactionCount:assembled.rows.length,reviewRequired:true as const})
+ }catch{return null}
+}
