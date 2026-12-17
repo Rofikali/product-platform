@@ -769,6 +769,47 @@ try{
  assert.ok(pdfCsv.includes('Parent PDF SHA-256: '+pdfHash)&&pdfCsv.includes('PDF page 1/1 | Raster PNG SHA-256:')&&pdfCsv.includes('TRAINING cheque'));
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_FINACLE_PDF_INPUT_PASS — original PDF and raster lineage, actual local OCR, reconciliation and reviewed CSV');
+ // Independent vector PDF fixture, positioned cells rather than a canvas
+ // image. Do not use PDF text generated from the application itself.
+ function digitalBankPdf(bad=false){
+   const cells=[
+     [70,930,'Opening balance: 100.00 Cr'],[70,880,'Closing balance: 125.00 Cr'],
+     ...['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative'].map((t,i)=>[[40,180,320,430,560,690,820][i],750,t]),
+     ...['01-02-2024','01-02-2024','SYN-1','','50.00 Cr','150.00 Cr','Synthetic receipt'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],680,t]]:[]),
+     ...['02-03-2024','02-03-2024','SYN-2','25.00 Dr','',bad?'126.00 Cr':'125.00 Cr','Synthetic payment'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],630,t]]:[])
+   ];
+   const content=cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
+   const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 1000] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>','<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+   const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let size=chunks[0].length;
+   for(const [i,obj] of objs.entries()){offsets.push(size);const next=Buffer.from((i+1)+' 0 obj\n'+obj+'\nendobj\n');chunks.push(next);size+=next.length;}
+   chunks.push(Buffer.from('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+size+'\n%%EOF\n'));
+   return Buffer.concat(chunks);
+ }
+ const digitalPdf=digitalBankPdf(),digitalHash=createHash('sha256').update(digitalPdf).digest('hex');
+ await bankUpload.setInputFiles({name:'synthetic-positioned.pdf',mimeType:'application/pdf',buffer:digitalPdf});
+ await bank.getByText('Digital PDF text extracted locally — 2 candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.',{exact:true}).waitFor({timeout:60000});
+ assert.equal(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).inputValue(),'01-02-2024');
+ assert.equal(await bank.getByLabel('Bank line 2 Narrative',{exact:true}).inputValue(),'Synthetic payment');
+ assert.equal(await bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).inputValue(),'100.00 Cr');
+ assert.equal(await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).inputValue(),'125.00 Cr');
+ await bank.getByText('Original PDF source evidence',{exact:true}).click();
+ assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),digitalHash);
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ await reconciled.waitFor();
+ assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ const digitalDownload=page.waitForEvent('download');
+ await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+ const digitalCsv=await readFile(await (await digitalDownload).path(),'utf8');
+ assert.ok(digitalCsv.includes('Synthetic receipt')&&digitalCsv.includes(digitalHash));
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ await bankUpload.setInputFiles({name:'synthetic-corrupt-text.pdf',mimeType:'application/pdf',buffer:digitalBankPdf(true)});
+ await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
+ assert.equal(await bank.getByText('Recognition: Local OCR',{exact:true}).count(),1);
+ assert.equal(await reconciled.count(),0);
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ console.log('ACCOUNTING_FINACLE_DIGITAL_PDF_PASS — positioned digital text, explicit source lineage, review gate and corrupt layer OCR fallback');
+
 
  // High-resolution scanner regression: embedded JPEG dimensions exceed the
  // normalized 8M limit, but both output pages stay bounded. No owner data.

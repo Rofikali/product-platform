@@ -1,4 +1,4 @@
-import {validateAccountingPdfBatch,type AccountingPdfPage} from './config'
+import {validateAccountingPdfBatch,type AccountingPdfPage,type FinacleDigitalPage,type FinaclePdfTextRun} from './config'
 
 const maxBytes=12*1024*1024,maxSide=4096,maxPixels=8_000_000
 // Encoded scanner images may exceed the normalized OCR raster dimensions.
@@ -10,7 +10,7 @@ export function isAccountingPdf(file:File){
 }
 // Only the exact pinned static renderer/worker are shipped. There is no PDF
 // viewer, URL loader, attachment, form, action, annotation or scripting UI.
-export async function renderAccountingPdf(file:File,signal:AbortSignal){
+export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankText=false){
  if(!isAccountingPdf(file)||file.size<8||file.size>maxBytes)throw Error('PDF_INPUT_LIMIT')
  if(signal.aborted)throw Error('PDF_CANCELLED')
  const bytes=await file.arrayBuffer()
@@ -35,7 +35,7 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal){
    if(signal.aborted)abort()
    const doc=await bounded(task.promise)
    if(![1,2].includes(doc.numPages))throw Error('PDF_PAGE_LIMIT')
-   const files:File[]=[],pages:AccountingPdfPage[]=[]
+   const files:File[]=[],pages:AccountingPdfPage[]=[],digital:(FinacleDigitalPage|null)[]=[]
    for(let index=1;index<=doc.numPages;index++){
      const page=await bounded(doc.getPage(index)),base=page.getViewport({scale:1})
      if(!Number.isFinite(base.width)||!Number.isFinite(base.height)||base.width<=0||base.height<=0)throw Error('PDF_RASTER_LIMIT')
@@ -43,6 +43,29 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal){
      const scale=Math.min(2048/Math.max(base.width,base.height),4095/base.width,4095/base.height,Math.sqrt(7_990_000/(base.width*base.height)))
      const viewport=page.getViewport({scale}),width=Math.ceil(viewport.width),height=Math.ceil(viewport.height)
      if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>maxSide||height>maxSide||width*height>maxPixels)throw Error('PDF_RASTER_LIMIT')
+     if(readBankText){
+       let candidate:FinacleDigitalPage|null=null
+       try{
+         if(page.rotate%360!==0)throw Error('PDF_TEXT_ROTATION')
+         const content=await bounded(page.getTextContent())
+         if(content.items.length>4000)throw Error('PDF_TEXT_LIMIT')
+         const runs:FinaclePdfTextRun[]=[]
+         for(const item of content.items){
+           if(!('str' in item)||!item.str.trim())continue
+           if(item.str.length>120||item.dir!=='ltr'||/[\u0000-\u001f\u007f\ufffd]/u.test(item.str)||!item.transform.every(Number.isFinite))throw Error('PDF_TEXT_RUN')
+           const t=pdf.Util.transform(viewport.transform,item.transform)
+           // Upright, horizontal text only. No inferred per-character width or
+           // guessed splitting of a multi-column text run.
+           if(t[0]<=0||Math.abs(t[1])>.01||Math.abs(t[2])>.01||!Number.isFinite(item.width)||!Number.isFinite(item.height)||item.width<=0||item.height<=0)throw Error('PDF_TEXT_GEOMETRY')
+           const left=Math.floor(t[4]),top=Math.floor(t[5]-item.height*scale),right=Math.ceil(t[4]+item.width*scale),bottom=Math.ceil(t[5])
+           if(left<0||top<0||right>width||bottom>height||right<=left||bottom<=top)throw Error('PDF_TEXT_BOUNDS')
+           runs.push({left,top,width:right-left,height:bottom-top,text:item.str.trim()})
+           if(runs.length>2000)throw Error('PDF_TEXT_LIMIT')
+         }
+         if(runs.length>=8)candidate={width,height,runs}
+       }catch(e){if(signal.aborted||(e instanceof Error&&e.message==='PDF_TIMEOUT'))throw e}
+       digital.push(candidate)
+     }
      canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
      render=page.render({canvas,viewport,annotationMode:pdf.AnnotationMode.DISABLE})
      await bounded(render.promise)
@@ -66,7 +89,7 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal){
      files.push(new File([blob],'PDF page '+index+'.png',{type:'image/png'}))
      render=undefined;page.cleanup();canvas.width=canvas.height=0;canvas=undefined
    }
-   return {parentSha256,pages:validateAccountingPdfBatch(parentSha256,pages),files}
+   return {parentSha256,pages:validateAccountingPdfBatch(parentSha256,pages),files,digital}
  }finally{
    clearTimeout(timer);signal.removeEventListener('abort',abort)
    if(render)render.cancel()
