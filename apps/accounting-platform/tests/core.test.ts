@@ -1484,6 +1484,17 @@ test('reviewed cash supplement links contra once, preserves bank facts and recon
  assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:[...supplement.records,{...record('T3','2025-01-13'),kind:'contra',sourceIndex:1}]}),/CASH_CONTRA_LINK/)
  assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:[{...record('E2','2025-01-01'),kind:'cash',category:'expense',amountPaise:1001}]}),/CASH_INSUFFICIENT/)
  assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:[...supplement.records].reverse()}),/CASH_ORDER/)
+ const meeting={date:'2025-01-02',reference:'SYN minutes 1',attendance:2,verified:true as const}
+ const withMeetings:FinacleCashSupplement={...supplement,meetings:[meeting,{date:'2025-01-03',reference:'SYN minutes 2',attendance:3,verified:true}],records:supplement.records.map((t,i)=>i===0?{...record('S1','2025-01-02'),kind:'cash' as const,category:'savings' as const,amountPaise:500,participant:'M01',meetingDate:meeting.date}:t)}
+ const linked=projectFinacleCashSupplement(statement,period,true,withMeetings)
+ assert.deepEqual(linked.meetings.map(m=>[m.date,m.attendance,m.identifiedParticipants,m.linkedRecords,m.recordedSavingsPaise]),[['2025-01-02',2,1,1,500],['2025-01-03',3,0,0,null]])
+ assert.deepEqual(linked.participantActivity,[{participant:'M01',savingsPaise:500,refundPaise:0,loanDisbursedPaise:0,principalRecoveredPaise:0,interestPaise:0}])
+ assert.equal(linked.closingCashPaise,c.closingCashPaise)
+ assert.ok(finacleAnnualPages(f,statement,period,true,'as',{},withMeetings).pages.some(p=>p.rows.some(r=>r[1]!.includes('M01 · সভা 02/01/25'))))
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...withMeetings,meetings:[]}),/CASH_MEETING_LINK/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...withMeetings,meetings:[meeting,meeting]}),/MEETING_FIELDS/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...withMeetings,meetings:[{...meeting,attendance:0}]}),/MEETING_FIELDS/)
+ assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...withMeetings,records:withMeetings.records.map((t,i)=>i===0?{...t,participant:'bad participant'}:t) as FinacleCashSupplement['records']}),/CASH_PARTICIPANT/)
  const partial={...period,coverageEnd:'2025-01-31'}
  const incomplete=finacleAnnualPages(f,statement,partial,true,'en',{},supplement)
  const feb=incomplete.pages.find(p=>p.month==='2025-02'&&p.side==='receipt')!

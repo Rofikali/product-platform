@@ -1,0 +1,61 @@
+{
+  "id": "acc-46-verified-meetings",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Evidence-bound actual meetings and participant activity in non-posting cash supplement",
+  "baseline": "d150824698b837d683fc5dcae0e05e962b76e1d1",
+  "objective": "Preserve actual meeting dates and recorded participant movements without inferring collections or outstanding balances.",
+  "changes": [
+    "Chronological meeting records with attendance and evidence",
+    "Optional cash participant and actual meeting link; validation and unknown collection state",
+    "Reviewed meeting and participant summaries and export particulars; review revocation tests"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not derive savings from attendance or assumed contribution",
+      "reason": "Only recorded amounts are evidence."
+    },
+    {
+      "decision": "Keep participant activity separate from full party ledger",
+      "reason": "Opening balances and complete movement evidence are not established."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-45 exact-head PDF acceptance",
+      "evidence": "PR #229, job 154147274479, merge d150824698b837d683fc5dcae0e05e962b76e1d1."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-46 exact-head core and browser tests",
+      "evidence": "ACCOUNTING_VERIFIED_MEETINGS_PASS required."
+    }
+  ],
+  "risks": [
+    "Participant activity does not establish outstanding loan or savings balances.",
+    "Meeting link requires the movement date to equal actual meeting date; no inferred backdated meeting association.",
+    "Unsplit instalments are unallocated."
+  ],
+  "rollback": "Reviewed revert of ACC-46; preserve verified cash supplement and prior source review.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows and meeting acceptance marker."
+    },
+    {
+      "task": "Full verified party ledger and classification rules",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Opening and closing evidence, no double counting, exact reconciliation."
+    },
+    {
+      "task": "OpenCV strict CSP admission",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Provenance-reviewed secure build without unsafe-eval."
+    }
+  ]
+}

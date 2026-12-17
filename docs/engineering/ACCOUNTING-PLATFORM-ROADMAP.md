@@ -518,3 +518,14 @@ Baseline b26f736e77d0e426d2b184dd036e4fc898e9a06d, PR #227 merged with six PR an
 | ACC-44A | Blocked in independent PR #228 | Strict CSP rejected dynamic execution; no application dependency. |
 | ACC-45A (M08/M23/M24) | Candidate | Six-page bank-specific limits and aggregate resource budgets. |
 | ACC-45B (M07/M09/M25) | Candidate | Six digital pages, three scanned OCR pages, exact lineage and seven-page rejection. |
+
+
+### ACC-46 — Reviewed actual meetings and participant cash activity (candidate, 2026-12-17)
+ACC-45 PR #229 merged at d150824698b837d683fc5dcae0e05e962b76e1d1 after six exact-head checks, including six digital, three scanned and seven rejected pages (job 154147274479). ACC-46 adds optional source/period-bound meeting records to the existing verified full-year cash supplement: one per actual date, chronological, unique evidence reference, explicit attendance 1–10,000, limit 366. Optional participant ID (SHG member or VO group) and actual meeting date link on each cash movement; link must be an evidenced meeting on the movement date. Contra cannot carry participant/meeting attribution. Unique identified attendees cannot exceed recorded attendance. Summarize explicitly linked savings, unknown if no linked savings, and participant recorded cash savings/refunds/loan disbursements/principal/interest; unsplit instalments never allocated to principal or interest. These are activity totals, not complete member balances; no opening party assumptions, automatic posting, assumed weekly savings or practice contamination. Existing date-group weekly headings unchanged; linked participant/date printed in particulars. Review edits revoke exports. Core and Chromium tests verify evidence, link rejection, reconciliation and revocation; require ACCOUNTING_VERIFIED_MEETINGS_PASS. No dependencies or deployment. OpenCV #228 remains blocked by strict CSP; independent work continues. Physical print, configurable recurring meeting plans, full party ledgers and representative accuracy still pending.
+
+| Milestone | State | Acceptance |
+| --- | --- | --- |
+| ACC-45 | Merged / PR verified | Six-page bank PDF, scanned fallback, original evidence. |
+| ACC-46A (M11/M15/M16) | Candidate | Actual verified meeting records and optional participant links. |
+| ACC-46B (M16/M25) | Candidate | Participant cash activity, review-gated UI/export and regressions. |
+| ACC-47 | Pending | Full member/SHG opening and closing ledger integration and classification policy. |
