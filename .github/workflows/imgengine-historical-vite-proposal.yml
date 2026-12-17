@@ -30,7 +30,9 @@ jobs:
           trap 'rm -rf "$work"' EXIT
           npm install --prefix "$work/tools" --ignore-scripts --no-audit --no-fund pnpm@10.34.9
           export PATH="$work/tools/node_modules/.bin:$PATH"
-          test "$(pnpm --version)" = 10.34.9
+          actual="$(cd "$work" && "$work/tools/node_modules/.bin/pnpm" --version)"
+          echo "Isolated pnpm version: $actual"
+          test "$actual" = 10.34.9
           node --input-type=module - "$work/stage" <<'NODE'
           import {stageHistoricalProduct} from './scripts/historical-source-snapshot.mjs';
           import {applyHistoricalImgengineSecurityOverlay} from './scripts/product-workspace.mjs';
