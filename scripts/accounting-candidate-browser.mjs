@@ -629,6 +629,43 @@ try{
  const allPages=await page.evaluate(()=>{const v=window.__bankPrintSnapshot;window.print=window.__bankOriginalPrint;delete window.__bankOriginalPrint;delete window.__bankPrintSnapshot;return v;});
  assert.equal(allPages.length,4);assert.ok(allPages.every(p=>p.columns===9));
  assert.ok(allPages.slice(0,2).every(p=>p.text.includes('2024-02'))&&allPages.slice(2).every(p=>p.text.includes('2024-03')));
+
+ const annualBank=reconciled.getByRole('region',{name:'Annual bank-only cash-book draft',exact:true});
+ await annualBank.getByLabel('Reporting year start (YYYY-01 or YYYY-04)',{exact:true}).fill('2024-01');
+ await annualBank.getByLabel('Statement coverage start',{exact:true}).fill('2024-02-01');
+ await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-31');
+ await annualBank.getByLabel('I confirmed these dates against the complete supplied statement.',{exact:true}).check();
+ assert.ok((await annualBank.textContent()).includes('24 register pages'));
+ const monthPicker=annualBank.getByLabel('Annual preview month',{exact:true});
+ assert.equal(await monthPicker.locator('option').count(),12);
+ assert.match(await monthPicker.locator('option[value="2024-01"]').textContent(),/uncovered/);
+ assert.match(await monthPicker.locator('option[value="2024-02"]').textContent(),/covered/);
+ await monthPicker.selectOption('2024-02');
+ const previewTables=annualBank.locator('table');
+ assert.equal(await previewTables.count(),2);
+ assert.equal(await previewTables.first().locator('tbody tr').count(),19);
+ assert.equal(await previewTables.first().locator('thead th').count(),9);
+ assert.match(await previewTables.first().textContent(),/Fifth weekly receipts/);
+ const annualDownload=page.waitForEvent('download',{timeout:120000});
+ await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
+ const annualFile=await annualDownload;
+ assert.equal(annualFile.suggestedFilename(),'bank-derived-2024-01-draft.pdf');
+ const annualPdf=await readFile(await annualFile.path());
+ assert.equal(annualPdf.subarray(0,4).toString(),'%PDF');
+ const annualPdfPages=await page.evaluate(async base64=>{
+   const data=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+   const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+   const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+   try{
+     const doc=await task.promise,first=await doc.getPage(1),last=await doc.getPage(doc.numPages),sizes=[first,last].map(p=>{const v=p.getViewport({scale:1});return [v.width,v.height]});
+     return {count:doc.numPages,sizes};
+   }finally{await task.destroy();}
+ },annualPdf.toString('base64'));
+ assert.equal(annualPdfPages.count,24);
+ assert.ok(annualPdfPages.sizes.every(([w,h])=>Math.abs(w-595.28)<3&&Math.abs(h-841.89)<3));
+ await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-30');
+ assert.equal(await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).count(),0);
+ console.log('ACCOUNTING_BANK_ANNUAL_PASS — synthetic coverage, 12 months, 19 slots, actual 24-page local raster PDF and confirmation revocation');
  await review.uncheck();assert.equal(await allPrint.isDisabled(),true);
  assert.equal(await bank.locator('.bank-print-page').count(),0);
  console.log('ACCOUNTING_BANK_MONTH_BATCH_PASS — exact monthly balances, four nine-column print sections and revocation');
