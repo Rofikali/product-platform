@@ -1,0 +1,78 @@
+{
+  "id": "acc-43-digital-pdf-text",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Conservative local PDF text extraction with full-batch reconciliation and OCR fallback",
+  "baseline": "9e3b1f5ed9c0556692aab7186c02b8a425426f68",
+  "objective": "Skip OCR for supported digital Finacle PDFs while preserving the original source identity, raster visual review and explicit human review gate.",
+  "changes": [
+    "Bounded PDF.js text geometry extraction and upright text validation",
+    "Seven-column header recognition, row assembly, labelled balance checks, exact order reconciliation and duplicate rejection",
+    "Recognition status and original source review; full-batch OCR fallback",
+    "Synthetic core and independently constructed vector PDF acceptance, including a corrupted text-layer case"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep raster previews even for accepted digital text",
+      "reason": "Preserve exact raster source provenance and visual review; avoid OCR rather than bypass evidence."
+    },
+    {
+      "decision": "Require single-baseline separately positioned headers and explicit balances",
+      "reason": "Fail closed instead of guessing geometry, amounts or order."
+    },
+    {
+      "decision": "No OpenCV.js or new AI models in this PR",
+      "reason": "Separate benchmarked dependency admission and future owner approval for AI models."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-42 exact-head PR and actual sample export isolation",
+      "evidence": "PR #226, job 154135136810, merge 9e3b1f5ed9c0556692aab7186c02b8a425426f68."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-43 exact-head digital PDF and OCR fallback",
+      "evidence": "Core and Chromium fixtures committed; ACCOUNTING_FINACLE_DIGITAL_PDF_PASS required."
+    },
+    {
+      "status": "not-run",
+      "claim": "Representative private document and physical owner acceptance",
+      "evidence": "Local-only owner tests required; no real data in Git or CI."
+    }
+  ],
+  "risks": [
+    "A reconciled text layer does not prove completeness or visible authenticity.",
+    "Multiline/merged/rotated headers and unknown footer text may abstain and use OCR.",
+    "Existing two-page and 12 MiB limits remain.",
+    "Raster visual evidence still incurs render time and memory."
+  ],
+  "rollback": "Reviewed revert of ACC-43; retain raster-only OCR and merged ACC-40 through ACC-42.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows and digital PDF/fallback marker."
+    },
+    {
+      "task": "OpenCV.js isolated admission and preprocessing benchmark",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Pinned licensing/security/build/size evidence and independently measured accuracy before runtime integration."
+    },
+    {
+      "task": "Bounded larger statement and recognition provenance",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Sequential memory bounds, explicit page identity, mixed/text-only cases and malformed PDF tests."
+    },
+    {
+      "task": "Owner physical and representative private acceptance",
+      "status": "pending",
+      "owner": "Owner/Codex",
+      "acceptance": "Verified exact-main Docker loopback, private comparison and A4 print."
+    }
+  ]
+}
