@@ -1,0 +1,43 @@
+{
+  "id": "acc-54-bank-duplicate-review",
+  "date": "2026-12-17",
+  "status": "in-progress",
+  "scope": "Source-linked exact repeated bank observation diagnostic",
+  "baseline": "340d3d0dcf1340e781fd2bd4b30c4991ec7c1686",
+  "objective": "Expose repeated source facts without deleting legitimate transactions.",
+  "changes": [
+    "Group exact facts in validated bank projection",
+    "Bilingual review panel links original source spans",
+    "Synthetic regression for reverse order and invalid duplicate"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not remove repeated observations",
+      "reason": "A same-day opposite movement can restore the same balance legitimately."
+    },
+    {
+      "decision": "Keep existing source attestation",
+      "reason": "Reconciliation is necessary but does not prove source completeness."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Corrected exact-head CI",
+      "evidence": "Accounting domain tests, typecheck and browser build required."
+    }
+  ],
+  "risks": [
+    "Exact matching will not catch OCR near-duplicates or omitted balanced transaction cycles.",
+    "Representative owner acceptance remains pending."
+  ],
+  "rollback": "Reviewed revert of ACC-54 only; predecessor annual rendering remains.",
+  "next": [
+    {
+      "task": "Verify both stacks and resolve security predecessor",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable exact-head and main-based workflows passed."
+    }
+  ]
+}
