@@ -56,3 +56,7 @@ Local launcher performs integrity validation only, not automated tests. It reuse
 3. Improve Assamese/English recognition and review suggestions against representative consented synthetic handwriting; never invent amounts or auto-post. Record separate metrics for OCR and human correction.
 4. Verify SHG/VO journal, balances and official layout against source and independent accounting review; keep actual records outside Git. Preserve manual review and reconciliation.
 5. Review runtime image digest pinning, artifact retention/quotas and rights/privacy before any separate release request.
+
+
+## ACC-40 annual candidate acceptance (2026-12-17)
+After the candidate is merged and exact-main Accounting CI succeeds, use the same artifact verification/loopback launcher above. In Chrome, upload a synthetic bank PDF once, reconcile and review every row, enter explicit coverage and Jan/Apr start, confirm 12 months and four/five weekly sections, download annual and selected-month PDF and selected PNG/JPEG; check coverage flags and unknown cash, print A4, revoke review and check export disappears. The normal synthetic PDF is expected to be 24 pages; actual CI marker ACCOUNTING_BANK_ANNUAL_PASS and manual printer acceptance must be independently observed. Do not download an unverified PR artifact or use real records in public evidence. The supported URL is 127.0.0.1:4173, not localhost, due to existing strict Host validation.
