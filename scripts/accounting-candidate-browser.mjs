@@ -1050,7 +1050,7 @@ try{
    {ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING deposit',withdrawalPaise:0,depositPaise:2500,balancePaise:12500,sourcePageStart:1,sourcePageEnd:1}
  ];
  const bankFixtureHash=createHash('sha256').update(bankImage).digest('hex');
- const bankBenchmark=[];
+ const bankBenchmark=[],tiltBenchmark=[];
  for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg']){
    const original=variant==='original';
    const bytes=original?bankImage:Buffer.from(await page.evaluate(async({source,variant})=>{
@@ -1102,11 +1102,41 @@ try{
    const result={variant,sourceSha256,referenceSha256:bankFixtureHash,elapsedMs,fragmentCount,assembledRows:rows?.length??null,assemblyError,exactFields,comparedFields:comparedRows*fields.length,exactNumeric,comparedNumeric:comparedRows*numeric.length,exactRows,comparedRows,reconcilesWithReferenceBalances,reviewAuthorized:false};
    assert.ok(exactFields<=result.comparedFields&&exactNumeric<=result.comparedNumeric&&exactRows<=comparedRows);
    bankBenchmark.push(result);
+   // Explicit known synthetic angle, not estimated from the expected amounts.
+   // Keep the original measured scores; never turn the trial into review.
+   if(variant==='tilted-noisy-jpeg'){
+     const adjust=bank.getByText('Adjust transaction-table boundaries',{exact:true});
+     await adjust.click();
+     const panel=adjust.locator('..'),angle=panel.getByLabel('Row tilt (degrees)',{exact:true});
+     await angle.fill('1.2');
+     await panel.getByRole('button',{name:'Reproject page 1',exact:true}).click();
+     assert.equal(await reconciled.count(),0);
+     const n=await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),trial=[];
+     assert.ok(n<=100);
+     for(let i=1;i<=n;i++){
+       const cells=[];for(const col of bankColumns)cells.push(await bank.getByLabel('Bank line '+i+' '+col,{exact:true}).inputValue());
+       trial.push({page:1,cells});
+     }
+     let trialRows=null,trialError=null,trialReconciles=false;
+     try{trialRows=assembleFinacleLineReview(trial,1).rows}catch(e){trialError=String(e.message).slice(0,120)}
+     if(trialRows)try{projectFinacleBankDraft({sourceSha256,pageCount:1,order:'newest-first',openingBankPaise:10000,closingBankPaise:11500,rows:trialRows});trialReconciles=true}catch{}
+     let exact=0,exactAmounts=0;
+     const compared=Math.max(bankReference.length,trialRows?.length??0);
+     for(let i=0;i<compared;i++)if(bankReference[i]&&trialRows?.[i])for(const field of fields)if(bankReference[i][field]===trialRows[i][field]){exact++;if(numeric.includes(field))exactAmounts++}
+     tiltBenchmark.push({variant,sourceSha256,angleDegrees:1.2,baselineExactFields:result.exactFields,exactFields:exact,comparedFields:compared*7,exactNumeric:exactAmounts,comparedNumeric:compared*3,assembledRows:trialRows?.length??null,assemblyError:trialError,reconciles:trialReconciles,reviewAuthorized:false});
+     // Returning to zero reproduces the raw initial projection.
+     await angle.fill('0');
+     await panel.getByRole('button',{name:'Reproject page 1',exact:true}).click();
+     assert.equal(await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),fragments.length);
+     for(let i=0;i<fragments.length;i++)for(const [j,col] of bankColumns.entries())assert.equal(await bank.getByLabel('Bank line '+(i+1)+' '+col,{exact:true}).inputValue(),fragments[i].cells[j]);
+   }
    await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  }
  assert.equal(bankBenchmark.length,3);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,3);
  assert.equal(bankBenchmark[0].sourceSha256,bankFixtureHash);
  console.log('ACCOUNTING_BANK_OCR_BENCHMARK_PASS '+JSON.stringify({fixture:'synthetic-printed-bank-v1',results:bankBenchmark,publicationAuthorized:false}));
+ assert.equal(tiltBenchmark.length,1);
+ console.log('ACCOUNTING_BANK_ROW_TILT_PASS '+JSON.stringify({results:tiltBenchmark,publicationAuthorized:false}));
 
 
  await sourceDocument.selectOption('cashbook');
