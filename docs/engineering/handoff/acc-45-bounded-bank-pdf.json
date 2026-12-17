@@ -1,0 +1,65 @@
+{
+  "id": "acc-45-bounded-bank-pdf",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Independent six-page bank PDF candidate, preserve two-page ASRLM admission",
+  "baseline": "b26f736e77d0e426d2b184dd036e4fc898e9a06d",
+  "objective": "Expand bank PDF intake without weakening source integrity or importing new dependencies.",
+  "changes": [
+    "Bank-specific six-page provenance and digital-batch validation",
+    "24M aggregate raster pixels, 24 MiB encoded raster and normalized preview caps, sequential render and existing OCR fallback",
+    "Synthetic six digital/three scanned/seven rejected page tests and existing ASRLM pair preservation"
+  ],
+  "decisions": [
+    {
+      "decision": "Retain 12 MiB original size and existing per-page pixel limits",
+      "reason": "Bound memory growth; six pages is a modest independent successor, not unlimited input."
+    },
+    {
+      "decision": "Separate bank-specific evidence validator from default ASRLM two-page validator",
+      "reason": "Do not expand unrelated source admission."
+    },
+    {
+      "decision": "Independent of OpenCV admission",
+      "reason": "PR #228 failed strict CSP; no unsafe-eval or new runtime dependency."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-43 main digital PDF and Docker acceptance",
+      "evidence": "Main b26f736e77d0e426d2b184dd036e4fc898e9a06d, run 50005441900, job 154141676053."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-45 exact-head six-page PDF and rejection tests",
+      "evidence": "Require ACCOUNTING_BANK_BOUNDED_PDF_PASS and all applicable CI."
+    }
+  ],
+  "risks": [
+    "Aggregate encoded/pixel bounds are not direct peak-memory measurements.",
+    "Six-page source notes may add continuation pages; no omission to force 24 pages.",
+    "Representative private source and physical acceptance remain unobserved."
+  ],
+  "rollback": "Reviewed revert of ACC-45; ACC-43 retains two-page bank admission.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows plus six digital, three scanned and seven rejected page marker."
+    },
+    {
+      "task": "Measure browser peak memory and representative private document accuracy",
+      "status": "pending",
+      "owner": "Engineering agent and owner",
+      "acceptance": "Private local testing only, no raw source in Git."
+    },
+    {
+      "task": "Continue separate strict-CSP OpenCV admission",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "No unsafe-eval, provenance-reviewed package, independent OCR benchmark."
+    }
+  ]
+}
