@@ -1758,3 +1758,11 @@ export function finacleParticipantReport(statement:FinacleBankStatement,period:F
  const freezeRows=(rows:string[][])=>Object.freeze(rows.map(row=>Object.freeze(row)))
  return Object.freeze({participant,summary:freezeRows(summary),lines:freezeRows(lines),notes:Object.freeze(notes),summaryHeadings:Object.freeze([tr('Balance / activity','বাকী / লেনদেন'),tr('Amount (Rs)','টকা')]),lineHeadings:Object.freeze([tr('Date','তাৰিখ'),tr('Kind','প্ৰকাৰ'),tr('Channel','মাধ্যম'),tr('Amount (Rs)','টকা'),tr('Evidence','প্ৰমাণ'),tr('Bank row','বেংক শাৰী')]),postingAuthorized:false as const})
 }
+
+export function finacleParticipantSheets(report:ReturnType<typeof finacleParticipantReport>,language:'en'|'as'){
+ const title=language==='as'?'সদস্য / গোটৰ সঞ্চয় আৰু ঋণ':'Participant savings and loan report'
+ const summary={title,headings:report.summaryHeadings,widths:[70,30],rows:report.summary,notes:report.notes}
+ const details=[]
+ for(let i=0;i<report.lines.length;i+=150)details.push({title:title+' — '+(language==='as'?'লেনদেন':'Movements'),headings:report.lineHeadings,widths:[16,23,12,17,23,9],rows:report.lines.slice(i,i+150),notes:[...report.notes,'Movement records '+(i+1)+'–'+Math.min(i+150,report.lines.length)+' / '+report.lines.length]})
+ return {summary,details}
+}
