@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {finacleAnnualDraft,finacleAnnualPages} from '../src/config.ts'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
@@ -1387,4 +1388,59 @@ test('bank source warning requires explicit bank document markers, not ordinary 
  assert.equal(looksLikeFinacleStatement(tsv('Opening Balance 100 Closing Balance 150')),true)
  assert.equal(looksLikeFinacleStatement(tsv('Receipts Cash Bank Total Deposit')),false)
  assert.equal(looksLikeFinacleStatement(tsv('জমা খৰচ বেংক মুঠ')),false)
+})
+
+
+test('annual bank draft retains coverage, weekly groups, exact movements and unknown cash',()=>{
+ const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:10200,rows:[
+  {ledgerDate:'2024-02-29',valueDate:'2024-02-29',instrument:null,narrative:'SYNTHETIC leap',withdrawalPaise:0,depositPaise:500,balancePaise:10500,sourcePageStart:1,sourcePageEnd:1},
+  {ledgerDate:'2024-04-08',valueDate:'2024-04-08',instrument:'001',narrative:'SYNTHETIC debit',withdrawalPaise:300,depositPaise:0,balancePaise:10200,sourcePageStart:1,sourcePageEnd:1}
+ ]}
+ const period={startMonth:'2024-01',coverageStart:'2024-02-15',coverageEnd:'2024-04-15',coverageConfirmed:true}
+ const before=JSON.stringify(statement),f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const result=finacleAnnualPages(f,statement,period,true,'as',{0:'পৰীক্ষা'})
+ const {draft,pages}=result
+ assert.equal(draft.months.length,12);assert.equal(pages.length,24)
+ assert.equal(draft.months[0]!.coverage,'uncovered');assert.equal(draft.months[0]!.depositPaise,null)
+ const feb=draft.months[1]!,march=draft.months[2]!,april=draft.months[3]!
+ assert.equal(feb.coverage,'partial');assert.equal(feb.openingBankPaise,null);assert.equal(feb.closingBankPaise,10500)
+ assert.deepEqual(feb.weeks.map(w=>[w.from,w.to]),[[1,7],[8,14],[15,21],[22,28],[29,29]])
+ assert.equal(feb.weeks[4]!.transactions[0]!.sourceIndex,0)
+ assert.equal(march.coverage,'covered');assert.equal(march.depositPaise,0);assert.equal(march.openingBankPaise,10500);assert.equal(march.closingBankPaise,10500)
+ assert.equal(april.coverage,'partial');assert.equal(april.closingBankPaise,null);assert.equal(april.lastObservedBankPaise,10200)
+ assert.equal(draft.transactionCount,2);assert.equal(draft.depositPaise,500);assert.equal(draft.withdrawalPaise,300)
+ assert.equal(draft.completeCashBook,false);assert.equal(draft.postingAuthorized,false)
+ assert.ok(draft.months.every(m=>m.cashOpeningPaise===null&&m.cashClosingPaise===null))
+ assert.ok(pages.every(p=>p.rows.length===19&&p.rows.every(r=>r.length===9&&r[4]===''&&r[5]==='')))
+ assert.equal(pages.flatMap(p=>p.rows).filter(r=>r[1]!.includes('SYNTHETIC leap')).length,1)
+ assert.ok(pages.flatMap(p=>p.rows).some(r=>r[1]==='পৰীক্ষা — SYNTHETIC leap'))
+ assert.equal(JSON.stringify(statement),before)
+ assert.throws(()=>finacleAnnualDraft(statement,period,false),/ANNUAL_REVIEW/)
+ assert.throws(()=>finacleAnnualDraft(statement,{...period,coverageConfirmed:false},true),/ANNUAL_REVIEW/)
+ assert.throws(()=>finacleAnnualDraft(statement,{...period,coverageEnd:'2024-03-31'},true),/ANNUAL_COVERAGE_ROWS/)
+ assert.throws(()=>finacleAnnualDraft(statement,{...period,coverageStart:'2024-02-30'},true),/ANNUAL_DATE/)
+ assert.throws(()=>finacleAnnualDraft(statement,{...period,startMonth:'2024-02'},true),/ANNUAL_PERIOD/)
+ const fy=finacleAnnualDraft(statement,{...period,startMonth:'2024-04'},true)
+ assert.equal(fy.months[11]!.month,'2025-03');assert.equal(fy.transactionCount,1)
+ assert.equal(fy.months[10]!.weeks.length,4)
+ const reversed={...statement,order:'newest-first' as const,rows:[...statement.rows].reverse()}
+ assert.equal(finacleAnnualDraft(reversed,period,true).months[1]!.closingBankPaise,10500)
+})
+
+test('complete annual period and continuation pages preserve every movement without duplicating totals',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const rows=Array.from({length:35},(_,i)=>({ledgerDate:'2025-01-01',valueDate:'2025-01-01',instrument:null,narrative:'SYNTHETIC row '+i,withdrawalPaise:0,depositPaise:1,balancePaise:100+i+1,sourcePageStart:1,sourcePageEnd:1}))
+ const statement:FinacleBankStatement={sourceSha256:'b'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:100,closingBankPaise:135,rows}
+ const period={startMonth:'2025-01',coverageStart:'2025-01-01',coverageEnd:'2025-12-31',coverageConfirmed:true}
+ const {draft,pages}=finacleAnnualPages(f,statement,period,true)
+ assert.equal(draft.months.length,12);assert.ok(draft.months.every(m=>m.coverage==='covered'))
+ assert.equal(draft.months[1]!.weeks.length,4);assert.equal(draft.months[11]!.closingBankPaise,135)
+ assert.equal(draft.transactionCount,35);assert.equal(draft.depositPaise,35)
+ assert.ok(pages.length>24)
+ const receipt=pages.filter(p=>p.month==='2025-01'&&p.side==='receipt')
+ assert.deepEqual(receipt.map(p=>p.part),receipt.map((_,i)=>i+1));assert.ok(receipt.every(p=>p.parts===receipt.length))
+ const body=receipt.flatMap(p=>p.rows)
+ assert.equal(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).length,35)
+ assert.equal(new Set(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).map(r=>r[1])).size,35)
+ assert.equal(body.filter(r=>r[1]==='Total bank available').length,1)
 })
