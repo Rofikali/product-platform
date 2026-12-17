@@ -770,7 +770,28 @@ try{
  await ledgerPanel.getByLabel('Closing participant savings 1 (₹)',{exact:true}).fill('20');
  await cashReview.check();
  assert.equal(await partyLedger.count(),1);
+ await partyLedger.getByLabel('Participant report',{exact:true}).selectOption('M01');
+ const reportDownload=page.waitForEvent('download',{timeout:120000});
+ await partyLedger.getByRole('button',{name:'Download participant ledger PDF',exact:true}).click();
+ const reportFile=await reportDownload;
+ assert.equal(reportFile.suggestedFilename(),'reviewed-participant-M01-2024-01.pdf');
+ const participantPdf=await readFile(await reportFile.path());
+ assert.equal(participantPdf.subarray(0,4).toString(),'%PDF');
+ const reportPages=await page.evaluate(async base64=>{
+   const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+   const task=pdf.getDocument({data:Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+   try{return (await task.promise).numPages}finally{await task.destroy()}
+ },participantPdf.toString('base64'));
+ assert.equal(reportPages,2);
+ await partyLedger.getByRole('button',{name:'Prepare participant summary PNG',exact:true}).click();
+ const reportPng=page.getByRole('button',{name:/Download reviewed-participant-M01-2024-01-summary-page-1\.png/});
+ await reportPng.waitFor();
+ const pngDownload=page.waitForEvent('download');await reportPng.click();
+ assert.equal((await readFile(await (await pngDownload).path())).subarray(1,4).toString(),'PNG');
  await cashPanel.getByLabel('Include verified cash records in annual draft',{exact:true}).uncheck();
+ assert.equal(await reportPng.count(),0);
+ console.log('ACCOUNTING_PARTY_REPORT_PASS — selected participant PDF and PNG, source-bound report and review revocation');
+
  assert.equal(await partyLedger.count(),0);
  console.log('ACCOUNTING_PARTY_LEDGER_PASS — full-year participant opening/closing evidence, contra exclusion, closing mismatch and review revocation');
 
