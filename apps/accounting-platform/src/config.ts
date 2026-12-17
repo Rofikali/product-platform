@@ -1416,3 +1416,84 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
  }
  return Object.freeze({draft,pages:Object.freeze(pages)})
 }
+
+
+// Separate, non-posting user-verified cash supplement. A bank row can be
+// linked as contra only by an explicit, evidenced selection, never by OCR.
+export const FINACLE_CASH_CATEGORIES=Object.freeze({
+ savings:{side:'receipt',en:'Weekly savings',as:'সাপ্তাহিক জমা'},
+ 'member-savings':{side:'receipt',en:'Member savings',as:'সদস্যৰ সঞ্চয়'},
+ principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
+ instalment:{side:'receipt',en:'Loan instalment recovery',as:'ঋণৰ কিস্তি আদায়'},
+ interest:{side:'receipt',en:'Loan interest collection',as:'ঋণৰ সুদ আদায়'},
+ grant:{side:'receipt',en:'Grant receipt',as:'অনুদান'},
+ 'other-receipt':{side:'receipt',en:'Other receipts',as:'অন্যান্য জমা'},
+ loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
+ expense:{side:'payment',en:'General expenses',as:'সাধাৰণ খৰচ'},
+ 'savings-refund':{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'},
+ 'loan-repayment':{side:'payment',en:'Loan repayment',as:'ঋণ পৰিশোধ'},
+ 'other-payment':{side:'payment',en:'Other payments',as:'অন্যান্য খৰচ'}
+} as const)
+export type FinacleCashCategory=keyof typeof FINACLE_CASH_CATEGORIES
+type CashRecordBase=Readonly<{id:string;date:string;reference:string;ledgerFolio:string;particulars:string;verified:true}>
+export type FinacleCashRecord=CashRecordBase&(Readonly<{kind:'cash';category:FinacleCashCategory;amountPaise:number}>|Readonly<{kind:'contra';sourceIndex:number}>)
+export type FinacleCashSupplement=Readonly<{mode:'verified-cash';sourceSha256:string;periodStart:string;openingCashPaise:number;closingCashPaise:number;openingEvidence:string;closingEvidence:string;records:readonly FinacleCashRecord[];reviewed:true}>
+type CashMovement=Readonly<{id:string;date:string;side:AsrlmSide;amountPaise:number;reference:string;ledgerFolio:string;particulars:string;kind:'cash'|'contra';category?:FinacleCashCategory;sourceIndex?:number}>
+export const FINACLE_CASH_RECORD_LIMIT=1000
+function cashText(s:string,max:number,required=true){
+ if(typeof s!=='string'||s.length>max||s!==s.trim()||/[\u0000-\u001f\u007f]/u.test(s)||(required&&!s))throw Error('FINACLE_CASH_EVIDENCE')
+ return s
+}
+function cashAmount(n:number,zero=false){
+ if(!Number.isSafeInteger(n)||n<0||(!zero&&n===0)||n>1_000_000_000_000)throw Error('FINACLE_CASH_AMOUNT')
+ return n
+}
+export function projectFinacleCashSupplement(statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,supplement:FinacleCashSupplement){
+ const draft=finacleAnnualDraft(statement,period,reviewed)
+ if(supplement.mode!=='verified-cash'||supplement.reviewed!==true||supplement.sourceSha256!==statement.sourceSha256||supplement.periodStart!==period.startMonth)throw Error('FINACLE_CASH_REVIEW_REQUIRED')
+ cashAmount(supplement.openingCashPaise,true);cashAmount(supplement.closingCashPaise,true)
+ cashText(supplement.openingEvidence,120);cashText(supplement.closingEvidence,120)
+ if(!Array.isArray(supplement.records)||supplement.records.length>FINACLE_CASH_RECORD_LIMIT)throw Error('FINACLE_CASH_LIMIT')
+ const first=draft.months[0]!.first,last=draft.months.at(-1)!.last
+ const indexed=new Map(draft.months.flatMap(m=>m.weeks.flatMap(w=>w.transactions)).map(t=>[t.sourceIndex,t]))
+ const ids=new Set<string>(),references=new Set<string>(),links=new Set<number>(),movements:CashMovement[]=[]
+ let previous='',balance=supplement.openingCashPaise,receipts=0,payments=0
+ for(const record of supplement.records){
+   if(record.verified!==true||!record.id||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(record.id)||ids.has(record.id))throw Error('FINACLE_CASH_ID')
+   ids.add(record.id)
+   const date=annualDate(record.date)
+   if(date<first||date>last||date<previous)throw Error('FINACLE_CASH_ORDER')
+   previous=date
+   const reference=cashText(record.reference,80),folio=cashText(record.ledgerFolio,80,false),particulars=cashText(record.particulars,120,false)
+   // Distinct document/line reference for each cash movement, including
+   // multiple uses of one voucher via an explicit line suffix.
+   if(references.has(reference))throw Error('FINACLE_CASH_DUPLICATE_REFERENCE')
+   references.add(reference)
+   let movement:CashMovement
+   if(record.kind==='cash'){
+     if(!Object.hasOwn(FINACLE_CASH_CATEGORIES,record.category))throw Error('FINACLE_CASH_CATEGORY')
+     movement={id:record.id,date,side:FINACLE_CASH_CATEGORIES[record.category].side,amountPaise:cashAmount(record.amountPaise),reference,ledgerFolio:folio,particulars,kind:'cash',category:record.category}
+   }else if(record.kind==='contra'){
+     const t=indexed.get(record.sourceIndex)
+     if(!t||links.has(record.sourceIndex)||t.ledgerDate!==date)throw Error('FINACLE_CASH_CONTRA_LINK')
+     links.add(record.sourceIndex)
+     movement={id:record.id,date,side:t.side==='receipt'?'payment':'receipt',amountPaise:cashAmount(t.bankPaise),reference,ledgerFolio:folio,particulars,kind:'contra',sourceIndex:record.sourceIndex}
+   }else throw Error('FINACLE_CASH_KIND')
+   if(movement.side==='receipt'){receipts=annualSum(receipts,movement.amountPaise);balance=annualSum(balance,movement.amountPaise)}
+   else{payments=annualSum(payments,movement.amountPaise);balance-=movement.amountPaise;if(balance<0)throw Error('FINACLE_CASH_INSUFFICIENT_'+record.id)}
+   cashAmount(balance,true);movements.push(Object.freeze(movement))
+ }
+ if(balance!==supplement.closingCashPaise)throw Error('FINACLE_CASH_CLOSING_BALANCE')
+ let opening=supplement.openingCashPaise
+ const months=draft.months.map(m=>{
+   const rows=movements.filter(t=>t.date>=m.first&&t.date<=m.last)
+   let credit=0,debit=0
+   for(const row of rows)if(row.side==='receipt')credit=annualSum(credit,row.amountPaise);else debit=annualSum(debit,row.amountPaise)
+   const closing=annualSum(opening,credit)-debit
+   if(!Number.isSafeInteger(closing)||closing<0)throw Error('FINACLE_CASH_MONTH_BALANCE')
+   const result=Object.freeze({month:m.month,openingCashPaise:opening,receiptPaise:credit,paymentPaise:debit,closingCashPaise:closing,movements:Object.freeze(rows)})
+   opening=closing;return result
+ })
+ return Object.freeze({mode:'verified-cash' as const,months:Object.freeze(months),openingCashPaise:supplement.openingCashPaise,closingCashPaise:balance,receiptPaise:receipts,paymentPaise:payments,contraCount:links.size,
+  movements:Object.freeze(movements),postingAuthorized:false as const,completeCashBook:false as const})
+}
