@@ -1721,3 +1721,23 @@ test('annual register continuations repeat nonfinancial week context and keep su
    }
  }
 })
+
+
+test('reconciled repeated bank observations remain intact and expose original source indices for review',()=>{
+ const row=(depositPaise:number,withdrawalPaise:number,balancePaise:number,narrative:string,page:number)=>({ledgerDate:'2025-01-02',valueDate:'2025-01-02',instrument:null,narrative,depositPaise,withdrawalPaise,balancePaise,sourcePageStart:page,sourcePageEnd:page})
+ const rows=[row(100,0,1100,'SYNTHETIC credit',1),row(0,100,1000,'SYNTHETIC debit',1),row(100,0,1100,'SYNTHETIC credit',2),row(100,0,1200,'SYNTHETIC credit',2)]
+ const statement:FinacleBankStatement={sourceSha256:'e'.repeat(64),pageCount:2,order:'oldest-first',openingBankPaise:1000,closingBankPaise:1200,rows}
+ const before=JSON.stringify(statement),draft=projectFinacleBankDraft(statement)
+ assert.deepEqual(draft.duplicateCandidates,[[0,2]])
+ assert.equal(draft.transactionCount,4)
+ assert.deepEqual([draft.depositPaise,draft.withdrawalPaise,draft.closingBankPaise],[300,100,1200])
+ assert.ok(Object.isFrozen(draft.duplicateCandidates)&&Object.isFrozen(draft.duplicateCandidates[0]))
+ assert.equal(JSON.stringify(statement),before)
+ const reversed={...statement,order:'newest-first' as const,rows:[...rows].reverse().map(r=>({...r,sourcePageStart:3-r.sourcePageStart,sourcePageEnd:3-r.sourcePageEnd}))}
+ const other=projectFinacleBankDraft(reversed)
+ assert.deepEqual(other.duplicateCandidates,[[1,3]])
+ assert.equal(other.transactionCount,4)
+ assert.equal(other.closingBankPaise,1200)
+ assert.deepEqual(projectFinacleBankDraft({...statement,rows:[rows[0]!],closingBankPaise:1100}).duplicateCandidates,[])
+ assert.throws(()=>projectFinacleBankDraft({...statement,rows:[rows[0]!,rows[0]!],closingBankPaise:1100}),/FINACLE_RUNNING_BALANCE/)
+})

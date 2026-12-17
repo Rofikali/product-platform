@@ -987,13 +987,20 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  const pdfPages=statement.pdfPages===undefined?undefined:validateAccountingPdfBatch(statement.sourceSha256,statement.pdfPages,'bank')
  if(pdfPages&&pdfPages.length!==statement.pageCount)fail('PDF_PAGE_COUNT')
  if(!amount(statement.openingBankPaise)||!amount(statement.closingBankPaise)||!Array.isArray(statement.rows)||statement.rows.length>FINACLE_BANK_ROW_LIMIT)fail('BOUNDS')
+ // Exact repeated observations can be legitimate after intervening opposite
+ // movements. Surface source indices for human review; never delete them.
+ const observations=new Map<string,number[]>()
  let previousPage=1,previousEnd=1
  for(const [i,r] of statement.rows.entries()){
    if(!date(r.ledgerDate)||!date(r.valueDate)||!bounded(r.narrative,500)||(r.instrument!==null&&!bounded(r.instrument,80)))fail('ROW_FIELDS_'+(i+1))
    if(!amount(r.depositPaise)||!amount(r.withdrawalPaise)||!amount(r.balancePaise)||((r.depositPaise>0)===(r.withdrawalPaise>0)))fail('ROW_AMOUNT_'+(i+1))
    if(!Number.isInteger(r.sourcePageStart)||!Number.isInteger(r.sourcePageEnd)||r.sourcePageStart<previousPage||r.sourcePageStart<previousEnd||r.sourcePageEnd<r.sourcePageStart||r.sourcePageEnd-r.sourcePageStart>1||r.sourcePageEnd>statement.pageCount)fail('ROW_SOURCE_'+(i+1))
    previousPage=r.sourcePageStart;previousEnd=r.sourcePageEnd
+   const key=JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise])
+   const group=observations.get(key)
+   if(group)group.push(i);else observations.set(key,[i])
  }
+ const duplicateCandidates=Object.freeze([...observations.values()].filter(g=>g.length>1).map(g=>Object.freeze(g)))
  const indexed=statement.rows.map((row,index)=>({row,sourceIndex:index}))
  if(statement.order==='newest-first')indexed.reverse()
  let balance=statement.openingBankPaise,deposits=0,withdrawals=0,previousDate=''
@@ -1018,7 +1025,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  return Object.freeze({
    scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,...(pdfPages?{pdfPages}:{}),
    openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
-   transactionCount:indexed.length,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
+   transactionCount:indexed.length,duplicateCandidates,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
  })
 }
