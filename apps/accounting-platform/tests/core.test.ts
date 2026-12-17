@@ -1640,3 +1640,27 @@ test('full-year participant ledger reconciles cash and bank, requires evidence f
  assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:records.map((t,i)=>i===2?{...t,kind:'cash' as const,category:'instalment' as const,amountPaise:200}:t)}),/PARTY_UNSPLIT_INSTALMENT/)
  assert.throws(()=>run({parties:[{...party,participant:'M02'}]}),/PARTY_CASH_LINK/)
 })
+
+
+test('bank row tilt compensation preserves source words and column boundaries',()=>{
+ const width=1000,height=1000,tilt=2
+ const layout={top:100,bottom:900,edges:[0,140,280,420,560,700,840,1000]}
+ const truth=[['01-02-2025','01-02-2025','SYN1','','10.00 Cr','110.00 Cr','Synthetic'],['02-02-2025','02-02-2025','SYN2','5.00 Dr','','105.00 Cr','Payment']]
+ const lines=truth.flatMap((row,i)=>row.flatMap((value,column)=>{
+   if(!value)return []
+   const x=layout.edges[column]!+5,w=70,h=10
+   const y=Math.round(250+i*130+Math.tan(tilt*Math.PI/180)*(x+w/2-width/2)-h/2)
+   return [[5,1,1,1,i+1,column+1,x,y,w,h,90,value].join('\t')]
+ }))
+ const tsv=lines.join('\n')
+ const baseline=extractFinaclePageLines(tsv,width,height,1,layout)
+ assert.ok(baseline.fragments.length>2)
+ const adjusted=extractFinaclePageLines(tsv,width,height,1,{...layout,rowTiltDegrees:tilt})
+ assert.deepEqual(adjusted.fragments.map(f=>f.cells),truth)
+ assert.deepEqual(adjusted.unplaced,[])
+ assert.equal(assembleFinacleLines(adjusted.fragments,1).length,2)
+ assert.deepEqual(extractFinaclePageLines(tsv,width,height,1,{...layout,rowTiltDegrees:0}),baseline)
+ for(const bad of [NaN,Infinity,3.1,-3.1,0.05])assert.throws(()=>extractFinaclePageLines(tsv,width,height,1,{...layout,rowTiltDegrees:bad}),/FINACLE_ROW_TILT/)
+ const crossing=[5,1,1,1,1,1,135,300,15,10,90,'Crosses'].join('\t')
+ assert.deepEqual(extractFinaclePageLines(tsv+'\n'+crossing,width,height,1,{...layout,rowTiltDegrees:tilt}).unplaced,['Crosses'])
+})
