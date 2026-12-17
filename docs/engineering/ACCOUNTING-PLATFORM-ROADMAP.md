@@ -483,3 +483,15 @@ PR #224 merged at 96c90a4bf1db84a2e839495a7de8d2a587384973 after six successful 
 | ACC-41C | Candidate | Review-gated UI and combined nine-column exports, incomplete bank coverage flags. |
 | ACC-41D | Pending verification | Core and Chromium tests, exact head CI, required review. |
 | ACC-42 | Pending | Independent practice generator with marked simulated records and no real journal access. |
+
+
+### ACC-42 — Independent practice cash-book generator (candidate, 2026-12-17)
+ACC-41 PR #225 merged at 6fab9714891b31a682826b995e6c7594ce127bec after six exact-head workflows passed, including ACCOUNTING_BANK_CASH_CONTRA_PASS and actual selected-month PDF; all six main push workflows also passed. ACC-42 adds a separate sample-only workspace, not a bank-document or journal import mode. Configure SHG/VO, January/April year, 1–16 fictitious participants, weekly meeting weekday, savings, opening fictional own fund, one optional loan with six exact principal instalments and specified interest, monthly expenses and cash-to-bank contra. Use UTC calendar scheduling (52/53 actual weekdays), existing immutable integer-paise journal checks in an internal disposable project, and the compiled ASRLM column/row policy. Aggregate savings per simulated meeting in registers while retaining per-participant closing balances. Reject negative cash and invalid parameters. Return only sample reports and totals, not a Project, journal entries, import, backup or source identity. Mark each PDF/PNG/JPEG page SAMPLE / PRACTICE / NOT AN ACTUAL ACCOUNT RECORD; no access to existing bookkeeping controls in sample mode. Settings edits or exit revoke sample exports. Browser regression compares actual pre/post bookkeeping backup, parses the downloaded sample annual A4 PDF, verifies PNG and 19-slot layout. Require ACCOUNTING_PRACTICE_ISOLATION_PASS on exact candidate CI. This is a bounded synthetic scenario, not generalized loan servicing, government-approved form, actual account record or independent OCR/physical print evidence. No new dependencies, paid services or production deployment. Continue separate actual-source admission, meeting/calendar configuration, loan/member ledger workflow, larger PDF security and physical acceptance. Use existing exact-main CI → Ubuntu Docker loopback preview.
+
+| Milestone | State | Acceptance |
+| --- | --- | --- |
+| ACC-41 | Merged and CI verified | Both contra directions, actual month PDF and main push CI. |
+| ACC-42A | Candidate | Deterministic independent annual scenario and per-participant totals. |
+| ACC-42B | Candidate | Isolated UI and sample-marked PDF/PNG/JPEG. |
+| ACC-42C | Pending | Exact-head domain/browser acceptance and merge. |
+| ACC-43 | Pending | Real-data member/loan ledger integration and independently reviewed configurations. |
