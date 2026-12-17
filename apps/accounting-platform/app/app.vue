@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
-import {BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -95,7 +95,7 @@ function togglePractice(){
  practiceOpen.value=!practiceOpen.value
 }
 const sourceMode=ref<'cashbook'|'bank'>('cashbook')
-type BankPage={name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;unplaced:string[]}
+type BankPage={name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<{page:number;cells:string[]}[]>([])
 const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=ref('')
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
@@ -270,6 +270,43 @@ function projectBankPage(index:number){
    page.unplaced=result.unplaced;invalidateBankReview()
  }catch(e){invalidateBankReview();bankError.value=e instanceof Error?e.message:'FINACLE_LAYOUT'}
 }
+async function retryBankRecognition(index:number,mode:FinaclePreprocessMode){
+ const page=bankPages.value[index]
+ if(!page?.sourceBlob||page.recognition!=='ocr'||uploadBusy.value||imageBusy.value||ocrBusy.value||imageExportBusy.value)return
+ const epoch=bankEpoch;uploadBusy.value=true;bankError.value='';invalidateBankReview()
+ const current=()=>epoch===bankEpoch&&bankPages.value[index]===page
+ let bitmap:ImageBitmap|undefined,canvas:HTMLCanvasElement|undefined
+ try{
+   bankStatus.value='Preparing local OCR retry…'
+   bitmap=await createImageBitmap(page.sourceBlob)
+   if(!current())return
+   if(bitmap.width!==page.width||bitmap.height!==page.height)throw Error('FINACLE_PREPROCESS_GEOMETRY')
+   canvas=document.createElement('canvas');canvas.width=page.width;canvas.height=page.height
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('FINACLE_PREPROCESS_CANVAS')
+   ctx.drawImage(bitmap,0,0);bitmap.close();bitmap=undefined
+   const image=ctx.getImageData(0,0,page.width,page.height),processed=finaclePreprocessPixels(image.data,page.width,page.height,mode)
+   image.data.set(processed.pixels);ctx.putImageData(image,0,0)
+   const blob=await new Promise<Blob>((resolve,reject)=>canvas!.toBlob(v=>v?resolve(v):reject(Error('FINACLE_PREPROCESS_ENCODE')),'image/png'))
+   canvas.width=canvas.height=0;canvas=undefined
+   if(blob.size>12*1024*1024)throw Error('FINACLE_PREPROCESS_LIMIT')
+   const digest=await sha256(blob);if(!current())return
+   ocrLanguage.value='eng';bankStatus.value='Recognizing processed candidate locally…'
+   await recognizeImage(undefined,true,{blob,digest})
+   if(!current())return
+   if(ocrError.value||ocrSource.value!==digest||!ocrGeometry.value)throw Error(ocrError.value||'FINACLE_PREPROCESS_OCR')
+   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:Number(page.rowTiltDegrees??0)}
+   const result=extractFinaclePageLines(ocrGeometry.value,page.width,page.height,index+1,layout)
+   page.tsv=ocrGeometry.value;page.unplaced=result.unplaced;page.retryNotice=mode+' · SHA-256 '+digest
+   bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
+   bankStatus.value='OCR retry complete. Compare every candidate field against the unchanged source.'
+ }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_PREPROCESS_FAILED';bankStatus.value='OCR retry failed; previous fragments retained.'}}
+ finally{bitmap?.close();if(canvas)canvas.width=canvas.height=0;uploadBusy.value=false;clearImage()}
+}
+function restoreBankRecognition(index:number){
+ const page=bankPages.value[index];if(!page?.originalTsv||uploadBusy.value||imageExportBusy.value)return
+ page.tsv=page.originalTsv;page.retryNotice='';projectBankPage(index)
+ bankStatus.value='Original OCR words restored using current table boundaries. Compare every field.'
+}
 function useScannedBankLayout(index:number,kind:'first'|'continuation'){
  const page=bankPages.value[index];if(!page||uploadBusy.value)return
  const layout=finacleScannedLayout(kind)
@@ -351,7 +388,7 @@ async function selectBankImages(event:Event){
        // Keep conflicts visible; prefer the spatial raw spelling for identical values.
        for(const candidate of [...spatial,...textual])if(!bankHeaderCandidates.value.some(c=>c.page===candidate.page&&c.kind===candidate.kind&&c.paise===candidate.paise))bankHeaderCandidates.value.push(candidate)
      }catch{bankHeaderNotice.value='Header suggestions unavailable for at least one page. Enter balances from the source manually.'}
-     const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),recognition:'ocr' as const,tsv:ocrGeometry.value,width,height,...layout,headerTop,unplaced:[] as string[]}
+     const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),recognition:'ocr' as const,sourceBlob:blob,originalTsv:ocrGeometry.value,tsv:ocrGeometry.value,width,height,...layout,headerTop,unplaced:[] as string[]}
      bankPages.value.push(page)
      const result=extractFinaclePageLines(page.tsv,width,height,index+1,{top:layout.top,bottom:layout.bottom,edges:layout.edges.split(',').map(Number)})
      bankPages.value[index]!.unplaced=result.unplaced
@@ -1081,9 +1118,9 @@ function clearRecognition(){
  ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft='';retryRaw.value='';rawOcr.value=null;qualityReference.value='';qualityResult.value=null;qualityError.value=''
 }
 async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob:Blob;digest:string},asrlmDraftItem?:UploadDraft){
- if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
+ if(ocrBusy.value||imageBusy.value||(!asrlmInput&&(!preparedBlob||!previewDigest.value)))return
  if(retry){ocrReviewed.value=false;invalidateMapping();ocrError.value='';retryRaw.value=''}else clearRecognition()
- const ticket=++ocrGeneration,blob=asrlmInput?.blob??preparedBlob,digest=asrlmInput?.digest??previewDigest.value
+ const ticket=++ocrGeneration,blob=asrlmInput?.blob??preparedBlob!,digest=asrlmInput?.digest??previewDigest.value
  const lang=retry?(retry.field==='date'?'asm':'eng'):ocrLanguage.value
  ocrBusy.value=true;ocrStatus.value='Loading local OCR assets'
  let worker:typeof ocrWorker=null, timer:ReturnType<typeof setTimeout>|undefined
@@ -1634,6 +1671,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <label v-if="page.recognition!=='pdf-text'">Row tilt (degrees) <input v-model.number="page.rowTiltDegrees" type="number" min="-3" max="3" step="0.1" :disabled="uploadBusy"></label><p v-if="page.recognition!=='pdf-text'">Optional: use the visible row angle, positive when text descends to the right. Changes grouping only, not text or columns. Reproject and compare every cell; prior edits on this page are replaced.</p>
           <button type="button" :disabled="uploadBusy" @click="projectBankPage(index)">Reproject page {{index+1}}</button>
         </details>
+        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankRecognition(index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
         <p v-if="page.unplaced.length">Unplaced words: {{page.unplaced.join(' · ')}}. Compare and restore any missing source fields below.</p>
       </div>
       <template v-if="bankPages.length">
