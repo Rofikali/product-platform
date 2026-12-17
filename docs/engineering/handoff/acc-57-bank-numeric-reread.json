@@ -22,6 +22,11 @@
   ],
   "verification": [
     {
+      "status": "failed",
+      "claim": "Initial ACC-57 browser interaction",
+      "evidence": "Run 50048865720 job 154289807080: neighboring input intercepted pointer. CSS correction; rerun required."
+    },
+    {
       "status": "pending",
       "claim": "Exact-head domain and browser tests",
       "evidence": "All applicable GitHub workflows required; abstention is not recognition accuracy."
