@@ -1,5 +1,5 @@
 // Browser-independent, immutable, integer-paise journal. Training policies only.
-import type { ProfileId } from './config.ts'
+import type { ProfileId, AsrlmFormat } from './config.ts'
 export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'withdrawal'|'expense'|'bank-expense'|'savings-refund'|'bank-savings-refund'|'bank-savings'|'bank-principal'|'bank-interest'|'bank-loan'
 export type Account='cash'|'bank'|'loan'|'savings'|'interest'|'expense'|'fund'
 export type Line=Readonly<{account:Account;debit:number;credit:number;party?:string}>
@@ -597,4 +597,91 @@ export function restoreYearEndPackage(text:string):Readonly<{closed:Project;open
  opening.opening.cash!==expected.opening.cash||opening.opening.bank!==expected.opening.bank||opening.opening.fund!==expected.opening.fund||
  !sameMap(opening.opening.loans,expected.opening.loans)||!sameMap(opening.opening.savings,expected.opening.savings))return reject('YEAR_END_OPENING_MISMATCH')
  return Object.freeze({closed,opening})
+}
+
+
+// Isolated deterministic practice scenarios. Internal journal replay uses the
+// same invariant checks, but no Project, backup, source identity or posting API
+// is returned to the caller. All outputs are explicitly fictitious.
+export type PracticeSettings=Readonly<{profile:ProfileId;year:number;startMonth:1|4;participants:number;meetingWeekday:number;weeklySavingsPaise:number;openingCashPaise:number;loanPaise:number;monthlyInterestPaise:number;monthlyExpensePaise:number;monthlyDepositPaise:number}>
+export const PRACTICE_NOTICE='SAMPLE / PRACTICE / NOT AN ACTUAL ACCOUNT RECORD'
+export type PracticePage=Readonly<{month:string;side:'receipt'|'payment';part:number;parts:number;rows:readonly (readonly string[])[]}>
+const practiceKinds:Readonly<Partial<Record<Kind,readonly [string,string]>>>=Object.freeze({
+ savings:['Weekly savings','সাপ্তাহিক জমা'],principal:['Loan principal recovery','ঋণৰ মূলধন আদায়'],interest:['Loan interest','ঋণৰ সুদ'],loan:['Loan disbursement','ঋণ প্ৰদান'],expense:['General expenses','সাধাৰণ খৰচ'],deposit:['C — Cash-to-bank transfer','C — বেংকত নগদ জমা']
+})
+export function generatePracticeBook(settings:PracticeSettings,format:AsrlmFormat,language:'en'|'as'='en'){
+ const s=settings
+ if(!['SHG','VO'].includes(s.profile)||!['en','as'].includes(language)||!Number.isInteger(s.year)||s.year<2000||s.year>2098||![1,4].includes(s.startMonth)||!Number.isInteger(s.participants)||s.participants<1||s.participants>16||!Number.isInteger(s.meetingWeekday)||s.meetingWeekday<0||s.meetingWeekday>6)reject('PRACTICE_SETTINGS')
+ for(const n of [s.weeklySavingsPaise,s.openingCashPaise,s.loanPaise,s.monthlyInterestPaise,s.monthlyExpensePaise,s.monthlyDepositPaise])if(!Number.isSafeInteger(n)||n<0||n>100_000_000)reject('PRACTICE_AMOUNT_LIMIT')
+ if(s.weeklySavingsPaise===0||(s.loanPaise===0&&s.monthlyInterestPaise!==0)||(s.loanPaise>0&&s.loanPaise<6))reject('PRACTICE_AMOUNT')
+ const iso=(d:Date)=>d.toISOString().slice(0,10),first=new Date(Date.UTC(s.year,s.startMonth-1,1)),end=new Date(Date.UTC(s.year,s.startMonth+11,0))
+ const start=iso(first),last=iso(end),months=Array.from({length:12},(_,i)=>iso(new Date(Date.UTC(s.year,s.startMonth-1+i,1))).slice(0,7))
+ const parties=Array.from({length:s.participants},(_,i)=>(s.profile==='SHG'?'M':'SHG')+String(i+1).padStart(2,'0'))
+ const meetings:string[]=[]
+ for(let t=first.getTime();t<=end.getTime();t+=86400000){const d=new Date(t);if(d.getUTCDay()===s.meetingWeekday)meetings.push(iso(d))}
+ type Scheduled={date:string;kind:Kind;amount:number;party?:string;meetingDate?:string;priority:number}
+ const schedule:Scheduled[]=[]
+ for(const date of meetings)for(const party of parties)schedule.push({date,kind:'savings',amount:s.weeklySavingsPaise,party,meetingDate:date,priority:0})
+ if(s.loanPaise){
+   schedule.push({date:months[0]+'-15',kind:'loan',amount:s.loanPaise,party:parties[0]!,priority:2})
+   for(let i=1;i<=6;i++){
+     const principal=Math.floor(s.loanPaise/6)+(i<=s.loanPaise%6?1:0)
+     schedule.push({date:months[i]+'-15',kind:'principal',amount:principal,party:parties[0]!,priority:1})
+     if(s.monthlyInterestPaise)schedule.push({date:months[i]+'-15',kind:'interest',amount:s.monthlyInterestPaise,party:parties[0]!,priority:1})
+   }
+ }
+ for(const [i,month] of months.entries()){
+   const date=iso(new Date(Date.UTC(s.year,s.startMonth+i,0)))
+   if(s.monthlyExpensePaise)schedule.push({date,kind:'expense',amount:s.monthlyExpensePaise,priority:3})
+   if(s.monthlyDepositPaise)schedule.push({date,kind:'deposit',amount:s.monthlyDepositPaise,priority:4})
+ }
+ schedule.sort((a,b)=>a.date.localeCompare(b.date)||a.priority-b.priority)
+ if(schedule.length>JOURNAL_ENTRY_LIMIT)reject('PRACTICE_ENTRY_LIMIT')
+ let practice=createProject(s.profile,'PRACTICE-ONLY',start,last,{cash:s.openingCashPaise,bank:0,loans:{},savings:{},fund:s.openingCashPaise})
+ const inputs:Input[]=schedule.map(({priority,...x},i)=>({...x,id:'P'+(i+1),reference:'SAMPLE-'+(i+1),verified:true}))
+ for(let i=0;i<inputs.length;i+=50)practice=postBatch(practice,inputs.slice(i,i+50),true)
+ const result=projectViews(practice),summary=result.summary
+ const label=(en:string,as:string)=>language==='as'?as:en
+ const headers=format.columns.map((c,i)=>language==='as'?c.label:['Date','Particulars','General ledger folio','Reference','Cash','Bank','Total'][i]!)
+ const headings=Object.freeze(headers.flatMap((v,i)=>i===4||i===5?[v+' '+(language==='as'?'টকা':'(Rs)'),language==='as'?'পইচা':'Paise']:[v]))
+ const money=(n:number)=>Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
+ const split=(n:number|null)=>n===null?['','']:[Math.floor(n/100).toLocaleString('en-IN'),String(n%100).padStart(2,'0')]
+ const day=(date:string)=>date?date.slice(8)+'/'+date.slice(5,7)+'/'+date.slice(2,4):''
+ const row=(date:string,name:string,cash:number|null=null,bank:number|null=null,reference='')=>Object.freeze([day(date),name,'',reference,...split(cash),...split(bank),cash===null&&bank===null?'':money(sum([cash??0,bank??0]))])
+ const pages:PracticePage[]=[]
+ let cash=s.openingCashPaise,bank=0
+ for(const month of months){
+   const movements=summary.rows.filter(r=>r.entry.date.startsWith(month))
+   const receipts=sum(movements.map(r=>r.receipt)),payments=sum(movements.map(r=>r.payment)),bankReceipts=sum(movements.map(r=>r.bankReceipt)),bankPayments=sum(movements.map(r=>r.bankPayment))
+   const endCash=checked(cash+receipts-payments),endBank=checked(bank+bankReceipts-bankPayments)
+   for(const side of ['receipt','payment'] as const){
+     const rows:(readonly string[])[]=[]
+     if(side==='receipt')rows.push(row('',label('Opening balance','আগৰ জমা'),cash,bank))
+     const maxDay=Number(iso(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0))).slice(8))
+     for(let week=0;week<5;week++){
+       const from=week*7+1,to=Math.min(maxDay,from+6);if(from>maxDay)break
+       rows.push(row('',label('Week '+(week+1),'সপ্তাহ '+(week+1))+' ('+from+'–'+to+')'))
+       const items=movements.filter(r=>{const d=Number(r.entry.date.slice(8));return d>=from&&d<=to&&(side==='receipt'?r.receipt||r.bankReceipt:r.payment||r.bankPayment)})
+       for(let i=0;i<items.length;i++){
+         const r=items[i]!,e=r.entry
+         if(e.kind==='savings'&&side==='receipt'){
+           const group=items.filter(x=>x.entry.kind==='savings'&&x.entry.date===e.date)
+           if(group[0]!==r)continue
+           rows.push(row(e.date,label('Weekly savings','সাপ্তাহিক জমা')+' ('+group.length+' × ₹'+money(s.weeklySavingsPaise)+')',sum(group.map(x=>x.receipt)),null,'SAMPLE meeting'))
+         }else{
+           const names=practiceKinds[e.kind]
+           const name=(names?names[language==='as'?1:0]:e.kind)+(e.party?' · '+e.party:'')
+           rows.push(row(e.date,name,side==='receipt'?(r.receipt||null):(r.payment||null),side==='receipt'?(r.bankReceipt||null):(r.bankPayment||null),e.reference))
+         }
+       }
+     }
+     if(side==='receipt')rows.push(row('',label('Total available','মুঠ জমা'),sum([cash,receipts]),sum([bank,bankReceipts])))
+     else rows.push(row('',label('Total payments','মুঠ খৰচ'),payments,bankPayments),row('',label('Closing balance','হাতত থকা জমা'),endCash,endBank),row('',label('Grand total','সৰ্বমুঠ'),sum([payments,endCash]),sum([bankPayments,endBank])))
+     const parts=Math.ceil(rows.length/format.rowsPerPage)
+     for(let i=0;i<parts;i++){const cells=rows.slice(i*format.rowsPerPage,(i+1)*format.rowsPerPage);while(cells.length<format.rowsPerPage)cells.push(row('',''));pages.push(Object.freeze({month,side,part:i+1,parts,rows:Object.freeze(cells)}))}
+   }
+   cash=endCash;bank=endBank
+ }
+ if(cash!==summary.cash||bank!==summary.bank||summary.loans!==0)reject('PRACTICE_RECONCILIATION')
+ return Object.freeze({mode:'practice-only' as const,notice:PRACTICE_NOTICE,settings:Object.freeze({...s}),start,end:last,headings,pages:Object.freeze(pages),meetings:Object.freeze(meetings),participantBalances:Object.freeze(summary.partyBalances.map(x=>Object.freeze({...x}))),totals:Object.freeze({openingCash:s.openingCashPaise,cash,bank,savings:summary.savings,loans:summary.loans,interest:summary.interest,expenses:summary.expenses,surplus:summary.surplus,assets:summary.assets,entries:inputs.length}),postingAuthorized:false as const})
 }

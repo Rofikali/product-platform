@@ -1,0 +1,70 @@
+{
+  "id": "acc-42-isolated-practice",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Isolated, clearly marked annual SHG/VO sample generation and document exports",
+  "baseline": "6fab9714891b31a682826b995e6c7594ce127bec",
+  "objective": "Generate fictitious configurable twelve-month cash book without uploading, changing, or importing the real bookkeeping project.",
+  "changes": [
+    "Deterministic internal sample journal and validated calendar, member savings, loan and contra schedules",
+    "Standalone practice workspace with explicit sample-only PDF/PNG/JPEG and invalidation on edits or exit",
+    "Core regression and real Chromium annual PDF and PNG; compare actual pre/post existing project backup"
+  ],
+  "decisions": [
+    {
+      "decision": "Reuse immutable journal checks in a disposable project, returning only report projections",
+      "reason": "Verify accounting equations without giving the sample an import or posting path."
+    },
+    {
+      "decision": "Use actual weekday dates and six-month optional fixed principal schedule",
+      "reason": "Avoid fake 52-week assumptions and rounding drift; bounded sample not universal lending model."
+    },
+    {
+      "decision": "Separate practice settings and assets in memory",
+      "reason": "No source evidence, project mutation, storage or backend."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-41 exact-head and main CI",
+      "evidence": "PR #225, candidate job 154131068042, main merge 6fab9714891b31a682826b995e6c7594ce127bec, main run 50002704603."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-42 candidate source/typecheck/browser and sample isolation",
+      "evidence": "Synthetic regression committed; ACCOUNTING_PRACTICE_ISOLATION_PASS required."
+    },
+    {
+      "status": "not-run",
+      "claim": "Physical print and actual owner acceptance",
+      "evidence": "Separate verified exact-main Docker preview."
+    }
+  ],
+  "risks": [
+    "Generated sample uses one optional loan and fixed interest rather than general loan servicing.",
+    "User-visible Assamese wording and physical printing need owner review.",
+    "Annual output is raster PDF; no actual account record or source OCR evidence."
+  ],
+  "rollback": "Reviewed revert of ACC-42 only; ACC-40 and ACC-41 remain intact.",
+  "next": [
+    {
+      "task": "Verify exact candidate and review merge",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows and actual practice PDF/PNG, unchanged backup marker."
+    },
+    {
+      "task": "Improve actual member/loan ledger and meeting schedule configuration",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Source reviewed, separate from synthetic generation and verified against journal invariants."
+    },
+    {
+      "task": "Verify physical Windows Chrome and A4 print",
+      "status": "pending",
+      "owner": "Owner/Codex",
+      "acceptance": "Exact successful main artifact via existing Docker runbook."
+    }
+  ]
+}
