@@ -1065,6 +1065,52 @@ export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):n
  }
  return bands.length===1?bands[0]!:null
 }
+// Advisory column boundaries from one unambiguous seven-label OCR header.
+// Exact labels only; no inferred missing columns, physical grid or financial facts.
+export function suggestFinacleColumnLayout(tsv:string,width:number,height:number,bottom:number,tilt=0):FinacleLayout|null{
+ if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isSafeInteger(bottom)||bottom<1||bottom>1000||!Number.isFinite(tilt)||Math.abs(tilt)>3)return null
+ type Word={left:number;right:number;top:number;bottom:number;center:number;label:string}
+ const words:Word[]=[],slope=Math.tan(tilt*Math.PI/180)
+ const lines=tsv.trimEnd().split(/\r?\n/);if(lines.length>5001)return null
+ for(const line of lines){
+   const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
+   const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<60||confidence>100)continue
+   const label=p[11]!.trim().toLowerCase().replace(/\s+/g,' ')
+   if(!label||label.length>120)continue
+   words.push({left:x,right:x+w,top:y,bottom:y+h,center:y+h/2-slope*(x+w/2-width/2),label})
+   if(words.length>2000)return null
+ }
+ const anchors=words.filter(w=>w.label==='ledger'||w.label==='ledger date')
+ if(!anchors.length||anchors.length>12)return null
+ const candidates:FinacleLayout[]=[]
+ const labels=['ledger date','value date','instrument','withdrawal','deposit','balance','narrative']
+ for(const anchor of anchors){
+   const band=words.filter(w=>Math.abs(w.center-anchor.center)<=Math.min(w.bottom-w.top,anchor.bottom-anchor.top)*.6).sort((a,b)=>a.left-b.left)
+   const groups:{left:number;right:number;bottom:number}[]=[]
+   let cursor=0
+   for(const label of labels){
+     const first=band[cursor];if(!first)break
+     let end=first
+     if(first.label===label)cursor++
+     else if(band[cursor+1]&&first.label+' '+band[cursor+1]!.label===label&&first.right<=band[cursor+1]!.left){end=band[cursor+1]!;cursor+=2}
+     else break
+     groups.push({left:first.left,right:end.right,bottom:Math.max(first.bottom,end.bottom)})
+   }
+   if(groups.length!==7||cursor!==band.length||groups.some((g,i)=>i>0&&g.left-groups[i-1]!.right<width*.008))continue
+   const top=Math.ceil(Math.max(...groups.map(g=>g.bottom))*1000/height)
+   const edges=[0,...groups.slice(1).map((g,i)=>Math.round((g.left+groups[i]!.right)*500/width)),1000]
+   if(top>=bottom||edges.some((e,i)=>i>0&&e-edges[i-1]!<20))continue
+   const layout={top,bottom,edges,rowTiltDegrees:tilt}
+   // Require actual body observations without crossing any proposed boundary.
+   // This only tests recognized geometry, never source completeness.
+   try{
+     const projected=extractFinaclePageLines(tsv,width,height,1,layout)
+     if(!projected.unplaced.length&&projected.fragments.some(f=>f.cells[0]&&f.cells[1]&&f.cells[5]&&f.cells[6]))candidates.push(layout)
+   }catch{}
+ }
+ return candidates.length===1?candidates[0]!:null
+}
 export function extractFinaclePageLines(tsv:string,width:number,height:number,page:number,layout:FinacleLayout){
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_GEOMETRY_LIMIT')
  const {top,bottom,edges}=layout

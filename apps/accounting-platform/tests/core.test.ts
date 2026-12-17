@@ -1,4 +1,4 @@
-import {finaclePreprocessPixels} from '../src/config.ts'
+import {finaclePreprocessPixels,suggestFinacleColumnLayout} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1761,4 +1761,19 @@ test('fitted bank deskew corrects positive and negative slopes without changing 
  const image=new Uint8ClampedArray(w*h*4).fill(255)
  for(const a of [0,3.1,-3.1,NaN,Infinity])assert.throws(()=>finaclePreprocessPixels(image,w,h,'deskew-contrast',a),/PREPROCESS_ANGLE/)
  assert.throws(()=>finaclePreprocessPixels(image,w,h,'contrast',1),/PREPROCESS_ANGLE/)
+})
+
+test('advisory Finacle columns require a unique exact seven-label header and noncrossing recognized body',()=>{
+ const line=(text:string,x:number,y:number,w=50,confidence=95)=>[5,1,1,1,1,1,x,y,w,18,confidence,text].join('\t')
+ const header=[line('Ledger',20,300,40),line('date',65,300,30),line('Value date',160,300,65),line('Instrument',300,300,65),line('Withdrawal',440,300,75),line('Deposit',580,300),line('Balance',710,300),line('Narrative',840,300,65)]
+ const body=[line('02-03-2024',20,400,80),line('02-03-2024',160,400,80),line('001',300,400,30),line('10.00 Dr',440,400,65),line('115.00 Cr',710,400,70),line('SYNTHETIC',840,400,80)]
+ const source=[...header,...body].join('\n')
+ const layout=suggestFinacleColumnLayout(source,1000,1000,900)
+ assert.ok(layout);assert.equal(layout.top,318);assert.equal(layout.edges.length,8)
+ assert.deepEqual(extractFinaclePageLines(source,1000,1000,1,layout).fragments[0]?.cells,['02-03-2024','02-03-2024','001','10.00 Dr','','115.00 Cr','SYNTHETIC'])
+ assert.equal(suggestFinacleColumnLayout(source.replace('Withdrawal','Other'),1000,1000,900),null)
+ assert.equal(suggestFinacleColumnLayout([...header,...header.map(s=>s.replace('\t300\t','\t340\t')),...body].join('\n'),1000,1000,900),null)
+ assert.equal(suggestFinacleColumnLayout([...header,...body,line('crossing',125,420,70)].join('\n'),1000,1000,900),null)
+ assert.equal(suggestFinacleColumnLayout(source,1000,1000,310),null)
+ assert.equal(suggestFinacleColumnLayout(source,1000,1000,900,4),null)
 })

@@ -512,6 +512,11 @@ try{
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
  await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
  assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count());
+ const boundaryDetails=bank.getByText('Adjust transaction-table boundaries',{exact:true});await boundaryDetails.click();
+ const boundaryPanel=boundaryDetails.locator('..'),beforeEdges=await boundaryPanel.getByLabel('Eight column edges',{exact:true}).inputValue();
+ await boundaryPanel.getByRole('button',{name:'Suggest header column boundaries',exact:true}).click();
+ await bank.getByText('No unique safe header geometry found. Existing boundaries retained.',{exact:true}).waitFor();
+ assert.equal(await boundaryPanel.getByLabel('Eight column edges',{exact:true}).inputValue(),beforeEdges);await boundaryDetails.click();
  // Check and correct all visible fragments from the independently known source.
  while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
  const bankTruth=[['20-03-2024','20-03-2024','','10.00 Dr','','115.00 Cr','TRAINING cheque'],['02-03-2024','02-03-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']];
