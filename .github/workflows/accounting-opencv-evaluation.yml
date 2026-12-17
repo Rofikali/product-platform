@@ -25,10 +25,11 @@ jobs:
           echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Evaluate isolated OpenCV package and local OCR candidates
         run: node scripts/accounting-opencv-evaluation.mjs "$RUNNER_TEMP/accounting-opencv-evidence"
-      - name: Retain non-release synthetic evaluation evidence
+      - name: Retain non-release synthetic evaluation evidence (including rejection)
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: accounting-opencv-evaluation
           path: ${{ runner.temp }}/accounting-opencv-evidence/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 3
