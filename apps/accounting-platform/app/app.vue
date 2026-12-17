@@ -169,7 +169,7 @@ function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
  return {title:asrlmOrganisationLabel.value+' · '+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+page.month,
    headings:page.headings,widths:physicalColumns.map(c=>c.width),rows:page.rows,
    notes:[bankAnnualResult.value.report?.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+(bankAnnualResult.value.report?.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
-   'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256)]}
+   'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(bankAnnualResult.value.report?.cash?[...(page.month===bankAnnualResult.value.report.draft.months[0]!.month?['Opening cash evidence: '+bankAnnualResult.value.report.cash.openingEvidence]:[]),...(page.month===bankAnnualResult.value.report.draft.months.at(-1)!.month?['Closing cash evidence: '+bankAnnualResult.value.report.cash.closingEvidence]:[])]:[])]}
 }
 const bankAnnualExportStatus=ref('')
 watch([bankAnnualResult,bankAnnualMonth],()=>{bankAnnualExportStatus.value=''},{flush:'sync'})
@@ -194,7 +194,7 @@ async function prepareBankAnnualImage(page:FinacleAnnualPage,format:DocumentImag
  bankError.value=''
  try{
    await prepareDocumentImages(bankAnnualSheet(page),
-     format,'bank-annual-'+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
+     format,(result.cash?'cash-supplemented-':'bank-annual-')+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_IMAGE'}
 }
 function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
