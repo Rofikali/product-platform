@@ -507,3 +507,14 @@ ACC-42 PR #226 merged at 9e3b1f5ed9c0556692aab7186c02b8a425426f68 after six succ
 | ACC-43B (M06, M08, M25) | Candidate | Whole-batch fallback, preserved limits, independent synthetic PDF tests. |
 | ACC-44 (M04–M06) | Pending | OpenCV.js admission and representative preprocessing comparisons; no unbenchmarked automatic filter. |
 | ACC-45 (M08) | Pending | Bounded larger PDF input and sequential memory evaluation. |
+
+
+### ACC-44A — OpenCV.js isolated evaluation (candidate, 2026-12-17)
+ACC-43 PR #227 merged at b26f736e77d0e426d2b184dd036e4fc898e9a06d after six exact-head workflows passed, including ACCOUNTING_FINACLE_DIGITAL_PDF_PASS and Docker loopback (job 154139748461); main push separately checked. ACC-44A adds only an isolated Ubuntu CI evaluation, not an application dependency. Evaluate pinned third-party prebuilt @techstark/opencv-js 5.0.0-release.1 (OpenCV Apache-2.0, wrapper declares Apache-2.0; see https://opencv.org/license/ and https://github.com/TechStark/opencv-js). Check package manifest and license bytes, frozen isolated lock, pnpm audit, local browser CSP and no external browser requests. Preserve accepted workspace lock, manifests and pin; no lifecycle scripts. Measure original, grayscale, median + Otsu, Gaussian + adaptive threshold and morphological opening on four synthetic printed English/Assamese lines using existing Tesseract versions/models. Report exact numeric tokens, codepoint edit distance, preprocessing/recognition times, source/output hashes and asset size. Delete matrices in finally and preserve source pixels. No automatic filter adoption based on four lines, no representative handwriting or bank-table benchmark, no upstream exact binary/provenance and component-license certification yet. No additional AI model, no runtime bundle, no release or paid service. Full CI for new infrastructure under existing path classifier; evaluate actual results before considering lazy, optional worker integration. Further acceptance requires representative independent synthetic table and low-quality scans, memory/cancellation, rights and security review, package admission, regression and explicit source preservation.
+
+| Milestone | State | Acceptance |
+| --- | --- | --- |
+| ACC-43 | Merged / PR verified | Digital PDF fast path, corrupt layer fallback and existing source review. |
+| ACC-44A (M02/M04/M05/M06) | Candidate | Isolated OpenCV package and four synthetic printed line comparison; exact CI evidence required. |
+| ACC-44B | Pending | Representative table OCR and peak-memory, cancellation, upstream provenance/third-party rights, admitted optional worker. |
+| ACC-45 | Pending | Larger PDF input with independently bounded sequential processing. |
