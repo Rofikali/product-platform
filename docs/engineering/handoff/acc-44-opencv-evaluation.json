@@ -30,6 +30,11 @@
       "status": "pending",
       "claim": "OpenCV isolated CI and synthetic OCR comparisons",
       "evidence": "ACCOUNTING_OPENCV_ISOLATED_EVALUATION_PASS required."
+    },
+    {
+      "status": "failed",
+      "claim": "First exact-head OpenCV browser evaluation",
+      "evidence": "PR #228 run 50005969964 job 154143417966; Chromium EvalError, dynamic JavaScript evaluation forbidden by CSP; no OCR comparisons completed."
     }
   ],
   "risks": [
@@ -40,10 +45,10 @@
   "rollback": "Revert evaluation workflow and script; no application runtime changes.",
   "next": [
     {
-      "task": "Verify exact evaluation workflow and review results",
-      "status": "eligible",
+      "task": "Preserve failure evidence and find a provenance-reviewed strict-CSP build",
+      "status": "blocked",
       "owner": "Engineering agent",
-      "acceptance": "Frozen lock, audit, exact asset and license hash, browser diagnostic results."
+      "acceptance": "No JavaScript unsafe-eval; exact frozen lock and license evidence; same CSP; actual browser OCR comparison."
     },
     {
       "task": "Representative table benchmark and package admission review",
