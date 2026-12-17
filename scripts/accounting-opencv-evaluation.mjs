@@ -146,7 +146,21 @@ try{
  await context.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>window.recordViolation(e.violatedDirective)));
  const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin);
  await page.waitForFunction(()=>typeof window.runOpenCvEvaluation==='function');
- const result=await page.evaluate(()=>window.runOpenCvEvaluation());
+ let result;
+ try{result=await page.evaluate(()=>window.runOpenCvEvaluation());}
+ catch(error){
+   // Preserve negative evaluation evidence without accepting the dependency,
+   // relaxing CSP, or changing the nonzero workflow exit.
+   const dynamicExecutionBlocked=String(error).includes('unsafe-eval')&&/Content Security Policy/i.test(String(error));
+   assert.deepEqual(guarded.map(p=>hash(readFileSync(p))),before,'accepted workspace changed');
+   mkdirSync(out,{mode:0o700});
+   for(const [name,bytes] of [['pnpm-lock.yaml',lock],['package.json',JSON.stringify(manifest,null,2)+'\n'],['pnpm-workspace.yaml',readFileSync(join(work,'pnpm-workspace.yaml'))],['opencv-LICENSE.txt',license]])writeFileSync(join(out,name),bytes,{flag:'wx'});
+   const patch=join(pkg,'dist','opencv.js.patch');if(existsSync(patch))writeFileSync(join(out,'opencv.js.patch'),readBounded(patch,65536),{flag:'wx'});
+   const blocked={schema:1,status:'blocked-not-runtime-admitted',checkout,version,node:process.version,lockSha256:hash(lock),licenseSha256:hash(license),opencvAssetBytes:cvAsset.bytes,inventory,reason:dynamicExecutionBlocked?'CV_DYNAMIC_EXECUTION_BLOCKED_BY_CSP':'CV_BROWSER_EVALUATION_FAILED',violatedDirectives:[...new Set(violations)],ocrComparisonsCompleted:false,publicationAuthorized:false};
+   writeFileSync(join(out,'receipt.json'),JSON.stringify(blocked,null,2)+'\n',{flag:'wx'});
+   console.log('ACCOUNTING_OPENCV_ISOLATED_EVALUATION_BLOCKED '+JSON.stringify({checkout,version,opencvAssetBytes:cvAsset.bytes,reason:blocked.reason,publicationAuthorized:false}));
+   throw error;
+ }
  assert.match(result.build,/5\.0\.0/);assert.equal(result.results.length,4);
  for(const sample of result.results){
    assert.equal(sample.items.length,5);assert.equal(sample.items[0].outputSha256,sample.sourceSha256);
