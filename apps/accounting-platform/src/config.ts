@@ -1537,7 +1537,7 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
    const savings=rows.filter(t=>t.category==='savings'||t.category==='member-savings')
    const identified=new Set(rows.flatMap(t=>t.participant?[t.participant]:[]))
    if(identified.size>meeting.attendance)throw Error('FINACLE_MEETING_ATTENDANCE')
-   return Object.freeze({...meeting,linkedRecords:rows.length,identifiedParticipants:identified.size,recordedSavingsPaise:savings.reduce((n,t)=>annualSum(n,t.amountPaise),0)})
+   return Object.freeze({...meeting,linkedRecords:rows.length,identifiedParticipants:identified.size,recordedSavingsPaise:savings.length?savings.reduce((n,t)=>annualSum(n,t.amountPaise),0):null})
  })
  const participantMap=new Map<string,{participant:string;savingsPaise:number;refundPaise:number;loanDisbursedPaise:number;principalRecoveredPaise:number;interestPaise:number}>()
  for(const t of movements){
