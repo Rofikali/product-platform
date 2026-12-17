@@ -1,0 +1,61 @@
+{
+  "id": "acc-44-opencv-evaluation",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Isolated browser OpenCV package evaluation and synthetic OCR preprocessing comparison",
+  "baseline": "b26f736e77d0e426d2b184dd036e4fc898e9a06d",
+  "objective": "Measure an exact prebuilt OpenCV.js package in a disposable CI environment before any runtime dependency admission.",
+  "changes": [
+    "Standalone pinned OpenCV.js and existing OCR packages in temporary frozen workspace",
+    "Browser grayscale, median/Otsu, Gaussian/adaptive threshold and morphological opening versus original",
+    "Synthetic English and Assamese line metrics, asset hashes, matrix cleanup, strict CSP/no external requests, evidence artifact"
+  ],
+  "decisions": [
+    {
+      "decision": "Evaluate third-party prebuilt 5.0.0-release.1 outside application",
+      "reason": "No unreviewed lock or runtime change, no native development."
+    },
+    {
+      "decision": "Treat evaluation as diagnostic rather than accuracy certification",
+      "reason": "Four printed lines do not establish accuracy on actual SHG/VO bank tables or handwriting."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-43 predecessor exact-head CI and digital PDF/fallback",
+      "evidence": "PR #227, job 154139748461, merge b26f736e77d0e426d2b184dd036e4fc898e9a06d."
+    },
+    {
+      "status": "pending",
+      "claim": "OpenCV isolated CI and synthetic OCR comparisons",
+      "evidence": "ACCOUNTING_OPENCV_ISOLATED_EVALUATION_PASS required."
+    }
+  ],
+  "risks": [
+    "Wrapper provenance and component licenses require further verification.",
+    "Possible CSP or WASM compatibility failure; do not weaken existing app security.",
+    "Synthetic line performance is not representative."
+  ],
+  "rollback": "Revert evaluation workflow and script; no application runtime changes.",
+  "next": [
+    {
+      "task": "Verify exact evaluation workflow and review results",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "Frozen lock, audit, exact asset and license hash, browser diagnostic results."
+    },
+    {
+      "task": "Representative table benchmark and package admission review",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "No automatic filter until demonstrated accuracy, memory and security acceptance."
+    },
+    {
+      "task": "Bounded multi-page input and physical owner acceptance",
+      "status": "pending",
+      "owner": "Engineering agent and owner",
+      "acceptance": "Preserve per-page provenance, cancellation and limits; private local only."
+    }
+  ]
+}
