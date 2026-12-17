@@ -369,7 +369,7 @@ async function selectBankImages(event:Event){
  if(uploadBusy.value||!selected.length)return
  clearBankDraft()
  const pdfCount=selected.filter(isAccountingPdf).length
- if(selected.length>2||pdfCount>0&&(selected.length!==1||pdfCount!==1)){bankError.value='Select one bank PDF (up to six pages) or one/two PNG/JPEG page images, never mixed.';return}
+ if(selected.length>2||pdfCount>0&&(selected.length!==1||pdfCount!==1)){bankError.value='Select one bank PDF (up to eight pages) or one/two PNG/JPEG page images, never mixed.';return}
  uploadBusy.value=true;const epoch=bankEpoch
  try{
    let files=selected,pdfSource:Awaited<ReturnType<typeof renderAccountingPdf>>|undefined
@@ -1689,7 +1689,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
     <section v-if="sourceMode==='bank'" class="primary-asrlm bank-workspace" aria-label="Bank statement extraction">
       <h2>1. Upload Finacle bank statement pages</h2>
-      <p>Training only. Select one bank PDF (up to six pages, at most 12 MiB) or one/two PNG/JPEG pages in original statement order. Supported positioned digital PDF text is tried first; uncertain or inconsistent text falls back to local OCR. Raster previews are retained for source review. Encrypted or unsupported complex PDFs may be rejected. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
+      <p>Training only. Select one bank PDF (up to eight pages, at most 12 MiB) or one/two PNG/JPEG pages in original statement order. Supported positioned digital PDF text is tried first; uncertain or inconsistent text falls back to local OCR. Raster previews are retained for source review. Encrypted or unsupported complex PDFs may be rejected. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
       <label>Upload bank statement PDF or images <input id="bank-upload-input" type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg" :disabled="uploadBusy||imageBusy||ocrBusy||imageExportBusy" @change="selectBankImages"></label>
       <p v-if="bankStatus" role="status">{{bankStatus}}</p>
       <div v-for="(page,index) in bankPages" :key="page.digest">

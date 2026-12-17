@@ -542,7 +542,7 @@ export function sampleAccountingPdfRaster(width:number,height:number,readStrip:(
  }
  return Object.freeze({bands:Object.freeze(bands),hasContent:bands.filter(n=>n>=8).length>=2&&bands.reduce((n,b)=>n+b,0)>=32})
 }
-export const BANK_PDF_PAGE_LIMIT=6
+export const BANK_PDF_PAGE_LIMIT=8
 export const BANK_PDF_TOTAL_PIXELS=24_000_000
 export const BANK_PDF_TOTAL_PNG_BYTES=24*1024*1024
 export type AccountingPdfPage=Readonly<{parentSha256:string;pageCount:number;pageIndex:number;pngSha256:string;width:number;height:number}>
