@@ -1420,7 +1420,7 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
        const day=Number(t.date.slice(8))
        if(t.side!==side||day<week.from||day>week.to)continue
        const name=t.kind==='contra'?'C ['+t.id+'] '+(side==='receipt'?label('Bank-to-cash transfer','বেংকৰ পৰা টকা উলিওৱা'):label('Cash-to-bank transfer','বেংকত টকা জমা দিয়া')):FINACLE_CASH_CATEGORIES[t.category!][language]
-       movements.push({date:t.date,cells:row(asrlmDisplayDate(t.date),name+(t.particulars?' — '+t.particulars:''),null,t.amountPaise,t.ledgerFolio,t.reference)})
+       movements.push({date:t.date,cells:row(asrlmDisplayDate(t.date),name+(t.participant?' · '+t.participant:'')+(t.meetingDate?' · '+label('Meeting','সভা')+' '+asrlmDisplayDate(t.meetingDate):'')+(t.particulars?' — '+t.particulars:''),null,t.amountPaise,t.ledgerFolio,t.reference)})
      }
      movements.sort((a,b)=>a.date.localeCompare(b.date))
      if(movements.length&&chunks.at(-1)!.length===format.rowsPerPage-1)chunks.push([])
@@ -1466,9 +1466,11 @@ export const FINACLE_CASH_CATEGORIES=Object.freeze({
 } as const)
 export type FinacleCashCategory=keyof typeof FINACLE_CASH_CATEGORIES
 type CashRecordBase=Readonly<{id:string;date:string;reference:string;ledgerFolio:string;particulars:string;verified:true}>
-export type FinacleCashRecord=CashRecordBase&(Readonly<{kind:'cash';category:FinacleCashCategory;amountPaise:number}>|Readonly<{kind:'contra';sourceIndex:number}>)
-export type FinacleCashSupplement=Readonly<{mode:'verified-cash';sourceSha256:string;periodStart:string;openingCashPaise:number;closingCashPaise:number;openingEvidence:string;closingEvidence:string;records:readonly FinacleCashRecord[];reviewed:true}>
-type CashMovement=Readonly<{id:string;date:string;side:AsrlmSide;amountPaise:number;reference:string;ledgerFolio:string;particulars:string;kind:'cash'|'contra';category?:FinacleCashCategory;sourceIndex?:number}>
+export type FinacleMeeting=Readonly<{date:string;reference:string;attendance:number;verified:true}>
+export const FINACLE_MEETING_LIMIT=366
+export type FinacleCashRecord=CashRecordBase&(Readonly<{kind:'cash';category:FinacleCashCategory;amountPaise:number;participant?:string;meetingDate?:string}>|Readonly<{kind:'contra';sourceIndex:number}>)
+export type FinacleCashSupplement=Readonly<{mode:'verified-cash';sourceSha256:string;periodStart:string;openingCashPaise:number;closingCashPaise:number;openingEvidence:string;closingEvidence:string;records:readonly FinacleCashRecord[];meetings?:readonly FinacleMeeting[];reviewed:true}>
+type CashMovement=Readonly<{id:string;date:string;side:AsrlmSide;amountPaise:number;reference:string;ledgerFolio:string;particulars:string;kind:'cash'|'contra';category?:FinacleCashCategory;sourceIndex?:number;participant?:string;meetingDate?:string}>
 export const FINACLE_CASH_RECORD_LIMIT=1000
 function cashText(s:string,max:number,required=true){
  if(typeof s!=='string'||s.length>max||s!==s.trim()||/[\u0000-\u001f\u007f]/u.test(s)||(required&&!s))throw Error('FINACLE_CASH_EVIDENCE')
@@ -1488,6 +1490,16 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
  const first=draft.months[0]!.first,last=draft.months.at(-1)!.last
  const indexed=new Map(draft.months.flatMap(m=>m.weeks.flatMap(w=>w.transactions)).map(t=>[t.sourceIndex,t]))
  const ids=new Set<string>(),references=new Set<string>(),links=new Set<number>(),movements:CashMovement[]=[]
+ const meetings=new Map<string,FinacleMeeting>(),meetingRefs=new Set<string>()
+ const meetingInput=supplement.meetings??[]
+ if(!Array.isArray(meetingInput)||meetingInput.length>FINACLE_MEETING_LIMIT)throw Error('FINACLE_MEETING_LIMIT')
+ let previousMeeting=''
+ for(const meeting of meetingInput as readonly FinacleMeeting[]){
+   if(!meeting||typeof meeting!=='object'||meeting.verified!==true)throw Error('FINACLE_MEETING_REVIEW')
+   const date=annualDate(meeting.date),reference=cashText(meeting.reference,80)
+   if(date<first||date>last||date<=previousMeeting||meetingRefs.has(reference)||!Number.isSafeInteger(meeting.attendance)||meeting.attendance<1||meeting.attendance>10000)throw Error('FINACLE_MEETING_FIELDS')
+   previousMeeting=date;meetingRefs.add(reference);meetings.set(date,Object.freeze({date,reference,attendance:meeting.attendance,verified:true}))
+ }
  let previous='',balance=supplement.openingCashPaise,receipts=0,payments=0
  for(const record of records){
    if(!record||typeof record!=='object'||record.verified!==true||!record.id||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(record.id)||ids.has(record.id))throw Error('FINACLE_CASH_ID')
@@ -1503,8 +1515,13 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
    let movement:CashMovement
    if(record.kind==='cash'){
      if(!Object.hasOwn(FINACLE_CASH_CATEGORIES,record.category))throw Error('FINACLE_CASH_CATEGORY')
-     movement={id:record.id,date,side:FINACLE_CASH_CATEGORIES[record.category].side,amountPaise:cashAmount(record.amountPaise),reference,ledgerFolio:folio,particulars,kind:'cash',category:record.category}
+     const participant=record.participant===undefined?'':cashText(record.participant,64)
+     const meetingDate=record.meetingDate===undefined?'':annualDate(record.meetingDate)
+     if(participant&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(participant))throw Error('FINACLE_CASH_PARTICIPANT')
+     if(meetingDate&&(!meetings.has(meetingDate)||meetingDate!==date))throw Error('FINACLE_CASH_MEETING_LINK')
+     movement={id:record.id,date,side:FINACLE_CASH_CATEGORIES[record.category].side,amountPaise:cashAmount(record.amountPaise),reference,ledgerFolio:folio,particulars,kind:'cash',category:record.category,...(participant?{participant}:{}),...(meetingDate?{meetingDate}:{})}
    }else if(record.kind==='contra'){
+     if(Object.hasOwn(record,'participant')||Object.hasOwn(record,'meetingDate'))throw Error('FINACLE_CASH_CONTRA_LINK')
      const t=indexed.get(record.sourceIndex)
      if(!t||links.has(record.sourceIndex)||t.ledgerDate!==date)throw Error('FINACLE_CASH_CONTRA_LINK')
      links.add(record.sourceIndex)
@@ -1515,6 +1532,22 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
    cashAmount(balance,true);movements.push(Object.freeze(movement))
  }
  if(balance!==supplement.closingCashPaise)throw Error('FINACLE_CASH_CLOSING_BALANCE')
+ const meetingSummary=[...meetings.values()].map(meeting=>{
+   const rows=movements.filter(t=>t.meetingDate===meeting.date)
+   const savings=rows.filter(t=>t.category==='savings'||t.category==='member-savings')
+   const identified=new Set(rows.flatMap(t=>t.participant?[t.participant]:[]))
+   if(identified.size>meeting.attendance)throw Error('FINACLE_MEETING_ATTENDANCE')
+   return Object.freeze({...meeting,linkedRecords:rows.length,identifiedParticipants:identified.size,recordedSavingsPaise:savings.reduce((n,t)=>annualSum(n,t.amountPaise),0)})
+ })
+ const participantMap=new Map<string,{participant:string;savingsPaise:number;refundPaise:number;loanDisbursedPaise:number;principalRecoveredPaise:number;interestPaise:number}>()
+ for(const t of movements){
+   if(!t.participant)continue
+   let row=participantMap.get(t.participant)
+   if(!row){row={participant:t.participant,savingsPaise:0,refundPaise:0,loanDisbursedPaise:0,principalRecoveredPaise:0,interestPaise:0};participantMap.set(t.participant,row)}
+   const key=t.category==='savings'||t.category==='member-savings'?'savingsPaise':t.category==='savings-refund'?'refundPaise':t.category==='loan'?'loanDisbursedPaise':t.category==='principal'?'principalRecoveredPaise':t.category==='interest'?'interestPaise':null
+   // Unsplit instalments are intentionally not treated as principal or interest.
+   if(key)row[key]=annualSum(row[key],t.amountPaise)
+ }
  let opening=supplement.openingCashPaise
  const months=draft.months.map(m=>{
    const rows=movements.filter(t=>t.date>=m.first&&t.date<=m.last)
@@ -1526,7 +1559,7 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
    opening=closing;return result
  })
  return Object.freeze({mode:'verified-cash' as const,months:Object.freeze(months),openingCashPaise:supplement.openingCashPaise,closingCashPaise:balance,receiptPaise:receipts,paymentPaise:payments,contraCount:links.size,
-  movements:Object.freeze(movements),openingEvidence:supplement.openingEvidence,closingEvidence:supplement.closingEvidence,postingAuthorized:false as const,completeCashBook:false as const})
+  movements:Object.freeze(movements),meetings:Object.freeze(meetingSummary),participantActivity:Object.freeze([...participantMap.values()].map(x=>Object.freeze(x))),openingEvidence:supplement.openingEvidence,closingEvidence:supplement.closingEvidence,postingAuthorized:false as const,completeCashBook:false as const})
 }
 
 
