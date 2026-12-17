@@ -1,0 +1,44 @@
+{
+  "id": "acc-64a-eight-page-cash-endpoint",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Bounded annual endpoint exports for eight-page statements with verified cash supplement",
+  "baseline": "09544fc0dcbac55157d9cf66d0ffd5ffdb133926",
+  "objective": "Keep all source fingerprints and cash endpoint evidence without shape rejection.",
+  "changes": [
+    "Increase the bounded note count from 12 to 13 for the reachable annual sheet shape",
+    "Actual January and December PDF export and review revocation regression",
+    "Require structured CI evidence marker"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep all evidence and permit bounded continuation",
+      "reason": "Do not truncate source digests or shrink legibility to force a page count."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Baseline named register",
+      "evidence": "PR #253 head 09544fc0; six workflows."
+    },
+    {
+      "status": "pending",
+      "claim": "Eight-page endpoint PDF export",
+      "evidence": "ACCOUNTING_EIGHT_PAGE_CASH_ENDPOINT_PASS and exact-head CI."
+    }
+  ],
+  "risks": [
+    "Long evidence and titles may increase physical PDF pages within existing limits.",
+    "Physical print and actual device acceptance not verified."
+  ],
+  "rollback": "Revert this isolated candidate; previous note limit returns.",
+  "next": [
+    {
+      "task": "Inspect exact CI and endpoint output",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Both endpoint exports, bounded A4 pages and review revocation pass."
+    }
+  ]
+}

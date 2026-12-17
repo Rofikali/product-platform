@@ -3,6 +3,9 @@ export type DocumentImageFormat='png'|'jpeg'
 export type DocumentImageSheet=Readonly<{title:string;headings:readonly string[];widths:readonly number[];rows:readonly (readonly string[])[];notes:readonly string[];datedEntryInk?:'blue'}>
 export const A4_IMAGE_WIDTH=2480,A4_IMAGE_HEIGHT=3508
 const MARGIN=100,LINE=54,FONT='Accounting Assamese, sans-serif'
+// Annual bank sheets: 4 context notes + up to 8 raster fingerprints +
+// one endpoint cash evidence reference. Keep the existing bounded layout.
+const DOCUMENT_IMAGE_NOTE_LIMIT=13
 let fontReady:Promise<void>|undefined
 function loadAssameseFont(){
  if(!fontReady)fontReady=(async()=>{
@@ -27,7 +30,7 @@ function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){
  return result
 }
 export async function renderDocumentImages(sheet:DocumentImageSheet,format:DocumentImageFormat){
- if((sheet.datedEntryInk!==undefined&&sheet.datedEntryInk!=='blue')||!['png','jpeg'].includes(format)||sheet.headings.length<1||sheet.headings.length>12||sheet.widths.length!==sheet.headings.length||sheet.rows.length>300||sheet.notes.length>12||sheet.widths.some(x=>!Number.isFinite(x)||x<=0)||sheet.rows.some(row=>row.length!==sheet.headings.length))throw Error('DOCUMENT_IMAGE_SHAPE')
+ if((sheet.datedEntryInk!==undefined&&sheet.datedEntryInk!=='blue')||!['png','jpeg'].includes(format)||sheet.headings.length<1||sheet.headings.length>12||sheet.widths.length!==sheet.headings.length||sheet.rows.length>300||sheet.notes.length>DOCUMENT_IMAGE_NOTE_LIMIT||sheet.widths.some(x=>!Number.isFinite(x)||x<=0)||sheet.rows.some(row=>row.length!==sheet.headings.length))throw Error('DOCUMENT_IMAGE_SHAPE')
  if([sheet.title,...sheet.headings,...sheet.notes,...sheet.rows.flat()].some(s=>typeof s!=='string'||s.length>1000))throw Error('DOCUMENT_IMAGE_TEXT_LIMIT')
  await loadAssameseFont()
  const canvas=document.createElement('canvas');canvas.width=A4_IMAGE_WIDTH;canvas.height=A4_IMAGE_HEIGHT
