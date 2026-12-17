@@ -1,0 +1,41 @@
+{
+  "id": "imgengine-overlay-notice-evidence",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Independent non-release notice evidence for exact pinned historical Vite security overlay",
+  "baseline": "9d3e4c775806a8d84cb4392695f77e6c84148725",
+  "objective": "Produce reviewable exact package/license leads for #236/#249/#254 without changing the accounting runtime.",
+  "changes": [
+    "Enumerate all 25 added lock identities against immutable original and effective lock",
+    "Bind registry metadata to exact version and lock integrity",
+    "Verify SHA-512 tarball bytes and retain root notice text/digests for 11 selected packages; other platform bindings metadata only",
+    "No archive extraction, scripts, dependency install, private source or paid service"
+  ],
+  "decisions": [
+    {
+      "decision": "Inspect Linux x64 GNU/WASM and nonbinding archives; metadata-only other platforms",
+      "reason": "Current target is Ubuntu Docker; cap input and output, do not claim other platform package notice coverage."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact metadata and archive evidence",
+      "evidence": "IMGENGINE_OVERLAY_NOTICE_EVIDENCE and CI artifact; inspect actual notice text, missing leads and obligations."
+    }
+  ],
+  "risks": [
+    "Registry access, absent metadata or integrity drift fails closed.",
+    "Conventional root notice files may not cover bundled third-party code.",
+    "This evidence is not legal clearance or automatic merge approval."
+  ],
+  "rollback": "Discard this independent evidence candidate; no runtime changes.",
+  "next": [
+    {
+      "task": "Review actual retained notice evidence and investigate missing leads",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Document explicit review against exact packages and intended engineering/distribution scope before approval."
+    }
+  ]
+}
