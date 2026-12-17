@@ -105,7 +105,7 @@ function createPractice(){
  try{
    const f=practiceForm.value
    if(!/^\d{4}$/.test(f.year))throw Error('PRACTICE_YEAR')
-   practiceResult.value=generatePracticeBook({profile:f.profile,year:Number(f.year),startMonth:f.startMonth,participants:f.participants,meetingWeekday:f.meetingWeekday,weeklySavingsPaise:parseRupees(f.savings),openingCashPaise:parseRupees(f.opening,true),loanPaise:parseRupees(f.loan,true),monthlyInterestPaise:parseRupees(f.interest,true),monthlyExpensePaise:parseRupees(f.expense,true),monthlyDepositPaise:parseRupees(f.deposit,true)},f.language)
+   practiceResult.value=generatePracticeBook({profile:f.profile,year:Number(f.year),startMonth:f.startMonth,participants:f.participants,meetingWeekday:f.meetingWeekday,weeklySavingsPaise:parseRupees(f.savings),openingCashPaise:parseRupees(f.opening,true),loanPaise:parseRupees(f.loan,true),monthlyInterestPaise:parseRupees(f.interest,true),monthlyExpensePaise:parseRupees(f.expense,true),monthlyDepositPaise:parseRupees(f.deposit,true)},asrlm,f.language)
    practiceMonth.value=practiceResult.value.start.slice(0,7)
  }catch(e){practiceError.value=e instanceof Error?e.message:'PRACTICE_GENERATION'}
 }
