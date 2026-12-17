@@ -1087,6 +1087,55 @@ try{
    for(const [index,hash] of eightRasterHashes.entries())assert.ok(eightCsv.includes(hash),'missing source page '+(index+1)+' digest in month '+i);
    for(let j=1;j<=8;j++)assert.equal(eightCsv.includes('Synthetic receipt '+j),j===i,'unexpected monthly narrative membership: month '+i+', receipt '+j);
  }
+ // Eight-page PDF + reviewed opening/closing cash evidence previously exceeded the
+ // renderer's 12-note cap. Keep the full lineage and boundary evidence.
+ const eightAnnual=reconciled.getByRole('region',{name:'Annual bank-only cash-book draft',exact:true});
+ await eightAnnual.getByLabel('Reporting year start (YYYY-01 or YYYY-04)',{exact:true}).fill('2024-01');
+ await eightAnnual.getByLabel('Statement coverage start',{exact:true}).fill('2024-01-01');
+ await eightAnnual.getByLabel('Statement coverage end',{exact:true}).fill('2024-12-31');
+ await eightAnnual.getByLabel('I confirmed these dates against the complete supplied statement.',{exact:true}).check();
+ const eightCash=eightAnnual.locator('details[aria-label="Verified cash supplements"]');
+ await eightCash.locator('summary').click();
+ await eightCash.getByLabel('Include verified cash records in annual draft',{exact:true}).check();
+ await eightCash.getByLabel('Verified opening cash (₹)',{exact:true}).fill('100');
+ await eightCash.getByLabel('Opening cash evidence',{exact:true}).fill('SYN eight page opening');
+ await eightCash.getByLabel('Verified closing cash (₹)',{exact:true}).fill('100');
+ await eightCash.getByLabel('Closing cash evidence',{exact:true}).fill('SYN eight page closing');
+ const eightCashReview=eightCash.getByLabel('I verified the opening and closing cash, every cash record, transfer purpose and full-year cash coverage.',{exact:true});
+ await eightCashReview.check();
+ const eightAnnualMonth=eightAnnual.getByRole('combobox',{name:'Annual preview month',exact:true});
+ await eightAnnualMonth.waitFor();
+ assert.match(await eightAnnual.textContent(),/24 register pages/);
+ await page.evaluate(()=>{window.__eightOriginalPrint=window.print;window.print=()=>{window.__eightPrint=Array.from(document.querySelectorAll('.annual-bank-page')).map(el=>el.textContent)};});
+ await eightAnnual.getByRole('button',{name:'Print annual draft / Save as PDF',exact:true}).click();
+ const eightPrint=await page.evaluate(()=>{const v=window.__eightPrint;window.print=window.__eightOriginalPrint;delete window.__eightOriginalPrint;delete window.__eightPrint;return v;});
+ assert.equal(eightPrint.length,24);
+ assert.ok(eightPrint.every(t=>t.includes(eightHash)&&eightRasterHashes.every(h=>t.includes(h))));
+ assert.ok(eightPrint.slice(0,2).every(t=>t.includes('Opening cash evidence: SYN eight page opening')));
+ assert.ok(eightPrint.slice(-2).every(t=>t.includes('Closing cash evidence: SYN eight page closing')));
+ assert.ok(eightPrint.slice(2,-2).every(t=>!t.includes('SYN eight page opening')&&!t.includes('SYN eight page closing')));
+ const eightBoundaryCounts=[];
+ for(const month of ['2024-01','2024-12']){
+   await eightAnnualMonth.selectOption(month);
+   const download=page.waitForEvent('download',{timeout:120000});
+   await eightAnnual.getByRole('button',{name:'Download selected month PDF',exact:true}).click();
+   const file=await download;
+   assert.equal(file.suggestedFilename(),'cash-supplemented-'+month+'-draft.pdf');
+   const bytes=await readFile(await file.path());
+   assert.equal(bytes.subarray(0,4).toString(),'%PDF');
+   const pages=await page.evaluate(async base64=>{
+     const data=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+     const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+     const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+     try{const doc=await task.promise,dimensions=[];for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),v=p.getViewport({scale:1});dimensions.push([v.width,v.height]);p.cleanup();}return dimensions;}
+     finally{await task.destroy();}
+   },bytes.toString('base64'));
+   assert.ok(pages.length>=2&&pages.length<=40&&pages.every(([w,h])=>Math.abs(w-595.28)<3&&Math.abs(h-841.89)<3));
+   eightBoundaryCounts.push(pages.length);
+ }
+ await eightCashReview.uncheck();
+ assert.equal(await eightAnnual.getByRole('button',{name:'Download selected month PDF',exact:true}).count(),0);
+ console.log('ACCOUNTING_EIGHT_CASH_EXPORT_PASS '+JSON.stringify({sourcePages:8,registerPages:eightPrint.length,boundaryPdfPages:eightBoundaryCounts,fullLineageOnPrint:true,reviewRevoked:true,publicationAuthorized:false}));
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_BANK_EIGHT_PAGE_PASS '+JSON.stringify({pageCount:8,sourceSha256:eightHash,uniqueRasterHashes:eightRasterHashes.length,totalPixels:eightTiming.pages.reduce((n,p)=>n+p.pixels,0),totalPngBytes:eightTiming.pages.reduce((n,p)=>n+p.pngBytes,0),overBudgetRejected:true,nineRejected:true,publicationAuthorized:false}));
  console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six and eight digital pages, three actual scanned OCR pages, nine-page and aggregate raster rejection, complete reviewed source hashes');

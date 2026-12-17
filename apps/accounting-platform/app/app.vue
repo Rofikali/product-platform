@@ -1883,6 +1883,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p>{{bankAnnualResult.report.cash?'Cash-supplemented draft — not posted or certified.':'Bank-statement-derived draft — not a complete cash book.'}} {{annualCoverageLabel(page)}}. {{bankAnnualResult.report.cash?'Cash from user-reviewed records; unclassified bank movements retained.':'Cash, folio and voucher unknown.'}}</p>
           <p class="bank-source-lineage">Source SHA-256: {{bankBatch}}</p>
           <template v-if="bankPdfPages"><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}}</p></template>
+          <p v-if="bankAnnualResult.report.cash&&page.month===bankAnnualResult.report.draft.months[0]?.month">Opening cash evidence: {{bankAnnualResult.report.cash.openingEvidence}}</p>
+          <p v-if="bankAnnualResult.report.cash&&page.month===bankAnnualResult.report.draft.months.at(-1)?.month">Closing cash evidence: {{bankAnnualResult.report.cash.closingEvidence}}</p>
           <table><colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup><thead><tr><th v-for="(h,j) in page.headings" :key="j">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in page.rows" :key="i" :class="{'bank-filled-entry':!!row[0]}"><td v-for="(cell,j) in row" :key="j">{{cell}}</td></tr></tbody></table>
         </div>
       </div>

@@ -1,0 +1,44 @@
+{
+  "id": "acc-64a-eight-page-cash-export",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Eight-page bank-derived annual visual export with reviewed cash boundary evidence",
+  "baseline": "09544fc0dcbac55157d9cf66d0ffd5ffdb133926",
+  "objective": "Prevent valid cash-supplemented reports from failing the note-count guard without dropping provenance.",
+  "changes": [
+    "Raise note cap from 12 to 13, the exact current maximum for an eight-page annual bank draft with boundary evidence",
+    "Include reviewed opening/closing evidence on corresponding searchable annual print pages",
+    "Actual synthetic eight-page browser export and review revocation regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Retain existing text and render bounds",
+      "reason": "No financial or input limit change; additional physical pages remain allowed."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Verified predecessor",
+      "evidence": "PR #253 exact head 09544fc0; Accounting CI 50059430647."
+    },
+    {
+      "status": "pending",
+      "claim": "Exact current candidate CI",
+      "evidence": "ACCOUNTING_EIGHT_CASH_EXPORT_PASS and all applicable workflows."
+    }
+  ],
+  "risks": [
+    "Long text can still exceed bounded rendering limits; reject rather than truncate.",
+    "Representative source and physical printer acceptance remain unverified."
+  ],
+  "rollback": "Revert only this candidate; do not remove financial/source checks.",
+  "next": [
+    {
+      "task": "Review exact CI and actual PDF output",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Both boundary months export, all source hashes remain, review revokes export."
+    }
+  ]
+}
