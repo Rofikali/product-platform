@@ -522,18 +522,27 @@ export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly 
 
 // PDF raster lineage is distinct from split-image lineage. This is only an
 // identity contract: digest verification and safe rendering occur at admission.
-export type AccountingPdfPage=Readonly<{parentSha256:string;pageCount:1|2;pageIndex:1|2;pngSha256:string;width:number;height:number}>
-export function validateAccountingPdfPage(page:AccountingPdfPage){
+export const BANK_PDF_PAGE_LIMIT=6
+export const BANK_PDF_TOTAL_PIXELS=24_000_000
+export const BANK_PDF_TOTAL_PNG_BYTES=24*1024*1024
+export type AccountingPdfPage=Readonly<{parentSha256:string;pageCount:number;pageIndex:number;pngSha256:string;width:number;height:number}>
+export type AccountingPdfScope='asrlm'|'bank'
+function pdfScopeLimit(scope:AccountingPdfScope){if(scope==='asrlm')return 2;if(scope==='bank')return BANK_PDF_PAGE_LIMIT;throw Error('ACCOUNTING_PDF_SCOPE')}
+export function validateAccountingPdfPage(page:AccountingPdfPage,scope:AccountingPdfScope='asrlm'){
+ const limit=pdfScopeLimit(scope)
  if(!page||typeof page!=='object'||!(/^[a-f0-9]{64}$/.test(page.parentSha256))||!(/^[a-f0-9]{64}$/.test(page.pngSha256))||page.parentSha256===page.pngSha256||
-   ![1,2].includes(page.pageCount)||![1,2].includes(page.pageIndex)||page.pageIndex>page.pageCount||
+   !Number.isSafeInteger(page.pageCount)||page.pageCount<1||page.pageCount>limit||!Number.isSafeInteger(page.pageIndex)||page.pageIndex<1||page.pageIndex>page.pageCount||
    !Number.isSafeInteger(page.width)||!Number.isSafeInteger(page.height)||page.width<1||page.height<1||page.width>4096||page.height>4096||page.width*page.height>8_000_000)throw Error('ACCOUNTING_PDF_PAGE_IDENTITY')
  return Object.freeze({parentSha256:page.parentSha256,pageCount:page.pageCount,pageIndex:page.pageIndex,pngSha256:page.pngSha256,width:page.width,height:page.height})
 }
-export function validateAccountingPdfBatch(parentSha256:string,pages:readonly AccountingPdfPage[]){
- if(!Array.isArray(pages)||![1,2].includes(pages.length))throw Error('ACCOUNTING_PDF_BATCH_IDENTITY')
- const seen=new Set<string>()
+export function validateAccountingPdfBatch(parentSha256:string,pages:readonly AccountingPdfPage[],scope:AccountingPdfScope='asrlm'){
+ const limit=pdfScopeLimit(scope)
+ if(!Array.isArray(pages)||pages.length<1||pages.length>limit)throw Error('ACCOUNTING_PDF_BATCH_IDENTITY')
+ const seen=new Set<string>();let pixels=0
  const checked=pages.map((raw,index)=>{
-   const page=validateAccountingPdfPage(raw)
+   const page=validateAccountingPdfPage(raw,scope)
+   pixels+=page.width*page.height
+   if(scope==='bank'&&pixels>BANK_PDF_TOTAL_PIXELS)throw Error('ACCOUNTING_PDF_BATCH_IDENTITY')
    if(page.parentSha256!==parentSha256||page.pageCount!==pages.length||page.pageIndex!==index+1||seen.has(page.pngSha256))throw Error('ACCOUNTING_PDF_BATCH_IDENTITY')
    seen.add(page.pngSha256)
    return page
@@ -973,7 +982,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  }
  const bounded=(s:string,max:number)=>typeof s==='string'&&s.trim().length>0&&s.length<=max&&!/[\u0000-\u001f\u007f]/u.test(s)
  if(!/^[a-f0-9]{64}$/.test(statement.sourceSha256)||!Number.isInteger(statement.pageCount)||statement.pageCount<1||statement.pageCount>20||!['newest-first','oldest-first'].includes(statement.order))fail('SOURCE')
- const pdfPages=statement.pdfPages===undefined?undefined:validateAccountingPdfBatch(statement.sourceSha256,statement.pdfPages)
+ const pdfPages=statement.pdfPages===undefined?undefined:validateAccountingPdfBatch(statement.sourceSha256,statement.pdfPages,'bank')
  if(pdfPages&&pdfPages.length!==statement.pageCount)fail('PDF_PAGE_COUNT')
  if(!amount(statement.openingBankPaise)||!amount(statement.closingBankPaise)||!Array.isArray(statement.rows)||statement.rows.length>FINACLE_BANK_ROW_LIMIT)fail('BOUNDS')
  let previousPage=1,previousEnd=1
@@ -1561,7 +1570,8 @@ export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  return Object.freeze({tsv,text,layout,fragments:Object.freeze(result.fragments),headers:Object.freeze(headers),runCount:words.length})
 }
 export function finacleDigitalBatch(pages:readonly (FinacleDigitalPage|null)[],sourceSha256:string){
- if(![1,2].includes(pages.length)||pages.some(p=>p===null))return null
+ if(!pages.length||pages.length>BANK_PDF_PAGE_LIMIT||pages.some(p=>p===null))return null
+ if(pages.reduce((n,p)=>n+p!.width*p!.height,0)>BANK_PDF_TOTAL_PIXELS)return null
  try{
    const candidates=pages.map((p,i)=>finacleDigitalPage(p!,i+1))
    const headers=candidates.flatMap(p=>p.headers)
