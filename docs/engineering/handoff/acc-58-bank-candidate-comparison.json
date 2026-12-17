@@ -3,7 +3,7 @@
   "date": "2026-12-17",
   "status": "proposed",
   "scope": "Conservative previous-versus-retry bank recognition comparison",
-  "baseline": "74162f43c065d15b0872c7db3d8bbaad091a4de1",
+  "baseline": "526382793414fc65d67a7150e94b259dc77b3f79",
   "objective": "Show candidate differences without claiming truth or choosing financial values.",
   "changes": [
     "Bounded deterministic syntax and fragment metrics",
