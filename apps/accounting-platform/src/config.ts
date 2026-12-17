@@ -525,6 +525,23 @@ export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly 
 
 // PDF raster lineage is distinct from split-image lineage. This is only an
 // identity contract: digest verification and safe rendering occur at admission.
+// Sample identical raster coordinates to the original full-frame content
+// check, but limit each temporary JS pixel readback to 64 rows.
+export const PDF_RASTER_SAMPLE_STRIP_ROWS=64
+export function sampleAccountingPdfRaster(width:number,height:number,readStrip:(top:number,rows:number)=>Uint8ClampedArray){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000)throw Error('PDF_RASTER_LIMIT')
+ const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
+ for(let top=0;top<end;top+=PDF_RASTER_SAMPLE_STRIP_ROWS){
+   const rows=Math.min(PDF_RASTER_SAMPLE_STRIP_ROWS,end-top)
+   const pixels=readStrip(top,rows)
+   if(!(pixels instanceof Uint8ClampedArray)||pixels.length!==width*rows*4)throw Error('PDF_RASTER_SAMPLE')
+   for(let y=0;y<rows;y+=4)for(let x=0;x<width;x+=4){
+     const offset=(y*width+x)*4
+     if(pixels[offset+3]!>=200&&Math.min(pixels[offset]!,pixels[offset+1]!,pixels[offset+2]!)<180)bands[Math.floor((top+y)*16/height)]!++
+   }
+ }
+ return Object.freeze({bands:Object.freeze(bands),hasContent:bands.filter(n=>n>=8).length>=2&&bands.reduce((n,b)=>n+b,0)>=32})
+}
 export const BANK_PDF_PAGE_LIMIT=6
 export const BANK_PDF_TOTAL_PIXELS=24_000_000
 export const BANK_PDF_TOTAL_PNG_BYTES=24*1024*1024

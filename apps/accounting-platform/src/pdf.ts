@@ -1,4 +1,4 @@
-import {BANK_PDF_PAGE_LIMIT,BANK_PDF_TOTAL_PIXELS,BANK_PDF_TOTAL_PNG_BYTES,validateAccountingPdfBatch,type AccountingPdfPage,type FinacleDigitalPage,type FinaclePdfTextRun} from './config'
+import {BANK_PDF_PAGE_LIMIT,BANK_PDF_TOTAL_PIXELS,BANK_PDF_TOTAL_PNG_BYTES,validateAccountingPdfBatch,sampleAccountingPdfRaster,type AccountingPdfPage,type FinacleDigitalPage,type FinaclePdfTextRun} from './config'
 
 const maxBytes=12*1024*1024,maxSide=4096,maxPixels=8_000_000
 // Encoded scanner images may exceed the normalized OCR raster dimensions.
@@ -77,13 +77,8 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
      // This is a conservative content check, not proof that all PDF objects
      // rendered or all text is legible.
      const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('PDF_RASTER_CANVAS')
-     const pixels=ctx.getImageData(0,0,width,height).data
-     const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
-     for(let y=0;y<end;y+=4)for(let x=0;x<width;x+=4){
-       const offset=(y*width+x)*4
-       if(pixels[offset+3]!>=200&&Math.min(pixels[offset]!,pixels[offset+1]!,pixels[offset+2]!)<180)bands[Math.floor(y*16/height)]!++
-     }
-     if(bands.filter(n=>n>=8).length<2||bands.reduce((n,b)=>n+b,0)<32)throw Error('PDF_RASTER_SPARSE: page '+index+' appears blank or incomplete; export a legible PNG/JPEG locally and retry.')
+     const sample=sampleAccountingPdfRaster(width,height,(top,rows)=>ctx.getImageData(0,top,width,rows).data)
+     if(!sample.hasContent)throw Error('PDF_RASTER_SPARSE: page '+index+' appears blank or incomplete; export a legible PNG/JPEG locally and retry.')
      const target=canvas
      const blob=await bounded(new Promise<Blob>((ok,fail)=>target.toBlob(b=>b?ok(b):fail(Error('PDF_PNG')),'image/png')))
      if(blob.size<8||blob.size>maxBytes)throw Error('PDF_PNG_LIMIT')

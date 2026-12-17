@@ -1,4 +1,4 @@
-import {compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1829,4 +1829,28 @@ test('configured Finacle adapter preserves semantic order, immutable presets and
  const changed=structuredClone(raw);changed.scanned.first.top=400
  assert.equal(compileFinacleAdapter(changed).presets.first.top,400)
  assert.equal(FINACLE_ADAPTER.presets.first.top,428)
+})
+
+test('bounded PDF raster readback exactly preserves original sparse-check decisions',()=>{
+ for(const [width,height] of [[1,1],[17,63],[37,65],[135,259],[2048,1920],[4096,64]] as const){
+   const rgba=new Uint8ClampedArray(width*height*4)
+   for(let i=0;i<rgba.length;i+=4){const v=(Math.imul(i+31,2654435761)>>>16)&255;rgba[i]=v;rgba[i+1]=240;rgba[i+2]=240;rgba[i+3]=v%5===0?100:255}
+   const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
+   for(let y=0;y<end;y+=4)for(let x=0;x<width;x+=4){
+     const offset=(y*width+x)*4
+     if(rgba[offset+3]!>=200&&Math.min(rgba[offset]!,rgba[offset+1]!,rgba[offset+2]!)<180)bands[Math.floor(y*16/height)]!++
+   }
+   let cursor=0,peak=0
+   const sampled=sampleAccountingPdfRaster(width,height,(top,rows)=>{
+     assert.equal(top,cursor);assert.ok(rows<=PDF_RASTER_SAMPLE_STRIP_ROWS&&rows>0)
+     cursor+=rows;const strip=rgba.slice(top*width*4,(top+rows)*width*4);peak=Math.max(peak,strip.length);return strip
+   })
+   assert.equal(cursor,end);assert.ok(peak<=1_048_576)
+   assert.deepEqual(sampled.bands,bands)
+   assert.equal(sampled.hasContent,bands.filter(n=>n>=8).length>=2&&bands.reduce((n,b)=>n+b,0)>=32)
+   assert.ok(Object.isFrozen(sampled.bands))
+ }
+ assert.equal(sampleAccountingPdfRaster(64,128,(_top,rows)=>new Uint8ClampedArray(64*rows*4).fill(255)).hasContent,false)
+ assert.throws(()=>sampleAccountingPdfRaster(64,128,()=>new Uint8ClampedArray(1)),/PDF_RASTER_SAMPLE/)
+ assert.throws(()=>sampleAccountingPdfRaster(4096,4096,()=>new Uint8ClampedArray(0)),/PDF_RASTER_LIMIT/)
 })
