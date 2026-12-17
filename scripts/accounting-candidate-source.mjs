@@ -8,7 +8,7 @@ import {gitBlobId,digest} from './scoped-transfer-lib.mjs';
 import {verifyScannerVersion,scanSnapshot,SCANNER_VERSION} from './scoped-transfer-scanner.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 export const candidatePrefix='apps/accounting-platform/';
-export const candidatePaths=Object.freeze(['AGENTS.md','README.md','app/app.vue','app/PracticeWorkspace.vue','config/asrlm-basic.json','config/cash-book.json','nuxt.config.ts','package.json','src/config.ts','src/core.ts','src/document-image.ts','src/offline-worker.mjs','src/pdf.ts','tests/core.test.ts','tsconfig.json'].map(p=>candidatePrefix+p).sort());
+export const candidatePaths=Object.freeze(['AGENTS.md','README.md','app/app.vue','app/PracticeWorkspace.vue','app/BankReviewPanel.vue','app/accounting.css','config/asrlm-basic.json','config/cash-book.json','nuxt.config.ts','package.json','src/config.ts','src/core.ts','src/document-image.ts','src/offline-worker.mjs','src/pdf.ts','tests/core.test.ts','tsconfig.json'].map(p=>candidatePrefix+p).sort());
 export const isAccountingPath=p=>typeof p==='string'&&p.startsWith(candidatePrefix);
 export function splitAccountingIndex(raw){
  const old=[],candidate=[];

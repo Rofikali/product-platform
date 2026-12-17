@@ -565,6 +565,7 @@ try{
  console.log('ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS — reviewed nine-column receipt/payment preview, unknown cash/folio/voucher blank');
  const particulars=reconciled.locator('details[aria-label="Optional cash-book particulars"]');
  assert.equal(await particulars.evaluate(el=>el.open),true);
+ assert.equal(await bank.getByTestId('bank-review-panel').count(),1);
  const particular=particulars.getByLabel('Particulars for source transaction 2',{exact:true});
  await particular.fill('বেংকত জমা');await particular.press('Tab');
  assert.equal(await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).isDisabled(),true);

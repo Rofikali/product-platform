@@ -1,0 +1,50 @@
+{
+  "id": "acc-59a-bank-review-component",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Typed bank review presentation and existing CSS extraction",
+  "baseline": "2d5aaad3dfafb737620d1f8467fe6988b3f776a5",
+  "objective": "Recover source-file headroom while preserving accounting review and export gates.",
+  "changes": [
+    "Extract bank review presentation to dedicated component",
+    "Preserve parent state and emit explicit events",
+    "Move unchanged stylesheet and admit exact paths only",
+    "Retain browser behavior tests"
+  ],
+  "decisions": [
+    {
+      "decision": "No source-size ceiling increase",
+      "reason": "Maintain existing per-file and aggregate resource controls."
+    },
+    {
+      "decision": "Keep financial state and review decisions in parent",
+      "reason": "Avoid duplicate state and stale authorization."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head source inventory, domain and browser checks",
+      "evidence": "All six applicable GitHub workflows required."
+    }
+  ],
+  "risks": [
+    "Component event wiring and SFC stylesheet build order require real browser validation.",
+    "Not a full bank workspace extraction or runtime memory reduction."
+  ],
+  "rollback": "Reviewed revert of ACC-59A only.",
+  "next": [
+    {
+      "task": "Verify exact-head CI then modularize remaining bank workflow",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "All existing source and browser checks pass without size-limit changes."
+    },
+    {
+      "task": "Resolve security predecessor",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Issue #236 resolved before main integration."
+    }
+  ]
+}
