@@ -2279,6 +2279,14 @@ try{
  assert.equal(await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).count(),0);
  await page.getByRole('button',{name:'Return to bookkeeping',exact:true}).click();
  assert.equal(await practice.count(),0);
+ await page.getByRole('button',{name:'Open isolated practice generator',exact:true}).click();
+ await practice.waitFor();
+ assert.equal(await practice.getByLabel('Weekly savings per participant (₹)',{exact:true}).inputValue(),'40');
+ assert.equal(await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).count(),0);
+ assert.equal(await practice.getByRole('button',{name:/^Download SAMPLE-practice-/}).count(),0);
+ await page.getByRole('button',{name:'Return to bookkeeping',exact:true}).click();
+ assert.equal(await practice.count(),0);
+ console.log('ACCOUNTING_PRACTICE_COMPONENT_PASS — reopen preserves settings, discards generated report and images, bookkeeping remains separate');
  const afterPractice=page.waitForEvent('download');
  await page.getByRole('button',{name:'Download project backup',exact:true}).click();
  const afterPracticeBackup=JSON.parse(await readFile(await (await afterPractice).path(),'utf8'));
