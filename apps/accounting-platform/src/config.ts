@@ -1475,12 +1475,13 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
  cashAmount(supplement.openingCashPaise,true);cashAmount(supplement.closingCashPaise,true)
  cashText(supplement.openingEvidence,120);cashText(supplement.closingEvidence,120)
  if(!Array.isArray(supplement.records)||supplement.records.length>FINACLE_CASH_RECORD_LIMIT)throw Error('FINACLE_CASH_LIMIT')
+ const records:readonly FinacleCashRecord[]=supplement.records
  const first=draft.months[0]!.first,last=draft.months.at(-1)!.last
  const indexed=new Map(draft.months.flatMap(m=>m.weeks.flatMap(w=>w.transactions)).map(t=>[t.sourceIndex,t]))
  const ids=new Set<string>(),references=new Set<string>(),links=new Set<number>(),movements:CashMovement[]=[]
  let previous='',balance=supplement.openingCashPaise,receipts=0,payments=0
- for(const record of supplement.records){
-   if(record.verified!==true||!record.id||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(record.id)||ids.has(record.id))throw Error('FINACLE_CASH_ID')
+ for(const record of records){
+   if(!record||typeof record!=='object'||record.verified!==true||!record.id||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(record.id)||ids.has(record.id))throw Error('FINACLE_CASH_ID')
    ids.add(record.id)
    const date=annualDate(record.date)
    if(date<first||date>last||date<previous)throw Error('FINACLE_CASH_ORDER')
