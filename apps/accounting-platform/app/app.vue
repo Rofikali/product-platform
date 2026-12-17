@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {finacleAnnualPages,type FinacleAnnualPage} from '../src/config'
-import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
+import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
@@ -138,14 +138,35 @@ async function printBankAnnual(){
  catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_PRINT'}
  finally{bankAnnualPrint.value=false;bankPrint.value=false}
 }
+function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
+ return {title:asrlmOrganisationLabel.value+' · '+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+page.month,
+   headings:page.headings,widths:physicalColumns.map(c=>c.width),rows:page.rows,
+   notes:['BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+' · Cash, folio and voucher unknown',
+   'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256)]}
+}
+const bankAnnualExportStatus=ref('')
+watch([bankAnnualResult,bankAnnualMonth],()=>{bankAnnualExportStatus.value=''},{flush:'sync'})
+async function downloadBankAnnualPdf(monthOnly:boolean){
+ const result=bankAnnualResult.value.report
+ if(!result||uploadBusy.value||imageExportBusy.value)return
+ const month=bankAnnualMonth.value,selected=monthOnly?result.pages.filter(p=>p.month===month):result.pages
+ clearDocumentImages();const epoch=imageExportEpoch
+ imageExportBusy.value=true;bankError.value='';bankAnnualExportStatus.value='Preparing local PDF…'
+ const current=()=>bankAnnualResult.value.report===result&&imageExportEpoch===epoch&&(!monthOnly||bankAnnualMonth.value===month)
+ try{
+   const pdf=await renderDocumentPdf(selected.map(bankAnnualSheet),current)
+   if(!current())return
+   downloadReport(pdf.blob,'bank-derived-'+(monthOnly?month:bankAnnualStart.value)+'-draft.pdf')
+   bankAnnualExportStatus.value='Prepared '+pdf.pageCount+' A4 PDF pages.'
+ }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_PDF';bankAnnualExportStatus.value=''}}
+ finally{imageExportBusy.value=false}
+}
 async function prepareBankAnnualImage(page:FinacleAnnualPage,format:DocumentImageFormat){
  const result=bankAnnualResult.value.report
  if(!result||!result.pages.includes(page)||uploadBusy.value||imageExportBusy.value)return
  bankError.value=''
  try{
-   await prepareDocumentImages({title:asrlmOrganisationLabel.value+' · '+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+page.month,
-     headings:page.headings,widths:physicalColumns.map(c=>c.width),rows:page.rows,
-     notes:['BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+' · Cash, folio and voucher unknown','Source SHA-256: '+bankBatch.value]},
+   await prepareDocumentImages(bankAnnualSheet(page),
      format,'bank-annual-'+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_IMAGE'}
 }
@@ -1599,8 +1620,11 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
                 <button type="button" :disabled="imageExportBusy||uploadBusy" @click="prepareBankAnnualImage(page,'png')">Prepare annual page PNG</button>
                 <button type="button" :disabled="imageExportBusy||uploadBusy" @click="prepareBankAnnualImage(page,'jpeg')">Prepare annual page JPG</button>
               </div>
+              <button type="button" :disabled="imageExportBusy||uploadBusy" @click="downloadBankAnnualPdf(false)">Download annual draft PDF</button>
+              <button type="button" :disabled="imageExportBusy||uploadBusy" @click="downloadBankAnnualPdf(true)">Download selected month PDF</button>
+              <p v-if="bankAnnualExportStatus" role="status">{{bankAnnualExportStatus}}</p>
               <button type="button" :disabled="imageExportBusy||uploadBusy" @click="printBankAnnual">Print annual draft / Save as PDF</button>
-              <p>Physical print pagination and exact 24-page output require browser acceptance. Additional pages may be needed for long entries.</p>
+              <p>Direct PDF contains locally rendered page images; text is not selectable. Long entries may require additional pages. Physical print acceptance is separate.</p>
             </template>
           </section>
         </div>
