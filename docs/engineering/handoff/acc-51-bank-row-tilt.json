@@ -1,0 +1,60 @@
+{
+  "id": "acc-51-bank-row-tilt",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Explicit bounded bank OCR row grouping tilt correction, no digit or source modification",
+  "baseline": "a581d355d63643965e0359ba7833e2be47ecb355",
+  "objective": "Improve geometry reconstruction for tilted scanned statements and measure an independent comparison.",
+  "changes": [
+    "Optional row tilt -3 to +3 degrees, one decimal; original word geometry and columns unchanged",
+    "Explicit per-page reprojection UI, review invalidation and reversible zero projection",
+    "Synthetic geometry and actual browser benchmark comparison, bound to baseline evidence"
+  ],
+  "decisions": [
+    {
+      "decision": "Stack on pending ACC-50, not main",
+      "reason": "Avoid over-budget app.vue and preserve component architecture; predecessor must pass full workspace security gate before merge."
+    },
+    {
+      "decision": "Keep manual angle and no automatic financial correction",
+      "reason": "Tilt grouping is a geometry proposal, not source review or OCR accuracy guarantee."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-50 accounting-specific CI and sampled memory",
+      "evidence": "PR #235 job 154199075412; six digital max sampled aggregate RSS 960204800 bytes, three scanned 1093701632 bytes."
+    },
+    {
+      "status": "failed",
+      "claim": "ACC-50 full workspace gate",
+      "evidence": "Run 50022447579; critical Vite GHSA-p4f5-76q4-ffq7, issue #236."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-51 core and browser comparison",
+      "evidence": "ACCOUNTING_BANK_ROW_TILT_PASS required; accuracy improvement not yet measured."
+    }
+  ],
+  "risks": [
+    "Row geometry cannot repair recognition errors or low contrast.",
+    "Manual reprojection replaces current page edits; compare source again.",
+    "Stacked branch cannot merge ahead of predecessor security gate."
+  ],
+  "rollback": "Reviewed revert of ACC-51 only; zero tilt retains original behavior.",
+  "next": [
+    {
+      "task": "Verify exact stacked candidate and resolve predecessor security blocker",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Full workspace CI on current main, exact-head tests and no advisory bypass."
+    },
+    {
+      "task": "Evaluate source-preserving contrast and image-space deskew preprocessing",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Measured independent comparison, no automatic financial correction."
+    }
+  ]
+}
