@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticePage} from '../src/core'
-import {BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -160,32 +160,35 @@ const bankPrintReports=computed(()=>{
  return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value,bankReportParticulars.value))
 })
 watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
-type CashEdit={id:string;date:string;kind:'cash'|'contra';category:FinacleCashCategory;amount:string;sourceIndex:number;reference:string;ledgerFolio:string;particulars:string}
+type CashEdit={id:string;date:string;kind:'cash'|'contra';category:FinacleCashCategory;amount:string;sourceIndex:number;reference:string;ledgerFolio:string;particulars:string;participant:string;meetingDate:string}
 const bankCashEnabled=ref(false),bankCashReviewed=ref(false),bankCashOpening=ref(''),bankCashClosing=ref(''),bankCashOpeningEvidence=ref(''),bankCashClosingEvidence=ref('')
 const bankCashRows=ref<CashEdit[]>([])
+const bankMeetings=ref<{id:number;date:string;reference:string;attendance:number}[]>([])
+let meetingSequence=0
+function addBankMeeting(){if(bankMeetings.value.length<FINACLE_MEETING_LIMIT&&!imageExportBusy.value)bankMeetings.value.push({id:++meetingSequence,date:'',reference:'',attendance:1})}
 let bankCashSequence=0
 const cashCategories=Object.entries(FINACLE_CASH_CATEGORIES) as [FinacleCashCategory,typeof FINACLE_CASH_CATEGORIES[FinacleCashCategory]][]
 function addBankCashRecord(kind:'cash'|'contra'){
  if(bankCashRows.value.length>=FINACLE_CASH_RECORD_LIMIT||imageExportBusy.value)return
- bankCashRows.value.push({id:'cash-'+(++bankCashSequence),date:'',kind,category:'savings',amount:'',sourceIndex:-1,reference:'',ledgerFolio:'',particulars:''})
+ bankCashRows.value.push({id:'cash-'+(++bankCashSequence),date:'',kind,category:'savings',amount:'',sourceIndex:-1,reference:'',ledgerFolio:'',particulars:'',participant:'',meetingDate:''})
 }
 function chooseBankContra(row:CashEdit){
  const source=bankStatement.value?.rows[row.sourceIndex]
  if(source)row.date=source.ledgerDate
 }
 function resetBankCash(){
- bankCashEnabled.value=false;bankCashReviewed.value=false;bankCashOpening.value='';bankCashClosing.value='';bankCashOpeningEvidence.value='';bankCashClosingEvidence.value='';bankCashRows.value=[];bankCashSequence=0
+ bankCashEnabled.value=false;bankCashReviewed.value=false;bankCashOpening.value='';bankCashClosing.value='';bankCashOpeningEvidence.value='';bankCashClosingEvidence.value='';bankCashRows.value=[];bankCashSequence=0;bankMeetings.value=[];meetingSequence=0
 }
 watch(bankStatement,resetBankCash,{flush:'sync'})
-watch([bankCashEnabled,bankCashOpening,bankCashClosing,bankCashOpeningEvidence,bankCashClosingEvidence,bankCashRows,bankAnnualStart,bankCoverageStart,bankCoverageEnd,bankReviewed,bankCoverageConfirmed],()=>{bankCashReviewed.value=false},{deep:true,flush:'sync'})
+watch([bankCashEnabled,bankCashOpening,bankCashClosing,bankCashOpeningEvidence,bankCashClosingEvidence,bankCashRows,bankMeetings,bankAnnualStart,bankCoverageStart,bankCoverageEnd,bankReviewed,bankCoverageConfirmed],()=>{bankCashReviewed.value=false},{deep:true,flush:'sync'})
 function verifiedBankCashSupplement():FinacleCashSupplement|undefined{
  if(!bankCashEnabled.value)return undefined
  if(!bankCashReviewed.value||!bankStatement.value)throw Error('FINACLE_CASH_REVIEW_REQUIRED')
  const records:FinacleCashRecord[]=bankCashRows.value.map(row=>{
    const base={id:row.id,date:row.date,reference:row.reference.trim(),ledgerFolio:row.ledgerFolio.trim(),particulars:row.particulars.trim(),verified:true as const}
-   return row.kind==='cash'?{...base,kind:'cash',category:row.category,amountPaise:parseRupees(row.amount)}:{...base,kind:'contra',sourceIndex:row.sourceIndex}
+   return row.kind==='cash'?{...base,kind:'cash',category:row.category,amountPaise:parseRupees(row.amount),...(row.participant.trim()?{participant:row.participant.trim()}:{}),...(row.meetingDate?{meetingDate:row.meetingDate}:{})}:{...base,kind:'contra',sourceIndex:row.sourceIndex}
  })
- return {mode:'verified-cash',sourceSha256:bankStatement.value.sourceSha256,periodStart:bankAnnualStart.value,openingCashPaise:parseRupees(bankCashOpening.value,true),closingCashPaise:parseRupees(bankCashClosing.value,true),openingEvidence:bankCashOpeningEvidence.value.trim(),closingEvidence:bankCashClosingEvidence.value.trim(),records,reviewed:true}
+ return {mode:'verified-cash',sourceSha256:bankStatement.value.sourceSha256,periodStart:bankAnnualStart.value,openingCashPaise:parseRupees(bankCashOpening.value,true),closingCashPaise:parseRupees(bankCashClosing.value,true),openingEvidence:bankCashOpeningEvidence.value.trim(),closingEvidence:bankCashClosingEvidence.value.trim(),records,meetings:bankMeetings.value.map(m=>({date:m.date,reference:m.reference.trim(),attendance:m.attendance,verified:true} satisfies FinacleMeeting)),reviewed:true}
 }
 const bankAnnualResult=computed(()=>{
  if(!bankStatement.value||!bankReviewed.value||!bankCoverageConfirmed.value||(bankCashEnabled.value&&!bankCashReviewed.value))return {report:null,error:''}
@@ -1730,7 +1733,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <div v-for="side in sides" :key="side"><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'png')">Prepare bank {{asrlm.sides[side].english}} PNG</button><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'jpeg')">Prepare bank {{asrlm.sides[side].english}} JPG</button></div>
           <section class="bank-annual-workspace" aria-label="Annual bank-only cash-book draft">
             <h2>4. Annual cash-book draft · 12 months</h2>
-            <p>Confirm the printed statement coverage dates, not just the first and last transaction dates. Cash, savings and loan records are not inferred. Weeks are date groups, not verified meetings.</p>
+            <p>Confirm the printed statement coverage dates, not just the first and last transaction dates. Cash, savings and loan records are not inferred. Weeks are date groups. Actual meetings may be supplied separately with evidence.</p>
             <label>Reporting year start (YYYY-01 or YYYY-04) <input v-model="bankAnnualStart" type="month" :disabled="!bankReviewed||imageExportBusy"></label>
             <label>Statement coverage start <input v-model="bankCoverageStart" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
             <label>Statement coverage end <input v-model="bankCoverageEnd" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
@@ -1744,12 +1747,24 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
                 <label>Opening cash evidence <input v-model="bankCashOpeningEvidence" maxlength="120"></label>
                 <label>Verified closing cash (₹) <input v-model="bankCashClosing" inputmode="decimal"></label>
                 <label>Closing cash evidence <input v-model="bankCashClosingEvidence" maxlength="120"></label>
+                <details aria-label="Verified meeting records"><summary>Optional actual meeting dates and attendance</summary>
+                  <p>Enter one evidenced meeting per date, chronologically. Attendance is reported, never multiplied by an assumed contribution. Link only recorded cash movements. Participant IDs identify members for SHG or groups for VO.</p>
+                  <div v-for="(meeting,i) in bankMeetings" :key="meeting.id">
+                    <label>Actual meeting date {{i+1}} <input v-model="meeting.date" type="date"></label>
+                    <label>Meeting evidence {{i+1}} <input v-model="meeting.reference" maxlength="80"></label>
+                    <label>Meeting attendance {{i+1}} <input v-model.number="meeting.attendance" type="number" min="1" max="10000"></label>
+                    <button type="button" @click="bankMeetings.splice(i,1)">Remove meeting {{i+1}}</button>
+                  </div>
+                  <button type="button" :disabled="bankMeetings.length>=FINACLE_MEETING_LIMIT" @click="addBankMeeting">Add actual meeting</button>
+                </details>
                 <div v-for="(row,i) in bankCashRows" :key="row.id" class="cash-supplement-row">
                   <strong>{{i+1}}. {{row.kind==='contra'?'Confirmed contra':'Cash record'}}</strong>
                   <label :for="'cash-date-'+row.id">Cash date {{i+1}}</label><input :id="'cash-date-'+row.id" v-model="row.date" type="date">
                   <template v-if="row.kind==='cash'">
                     <label>Cash category {{i+1}} <select v-model="row.category" :aria-label="'Cash category '+(i+1)"><option v-for="[id,category] in cashCategories" :key="id" :value="id">{{category[language]}} ({{category.side}})</option></select></label>
                     <label>Cash amount {{i+1}} (₹) <input v-model="row.amount" inputmode="decimal"></label>
+                    <label>Cash participant ID {{i+1}} <input v-model="row.participant" maxlength="64"></label>
+                    <label>Cash meeting date {{i+1}} <select v-model="row.meetingDate" :aria-label="'Cash meeting date '+(i+1)"><option value="">Not linked / unknown</option><option v-for="m in bankMeetings" :key="m.id" :value="m.date">{{m.date}}</option></select></label>
                   </template>
                   <template v-else>
                     <label>Linked bank transaction {{i+1}} <select v-model="row.sourceIndex" :aria-label="'Linked bank transaction '+(i+1)" @change="chooseBankContra(row)"><option :value="-1">Select reviewed source row</option><option v-for="(bankRow,index) in bankStatement?.rows??[]" :key="index" :value="index">{{index+1}} · {{bankRow.ledgerDate}} · {{bankRow.narrative}} · ₹{{money(bankRow.depositPaise||bankRow.withdrawalPaise)}}</option></select></label>
@@ -1770,6 +1785,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <template v-if="bankAnnualResult.report">
               <p>{{bankAnnualResult.report.pages.length}} register pages (12 months; continuation pages where required). Recorded bank credits ₹{{money(bankAnnualResult.report.draft.depositPaise)}} · recorded debits ₹{{money(bankAnnualResult.report.draft.withdrawalPaise)}}. Opening/closing balances are excluded from activity totals.</p>
               <p v-if="bankAnnualResult.report.cash">Cash-supplemented draft · opening ₹{{money(bankAnnualResult.report.cash.openingCashPaise)}} · recorded cash receipts ₹{{money(bankAnnualResult.report.cash.receiptPaise)}} · recorded cash payments ₹{{money(bankAnnualResult.report.cash.paymentPaise)}} · closing ₹{{money(bankAnnualResult.report.cash.closingCashPaise)}} · confirmed contra pairs {{bankAnnualResult.report.cash.contraCount}}. Register movement totals include contra; they are not income or expense totals. Bank coverage warnings remain.</p>
+              <details v-if="bankAnnualResult.report.cash?.meetings.length" aria-label="Reviewed meeting activity"><summary>Reviewed meeting activity</summary><p>Only explicitly linked records are counted. An absent record does not establish zero collection.</p><div class="table-scroll"><table><thead><tr><th>Date</th><th>Evidence</th><th>Attendance</th><th>Linked records</th><th>Identified participants</th><th>Recorded savings (₹)</th></tr></thead><tbody><tr v-for="m in bankAnnualResult.report.cash.meetings" :key="m.date"><td>{{m.date}}</td><td>{{m.reference}}</td><td>{{m.attendance}}</td><td>{{m.linkedRecords}}</td><td>{{m.identifiedParticipants}}</td><td>{{money(m.recordedSavingsPaise)}}</td></tr></tbody></table></div></details>
+              <details v-if="bankAnnualResult.report.cash?.participantActivity.length" aria-label="Reviewed participant activity"><summary>Reviewed participant activity</summary><p>Recorded cash movements only; not outstanding balances or a complete member ledger. Unsplit instalments remain unallocated.</p><div class="table-scroll"><table><thead><tr><th>Participant ID</th><th>Savings</th><th>Refunds</th><th>Loans disbursed</th><th>Principal recovered</th><th>Interest</th></tr></thead><tbody><tr v-for="p in bankAnnualResult.report.cash.participantActivity" :key="p.participant"><td>{{p.participant}}</td><td>{{money(p.savingsPaise)}}</td><td>{{money(p.refundPaise)}}</td><td>{{money(p.loanDisbursedPaise)}}</td><td>{{money(p.principalRecoveredPaise)}}</td><td>{{money(p.interestPaise)}}</td></tr></tbody></table></div></details>
               <label>Annual preview month <select v-model="bankAnnualMonth" aria-label="Annual preview month" :disabled="imageExportBusy"><option v-for="m in bankAnnualResult.report.draft.months" :key="m.month" :value="m.month">{{m.month}} — {{m.coverage}}</option></select></label>
               <div v-for="page in bankAnnualPreview" :key="page.side+'-'+page.part" class="bank-register-preview">
                 <p>{{page.month}} · {{asrlmSideLabel(page.side)}} · Part {{page.part}}/{{page.parts}} · {{annualCoverageLabel(page)}}</p>
