@@ -297,7 +297,8 @@ async function retryBankRecognition(index:number,mode:FinaclePreprocessMode){
    if(ocrError.value||ocrSource.value!==digest||!ocrGeometry.value)throw Error(ocrError.value||'FINACLE_PREPROCESS_OCR')
    const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:mode==='deskew-contrast'?0:Number(page.rowTiltDegrees??0)}
    const result=extractFinaclePageLines(ocrGeometry.value,page.width,page.height,index+1,layout)
-   page.tsv=ocrGeometry.value;page.unplaced=result.unplaced;if(mode==='deskew-contrast')page.rowTiltDegrees=0;page.retryNotice=mode+(angle?' ('+angle+'°)':'')+' · SHA-256 '+digest+' · '+describeFinacleComparison(bankLines.value.filter(x=>x.page===index+1),result.fragments)
+   const comparison=describeFinacleComparison(bankLines.value.filter(x=>x.page===index+1),result.fragments)
+   page.tsv=ocrGeometry.value;page.unplaced=result.unplaced;if(mode==='deskew-contrast')page.rowTiltDegrees=0;page.retryNotice=mode+(angle?' ('+angle+'°)':'')+' · SHA-256 '+digest+' · '+comparison
    bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
    bankStatus.value='OCR retry complete. Compare every candidate field against the unchanged source.'
  }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_PREPROCESS_FAILED';bankStatus.value='OCR retry failed; previous fragments retained.'}}
