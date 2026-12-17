@@ -913,9 +913,43 @@ try{
  await bankUpload.setInputFiles({name:'synthetic-seven-pages.pdf',mimeType:'application/pdf',buffer:multiDigitalBankPdf(7)});
  await bank.getByRole('alert').filter({hasText:'PDF_PAGE_LIMIT'}).waitFor();
  assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+
+ // Linux CI-only sampled Chromium process RSS, not a true peak or unique
+ // physical memory. CDP identifies this browser's process set; RSS can
+ // double-count shared pages. A process disappearing mid-sample is skipped.
+ async function observeChromiumRss(action){
+   let session=null,first=null,last=null,max=null,samples=0,skipped=0,done=false,reason=null;
+   const sample=async()=>{
+     if(!session)return;
+     try{
+       const {processInfo}=await session.send('SystemInfo.getProcessInfo');
+       const ids=[...new Set(processInfo.map(p=>p.id))];
+       if(!ids.length||ids.length>100||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw Error('PROCESS_SET');
+       const values=await Promise.all(ids.map(async id=>{
+         const status=await readFile('/proc/'+id+'/status','utf8');
+         const match=/^VmRSS:\s+(\d+)\s+kB$/m.exec(status);
+         if(!match)throw Error('RSS_UNAVAILABLE');
+         return Number(match[1])*1024;
+       }));
+       const total=values.reduce((n,v)=>n+v,0);
+       if(!Number.isSafeInteger(total)||total<=0)throw Error('RSS_VALUE');
+       if(first===null)first=total;
+       last=total;max=max===null?total:Math.max(max,total);samples++;
+     }catch{skipped++;}
+   };
+   try{if(process.platform==='linux')session=await browser.newBrowserCDPSession();else reason='LINUX_PROC_REQUIRED';}
+   catch{reason='CDP_UNAVAILABLE';}
+   await sample();
+   const loop=session?(async()=>{while(!done){await new Promise(ok=>setTimeout(ok,250));if(!done)await sample()}})():Promise.resolve();
+   try{await action();}
+   finally{done=true;await loop;await sample();if(session)await session.detach();}
+   return {status:samples>=2?'sampled':'unavailable',scope:'sum-of-reported-chromium-process-rss',intervalMs:250,samples,skipped,firstRssBytes:first,lastRssBytes:last,maxSampledRssBytes:max,reason:samples>=2?null:reason??'INSUFFICIENT_COMPLETE_SAMPLES'};
+ }
  const sixPdf=multiDigitalBankPdf(6),sixHash=createHash('sha256').update(sixPdf).digest('hex');
+ const sixMemory=await observeChromiumRss(async()=>{
  await bankUpload.setInputFiles({name:'synthetic-six-pages.pdf',mimeType:'application/pdf',buffer:sixPdf});
  await bank.getByText('Digital PDF text extracted locally — 6 candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.',{exact:true}).waitFor({timeout:90000});
+ });
  await bank.getByText('Original PDF source evidence',{exact:true}).click();
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),sixHash);
  const sixRasterHashes=[];
@@ -944,12 +978,15 @@ try{
    ctx.fillText('10.00 Cr',660,960);ctx.fillText((110+index*10)+'.00 Cr',835,960);ctx.fillText('TRAINING receipt '+(index+1),1000,960);
    return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
  },i)));
+ const scanMemory=await observeChromiumRss(async()=>{
  await bankUpload.setInputFiles({name:'synthetic-three-scans.pdf',mimeType:'application/pdf',buffer:rasterPdf(threeScans)});
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:180000});
+ });
  assert.equal(await bank.getByText('Recognition: Local OCR',{exact:true}).count(),3);
  for(let i=1;i<=3;i++)await bank.getByRole('img',{name:'Bank statement source page '+i,exact:true}).waitFor();
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six digital pages, three actual scanned OCR pages, seven-page rejection and complete reviewed source hashes');
+ console.log('ACCOUNTING_BROWSER_MEMORY_DIAGNOSTIC '+JSON.stringify({sixDigital:sixMemory,threeScanned:scanMemory,publicationAuthorized:false,limitations:'sampled aggregate RSS may double-count shared pages; not a true peak, device guarantee or memory optimization claim'}));
 
 
 
