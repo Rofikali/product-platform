@@ -1391,6 +1391,7 @@ export type FinacleAnnualPage=Readonly<{month:string;side:AsrlmSide;part:number;
 export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,language:'en'|'as'='en',particulars:FinacleParticulars={},supplement?:FinacleCashSupplement){
  const draft=finacleAnnualDraft(statement,period,reviewed),cash=supplement?projectFinacleCashSupplement(statement,period,reviewed,supplement):null
  const contra=new Map(cash?.movements.filter(m=>m.kind==='contra').map(m=>[m.sourceIndex,m])??[])
+ const classified=new Map(cash?.partyLedger?.bankClassifications.map(t=>[t.sourceIndex,t])??[])
  const entries=Object.entries(particulars)
  if(entries.length>statement.rows.length||entries.some(([key,value])=>!/^(0|[1-9]\d*)$/.test(key)||Number(key)>=statement.rows.length||validateFinacleParticulars(value)!==value||!value))throw Error('FINACLE_PARTICULARS')
  const headers=format.columns.map((c,i)=>language==='as'?(i===6&&!cash?'বেংকৰ মুঠ':c.label):['Date','Particulars','General ledger folio','Reference','Cash','Bank',cash?'Total':'Bank-only total'][i]!)
@@ -1414,7 +1415,9 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
      const heading=row('',FINACLE_ANNUAL_POLICY.weekNames[language][week.week-1]!+FINACLE_ANNUAL_POLICY.weekSuffix[language][side]+' ('+week.from+'–'+week.to+')',null)
      const movements=week.transactions.filter(t=>t.side===side).map(t=>{
        const link=contra.get(t.sourceIndex)
-       return {date:t.ledgerDate,cells:row(asrlmDisplayDate(t.ledgerDate),link?'C ['+link.id+'] '+desc(t):desc(t),t.bankPaise,null,link?.ledgerFolio??'',link?.reference??'')}
+       const classification=classified.get(t.sourceIndex)
+       const description=classification&&classification.kind!=='non-party'?FINACLE_PARTY_KINDS[classification.kind][language]+' · '+classification.participant+' — '+desc(t):desc(t)
+       return {date:t.ledgerDate,cells:row(asrlmDisplayDate(t.ledgerDate),link?'C ['+link.id+'] '+description:description,t.bankPaise,null,link?.ledgerFolio??'',link?.reference??classification?.reference??'')}
      })
      for(const t of cm?.movements??[]){
        const day=Number(t.date.slice(8))
@@ -1469,7 +1472,7 @@ type CashRecordBase=Readonly<{id:string;date:string;reference:string;ledgerFolio
 export type FinacleMeeting=Readonly<{date:string;reference:string;attendance:number;verified:true}>
 export const FINACLE_MEETING_LIMIT=366
 export type FinacleCashRecord=CashRecordBase&(Readonly<{kind:'cash';category:FinacleCashCategory;amountPaise:number;participant?:string;meetingDate?:string}>|Readonly<{kind:'contra';sourceIndex:number}>)
-export type FinacleCashSupplement=Readonly<{mode:'verified-cash';sourceSha256:string;periodStart:string;openingCashPaise:number;closingCashPaise:number;openingEvidence:string;closingEvidence:string;records:readonly FinacleCashRecord[];meetings?:readonly FinacleMeeting[];reviewed:true}>
+export type FinacleCashSupplement=Readonly<{mode:'verified-cash';sourceSha256:string;periodStart:string;openingCashPaise:number;closingCashPaise:number;openingEvidence:string;closingEvidence:string;records:readonly FinacleCashRecord[];meetings?:readonly FinacleMeeting[];partyLedger?:FinaclePartyLedgerInput;reviewed:true}>
 type CashMovement=Readonly<{id:string;date:string;side:AsrlmSide;amountPaise:number;reference:string;ledgerFolio:string;particulars:string;kind:'cash'|'contra';category?:FinacleCashCategory;sourceIndex?:number;participant?:string;meetingDate?:string}>
 export const FINACLE_CASH_RECORD_LIMIT=1000
 function cashText(s:string,max:number,required=true){
@@ -1548,6 +1551,7 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
    // Unsplit instalments are intentionally not treated as principal or interest.
    if(key)row[key]=annualSum(row[key],t.amountPaise)
  }
+ const partyLedger=supplement.partyLedger===undefined?null:projectFinaclePartyLedger(draft,movements,supplement.partyLedger)
  let opening=supplement.openingCashPaise
  const months=draft.months.map(m=>{
    const rows=movements.filter(t=>t.date>=m.first&&t.date<=m.last)
@@ -1559,7 +1563,7 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
    opening=closing;return result
  })
  return Object.freeze({mode:'verified-cash' as const,months:Object.freeze(months),openingCashPaise:supplement.openingCashPaise,closingCashPaise:balance,receiptPaise:receipts,paymentPaise:payments,contraCount:links.size,
-  movements:Object.freeze(movements),meetings:Object.freeze(meetingSummary),participantActivity:Object.freeze([...participantMap.values()].map(x=>Object.freeze(x))),openingEvidence:supplement.openingEvidence,closingEvidence:supplement.closingEvidence,postingAuthorized:false as const,completeCashBook:false as const})
+  movements:Object.freeze(movements),partyLedger,meetings:Object.freeze(meetingSummary),participantActivity:Object.freeze([...participantMap.values()].map(x=>Object.freeze(x))),openingEvidence:supplement.openingEvidence,closingEvidence:supplement.closingEvidence,postingAuthorized:false as const,completeCashBook:false as const})
 }
 
 
@@ -1622,4 +1626,87 @@ export function finacleDigitalBatch(pages:readonly (FinacleDigitalPage|null)[],s
    if(!orders.length||(orders.length>1&&assembled.rows.length>1))throw Error('FINACLE_DIGITAL_RECONCILIATION')
    return Object.freeze({pages:Object.freeze(candidates),opening,closing,order:orders[0]!,transactionCount:assembled.rows.length,reviewRequired:true as const})
  }catch{return null}
+}
+
+
+// A separately attested participant ledger, not a journal or an inferred
+// allocation of bank credits. Require full-year coverage and classify every
+// in-year bank transaction once (except previously confirmed contra pairs).
+export const FINACLE_PARTY_LIMIT=500
+export const FINACLE_PARTY_KINDS=Object.freeze({
+ savings:{side:'receipt',en:'Savings',as:'সঞ্চয়'},
+ principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
+ interest:{side:'receipt',en:'Interest collection',as:'ঋণৰ সুদ আদায়'},
+ loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
+ refund:{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'}
+} as const)
+export type FinaclePartyKind=keyof typeof FINACLE_PARTY_KINDS
+export type FinaclePartyBalanceInput=Readonly<{participant:string;openingSavingsPaise:number;openingLoanPaise:number;closingSavingsPaise:number;closingLoanPaise:number;openingEvidence:string;closingEvidence:string}>
+export type FinaclePartyBankInput=Readonly<{sourceIndex:number;reference:string}&({kind:'non-party'}|{kind:FinaclePartyKind;participant:string})>
+export type FinaclePartyLedgerInput=Readonly<{reviewed:true;parties:readonly FinaclePartyBalanceInput[];bank:readonly FinaclePartyBankInput[]}>
+const partyCashKinds:Readonly<Partial<Record<FinacleCashCategory,FinaclePartyKind>>>=Object.freeze({savings:'savings','member-savings':'savings',principal:'principal',interest:'interest',loan:'loan','savings-refund':'refund'})
+type PartyLedgerLine=Readonly<{date:string;kind:FinaclePartyKind;participant:string;amountPaise:number;channel:'cash'|'bank';reference:string;sourceIndex?:number}>
+export function projectFinaclePartyLedger(draft:ReturnType<typeof finacleAnnualDraft>,cash:readonly CashMovement[],input:FinaclePartyLedgerInput){
+ if(input.reviewed!==true||draft.months.some(m=>m.coverage!=='covered'))throw Error('FINACLE_PARTY_FULL_COVERAGE')
+ if(!Array.isArray(input.parties)||input.parties.length<1||input.parties.length>FINACLE_PARTY_LIMIT||!Array.isArray(input.bank)||input.bank.length>8000)throw Error('FINACLE_PARTY_LIMIT')
+ const balances=new Map<string,{source:FinaclePartyBalanceInput;savings:number;loan:number;contributions:number;refunds:number;disbursements:number;principal:number;interest:number}>()
+ for(const p of input.parties as readonly FinaclePartyBalanceInput[]){
+   if(!p||typeof p!=='object'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(p.participant)||balances.has(p.participant))throw Error('FINACLE_PARTY_ID')
+   for(const n of [p.openingSavingsPaise,p.openingLoanPaise,p.closingSavingsPaise,p.closingLoanPaise])cashAmount(n,true)
+   cashText(p.openingEvidence,120);cashText(p.closingEvidence,120)
+   balances.set(p.participant,{source:p,savings:p.openingSavingsPaise,loan:p.openingLoanPaise,contributions:0,refunds:0,disbursements:0,principal:0,interest:0})
+ }
+ const bankRows=new Map(draft.months.flatMap(m=>m.weeks.flatMap(w=>w.transactions)).map(t=>[t.sourceIndex,t]))
+ const contra=new Set(cash.filter(t=>t.kind==='contra').map(t=>t.sourceIndex))
+ const references=new Set(cash.map(t=>t.reference)),bankSeen=new Set<number>(),lines:PartyLedgerLine[]=[],bankClassifications:FinaclePartyBankInput[]=[]
+ for(const t of cash){
+   if(t.kind==='contra')continue
+   if(t.category==='instalment')throw Error('FINACLE_PARTY_UNSPLIT_INSTALMENT')
+   const kind=partyCashKinds[t.category!]
+   if(!kind){if(t.participant)throw Error('FINACLE_PARTY_CASH_CATEGORY');continue}
+   if(!t.participant||!balances.has(t.participant))throw Error('FINACLE_PARTY_CASH_LINK')
+   lines.push({date:t.date,kind,participant:t.participant,amountPaise:t.amountPaise,channel:'cash',reference:t.reference})
+ }
+ for(const row of input.bank as readonly FinaclePartyBankInput[]){
+   if(!row||typeof row!=='object'||!Number.isSafeInteger(row.sourceIndex)||bankSeen.has(row.sourceIndex)||contra.has(row.sourceIndex))throw Error('FINACLE_PARTY_BANK_LINK')
+   const t=bankRows.get(row.sourceIndex)
+   if(!t)throw Error('FINACLE_PARTY_BANK_LINK')
+   const reference=cashText(row.reference,80)
+   if(references.has(reference))throw Error('FINACLE_PARTY_DUPLICATE_REFERENCE')
+   references.add(reference);bankSeen.add(row.sourceIndex)
+   if(row.kind==='non-party'){if(Object.hasOwn(row,'participant'))throw Error('FINACLE_PARTY_BANK_KIND')}
+   else{
+     if(!Object.hasOwn(FINACLE_PARTY_KINDS,row.kind)||FINACLE_PARTY_KINDS[row.kind].side!==t.side||!balances.has(row.participant))throw Error('FINACLE_PARTY_BANK_KIND')
+     lines.push({date:t.ledgerDate,kind:row.kind,participant:row.participant,amountPaise:t.bankPaise,channel:'bank',reference,sourceIndex:row.sourceIndex})
+   }
+   bankClassifications.push(Object.freeze({...row}))
+ }
+ if(bankSeen.size+contra.size!==bankRows.size)throw Error('FINACLE_PARTY_BANK_UNCLASSIFIED')
+ // Same-day cross-channel sequence is not established by source dates.
+ // Validate end-of-day balances, never claim an intraday ledger balance.
+ lines.sort((a,b)=>a.date.localeCompare(b.date))
+ for(let i=0;i<lines.length;){
+   const day=lines[i]!.date,changed=new Set<string>()
+   while(i<lines.length&&lines[i]!.date===day){
+     const t=lines[i++]!,p=balances.get(t.participant)!
+     changed.add(t.participant)
+     if(t.kind==='savings')p.contributions=annualSum(p.contributions,t.amountPaise)
+     else if(t.kind==='refund')p.refunds=annualSum(p.refunds,t.amountPaise)
+     else if(t.kind==='loan')p.disbursements=annualSum(p.disbursements,t.amountPaise)
+     else if(t.kind==='principal')p.principal=annualSum(p.principal,t.amountPaise)
+     else p.interest=annualSum(p.interest,t.amountPaise)
+   }
+   for(const id of changed){
+     const p=balances.get(id)!
+     p.savings=annualSum(p.source.openingSavingsPaise,p.contributions)-p.refunds
+     p.loan=annualSum(p.source.openingLoanPaise,p.disbursements)-p.principal
+     if(p.savings<0||p.loan<0)throw Error('FINACLE_PARTY_NEGATIVE_BALANCE_'+id)
+     cashAmount(p.savings,true);cashAmount(p.loan,true)
+   }
+ }
+ const parties=[...balances.values()].map(p=>{
+   if(p.savings!==p.source.closingSavingsPaise||p.loan!==p.source.closingLoanPaise)throw Error('FINACLE_PARTY_CLOSING_MISMATCH_'+p.source.participant)
+   return Object.freeze({...p.source,contributionsPaise:p.contributions,refundsPaise:p.refunds,disbursementsPaise:p.disbursements,principalRecoveredPaise:p.principal,interestPaise:p.interest})
+ })
+ return Object.freeze({mode:'reviewed-party-ledger' as const,parties:Object.freeze(parties),lines:Object.freeze(lines.map(t=>Object.freeze(t))),bankClassifications:Object.freeze(bankClassifications),postingAuthorized:false as const,independentlyAudited:false as const})
 }
