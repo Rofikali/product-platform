@@ -1,0 +1,60 @@
+{
+  "id": "acc-49-bank-ocr-benchmark",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Independent synthetic printed bank table OCR diagnostic in actual candidate browser",
+  "baseline": "02eb2025f9e0c309b10a3d3a59f70aca96d87e27",
+  "objective": "Quantify exact uncorrected recognition of a known bank table under controlled degradation without changing runtime.",
+  "changes": [
+    "Original synthetic PNG and deterministic low-contrast/tilted-noisy JPEG variants",
+    "Actual uploader raw fragments, exact field/numeric/row matches, assembly outcome, reference balance reconciliation, timing and hashes",
+    "Required diagnostic receipt in existing bounded candidate evidence packet"
+  ],
+  "decisions": [
+    {
+      "decision": "Report exact recognition failures rather than fail on arbitrary accuracy thresholds",
+      "reason": "A diagnostic records results; it cannot authorize posting, claim representative accuracy or silently fix digits."
+    },
+    {
+      "decision": "No runtime modification and no OpenCV dependency",
+      "reason": "Preserve existing accepted security policy and independent development."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-47 exact-main accounting candidate",
+      "evidence": "Run 50011489107, job 154161968100, main 0611c7d76ea23f7cc24124f52b380e546ca86d1f."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-49 three-variant actual browser diagnostic",
+      "evidence": "ACCOUNTING_BANK_OCR_BENCHMARK_PASS and packet required."
+    },
+    {
+      "status": "passed",
+      "claim": "Original-base diagnostic executed, not accuracy acceptance",
+      "evidence": "PR #233 job 154167655147: original 14/14 fields and 6/6 amounts, degraded variants assembly errors FINACLE_CONFLICTING_CONTINUATION_2_2 and FINACLE_CONFLICTING_CONTINUATION_3_6. Integrated rerun required."
+    }
+  ],
+  "risks": [
+    "One printed two-transaction fixture, not representative accuracy.",
+    "Timing is synthetic CI not user-device latency or peak memory.",
+    "Benchmark covers English bank statement, not handwritten Assamese."
+  ],
+  "rollback": "Reviewed revert of benchmark script and documentation only.",
+  "next": [
+    {
+      "task": "Verify candidate and inspect measured metrics",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable CI and complete diagnostic receipt."
+    },
+    {
+      "task": "Expand corpus and sample actual browser memory",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Independent synthetic tables, documented measurement limits."
+    }
+  ]
+}
