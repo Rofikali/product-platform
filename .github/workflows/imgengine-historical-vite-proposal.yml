@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   resolve:
     runs-on: ubuntu-24.04
@@ -73,4 +74,41 @@ jobs:
           name: imgengine-vite-proposal
           path: ${{ runner.temp }}/imgengine-vite-proposal/
           if-no-files-found: warn
+          retention-days: 3
+
+  retained-delta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Verify exact retained artifact and derive replayable lock delta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/imgengine-delta.XXXXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          curl --fail --silent --show-error --location --max-time 60 --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/17105072952/zip" -o "$work/proposal.zip"
+          unset GH_TOKEN
+          printf '%s  %s\n' '3c68ce7df15d339bb092ab0fd62baf0a87fb2ea557f6d3584e39a1e114ea722f' "$work/proposal.zip" | sha256sum -c -
+          unzip -p "$work/proposal.zip" pnpm-lock.yaml > "$work/pnpm-lock.yaml"
+          unzip -p "$work/proposal.zip" package.json > "$work/package.json"
+          unzip -p "$work/proposal.zip" audit.json > "$work/audit.json"
+          node scripts/imgengine-retained-vite-delta.mjs "$work"
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"
+      - name: Retain review-only replay delta
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: imgengine-vite-review-delta
+          path: ${{ runner.temp }}/imgengine-vite-review-delta.json
+          if-no-files-found: error
           retention-days: 3

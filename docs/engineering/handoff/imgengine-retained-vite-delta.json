@@ -1,0 +1,48 @@
+{
+  "id": "imgengine-retained-vite-delta",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Exact historical dependency delta evidence for issue #236",
+  "baseline": "444dde2a5c613e0cece5d9e1a956dbeb896107e5",
+  "objective": "Transfer previously audited lock bytes into reproducible review-only delta without fresh registry resolution.",
+  "changes": [
+    "Read-only artifact retrieval with pinned archive and internal SHA-256",
+    "Manifest override validation and deterministic replay delta",
+    "Retained exact evidence and bounded log chunks"
+  ],
+  "decisions": [
+    {
+      "decision": "Use exact existing artifact",
+      "reason": "Avoid introducing unreviewed registry drift while deriving the patch."
+    },
+    {
+      "decision": "Do not auto-admit or merge",
+      "reason": "Graph review, fresh dependency audit and full compatibility checks remain required."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Previously audited artifact identity",
+      "evidence": "Artifact 17105072952 ZIP digest 3c68ce7df15d339bb092ab0fd62baf0a87fb2ea557f6d3584e39a1e114ea722f; manifest and lock verified in prior review."
+    },
+    {
+      "status": "pending",
+      "claim": "CI delta derivation and exact replay",
+      "evidence": "IMGENGINE_VITE_DELTA_SUMMARY and exact-head workflow required."
+    }
+  ],
+  "risks": [
+    "Artifact expiry or connector/runner download access may prevent retrieval.",
+    "Block delta may include peer graph changes requiring review; no automatic approval."
+  ],
+  "rollback": "Revert follow-up to proposal only; historical source unchanged.",
+  "next": [
+    {
+      "task": "Review exact delta and prepare pinned overlay",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Exact replay, reviewed dependency graph, frozen install and full audit/browser matrix."
+    }
+  ]
+}
