@@ -1,0 +1,61 @@
+{
+  "id": "acc-48-party-report-policy",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Validated bilingual reporting labels and selected participant document export",
+  "baseline": "0611c7d76ea23f7cc24124f52b380e546ca86d1f",
+  "objective": "Configure annual headings and export reviewed participant balances with underlying movement evidence.",
+  "changes": [
+    "Optional validated annual policy in existing ASRLM JSON",
+    "Selected participant PDF and summary PNG/JPEG; source and opening/closing evidence",
+    "Core and browser tests for exact values, labels and revocation"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep weekly date grouping fixed while externalizing bilingual labels",
+      "reason": "No silent change to financial allocation."
+    },
+    {
+      "decision": "Selected participant only, PDF includes all selected movements; image summary only",
+      "reason": "Bound exports, protect unrelated participant information."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-47 exact-head PR and participant ledger acceptance",
+      "evidence": "PR #231, job 154156225917, merge 0611c7d76ea23f7cc24124f52b380e546ca86d1f."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-48 exact-head configuration and real browser PDF/PNG",
+      "evidence": "ACCOUNTING_PARTY_REPORT_PASS required."
+    }
+  ],
+  "risks": [
+    "Large reports can exceed existing bounded renderer limits.",
+    "No intraday sequence or independent audit.",
+    "Representative source and physical printer acceptance pending."
+  ],
+  "rollback": "Reviewed revert of ACC-48 only; preserve ACC-47 ledger.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows and actual participant report marker."
+    },
+    {
+      "task": "Independent synthetic table OCR and memory benchmarks",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Measured accuracy, source preservation, no extra dependencies."
+    },
+    {
+      "task": "OpenCV strict CSP admission",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "No unsafe-eval; exact provenance, license and measured benefit."
+    }
+  ]
+}

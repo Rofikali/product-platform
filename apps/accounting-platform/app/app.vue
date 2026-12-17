@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticePage} from '../src/core'
-import {BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -235,6 +235,32 @@ function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
    headings:page.headings,widths:physicalColumns.map(c=>c.width),rows:page.rows,
    notes:[bankAnnualResult.value.report?.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+(bankAnnualResult.value.report?.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
    'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(bankAnnualResult.value.report?.cash?[...(page.month===bankAnnualResult.value.report.draft.months[0]!.month?['Opening cash evidence: '+bankAnnualResult.value.report.cash.openingEvidence]:[]),...(page.month===bankAnnualResult.value.report.draft.months.at(-1)!.month?['Closing cash evidence: '+bankAnnualResult.value.report.cash.closingEvidence]:[])]:[])]}
+}
+const partyReportId=ref(''),partyReportStatus=ref('')
+watch(bankAnnualResult,()=>{partyReportId.value='';partyReportStatus.value=''},{flush:'sync'})
+watch(partyReportId,()=>{clearDocumentImages();partyReportStatus.value=''},{flush:'sync'})
+function participantSheets():{summary:DocumentImageSheet;details:DocumentImageSheet[]}{
+ if(!bankStatement.value||!bankAnnualResult.value.report?.cash?.partyLedger)throw Error('FINACLE_PARTY_REPORT_REVIEW')
+ const supplement=verifiedBankCashSupplement()
+ if(!supplement)throw Error('FINACLE_PARTY_REPORT_REVIEW')
+ const report=finacleParticipantReport(bankStatement.value,{startMonth:bankAnnualStart.value,coverageStart:bankCoverageStart.value,coverageEnd:bankCoverageEnd.value,coverageConfirmed:bankCoverageConfirmed.value},bankReviewed.value,supplement,partyReportId.value,language.value)
+ return finacleParticipantSheets(report,language.value)
+}
+async function downloadPartyReport(){
+ const result=bankAnnualResult.value.report,id=partyReportId.value
+ if(!result?.cash?.partyLedger||!id||uploadBusy.value||imageExportBusy.value)return
+ clearDocumentImages();const epoch=imageExportEpoch
+ imageExportBusy.value=true;bankError.value='';partyReportStatus.value='Preparing participant PDF…'
+ const current=()=>bankAnnualResult.value.report===result&&partyReportId.value===id&&imageExportEpoch===epoch
+ try{const {summary,details}=participantSheets();const pdf=await renderDocumentPdf([summary,...details],current);if(current()){downloadReport(pdf.blob,'reviewed-participant-'+id+'-'+bankAnnualStart.value+'.pdf');partyReportStatus.value='Prepared '+pdf.pageCount+' A4 participant report pages.'}}
+ catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_PARTY_REPORT_PDF';partyReportStatus.value=''}}
+ finally{imageExportBusy.value=false}
+}
+async function preparePartySummary(format:DocumentImageFormat){
+ const result=bankAnnualResult.value.report,id=partyReportId.value
+ if(!result?.cash?.partyLedger||!id||uploadBusy.value||imageExportBusy.value)return
+ try{bankError.value='';await prepareDocumentImages(participantSheets().summary,format,'reviewed-participant-'+id+'-'+bankAnnualStart.value+'-summary',()=>bankAnnualResult.value.report===result&&partyReportId.value===id)}
+ catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_PARTY_REPORT_IMAGE'}
 }
 const bankAnnualExportStatus=ref('')
 watch([bankAnnualResult,bankAnnualMonth],()=>{bankAnnualExportStatus.value=''},{flush:'sync'})
@@ -1790,33 +1816,33 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
                 </div>
                 <button type="button" :disabled="bankCashRows.length>=FINACLE_CASH_RECORD_LIMIT" @click="addBankCashRecord('cash')">Add cash record</button>
                 <button type="button" :disabled="bankCashRows.length>=FINACLE_CASH_RECORD_LIMIT" @click="addBankCashRecord('contra')">Add confirmed contra</button>
-                <details aria-label="Optional reconciled participant ledger">
-                  <summary>Optional: reconcile complete participant savings and loan balances</summary>
-                  <label class="check"><input v-model="bankPartyEnabled" type="checkbox"> Include reviewed participant ledger</label>
-                  <template v-if="bankPartyEnabled">
-                    <p>Requires complete bank coverage for the reporting year and complete participant evidence. Every savings, refund, loan, principal or interest cash movement must identify a participant. Separate principal and interest amounts on their original evidence; unsplit instalments are rejected. Classify every in-year bank row once unless already linked as contra. Do not assume a deposit is savings.</p>
-                    <div v-for="(p,i) in bankPartyRows" :key="p.id" class="cash-supplement-row">
-                      <label>Ledger participant ID {{i+1}} <input v-model="p.participant" maxlength="64"></label>
-                      <label>Opening participant savings {{i+1}} (₹) <input v-model="p.openingSavings" inputmode="decimal"></label>
-                      <label>Opening participant loan {{i+1}} (₹) <input v-model="p.openingLoan" inputmode="decimal"></label>
-                      <label>Closing participant savings {{i+1}} (₹) <input v-model="p.closingSavings" inputmode="decimal"></label>
-                      <label>Closing participant loan {{i+1}} (₹) <input v-model="p.closingLoan" inputmode="decimal"></label>
-                      <label>Participant opening evidence {{i+1}} <input v-model="p.openingEvidence" maxlength="120"></label>
-                      <label>Participant closing evidence {{i+1}} <input v-model="p.closingEvidence" maxlength="120"></label>
-                      <button type="button" @click="bankPartyRows.splice(i,1)">Remove participant balance {{i+1}}</button>
-                    </div>
-                    <button type="button" :disabled="bankPartyRows.length>=FINACLE_PARTY_LIMIT" @click="addPartyBalance">Add participant balance</button>
-                    <div v-for="(row,i) in bankPartyBankRows" :key="row.id" class="cash-supplement-row">
-                      <label>Ledger bank source {{i+1}} <select v-model="row.sourceIndex" :aria-label="'Ledger bank source '+(i+1)"><option :value="-1">Select source transaction</option><option v-for="(t,index) in bankStatement?.rows??[]" :key="index" :value="index">{{index+1}} · {{t.ledgerDate}} · {{t.narrative}} · ₹{{money(t.depositPaise||t.withdrawalPaise)}}</option></select></label>
-                      <label>Ledger bank classification {{i+1}} <select v-model="row.kind" :aria-label="'Ledger bank classification '+(i+1)"><option value="">Unclassified</option><option value="non-party">Verified non-participant movement</option><option v-for="[id,k] in partyKinds" :key="id" :value="id">{{k[language]}} ({{k.side}})</option></select></label>
-                      <label v-if="row.kind&&row.kind!=='non-party'">Ledger bank participant {{i+1}} <input v-model="row.participant" maxlength="64"></label>
-                      <label>Ledger bank evidence {{i+1}} <input v-model="row.reference" maxlength="80"></label>
-                      <button type="button" @click="bankPartyBankRows.splice(i,1)">Remove bank classification {{i+1}}</button>
-                    </div>
-                    <button type="button" :disabled="bankPartyBankRows.length>=(bankStatement?.rows.length??0)" @click="addPartyBankRow">Add bank classification</button>
-                    <p>By reviewing this supplement, you also attest the participant roster, opening and closing evidence, full-year coverage, every bank classification and the complete participant cash movements. No journal posting or independent certification.</p>
-                  </template>
-                </details>
+    <details aria-label="Optional reconciled participant ledger">
+      <summary>Optional: reconcile complete participant savings and loan balances</summary>
+      <label class="check"><input v-model="bankPartyEnabled" type="checkbox"> Include reviewed participant ledger</label>
+      <template v-if="bankPartyEnabled">
+        <p>Require full-year bank and participant evidence, a participant on every party cash movement, and separate principal/interest. Classify each bank row once except confirmed contra. Never assume deposits are savings.</p>
+        <div v-for="(p,i) in bankPartyRows" :key="p.id" class="cash-supplement-row">
+          <label>Ledger participant ID {{i+1}} <input v-model="p.participant" maxlength="64"></label>
+          <label>Opening participant savings {{i+1}} (₹) <input v-model="p.openingSavings" inputmode="decimal"></label>
+          <label>Opening participant loan {{i+1}} (₹) <input v-model="p.openingLoan" inputmode="decimal"></label>
+          <label>Closing participant savings {{i+1}} (₹) <input v-model="p.closingSavings" inputmode="decimal"></label>
+          <label>Closing participant loan {{i+1}} (₹) <input v-model="p.closingLoan" inputmode="decimal"></label>
+          <label>Participant opening evidence {{i+1}} <input v-model="p.openingEvidence" maxlength="120"></label>
+          <label>Participant closing evidence {{i+1}} <input v-model="p.closingEvidence" maxlength="120"></label>
+          <button type="button" @click="bankPartyRows.splice(i,1)">Remove participant balance {{i+1}}</button>
+        </div>
+        <button type="button" :disabled="bankPartyRows.length>=FINACLE_PARTY_LIMIT" @click="addPartyBalance">Add participant balance</button>
+        <div v-for="(row,i) in bankPartyBankRows" :key="row.id" class="cash-supplement-row">
+          <label>Ledger bank source {{i+1}} <select v-model="row.sourceIndex" :aria-label="'Ledger bank source '+(i+1)"><option :value="-1">Select source transaction</option><option v-for="(t,index) in bankStatement?.rows??[]" :key="index" :value="index">{{index+1}} · {{t.ledgerDate}} · {{t.narrative}} · ₹{{money(t.depositPaise||t.withdrawalPaise)}}</option></select></label>
+          <label>Ledger bank classification {{i+1}} <select v-model="row.kind" :aria-label="'Ledger bank classification '+(i+1)"><option value="">Unclassified</option><option value="non-party">Verified non-participant movement</option><option v-for="[id,k] in partyKinds" :key="id" :value="id">{{k[language]}} ({{k.side}})</option></select></label>
+          <label v-if="row.kind&&row.kind!=='non-party'">Ledger bank participant {{i+1}} <input v-model="row.participant" maxlength="64"></label>
+          <label>Ledger bank evidence {{i+1}} <input v-model="row.reference" maxlength="80"></label>
+          <button type="button" @click="bankPartyBankRows.splice(i,1)">Remove bank classification {{i+1}}</button>
+        </div>
+        <button type="button" :disabled="bankPartyBankRows.length>=(bankStatement?.rows.length??0)" @click="addPartyBankRow">Add bank classification</button>
+        <p>Review attests the roster, opening/closing evidence, full-year coverage, bank classifications and complete participant cash records. Not posted or audited.</p>
+      </template>
+    </details>
                 <label class="check"><input v-model="bankCashReviewed" type="checkbox"> I verified the opening and closing cash, every cash record, transfer purpose and full-year cash coverage.</label>
               </fieldset>
               <p v-if="bankCashEnabled&&!bankCashReviewed">Annual export is withheld until supplementary records are reviewed. Disable the supplement to return explicitly to bank-only mode.</p>
@@ -1827,7 +1853,14 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <p v-if="bankAnnualResult.report.cash">Cash-supplemented draft · opening ₹{{money(bankAnnualResult.report.cash.openingCashPaise)}} · recorded cash receipts ₹{{money(bankAnnualResult.report.cash.receiptPaise)}} · recorded cash payments ₹{{money(bankAnnualResult.report.cash.paymentPaise)}} · closing ₹{{money(bankAnnualResult.report.cash.closingCashPaise)}} · confirmed contra pairs {{bankAnnualResult.report.cash.contraCount}}. Register movement totals include contra; they are not income or expense totals. Bank coverage warnings remain.</p>
               <details v-if="bankAnnualResult.report.cash?.meetings.length" aria-label="Reviewed meeting activity"><summary>Reviewed meeting activity</summary><p>Only explicitly linked records are counted. An absent record does not establish zero collection.</p><div class="table-scroll"><table><thead><tr><th>Date</th><th>Evidence</th><th>Attendance</th><th>Linked records</th><th>Identified participants</th><th>Recorded savings (₹)</th></tr></thead><tbody><tr v-for="m in bankAnnualResult.report.cash.meetings" :key="m.date"><td>{{m.date}}</td><td>{{m.reference}}</td><td>{{m.attendance}}</td><td>{{m.linkedRecords}}</td><td>{{m.identifiedParticipants}}</td><td>{{m.recordedSavingsPaise===null?'Unknown / unrecorded':money(m.recordedSavingsPaise)}}</td></tr></tbody></table></div></details>
               <details v-if="bankAnnualResult.report.cash?.participantActivity.length" aria-label="Reviewed participant activity"><summary>Reviewed participant activity</summary><p>Recorded cash movements only; not outstanding balances or a complete member ledger. Unsplit instalments remain unallocated.</p><div class="table-scroll"><table><thead><tr><th>Participant ID</th><th>Savings</th><th>Refunds</th><th>Loans disbursed</th><th>Principal recovered</th><th>Interest</th></tr></thead><tbody><tr v-for="p in bankAnnualResult.report.cash.participantActivity" :key="p.participant"><td>{{p.participant}}</td><td>{{money(p.savingsPaise)}}</td><td>{{money(p.refundPaise)}}</td><td>{{money(p.loanDisbursedPaise)}}</td><td>{{money(p.principalRecoveredPaise)}}</td><td>{{money(p.interestPaise)}}</td></tr></tbody></table></div></details>
-              <details v-if="bankAnnualResult.report.cash?.partyLedger" aria-label="Reconciled participant balances" open><summary>Reviewed participant balances — cash and bank</summary><p>Opening plus contributions minus refunds equals closing savings; opening plus loan disbursements minus principal equals outstanding loan. Interest is separate. End-of-day balances only; user-reviewed, not independently audited.</p><div class="table-scroll"><table><thead><tr><th>ID</th><th>Opening savings</th><th>Contributions</th><th>Refunds</th><th>Closing savings</th><th>Opening loan</th><th>Disbursements</th><th>Principal recovered</th><th>Closing loan</th><th>Interest</th><th>Opening evidence</th><th>Closing evidence</th></tr></thead><tbody><tr v-for="p in bankAnnualResult.report.cash.partyLedger.parties" :key="p.participant"><td>{{p.participant}}</td><td>{{money(p.openingSavingsPaise)}}</td><td>{{money(p.contributionsPaise)}}</td><td>{{money(p.refundsPaise)}}</td><td>{{money(p.closingSavingsPaise)}}</td><td>{{money(p.openingLoanPaise)}}</td><td>{{money(p.disbursementsPaise)}}</td><td>{{money(p.principalRecoveredPaise)}}</td><td>{{money(p.closingLoanPaise)}}</td><td>{{money(p.interestPaise)}}</td><td>{{p.openingEvidence}}</td><td>{{p.closingEvidence}}</td></tr></tbody></table></div></details>
+              <details v-if="bankAnnualResult.report.cash?.partyLedger" aria-label="Reconciled participant balances" open><summary>Reviewed participant balances — cash and bank</summary><p>Savings = opening + contributions − refunds. Loans = opening + disbursements − principal. Interest separate. End-of-day, user-reviewed, not audited.</p><div class="table-scroll"><table><thead><tr><th>ID</th><th>Opening savings</th><th>Contributions</th><th>Refunds</th><th>Closing savings</th><th>Opening loan</th><th>Disbursements</th><th>Principal recovered</th><th>Closing loan</th><th>Interest</th><th>Opening evidence</th><th>Closing evidence</th></tr></thead><tbody><tr v-for="p in bankAnnualResult.report.cash.partyLedger.parties" :key="p.participant"><td>{{p.participant}}</td><td v-for="(n,i) in [p.openingSavingsPaise,p.contributionsPaise,p.refundsPaise,p.closingSavingsPaise,p.openingLoanPaise,p.disbursementsPaise,p.principalRecoveredPaise,p.closingLoanPaise,p.interestPaise]" :key="i">{{money(n)}}</td><td>{{p.openingEvidence}}</td><td>{{p.closingEvidence}}</td></tr></tbody></table></div>
+                <label>Participant report <select v-model="partyReportId" aria-label="Participant report" :disabled="imageExportBusy"><option value="">Select participant</option><option v-for="p in bankAnnualResult.report.cash.partyLedger.parties" :key="p.participant" :value="p.participant">{{p.participant}}</option></select></label>
+                <button type="button" :disabled="!partyReportId||imageExportBusy||uploadBusy" @click="downloadPartyReport">Download participant ledger PDF</button>
+                <button type="button" :disabled="!partyReportId||imageExportBusy||uploadBusy" @click="preparePartySummary('png')">Prepare participant summary PNG</button>
+                <button type="button" :disabled="!partyReportId||imageExportBusy||uploadBusy" @click="preparePartySummary('jpeg')">Prepare participant summary JPG</button>
+                <p v-if="partyReportStatus" role="status">{{partyReportStatus}}</p>
+                <p>PDF: selected summary and movements. Images: summary only.</p>
+              </details>
               <label>Annual preview month <select v-model="bankAnnualMonth" aria-label="Annual preview month" :disabled="imageExportBusy"><option v-for="m in bankAnnualResult.report.draft.months" :key="m.month" :value="m.month">{{m.month}} — {{m.coverage}}</option></select></label>
               <div v-for="page in bankAnnualPreview" :key="page.side+'-'+page.part" class="bank-register-preview">
                 <p>{{page.month}} · {{asrlmSideLabel(page.side)}} · Part {{page.part}}/{{page.parts}} · {{annualCoverageLabel(page)}}</p>

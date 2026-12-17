@@ -540,3 +540,14 @@ ACC-46 PR #230 merged at 485460500de90dc2a8f92089a8ef2736de7931f8 after six exac
 | ACC-47A | Candidate | Explicit opening/closing savings and loan ledger, cash/bank classifications and invariants. |
 | ACC-47B | Candidate | Optional review-gated UI and report particulars, synthetic core/browser regressions. |
 | ACC-48 | Pending | Configuration-driven reporting policy and expanded independent recognition benchmark. |
+
+
+### ACC-48 — Participant reports and configuration-driven annual labels (candidate, 2026-12-17)
+ACC-47 PR #231 merged at 0611c7d76ea23f7cc24124f52b380e546ca86d1f after six exact-head workflows passed, including ACCOUNTING_PARTY_LEDGER_PASS and Docker acceptance (job 154156225917). ACC-48 moves bilingual weekly labels/suffixes to config/asrlm-basic.json under annual, validates exact schema and fixed 1–7/8–14/15–21/22–28/29–31 date intervals, supports legacy configuration with defaults. No executable configuration or date-boundary change. Adds selected-participant standalone A4 raster PDF including balance summary, movement references and source SHA-256, and PNG/JPEG summary only. Requires the full-year reviewed ledger, revalidates evidence and closing balances, never exports unrelated participants; invalidation on edit/selection change/exit, no posting or independent certification. Existing bounded renderer limits apply; large reports may reject instead of truncating. Core and browser tests verify exact values, editable labels, actual selected PDF/PNG and revocation; require ACCOUNTING_PARTY_REPORT_PASS. No new dependencies, actual financial data, paid services or deployment. OpenCV remains blocked by strict CSP. Next independent benchmark and richer configuration/loan-specific ledger policy; physical owner acceptance remains unobserved.
+
+| Milestone | State | Acceptance |
+| --- | --- | --- |
+| ACC-47 | Merged / PR verified | Reconciled participant balances with explicit evidence. |
+| ACC-48A | Candidate | Validated bilingual annual label configuration. |
+| ACC-48B | Candidate | Selected participant PDF and summary images; review-gated export. |
+| ACC-49 | Pending | Independent representative synthetic table OCR and memory evaluation. |

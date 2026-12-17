@@ -1,3 +1,4 @@
+import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
@@ -1607,6 +1608,23 @@ test('full-year participant ledger reconciles cash and bank, requires evidence f
  assert.ok(c.partyLedger);assert.equal(c.partyLedger.postingAuthorized,false);assert.equal(c.partyLedger.independentlyAudited,false)
  assert.deepEqual(c.partyLedger.parties,[{...party,contributionsPaise:1500,refundsPaise:400,disbursementsPaise:3000,principalRecoveredPaise:700,interestPaise:200}])
  assert.equal(c.partyLedger.lines.length,10);assert.equal(c.contraCount,1);assert.equal(c.closingCashPaise,2200)
+ const participantReport=finacleParticipantReport(statement,period,true,supplement,'M01','en')
+ assert.equal(participantReport.summary.length,9);assert.equal(participantReport.lines.length,10)
+ assert.deepEqual(participantReport.summary[3],['Closing savings','21.00'])
+ assert.deepEqual(participantReport.summary[7],['Closing outstanding loan','53.00'])
+ assert.ok(participantReport.lines.some(t=>t[2]==='Bank'&&t[4]==='SYN-BANK-0'&&t[5]==='1'))
+ assert.ok(participantReport.notes.some(n=>n.includes(statement.sourceSha256)))
+ assert.throws(()=>finacleParticipantReport(statement,period,false,supplement,'M01'),/ANNUAL_REVIEW_REQUIRED/)
+ assert.throws(()=>finacleParticipantReport(statement,period,true,supplement,'M02'),/PARTY_REPORT_ID/)
+ const configured=read('../config/asrlm-basic.json')
+ configured.annual.weekNames.en[0]='Custom first'
+ const custom=finacleAnnualPages(compileAsrlmFormat(configured),statement,period,true,'en',{},supplement)
+ assert.ok(custom.pages.some(p=>p.rows.some(row=>row[1]!.startsWith('Custom first weekly'))))
+ assert.equal(custom.cash?.closingCashPaise,2200)
+ configured.annual.weekEnds[0]=6;assert.throws(()=>compileAsrlmFormat(configured),/INVALID_BOOK_CONFIG/)
+ const legacy=read('../config/asrlm-basic.json');delete legacy.annual
+ assert.equal(compileAsrlmFormat(legacy).annual.weekNames.en[0],'First')
+
  const format=compileAsrlmFormat(read('../config/asrlm-basic.json'))
  const result=finacleAnnualPages(format,statement,period,true,'en',{},supplement)
  assert.ok(result.pages.some(p=>p.rows.some(r=>r[1]!.includes('Loan disbursement · M01 — Synthetic bank 0')&&r[3]==='SYN-BANK-0')))

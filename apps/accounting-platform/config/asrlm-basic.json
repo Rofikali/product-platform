@@ -91,5 +91,41 @@
         "bottom": 908
       }
     }
+  },
+  "annual": {
+    "version": 1,
+    "weekEnds": [
+      7,
+      14,
+      21,
+      28,
+      31
+    ],
+    "weekNames": {
+      "en": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth",
+        "Fifth"
+      ],
+      "as": [
+        "প্ৰথম",
+        "দ্বিতীয়",
+        "তৃতীয়",
+        "চতুৰ্থ",
+        "পঞ্চম"
+      ]
+    },
+    "weekSuffix": {
+      "en": {
+        "receipt": "weekly receipts",
+        "payment": "weekly payments"
+      },
+      "as": {
+        "receipt": "সাপ্তাহিক জমা",
+        "payment": "সাপ্তাহিক খৰচ"
+      }
+    }
   }
 }
