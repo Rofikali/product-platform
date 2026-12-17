@@ -1397,6 +1397,7 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
    const cashOpening=cm?.openingCashPaise??null,cashClosing=cm?.closingCashPaise??null
    const cashReceipts=cm?.receiptPaise??null,cashPayments=cm?.paymentPaise??null
    const combined=(bank:number|null,c:number|null)=>cash?(bank===null||c===null?null:annualSum(bank,c)):bank
+   const combinedMovement=(bank:number|null,c:number|null)=>cash&&m.coverage!=='covered'?null:combined(bank,c)
    const chunks:(readonly string[])[][]=[[]]
    const add=(r:readonly string[])=>{let current=chunks.at(-1)!;if(current.length>=format.rowsPerPage){current=[];chunks.push(current)}current.push(r)}
    if(side==='receipt')add(row('',cash?label('Opening cash / bank balances','আৰম্ভণিৰ নগদ / বেংক বাকী'):label('Opening bank balance','আৰম্ভণিৰ বেংক বাকী'),m.openingBankPaise,cashOpening,'','',combined(m.openingBankPaise,cashOpening)))
@@ -1420,12 +1421,12 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
    if(side==='receipt'){
      const bankAvailable=m.coverage==='covered'&&m.openingBankPaise!==null&&m.depositPaise!==null?annualSum(m.openingBankPaise,m.depositPaise):null
      const cashAvailable=cm?annualSum(cm.openingCashPaise,cm.receiptPaise):null
-     add(row('',cash?label('Recorded cash / bank receipts','নথিভুক্ত নগদ / বেংক জমা'):label('Recorded bank receipts','নথিভুক্ত বেংক জমা'),m.depositPaise,cashReceipts,'','',combined(m.depositPaise,cashReceipts)))
+     add(row('',cash?label('Recorded cash / bank receipts','নথিভুক্ত নগদ / বেংক জমা'):label('Recorded bank receipts','নথিভুক্ত বেংক জমা'),m.depositPaise,cashReceipts,'','',combinedMovement(m.depositPaise,cashReceipts)))
      add(row('',cash?label('Total cash / bank available','মুঠ নগদ / বেংক জমা'):label('Total bank available','মুঠ বেংক জমা'),bankAvailable,cashAvailable,'','',combined(bankAvailable,cashAvailable)))
    }else{
      const bankGrand=m.coverage==='covered'&&m.closingBankPaise!==null&&m.withdrawalPaise!==null?annualSum(m.closingBankPaise,m.withdrawalPaise):null
      const cashGrand=cm?annualSum(cm.closingCashPaise,cm.paymentPaise):null
-     add(row('',cash?label('Recorded cash / bank payments','নথিভুক্ত নগদ / বেংক খৰচ'):label('Recorded bank payments','নথিভুক্ত বেংক খৰচ'),m.withdrawalPaise,cashPayments,'','',combined(m.withdrawalPaise,cashPayments)))
+     add(row('',cash?label('Recorded cash / bank payments','নথিভুক্ত নগদ / বেংক খৰচ'):label('Recorded bank payments','নথিভুক্ত বেংক খৰচ'),m.withdrawalPaise,cashPayments,'','',combinedMovement(m.withdrawalPaise,cashPayments)))
      add(row('',cash?label('Closing cash / bank balances','শেষৰ নগদ / বেংক বাকী'):label('Closing bank balance','শেষৰ বেংক বাকী'),m.closingBankPaise,cashClosing,'','',combined(m.closingBankPaise,cashClosing)))
      add(row('',cash?label('Grand cash / bank total','সৰ্বমুঠ নগদ / বেংক'):label('Grand bank total','সৰ্বমুঠ বেংক'),bankGrand,cashGrand,'','',combined(bankGrand,cashGrand)))
    }
@@ -1515,5 +1516,5 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
    opening=closing;return result
  })
  return Object.freeze({mode:'verified-cash' as const,months:Object.freeze(months),openingCashPaise:supplement.openingCashPaise,closingCashPaise:balance,receiptPaise:receipts,paymentPaise:payments,contraCount:links.size,
-  movements:Object.freeze(movements),postingAuthorized:false as const,completeCashBook:false as const})
+  movements:Object.freeze(movements),openingEvidence:supplement.openingEvidence,closingEvidence:supplement.closingEvidence,postingAuthorized:false as const,completeCashBook:false as const})
 }
