@@ -1987,6 +1987,55 @@ try{
  ]);
  assert.equal(await cashBook.getByRole('row').count(),11);
  console.log('ACCOUNTING_BANK_PARTY_CHANNELS_PASS — four explicit bank party kinds posted and backed up');
+ // Practice mode must not mutate the existing journal, even with a different
+ // organisation and separate scenario settings. No source upload is needed.
+ await page.getByRole('button',{name:'Open isolated practice generator',exact:true}).click();
+ const practice=page.getByRole('region',{name:'Isolated practice generator',exact:true});
+ await practice.waitFor();
+ assert.equal(await page.getByRole('region',{name:'Project settings',exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Download project backup',exact:true}).count(),0);
+ await practice.getByRole('button',{name:'Generate sample cash book',exact:true}).click();
+ const totals=practice.getByLabel('Practice totals',{exact:true});
+ assert.match(await totals.textContent(),/18,720\.00|18720\.00/);
+ assert.match(await practice.textContent(),/52 scheduled meetings/);
+ assert.match(await practice.textContent(),/24 register pages/);
+ const sampleTables=practice.locator('.bank-register-preview table');
+ assert.equal(await sampleTables.count(),2);
+ assert.equal(await sampleTables.first().locator('tbody tr').count(),19);
+ assert.equal(await sampleTables.first().locator('thead th').count(),9);
+ assert.match(await sampleTables.first().textContent(),/সাপ্তাহিক জমা/);
+ const month=practice.getByLabel('Practice preview month',{exact:true});
+ assert.equal(await month.locator('option').count(),12);
+ await month.selectOption('2025-05');
+ const sampleDownload=page.waitForEvent('download',{timeout:120000});
+ await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).click();
+ const sampleFile=await sampleDownload;
+ assert.equal(sampleFile.suggestedFilename(),'SAMPLE-practice-SHG-2025-04.pdf');
+ const samplePdf=await readFile(await sampleFile.path());
+ assert.equal(samplePdf.subarray(0,4).toString(),'%PDF');
+ const sampleCount=await page.evaluate(async base64=>{
+   const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+   const task=pdf.getDocument({data:Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+   try{const doc=await task.promise,v=(await doc.getPage(1)).getViewport({scale:1});return {count:doc.numPages,width:v.width,height:v.height}}finally{await task.destroy()}
+ },samplePdf.toString('base64'));
+ assert.equal(sampleCount.count,24);assert.ok(Math.abs(sampleCount.width-595.28)<3&&Math.abs(sampleCount.height-841.89)<3);
+ await practice.getByRole('button',{name:'Prepare sample PNG',exact:true}).first().click();
+ const imageButton=practice.getByRole('button',{name:/^Download SAMPLE-practice-2025-05-receipt-1-1\.png$/});
+ await imageButton.waitFor();
+ const practiceImageDownload=page.waitForEvent('download');
+ await imageButton.click();
+ const imageFile=await practiceImageDownload;
+ const png=await readFile(await imageFile.path());assert.equal(png.subarray(1,4).toString(),'PNG');
+ await practice.getByLabel('Weekly savings per participant (₹)',{exact:true}).fill('40');
+ assert.equal(await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).count(),0);
+ await page.getByRole('button',{name:'Return to bookkeeping',exact:true}).click();
+ assert.equal(await practice.count(),0);
+ const afterPractice=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download project backup',exact:true}).click();
+ const afterPracticeBackup=JSON.parse(await readFile(await (await afterPractice).path(),'utf8'));
+ assert.deepEqual(afterPracticeBackup,channelBackup);
+ console.log('ACCOUNTING_PRACTICE_ISOLATION_PASS — actual synthetic annual PDF and PNG, editable settings revoke exports, original journal backup unchanged');
+
 
 
 
