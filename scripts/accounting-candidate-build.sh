@@ -369,6 +369,7 @@ NODE
    grep -E '^ACCOUNTING_BANK_OCR_BENCHMARK_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BROWSER_MEMORY_DIAGNOSTIC ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_ROW_TILT_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_BANK_PREPROCESS_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
  fi
 )
 test "$before" = "$(sha256sum pnpm-lock.yaml pnpm-workspace.yaml)"
@@ -444,6 +445,17 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  for(const n of [rt.exactFields,rt.comparedFields,rt.exactNumeric,rt.comparedNumeric])assert.ok(Number.isSafeInteger(n)&&n>=0);
  assert.ok(rt.exactFields<=rt.comparedFields&&rt.exactNumeric<=rt.comparedNumeric);assert.equal(typeof rt.reconciles,'boolean');
  markers.push('ACCOUNTING_BANK_ROW_TILT_PASS');
+ const bankPreprocessing=payload(lines,'ACCOUNTING_BANK_PREPROCESS_PASS');
+ assert.equal(bankPreprocessing.publicationAuthorized,false);
+ assert.deepEqual(bankPreprocessing.results.map(t=>t.mode),['contrast','median-contrast']);
+ for(const [i,t] of bankPreprocessing.results.entries()){
+   const base=bankOcrBenchmark.results[i+1];
+   assert.equal(t.variant,base.variant);assert.equal(t.sourceSha256,base.sourceSha256);assert.equal(t.baselineExactFields,base.exactFields);
+   assert.match(t.processedSha256,/^[a-f0-9]{64}$/);assert.equal(t.reviewAuthorized,false);
+   for(const n of [t.elapsedMs,t.exactFields,t.comparedFields,t.exactNumeric,t.comparedNumeric])assert.ok(Number.isSafeInteger(n)&&n>=0);
+   assert.ok(t.exactFields<=t.comparedFields&&t.exactNumeric<=t.comparedNumeric);assert.equal(typeof t.reconciles,'boolean');
+ }
+ markers.push('ACCOUNTING_BANK_PREPROCESS_PASS');
  const browserMemory=payload(lines,'ACCOUNTING_BROWSER_MEMORY_DIAGNOSTIC');
  assert.equal(browserMemory.publicationAuthorized,false);
  for(const stage of ['sixDigital','threeScanned']){
@@ -482,7 +494,7 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  const degradedAssamese=payload(lines,'ACCOUNTING_ASSAMESE_DEGRADED_PASS');
  assert.deepEqual(degradedAssamese.samples.map(x=>x.id),['receipts','payments']);
  for(const sample of degradedAssamese.samples){assert.ok([6,-5].includes(sample.angle));for(const phase of ['before','after']){const m=sample[phase];for(const k of ['characterEdits','referenceCharacters','wordEdits','referenceWords','elapsedMs'])assert.ok(Number.isSafeInteger(m[k])&&m[k]>=0);assert.ok(m.referenceCharacters>0&&m.referenceWords>0);assert.equal(typeof m.numericExact,'boolean');}assert.equal(sample.before.referenceCharacters,sample.after.referenceCharacters);assert.equal(sample.before.referenceWords,sample.after.referenceWords);}
- const packet={schema:1,status:'technical-candidate-evidence-not-release-approval',checkoutCommit,publicationAuthorized:false,inventorySha256:inventory.inventorySha256,accountingSourceSha256,lockSha256:receipt.lockSha256,policySha256:receipt.policySha256,node:process.version,pnpm,assetCount:inventory.assetCount,totalBytes:inventory.totalBytes,largestAsset:inventory.largestAsset,evidenceSha256:evidence,observations:{syntheticOnly:true,checks:markers,printedGrids:grids,bankOcrBenchmark,bankRowTilt,browserMemory,composites,stageTiming:timing,demandLoading:demand,printedAssamese,degradedAssamese,upstreamModelByteMatches:2,upstreamLicenseIncluded:true,noticeReviewStatus:notices.status},ownerAcceptance:Object.fromEntries(['representativeDummyHandwriting','actualPhysicalDevices','physicalPrintAndIndependentExportReview','sourceRightsAndRedistributionNotices','operatorPrivacyTermsAndPrivateSupport','providerAccountFreePlanMfaAndSpendingControls','exactArtifactPublicationApproval'].map(key=>[key,'not-observed'])),limitations:['Unsigned local execution record; verify exact CI and independently supplied artifact identities.','Printed synthetic tests are not representative handwriting or physical-device evidence.','No production deployment, provider verification or rights clearance.']};
+ const packet={schema:1,status:'technical-candidate-evidence-not-release-approval',checkoutCommit,publicationAuthorized:false,inventorySha256:inventory.inventorySha256,accountingSourceSha256,lockSha256:receipt.lockSha256,policySha256:receipt.policySha256,node:process.version,pnpm,assetCount:inventory.assetCount,totalBytes:inventory.totalBytes,largestAsset:inventory.largestAsset,evidenceSha256:evidence,observations:{syntheticOnly:true,checks:markers,printedGrids:grids,bankOcrBenchmark,bankRowTilt,bankPreprocessing,browserMemory,composites,stageTiming:timing,demandLoading:demand,printedAssamese,degradedAssamese,upstreamModelByteMatches:2,upstreamLicenseIncluded:true,noticeReviewStatus:notices.status},ownerAcceptance:Object.fromEntries(['representativeDummyHandwriting','actualPhysicalDevices','physicalPrintAndIndependentExportReview','sourceRightsAndRedistributionNotices','operatorPrivacyTermsAndPrivateSupport','providerAccountFreePlanMfaAndSpendingControls','exactArtifactPublicationApproval'].map(key=>[key,'not-observed'])),limitations:['Unsigned local execution record; verify exact CI and independently supplied artifact identities.','Printed synthetic tests are not representative handwriting or physical-device evidence.','No production deployment, provider verification or rights clearance.']};
  const bytes=JSON.stringify(packet,null,2)+'\n';assert.ok(Buffer.byteLength(bytes)<=65536);
  writeFileSync(join(dir,'accounting-release-evidence.json'),bytes,{flag:'wx',mode:0o600});
  console.log('ACCOUNTING_RELEASE_EVIDENCE_PACKET_PASS '+JSON.stringify({checkoutCommit,inventorySha256:inventory.inventorySha256,sha256:hash(bytes),ownerAcceptance:'not-observed',publicationAuthorized:false}));
