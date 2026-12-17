@@ -1,3 +1,4 @@
+import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
 import test from 'node:test'
 import {finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
 import assert from 'node:assert/strict'
@@ -1488,4 +1489,34 @@ test('reviewed cash supplement links contra once, preserves bank facts and recon
  assert.deepEqual(feb.rows[0]!.slice(4),['22','00','','',''])
  const bankOnly=finacleAnnualPages(f,statement,period,true)
  assert.equal(bankOnly.cash,null);assert.ok(bankOnly.pages.every(p=>p.rows.every(r=>r[4]===''&&r[5]==='')))
+})
+
+
+test('isolated practice year reconciles every participant, loan and contra without exposing a project',()=>{
+ const format=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const settings:PracticeSettings={profile:'SHG',year:2025,startMonth:4,participants:12,meetingWeekday:1,weeklySavingsPaise:3000,openingCashPaise:500000,loanPaise:150000,monthlyInterestPaise:2000,monthlyExpensePaise:5000,monthlyDepositPaise:20000}
+ const before=JSON.stringify(settings),a=generatePracticeBook(settings,format,'as')
+ assert.equal(a.mode,'practice-only');assert.equal(a.notice,PRACTICE_NOTICE);assert.equal(a.postingAuthorized,false)
+ assert.equal(a.start,'2025-04-01');assert.equal(a.end,'2026-03-31')
+ assert.equal(a.meetings.length,52);assert.ok(a.meetings.every(d=>new Date(d+'T00:00:00Z').getUTCDay()===1))
+ assert.equal(a.totals.savings,1872000);assert.equal(a.totals.cash,2084000);assert.equal(a.totals.bank,240000)
+ assert.equal(a.totals.loans,0);assert.equal(a.totals.interest,12000);assert.equal(a.totals.expenses,60000)
+ assert.equal(a.totals.assets,2324000);assert.equal(a.totals.entries,661)
+ assert.equal(a.participantBalances.length,12);assert.ok(a.participantBalances.every(p=>p.savings===156000&&p.loan===0))
+ assert.equal(a.pages.length,24);assert.equal(a.headings.length,9)
+ assert.ok(a.pages.every(p=>p.rows.length===19&&p.rows.every(r=>r.length===9)))
+ assert.equal(a.pages.flatMap(p=>p.rows).filter(r=>r[1]!.startsWith('সাপ্তাহিক জমা (')).length,52)
+ const contra=a.pages.flatMap(p=>p.rows).filter(r=>r[1]!.startsWith('C —'))
+ assert.equal(contra.length,24);assert.equal(new Set(contra.map(r=>r[3])).size,12)
+ assert.ok(!Object.hasOwn(a,'project')&&!Object.hasOwn(a,'entries')&&!Object.hasOwn(a,'sourceSha256'))
+ assert.deepEqual(generatePracticeBook(settings,format,'as'),a);assert.equal(JSON.stringify(settings),before)
+ const calendar=generatePracticeBook({...settings,profile:'VO',year:2024,startMonth:1,participants:2,loanPaise:150001},format)
+ assert.equal(calendar.meetings.length,53);assert.equal(calendar.end,'2024-12-31')
+ assert.equal(calendar.totals.loans,0);assert.ok(calendar.participantBalances.every(p=>p.party.startsWith('SHG')))
+ assert.throws(()=>generatePracticeBook({...settings,participants:17},format),/PRACTICE_SETTINGS/)
+ assert.throws(()=>generatePracticeBook({...settings,weeklySavingsPaise:0},format),/PRACTICE_AMOUNT/)
+ assert.throws(()=>generatePracticeBook({...settings,openingCashPaise:0,loanPaise:100000000},format),/INSUFFICIENT_BALANCE/)
+ assert.throws(()=>generatePracticeBook({...settings,loanPaise:0},format),/PRACTICE_AMOUNT/)
+ const noLoan=generatePracticeBook({...settings,loanPaise:0,monthlyInterestPaise:0},format)
+ assert.equal(noLoan.totals.loans,0);assert.equal(noLoan.totals.interest,0)
 })
