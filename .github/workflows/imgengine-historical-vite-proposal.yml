@@ -43,7 +43,7 @@ jobs:
           const lock=join(dir,'pnpm-lock.yaml'),manifest=join(dir,'package.json');
           writeFileSync(lock,applyHistoricalImgengineSecurityOverlay(readFileSync(lock)));
           const p=JSON.parse(readFileSync(manifest,'utf8'));
-          Object.assign(p.pnpm.overrides,{vite:'8.3.7',rolldown:'1.2.17',semver:'7.8.6'});
+          Object.assign(p.pnpm.overrides,{vite:'8.3.7',rolldown:'1.2.19',semver:'7.8.6'});
           writeFileSync(manifest,JSON.stringify(p,null,2)+'\n');
           NODE
           cd "$work/stage"
