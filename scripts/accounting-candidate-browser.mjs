@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
-import {compileAsrlmFormat,measureAsrlmCellAccuracy} from '../apps/accounting-platform/src/config.ts';
+import {compileAsrlmFormat,measureAsrlmCellAccuracy,assembleFinacleLineReview,projectFinacleBankDraft} from '../apps/accounting-platform/src/config.ts';
 const root=resolve('apps/accounting-platform/.output/public');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm','.gz':'application/octet-stream'};
 // Exercise the exact Cloudflare wildcard header file on loopback. It is
@@ -1005,6 +1005,72 @@ try{
  await bank.getByRole('alert').filter({hasText:'PDF_RASTER_SPARSE'}).waitFor();
  assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
  console.log('ACCOUNTING_HIGH_RES_SCAN_PASS — portrait and landscape large embedded JPEGs, bounded visible output, sparse scan refused');
+ // Independently known financial fields, not a reviewed transcription.
+ // Compare the actual app OCR on the same table under deterministic scan
+ // degradation. No correction, source approval or financial posting here.
+ const bankReference=[
+   {ledgerDate:'2024-03-20',valueDate:'2024-03-20',instrument:null,narrative:'TRAINING cheque',withdrawalPaise:1000,depositPaise:0,balancePaise:11500,sourcePageStart:1,sourcePageEnd:1},
+   {ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING deposit',withdrawalPaise:0,depositPaise:2500,balancePaise:12500,sourcePageStart:1,sourcePageEnd:1}
+ ];
+ const bankFixtureHash=createHash('sha256').update(bankImage).digest('hex');
+ const bankBenchmark=[];
+ for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg']){
+   const original=variant==='original';
+   const bytes=original?bankImage:Buffer.from(await page.evaluate(async({source,variant})=>{
+     const image=await createImageBitmap(new Blob([new Uint8Array(source)],{type:'image/png'}));
+     const c=document.createElement('canvas');c.width=image.width;c.height=image.height;
+     const ctx=c.getContext('2d',{willReadFrequently:true});
+     try{
+       ctx.fillStyle='#eee';ctx.fillRect(0,0,c.width,c.height);
+       ctx.save();ctx.translate(c.width/2,c.height/2);
+       if(variant==='tilted-noisy-jpeg')ctx.rotate(1.2*Math.PI/180);
+       ctx.filter=variant==='low-contrast-jpeg'?'contrast(0.55) brightness(1.10)':'blur(0.45px)';
+       ctx.drawImage(image,-c.width/2,-c.height/2);ctx.restore();
+       if(variant==='tilted-noisy-jpeg'){
+         const pixels=ctx.getImageData(0,0,c.width,c.height);let seed=12345;
+         for(let i=0;i<pixels.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;if(seed%997===0){const n=seed&256?50:240;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=n}}
+         ctx.putImageData(pixels,0,0);
+       }
+       const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',variant==='low-contrast-jpeg'?0.55:0.72));
+       return [...new Uint8Array(await blob.arrayBuffer())];
+     }finally{image.close();c.width=c.height=0;}
+   },{source:[...bankImage],variant}));
+   const sourceSha256=createHash('sha256').update(bytes).digest('hex'),started=performance.now();
+   await bankUpload.setInputFiles({name:'synthetic-benchmark-'+variant+(original?'.png':'.jpg'),mimeType:original?'image/png':'image/jpeg',buffer:bytes});
+   await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
+   const elapsedMs=Math.round(performance.now()-started);
+   assert.equal(await reconciled.count(),0);
+   const fragmentCount=await bank.getByLabel(/^Bank line \d+ Ledger date$/).count();
+   assert.ok(fragmentCount<=100,'bounded independent synthetic benchmark');
+   const fragments=[];
+   for(let i=1;i<=fragmentCount;i++){
+     const cells=[];for(const col of bankColumns)cells.push(await bank.getByLabel('Bank line '+i+' '+col,{exact:true}).inputValue());
+     fragments.push({page:1,cells});
+   }
+   let rows=null,assemblyError=null,reconcilesWithReferenceBalances=false;
+   try{rows=assembleFinacleLineReview(fragments,1).rows}catch(e){assemblyError=String(e.message).slice(0,120)}
+   if(rows)try{projectFinacleBankDraft({sourceSha256,pageCount:1,order:'newest-first',openingBankPaise:10000,closingBankPaise:11500,rows});reconcilesWithReferenceBalances=true}catch{}
+   // Positional exact-match metrics: reordered, missing or extra rows
+   // cannot artificially increase accuracy. No digit repair or fuzzy match.
+   const fields=['ledgerDate','valueDate','instrument','narrative','withdrawalPaise','depositPaise','balancePaise'];
+   const numeric=['withdrawalPaise','depositPaise','balancePaise'];
+   const comparedRows=Math.max(bankReference.length,rows?.length??0);
+   let exactFields=0,exactNumeric=0,exactRows=0;
+   for(let i=0;i<comparedRows;i++){
+     const expected=bankReference[i],actual=rows?.[i];
+     if(!expected||!actual)continue;
+     let exact=0;for(const field of fields)if(expected[field]===actual[field]){exact++;if(numeric.includes(field))exactNumeric++}
+     exactFields+=exact;if(exact===fields.length)exactRows++;
+   }
+   const result={variant,sourceSha256,referenceSha256:bankFixtureHash,elapsedMs,fragmentCount,assembledRows:rows?.length??null,assemblyError,exactFields,comparedFields:comparedRows*fields.length,exactNumeric,comparedNumeric:comparedRows*numeric.length,exactRows,comparedRows,reconcilesWithReferenceBalances,reviewAuthorized:false};
+   assert.ok(exactFields<=result.comparedFields&&exactNumeric<=result.comparedNumeric&&exactRows<=comparedRows);
+   bankBenchmark.push(result);
+   await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ }
+ assert.equal(bankBenchmark.length,3);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,3);
+ assert.equal(bankBenchmark[0].sourceSha256,bankFixtureHash);
+ console.log('ACCOUNTING_BANK_OCR_BENCHMARK_PASS '+JSON.stringify({fixture:'synthetic-printed-bank-v1',results:bankBenchmark,publicationAuthorized:false}));
+
 
  await sourceDocument.selectOption('cashbook');
  assert.equal(await sourceDocument.inputValue(),'cashbook');
