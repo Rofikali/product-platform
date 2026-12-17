@@ -617,6 +617,33 @@ try{
  assert.ok(bankPdfInspection[0].text.includes('125.00')&&bankPdfInspection[1].text.includes('115.00'));
  console.log('ACCOUNTING_BANK_ACTUAL_PDF_PASS — generated Chromium PDF, parsed two A4 portrait pages, reviewed narrative and balances');
 
+ const monthlyDirectDownload=page.waitForEvent('download',{timeout:120000});
+ await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).click();
+ const monthlyDirectFile=await monthlyDirectDownload;
+ assert.equal(monthlyDirectFile.suggestedFilename(),'training-bank-draft-2024-03.pdf');
+ const monthlyDirectBytes=await readFile(await monthlyDirectFile.path());
+ assert.equal(monthlyDirectBytes.subarray(0,4).toString(),'%PDF');
+ const monthlyDirectPages=await page.evaluate(async base64=>{
+   const data=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+   const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+   const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+   try{
+     const doc=await task.promise,pages=[];
+     for(let i=1;i<=doc.numPages;i++){
+       const p=await doc.getPage(i),v=p.getViewport({scale:1});
+       const ops=await p.getOperatorList();
+       pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject)});
+     }
+     return pages;
+   }finally{await task.destroy();}
+ },monthlyDirectBytes.toString('base64'));
+ assert.equal(monthlyDirectPages.length,2);
+ assert.ok(monthlyDirectPages.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3&&p.hasImage));
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).uncheck();
+ assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ console.log('ACCOUNTING_BANK_MONTH_DIRECT_PDF_PASS — local two-sided raster PDF, review revocation, no print dialog');
+
  await bank.getByRole('button',{name:'Use suggested opening balance 100.00 Cr (page 1)',exact:true}).click();
  assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();

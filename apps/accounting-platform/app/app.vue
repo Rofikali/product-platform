@@ -448,14 +448,29 @@ function checkBankStatement(){
    if(target&&target<=bankLines.value.length)bankErrorLine.value=target
  }
 }
+function bankMonthlySheet(report:NonNullable<typeof bankReport.value>,side:AsrlmSide):DocumentImageSheet{
+ const rows=side==='receipt'?report.physical.receipts:report.physical.payments
+ const notes=['BANK-STATEMENT-DERIVED TRAINING DRAFT — not a complete cash book','Activity month: '+report.month+'; cash, folio and voucher unknown; bank-only amounts',...(bankPdfPages.value?[`Parent PDF SHA-256: ${bankBatch.value}`,...bankPdfPages.value.map(p=>`PDF page ${p.pageIndex}/${p.pageCount} | Raster PNG SHA-256: ${p.pngSha256}`)]:[`Source SHA-256: ${bankBatch.value}`])]
+ return {title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.physical.headers,widths:physicalColumns.map(c=>c.width),rows,notes}
+}
 async function prepareBankImages(side:AsrlmSide,format:DocumentImageFormat){
  const report=bankReport.value;if(!report||imageExportBusy.value||uploadBusy.value)return
  bankError.value=''
  try{
-   const rows=side==='receipt'?report.physical.receipts:report.physical.payments
-   const notes=['BANK-STATEMENT-DERIVED TRAINING DRAFT — not a complete cash book','Activity month: '+report.month+'; cash, folio and voucher unknown; bank-only amounts',...(bankPdfPages.value?[`Parent PDF SHA-256: ${bankBatch.value}`,...bankPdfPages.value.map(p=>`PDF page ${p.pageIndex}/${p.pageCount} | Raster PNG SHA-256: ${p.pngSha256}`)]:[`Source SHA-256: ${bankBatch.value}`])]
-   await prepareDocumentImages({title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.physical.headers,widths:physicalColumns.map(c=>c.width),rows,notes},format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
+   await prepareDocumentImages(bankMonthlySheet(report,side),format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
  }catch(e){bankError.value=e instanceof Error?e.message:'DOCUMENT_IMAGE_EXPORT'}
+}
+async function downloadBankMonthlyPdf(){
+ const report=bankReport.value
+ if(!report||uploadBusy.value||imageExportBusy.value)return
+ clearDocumentImages();const epoch=imageExportEpoch
+ imageExportBusy.value=true;bankError.value=''
+ const current=()=>bankReport.value===report&&imageExportEpoch===epoch
+ try{
+   const pdf=await renderDocumentPdf([bankMonthlySheet(report,'receipt'),bankMonthlySheet(report,'payment')],current)
+   if(current())downloadReport(pdf.blob,'training-bank-draft-'+report.month+'.pdf')
+ }catch(e){if(current())bankError.value=e instanceof Error?e.message:'FINACLE_MONTH_PDF'}
+ finally{imageExportBusy.value=false}
 }
 async function exportBankReport(format:'csv'|'pdf'|'all-pdf'){
  const report=bankReport.value
@@ -1739,6 +1754,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <p>Cash, folio and cash-book voucher cells remain blank because a bank statement does not establish those values. Original instruments and narratives remain in the reconciled statement.</p>
           </div>
           <button v-if="dataExportTools" type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('csv')">Download bank draft CSV</button>
+          <button type="button" :disabled="!bankReport||imageExportBusy||uploadBusy" @click="downloadBankMonthlyPdf">{{imageExportBusy?'Preparing document…':'Download monthly bank draft PDF'}}</button>
           <button type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('pdf')">Print bank draft / PDF</button>
           <button v-if="bankProjection.months.length>1" type="button" :disabled="!bankReport||imageExportBusy||bankProjection.months.length>12" @click="exportBankReport('all-pdf')">Print all activity months / PDF</button>
           <p v-if="bankProjection.months.length>12">For statements with more than 12 activity months, print individual months.</p>
