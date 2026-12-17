@@ -1,0 +1,44 @@
+{
+  "id": "acc-59b-configured-bank-adapter",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Declarative fixed-semantic Finacle bank adapter",
+  "baseline": "c6c66437b524ffd5970604e693d0e7e9d9ea05d6",
+  "objective": "Make supported layout/header calibration maintainable without changing financial meaning.",
+  "changes": [
+    "Move existing presets and header labels to JSON",
+    "Validate exact schema, field order, geometry and literal aliases",
+    "Use compiled configuration in existing scan and digital paths",
+    "Core regression and existing browser checks"
+  ],
+  "decisions": [
+    {
+      "decision": "One fixed semantic adapter",
+      "reason": "Other bank formats require evidence and separate adapter admission, not guessed field mappings."
+    },
+    {
+      "decision": "Literal aliases only",
+      "reason": "Avoid arbitrary regex or executable configuration."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head domain and browser checks",
+      "evidence": "All applicable workflows required."
+    }
+  ],
+  "risks": [
+    "Unfamiliar or malformed headers may abstain; only Finacle-style data supported.",
+    "Configuration changes require regression and review."
+  ],
+  "rollback": "Reviewed revert of ACC-59B only.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and maintain existing security gate",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable checks and issue #236 resolved before main integration."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "acc-62a-direct-monthly-pdf",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Reviewed monthly bank-only cash-book draft direct local PDF",
+  "baseline": "9b11264a7752a25338b93117cd3849dbcd9f1c11",
+  "objective": "Avoid print dialog for selected activity month without inventing annual coverage or cash records.",
+  "changes": [
+    "Shared typed monthly sheet generation for PNG/JPEG and PDF",
+    "Review-gated download of receipt and payment sheets",
+    "Actual PDF browser inspection and review-revocation regression",
+    "Document eight-month CSV test correction in predecessor"
+  ],
+  "decisions": [
+    {
+      "decision": "Reuse existing local raster renderer and limits",
+      "reason": "No new dependency or financial transformation; preserve source lineage and explicit review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head browser and applicable CI",
+      "evidence": "ACCOUNTING_BANK_MONTH_DIRECT_PDF_PASS and predecessor evidence required."
+    }
+  ],
+  "risks": [
+    "Raster PDF text is not searchable; browser print remains available.",
+    "Large monthly reports may reject on existing limits rather than truncate.",
+    "Owner physical and representative acceptance unobserved."
+  ],
+  "rollback": "Revert this candidate only; retain existing print/image exports.",
+  "next": [
+    {
+      "task": "Verify CI and inspect actual downloaded PDF",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "All exact-head checks pass, both A4 sides and review revocation confirmed."
+    },
+    {
+      "task": "Resolve and integrate predecessor security and accounting stack",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "No security waiver; exact main-based CI and review."
+    }
+  ]
+}

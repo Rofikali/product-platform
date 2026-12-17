@@ -7,10 +7,11 @@ import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&ur
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
-import {generatePracticeBook,PRACTICE_NOTICE,type PracticePage} from '../src/core'
-import {BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import PracticeWorkspace from './PracticeWorkspace.vue'
+import BankReviewPanel from './BankReviewPanel.vue'
+import {describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -89,56 +90,13 @@ async function prepareDocumentImages(sheet:DocumentImageSheet,format:DocumentIma
  finally{imageExportBusy.value=false}
 }
 function downloadPreparedDocumentImage(index:number){const item=documentImages.value[index];if(item)downloadReport(item.blob,item.name)}
-const practiceOpen=ref(false),practiceBusy=ref(false),practiceError=ref(''),practiceStatus=ref('')
-const practiceForm=ref({profile:'SHG' as ProfileId,language:'as' as 'as'|'en',year:'2025',startMonth:4 as 1|4,participants:12,meetingWeekday:1,savings:'30',opening:'5000',loan:'1500',interest:'20',expense:'50',deposit:'200'})
-const practiceResult=shallowRef<ReturnType<typeof generatePracticeBook>|null>(null),practiceMonth=ref('')
-const practiceImages=shallowRef<readonly {name:string;blob:Blob}[]>([])
-let practiceEpoch=0
-function clearPractice(){practiceEpoch++;practiceResult.value=null;practiceMonth.value='';practiceImages.value=[];practiceError.value='';practiceStatus.value=''}
-watch(practiceForm,clearPractice,{deep:true,flush:'sync'})
+const practiceOpen=ref(false),practiceBusy=ref(false)
 function togglePractice(){
  if(uploadBusy.value||imageBusy.value||ocrBusy.value||mappingBusy.value||imageExportBusy.value||practiceBusy.value)return
- clearPractice();practiceOpen.value=!practiceOpen.value
-}
-function createPractice(){
- clearPractice()
- try{
-   const f=practiceForm.value
-   if(!/^\d{4}$/.test(f.year))throw Error('PRACTICE_YEAR')
-   practiceResult.value=generatePracticeBook({profile:f.profile,year:Number(f.year),startMonth:f.startMonth,participants:f.participants,meetingWeekday:f.meetingWeekday,weeklySavingsPaise:parseRupees(f.savings),openingCashPaise:parseRupees(f.opening,true),loanPaise:parseRupees(f.loan,true),monthlyInterestPaise:parseRupees(f.interest,true),monthlyExpensePaise:parseRupees(f.expense,true),monthlyDepositPaise:parseRupees(f.deposit,true)},asrlm,f.language)
-   practiceMonth.value=practiceResult.value.start.slice(0,7)
- }catch(e){practiceError.value=e instanceof Error?e.message:'PRACTICE_GENERATION'}
-}
-const practicePages=computed(()=>practiceResult.value?.pages.filter(p=>p.month===practiceMonth.value)??[])
-const practiceMonths=computed(()=>[...new Set(practiceResult.value?.pages.map(p=>p.month)??[])])
-watch(practiceMonth,()=>{practiceEpoch++;practiceImages.value=[];practiceStatus.value=''},{flush:'sync'})
-function practiceSheet(p:PracticePage):DocumentImageSheet{
- const result=practiceResult.value!
- return {title:PRACTICE_NOTICE,headings:result.headings,widths:physicalColumns.map(c=>c.width),rows:p.rows,notes:[result.settings.profile+' · '+p.month+' · '+(p.side==='receipt'?'জমা / Receipts':'খৰচ / Payments')+' · Part '+p.part+'/'+p.parts,'Fictitious scenario — no bank statement or actual financial evidence. Not posted.']}
-}
-async function exportPracticePdf(monthOnly:boolean){
- const result=practiceResult.value;if(!result||practiceBusy.value)return
- practiceBusy.value=true;practiceError.value='';practiceStatus.value='Preparing sample PDF…'
- const epoch=practiceEpoch,month=practiceMonth.value,current=()=>practiceOpen.value&&practiceEpoch===epoch&&practiceResult.value===result
- try{
-   const selected=monthOnly?practicePages.value:result.pages
-   const pdf=await renderDocumentPdf(selected.map(practiceSheet),current)
-   if(current()){downloadReport(pdf.blob,'SAMPLE-practice-'+result.settings.profile+'-'+(monthOnly?month:result.start.slice(0,7))+'.pdf');practiceStatus.value='Prepared '+pdf.pageCount+' sample PDF pages.'}
- }catch(e){if(current()){practiceError.value=e instanceof Error?e.message:'PRACTICE_PDF';practiceStatus.value=''}}
- finally{practiceBusy.value=false}
-}
-async function preparePracticeImage(p:PracticePage,format:DocumentImageFormat){
- const result=practiceResult.value;if(!result||practiceBusy.value||!result.pages.includes(p))return
- practiceBusy.value=true;practiceError.value='';practiceImages.value=[];practiceStatus.value='Preparing sample images…'
- const epoch=practiceEpoch,current=()=>practiceOpen.value&&practiceEpoch===epoch&&practiceResult.value===result
- try{
-   const blobs=await renderDocumentImages(practiceSheet(p),format)
-   if(current()){practiceImages.value=blobs.map((blob,i)=>({blob,name:'SAMPLE-practice-'+p.month+'-'+p.side+'-'+p.part+'-'+(i+1)+(format==='jpeg'?'.jpg':'.png')}));practiceStatus.value='Sample images ready.'}
- }catch(e){if(current()){practiceError.value=e instanceof Error?e.message:'PRACTICE_IMAGE';practiceStatus.value=''}}
- finally{practiceBusy.value=false}
+ practiceOpen.value=!practiceOpen.value
 }
 const sourceMode=ref<'cashbook'|'bank'>('cashbook')
-type BankPage={name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;unplaced:string[]}
+type BankPage={name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<{page:number;cells:string[]}[]>([])
 const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=ref('')
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
@@ -149,6 +107,7 @@ const bankReportParticulars=computed(()=>Object.fromEntries(Object.entries(bankP
 const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>([]),bankErrorLine=ref<number|null>(null)
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
+const bankPdfTiming=shallowRef<Awaited<ReturnType<typeof renderAccountingPdf>>['performance']|null>(null)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value,bankReportParticulars.value):null)
@@ -299,7 +258,7 @@ function changeBankParticulars(index:number,value:string){
  }catch{bankParticularsError.value='Use at most 120 characters and no control characters. The previous valid label is retained.'}
 }
 function clearBankDraft(){
- bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
+ bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;bankPdfTiming.value=null;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';invalidateBankReview()
 }
 watch(project,clearBankDraft,{flush:'sync'})
@@ -307,16 +266,80 @@ onBeforeUnmount(clearBankDraft)
 function projectBankPage(index:number){
  const page=bankPages.value[index];if(!page||uploadBusy.value)return
  try{
-   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(x=>Number(x.trim()))}
+   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(x=>Number(x.trim())),rowTiltDegrees:page.recognition==='pdf-text'?0:Number(page.rowTiltDegrees??0)}
    const result=extractFinaclePageLines(page.tsv,page.width,page.height,index+1,layout)
    bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
    page.unplaced=result.unplaced;invalidateBankReview()
  }catch(e){invalidateBankReview();bankError.value=e instanceof Error?e.message:'FINACLE_LAYOUT'}
 }
+async function retryBankRecognition(index:number,mode:FinaclePreprocessMode){
+ const page=bankPages.value[index]
+ if(!page?.sourceBlob||page.recognition!=='ocr'||uploadBusy.value||imageBusy.value||ocrBusy.value||imageExportBusy.value)return
+ const angle=mode==='deskew-contrast'?Number(page.rowTiltDegrees??0):0
+ const epoch=bankEpoch;uploadBusy.value=true;bankError.value='';invalidateBankReview()
+ const current=()=>epoch===bankEpoch&&bankPages.value[index]===page
+ let bitmap:ImageBitmap|undefined,canvas:HTMLCanvasElement|undefined
+ try{
+   bankStatus.value='Preparing local OCR retry…'
+   bitmap=await createImageBitmap(page.sourceBlob)
+   if(!current())return
+   if(bitmap.width!==page.width||bitmap.height!==page.height)throw Error('FINACLE_PREPROCESS_GEOMETRY')
+   canvas=document.createElement('canvas');canvas.width=page.width;canvas.height=page.height
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('FINACLE_PREPROCESS_CANVAS')
+   ctx.drawImage(bitmap,0,0);bitmap.close();bitmap=undefined
+   const image=ctx.getImageData(0,0,page.width,page.height),processed=finaclePreprocessPixels(image.data,page.width,page.height,mode,angle)
+   image.data.set(processed.pixels);ctx.putImageData(image,0,0)
+   const blob=await new Promise<Blob>((resolve,reject)=>canvas!.toBlob(v=>v?resolve(v):reject(Error('FINACLE_PREPROCESS_ENCODE')),'image/png'))
+   canvas.width=canvas.height=0;canvas=undefined
+   if(blob.size>12*1024*1024)throw Error('FINACLE_PREPROCESS_LIMIT')
+   const digest=await sha256(blob);if(!current())return
+   ocrLanguage.value='eng';bankStatus.value='Recognizing processed candidate locally…'
+   await recognizeImage(undefined,true,{blob,digest})
+   if(!current())return
+   if(ocrError.value||ocrSource.value!==digest||!ocrGeometry.value)throw Error(ocrError.value||'FINACLE_PREPROCESS_OCR')
+   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:mode==='deskew-contrast'?0:Number(page.rowTiltDegrees??0)}
+   const result=extractFinaclePageLines(ocrGeometry.value,page.width,page.height,index+1,layout)
+   const comparison=describeFinacleComparison(bankLines.value.filter(x=>x.page===index+1),result.fragments)
+   page.tsv=ocrGeometry.value;page.unplaced=result.unplaced;if(mode==='deskew-contrast')page.rowTiltDegrees=0;page.retryNotice=mode+(angle?' ('+angle+'°)':'')+' · SHA-256 '+digest+' · '+comparison
+   bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
+   bankStatus.value='OCR retry complete. Compare every candidate field against the unchanged source.'
+ }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_PREPROCESS_FAILED';bankStatus.value='OCR retry failed; previous fragments retained.'}}
+ finally{bitmap?.close();if(canvas)canvas.width=canvas.height=0;uploadBusy.value=false;clearImage()}
+}
+function restoreBankRecognition(index:number){
+ const page=bankPages.value[index];if(!page?.originalTsv||uploadBusy.value||imageExportBusy.value)return
+ page.tsv=page.originalTsv;page.retryNotice='';projectBankPage(index)
+ bankStatus.value='Original OCR words restored using current table boundaries. Compare every field.'
+}
+async function rereadBankNumber(index:number,column:number){
+ const line=bankLines.value[index],page=line&&bankPages.value[line.page-1]
+ if(!line||!page?.sourceBlob||page.retryNotice||!page.originalTsv||uploadBusy.value||ocrBusy.value||imageBusy.value||imageExportBusy.value)return
+ const lines=bankLines.value.filter(x=>x.page===line.page),previous=line.cells[column]??'',epoch=bankEpoch
+ try{
+   const rectangle=finacleNumericRegion(page.originalTsv,page.width,page.height,line.page,{top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:Number(page.rowTiltDegrees??0)},lines,lines.indexOf(line),column)
+   if(!rectangle){bankStatus.value='No safe original numeric region. Restore original OCR words and reproject, or correct manually.';return}
+   uploadBusy.value=true;invalidateBankReview()
+   bankStatus.value='Re-reading the selected money cell locally…'
+   const digest=await sha256(page.sourceBlob)
+   if(epoch!==bankEpoch)return
+   await recognizeImage(undefined,true,{blob:page.sourceBlob,digest},undefined,rectangle)
+   if(epoch!==bankEpoch)return
+   const value=finacleNumericAlternative(previous,retryRaw.value,column)
+   bankStatus.value=ocrError.value?'Numeric reread failed; source and lines unchanged.':value?'Line '+(index+1)+' / '+bankColumns[column]+': original '+previous+' → candidate '+value+'. Compare the source and enter manually if correct.':'No distinct valid numeric alternative. Source and lines unchanged.'
+ }catch{if(epoch===bankEpoch)bankStatus.value='Numeric reread unavailable; source and lines unchanged.'}
+ finally{uploadBusy.value=false;clearImage()}
+}
+function suggestBankColumns(index:number){
+ const page=bankPages.value[index];if(!page||page.recognition!=='ocr'||uploadBusy.value||imageExportBusy.value)return
+ const candidate=suggestFinacleColumnLayout(page.tsv,page.width,page.height,Number(page.bottom),Number(page.rowTiltDegrees??0))
+ if(!candidate){bankStatus.value='No unique safe header geometry found. Existing boundaries retained.';return}
+ invalidateBankReview();page.top=candidate.top;page.edges=candidate.edges.join(',')
+ bankStatus.value='Suggested column boundaries selected. Compare source and reproject explicitly.'
+}
 function useScannedBankLayout(index:number,kind:'first'|'continuation'){
  const page=bankPages.value[index];if(!page||uploadBusy.value)return
  const layout=finacleScannedLayout(kind)
- page.top=kind==='first'&&page.headerTop!==null&&page.headerTop<layout.bottom?Math.max(0,page.headerTop-5):layout.top;page.bottom=layout.bottom;page.edges=layout.edges.join(',')
+ page.top=kind==='first'&&page.headerTop!==null&&page.headerTop<layout.bottom?Math.max(0,page.headerTop-5):layout.top;page.bottom=layout.bottom;page.edges=layout.edges.join(',');page.rowTiltDegrees=0
  // This action selects the layout only; reproject explicitly after comparing.
 }
 function applyBankHeader(candidate:FinacleHeaderCandidate){
@@ -346,7 +369,7 @@ async function selectBankImages(event:Event){
  if(uploadBusy.value||!selected.length)return
  clearBankDraft()
  const pdfCount=selected.filter(isAccountingPdf).length
- if(selected.length>2||pdfCount>0&&(selected.length!==1||pdfCount!==1)){bankError.value='Select one bank PDF (up to six pages) or one/two PNG/JPEG page images, never mixed.';return}
+ if(selected.length>2||pdfCount>0&&(selected.length!==1||pdfCount!==1)){bankError.value='Select one bank PDF (up to eight pages) or one/two PNG/JPEG page images, never mixed.';return}
  uploadBusy.value=true;const epoch=bankEpoch
  try{
    let files=selected,pdfSource:Awaited<ReturnType<typeof renderAccountingPdf>>|undefined
@@ -362,7 +385,7 @@ async function selectBankImages(event:Event){
          bankLines.value.push(...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})))
          for(const header of result.headers)if(!bankHeaderCandidates.value.some(c=>c.page===header.page&&c.kind===header.kind&&c.paise===header.paise))bankHeaderCandidates.value.push(header)
        }
-       bankBatch.value=pdfSource.parentSha256;bankPdfPages.value=pdfSource.pages
+       bankBatch.value=pdfSource.parentSha256;bankPdfPages.value=pdfSource.pages;bankPdfTiming.value=pdfSource.performance
        bankOpening.value=candidate.opening.raw;bankClosing.value=candidate.closing.raw;bankOrder.value=candidate.order
        bankStatus.value='Digital PDF text extracted locally — '+candidate.transactionCount+' candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.'
        return
@@ -384,7 +407,7 @@ async function selectBankImages(event:Event){
      await recognizeImage(undefined,true)
      if(epoch!==bankEpoch)return
      if(ocrError.value||ocrSource.value!==digest||!ocrGeometry.value)throw Error(ocrError.value||'FINACLE_OCR')
-     const estimate=index===0?finacleScannedLayout('first'):width>height*1.15?finacleScannedLayout('continuation'):{top:75,bottom:490,edges:[0,100,170,245,350,455,540,1000]}
+     const estimate=finacleInitialScannedLayout(index,width,height)
      const layout={top:estimate.top,bottom:estimate.bottom,edges:estimate.edges.join(',')}
      const headerTop=suggestFinacleHeaderTop(ocrGeometry.value,width,height)
      if(index===0&&headerTop!==null&&headerTop<layout.bottom)layout.top=Math.max(0,headerTop-5)
@@ -394,7 +417,7 @@ async function selectBankImages(event:Event){
        // Keep conflicts visible; prefer the spatial raw spelling for identical values.
        for(const candidate of [...spatial,...textual])if(!bankHeaderCandidates.value.some(c=>c.page===candidate.page&&c.kind===candidate.kind&&c.paise===candidate.paise))bankHeaderCandidates.value.push(candidate)
      }catch{bankHeaderNotice.value='Header suggestions unavailable for at least one page. Enter balances from the source manually.'}
-     const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),recognition:'ocr' as const,tsv:ocrGeometry.value,width,height,...layout,headerTop,unplaced:[] as string[]}
+     const page={name:file.name,digest:original,preview:URL.createObjectURL(blob),recognition:'ocr' as const,sourceBlob:blob,originalTsv:ocrGeometry.value,tsv:ocrGeometry.value,width,height,...layout,headerTop,unplaced:[] as string[]}
      bankPages.value.push(page)
      const result=extractFinaclePageLines(page.tsv,width,height,index+1,{top:layout.top,bottom:layout.bottom,edges:layout.edges.split(',').map(Number)})
      bankPages.value[index]!.unplaced=result.unplaced
@@ -403,7 +426,7 @@ async function selectBankImages(event:Event){
    // An ordered image batch identity, not a fabricated original PDF digest.
    const identity=pdfSource?pdfSource.parentSha256:await sha256(new Blob([JSON.stringify({type:'finacle-image-batch-v1',pages:hashes})],{type:'application/json'}))
    if(epoch!==bankEpoch)return
-   bankBatch.value=identity;bankPdfPages.value=pdfSource?.pages
+   bankBatch.value=identity;bankPdfPages.value=pdfSource?.pages;bankPdfTiming.value=pdfSource?.performance??null
    bankStatus.value='Extraction complete. Compare page order, column alignment, all fragments and both header balances.'
  }catch(e){if(epoch===bankEpoch){const error=e instanceof Error?e.message:'FINACLE_EXTRACTION';clearBankDraft();bankError.value=error;bankStatus.value=''}}
  finally{bankPdfAbort=null;uploadBusy.value=false;clearImage()}
@@ -425,14 +448,29 @@ function checkBankStatement(){
    if(target&&target<=bankLines.value.length)bankErrorLine.value=target
  }
 }
+function bankMonthlySheet(report:NonNullable<typeof bankReport.value>,side:AsrlmSide):DocumentImageSheet{
+ const rows=side==='receipt'?report.physical.receipts:report.physical.payments
+ const notes=['BANK-STATEMENT-DERIVED TRAINING DRAFT — not a complete cash book','Activity month: '+report.month+'; cash, folio and voucher unknown; bank-only amounts',...(bankPdfPages.value?[`Parent PDF SHA-256: ${bankBatch.value}`,...bankPdfPages.value.map(p=>`PDF page ${p.pageIndex}/${p.pageCount} | Raster PNG SHA-256: ${p.pngSha256}`)]:[`Source SHA-256: ${bankBatch.value}`])]
+ return {title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.physical.headers,widths:physicalColumns.map(c=>c.width),rows,notes}
+}
 async function prepareBankImages(side:AsrlmSide,format:DocumentImageFormat){
  const report=bankReport.value;if(!report||imageExportBusy.value||uploadBusy.value)return
  bankError.value=''
  try{
-   const rows=side==='receipt'?report.physical.receipts:report.physical.payments
-   const notes=['BANK-STATEMENT-DERIVED TRAINING DRAFT — not a complete cash book','Activity month: '+report.month+'; cash, folio and voucher unknown; bank-only amounts',...(bankPdfPages.value?[`Parent PDF SHA-256: ${bankBatch.value}`,...bankPdfPages.value.map(p=>`PDF page ${p.pageIndex}/${p.pageCount} | Raster PNG SHA-256: ${p.pngSha256}`)]:[`Source SHA-256: ${bankBatch.value}`])]
-   await prepareDocumentImages({title:asrlm.sides[side].title+' — '+asrlm.sides[side].english,headings:report.physical.headers,widths:physicalColumns.map(c=>c.width),rows,notes},format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
+   await prepareDocumentImages(bankMonthlySheet(report,side),format,'training-bank-'+report.month+'-'+side,()=>bankReport.value===report)
  }catch(e){bankError.value=e instanceof Error?e.message:'DOCUMENT_IMAGE_EXPORT'}
+}
+async function downloadBankMonthlyPdf(){
+ const report=bankReport.value
+ if(!report||uploadBusy.value||imageExportBusy.value)return
+ clearDocumentImages();const epoch=imageExportEpoch
+ imageExportBusy.value=true;bankError.value=''
+ const current=()=>bankReport.value===report&&imageExportEpoch===epoch
+ try{
+   const pdf=await renderDocumentPdf([bankMonthlySheet(report,'receipt'),bankMonthlySheet(report,'payment')],current)
+   if(current())downloadReport(pdf.blob,'training-bank-draft-'+report.month+'.pdf')
+ }catch(e){if(current())bankError.value=e instanceof Error?e.message:'FINACLE_MONTH_PDF'}
+ finally{imageExportBusy.value=false}
 }
 async function exportBankReport(format:'csv'|'pdf'|'all-pdf'){
  const report=bankReport.value
@@ -1123,11 +1161,11 @@ function clearRecognition(){
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
  ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft='';retryRaw.value='';rawOcr.value=null;qualityReference.value='';qualityResult.value=null;qualityError.value=''
 }
-async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob:Blob;digest:string},asrlmDraftItem?:UploadDraft){
- if(ocrBusy.value||imageBusy.value||!preparedBlob||!previewDigest.value)return
+async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob:Blob;digest:string},asrlmDraftItem?:UploadDraft,bankRegion?:import('../src/config').CellRegion){
+ if(ocrBusy.value||imageBusy.value||(!asrlmInput&&(!preparedBlob||!previewDigest.value)))return
  if(retry){ocrReviewed.value=false;invalidateMapping();ocrError.value='';retryRaw.value=''}else clearRecognition()
- const ticket=++ocrGeneration,blob=asrlmInput?.blob??preparedBlob,digest=asrlmInput?.digest??previewDigest.value
- const lang=retry?(retry.field==='date'?'asm':'eng'):ocrLanguage.value
+ const ticket=++ocrGeneration,blob=asrlmInput?.blob??preparedBlob!,digest=asrlmInput?.digest??previewDigest.value
+ const lang=bankRegion?'eng':retry?(retry.field==='date'?'asm':'eng'):ocrLanguage.value
  ocrBusy.value=true;ocrStatus.value='Loading local OCR assets'
  let worker:typeof ocrWorker=null, timer:ReturnType<typeof setTimeout>|undefined
  let initializing=false,expired=false
@@ -1152,10 +1190,12 @@ async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob
    const ready=await Promise.race([pending,deadline])
    ocrStatus.value='Recognizing text locally'
    if(retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,...(retry.field==='date'?{tessedit_char_whitelist:'0123456789০১২৩৪৫৬৭৮৯-'}:{})}),deadline])
-   if(asrlmMode&&!retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SPARSE_TEXT}),deadline])
-   const result=await Promise.race([ready.recognize(blob,retry?{rectangle:retry.rectangle}:{},{text:true,tsv:!retry}),deadline])
+   if(bankRegion)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,tessedit_char_whitelist:'0123456789.,CrDrcrd '}),deadline])
+   else if(asrlmMode&&!retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SPARSE_TEXT}),deadline])
+   const result=await Promise.race([ready.recognize(blob,bankRegion?{rectangle:bankRegion}:retry?{rectangle:retry.rectangle}:{},{text:true,tsv:!retry&&!bankRegion}),deadline])
    if(ticket!==ocrGeneration||expired)return
    if(typeof result.data.text!=='string'||result.data.text.length>100000)throw Error('OCR_RESULT_LIMIT')
+   if(bankRegion){retryRaw.value=result.data.text.trim();return}
    if(retry){
      if(ocrText.value!==retry.draft||ocrSource.value!==digest)throw Error('OCR_RETRY_STALE')
      const value=result.data.text.normalize('NFC').trim()
@@ -1630,39 +1670,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 <template>
   <main :class="{'asrlm-source-print':asrlmPrint,'simple-asrlm':!advancedTools,'bank-draft-print':bankPrint}">
     <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Unsaved records are discarded on reload. Optional device storage is manual.</p><button type="button" :disabled="uploadBusy||imageBusy||ocrBusy||mappingBusy||imageExportBusy||practiceBusy" @click="togglePractice">{{practiceOpen?'Return to bookkeeping':'Open isolated practice generator'}}</button></header>
-    <section v-if="practiceOpen" aria-label="Isolated practice generator" class="practice-workspace">
-      <h2>{{PRACTICE_NOTICE}}</h2><p>Generate a fictitious full-year SHG or VO cash book without uploading a statement or touching the existing journal. All dates, members, savings, loans and transfers here are simulated; no source evidence or backup can be created.</p>
-      <form @submit.prevent="createPractice"><fieldset :disabled="practiceBusy"><legend>Practice scenario</legend><div class="opening-grid">
-        <label>Practice organisation <select v-model="practiceForm.profile"><option value="SHG">SHG</option><option value="VO">VO</option></select></label>
-        <label>Practice field language <select v-model="practiceForm.language"><option value="as">অসমীয়া</option><option value="en">English</option></select></label>
-        <label>Practice start year <input v-model="practiceForm.year" inputmode="numeric" maxlength="4" required></label>
-        <label>Practice year type <select v-model.number="practiceForm.startMonth"><option :value="4">April–March</option><option :value="1">January–December</option></select></label>
-        <label>Practice participant count <input v-model.number="practiceForm.participants" type="number" min="1" max="16" required></label>
-        <label>Practice meeting day <select v-model.number="practiceForm.meetingWeekday"><option v-for="(d,i) in ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" :key="i" :value="i">{{d}}</option></select></label>
-        <label>Weekly savings per participant (₹) <input v-model="practiceForm.savings" inputmode="decimal" required></label>
-        <label>Practice opening cash (₹) <input v-model="practiceForm.opening" inputmode="decimal" required></label>
-        <label>Practice loan to first participant (₹) <input v-model="practiceForm.loan" inputmode="decimal" required></label>
-        <label>Interest per monthly instalment (₹) <input v-model="practiceForm.interest" inputmode="decimal" required></label>
-        <label>Monthly practice expenses (₹) <input v-model="practiceForm.expense" inputmode="decimal" required></label>
-        <label>Monthly cash-to-bank transfer (₹) <input v-model="practiceForm.deposit" inputmode="decimal" required></label>
-      </div><p>One sample loan on day 15 of the first month; six equal-principal instalments with remainder paise distributed exactly, plus specified interest. Opening cash is fictional own fund. Insufficient cash rejects the scenario rather than inventing receipts.</p><button type="submit">Generate sample cash book</button></fieldset></form>
-      <p v-if="practiceError" role="alert">{{practiceError}}</p>
-      <template v-if="practiceResult">
-        <p><strong>{{practiceResult.notice}}</strong> · {{practiceResult.start}} to {{practiceResult.end}} · {{practiceResult.meetings.length}} scheduled meetings · {{practiceResult.pages.length}} register pages.</p>
-        <div class="summary" aria-label="Practice totals"><div>Simulated savings <strong>₹{{money(practiceResult.totals.savings)}}</strong></div><div>Closing cash <strong>₹{{money(practiceResult.totals.cash)}}</strong></div><div>Closing bank <strong>₹{{money(practiceResult.totals.bank)}}</strong></div><div>Outstanding loan <strong>₹{{money(practiceResult.totals.loans)}}</strong></div><div>Interest <strong>₹{{money(practiceResult.totals.interest)}}</strong></div><div>Expenses <strong>₹{{money(practiceResult.totals.expenses)}}</strong></div></div>
-        <details><summary>Sample participant balances</summary><div class="table-scroll"><table><thead><tr><th>Fictitious participant</th><th>Savings (₹)</th><th>Loan (₹)</th></tr></thead><tbody><tr v-for="p in practiceResult.participantBalances" :key="p.party"><td>{{p.party}}</td><td>{{money(p.savings)}}</td><td>{{money(p.loan)}}</td></tr></tbody></table></div></details>
-        <label>Practice preview month <select aria-label="Practice preview month" v-model="practiceMonth" :disabled="practiceBusy"><option v-for="m in practiceMonths" :key="m" :value="m">{{m}}</option></select></label>
-        <div v-for="p in practicePages" :key="p.side+'-'+p.part" class="bank-register-preview">
-          <p><strong>{{PRACTICE_NOTICE}}</strong> · {{p.month}} · {{p.side==='receipt'?'জমা / Receipts':'খৰচ / Payments'}} · {{p.part}}/{{p.parts}}</p>
-          <div class="table-scroll"><table><caption>{{p.side==='receipt'?'Sample receipts':'Sample payments'}}</caption><thead><tr><th v-for="(h,i) in practiceResult.headings" :key="i">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in p.rows" :key="i"><td v-for="(v,j) in row" :key="j">{{v}}</td></tr></tbody></table></div>
-          <button type="button" :disabled="practiceBusy" @click="preparePracticeImage(p,'png')">Prepare sample PNG</button><button type="button" :disabled="practiceBusy" @click="preparePracticeImage(p,'jpeg')">Prepare sample JPG</button>
-        </div>
-        <button type="button" :disabled="practiceBusy" @click="exportPracticePdf(false)">Download sample annual PDF</button><button type="button" :disabled="practiceBusy" @click="exportPracticePdf(true)">Download sample month PDF</button>
-        <p v-if="practiceStatus" role="status">{{practiceStatus}}</p><button v-for="item in practiceImages" :key="item.name" type="button" :disabled="practiceBusy" @click="downloadReport(item.blob,item.name)">Download {{item.name}}</button>
-        <button type="button" :disabled="practiceBusy" @click="clearPractice">Discard sample result</button>
-      </template>
-    </section>
-    <template v-else>
+    <PracticeWorkspace :open="practiceOpen" v-model:busy="practiceBusy" :format="asrlm"/>
+    <template v-if="!practiceOpen">
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" :disabled="uploadBusy" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>
       <label>Field language <select v-model="language"><option value="en">English</option><option value="as">অসমীয়া</option></select></label>
@@ -1695,22 +1704,25 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <div class="summary"><div>Cash <strong>₹{{money(summary.cash)}}</strong></div><div>Bank <strong>₹{{money(summary.bank)}}</strong></div><div>Loans <strong>₹{{money(summary.loans)}}</strong></div><div>Assets <strong>₹{{money(summary.assets)}}</strong></div></div>
     <section v-if="sourceMode==='bank'" class="primary-asrlm bank-workspace" aria-label="Bank statement extraction">
       <h2>1. Upload Finacle bank statement pages</h2>
-      <p>Training only. Select one bank PDF (up to six pages, at most 12 MiB) or one/two PNG/JPEG pages in original statement order. Supported positioned digital PDF text is tried first; uncertain or inconsistent text falls back to local OCR. Raster previews are retained for source review. Encrypted or unsupported complex PDFs may be rejected. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
+      <p>Training only. Select one bank PDF (up to eight pages, at most 12 MiB) or one/two PNG/JPEG pages in original statement order. Supported positioned digital PDF text is tried first; uncertain or inconsistent text falls back to local OCR. Raster previews are retained for source review. Encrypted or unsupported complex PDFs may be rejected. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
       <label>Upload bank statement PDF or images <input id="bank-upload-input" type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg" :disabled="uploadBusy||imageBusy||ocrBusy||imageExportBusy" @change="selectBankImages"></label>
       <p v-if="bankStatus" role="status">{{bankStatus}}</p>
       <div v-for="(page,index) in bankPages" :key="page.digest">
         <h3>Source page {{index+1}} — {{page.name}}</h3><p>Recognition: {{page.recognition==='pdf-text'?'PDF text layer (not OCR confidence)':'Local OCR'}}</p>
         <img :src="page.preview" :alt="'Bank statement source page '+(index+1)" class="document-preview">
-        <details><summary>Adjust transaction-table boundaries</summary><p>Coordinates are thousandths of the normalized image. Adjust only after comparing the source. Applying replaces this page's editable fragments, without rerunning recognition.</p><p v-if="page.headerTop!==null">Candidate table header boundary: {{page.headerTop}} / 1000. Compare against the first transaction; this is not verified.</p><button type="button" :disabled="uploadBusy" @click="useScannedBankLayout(index,'first')">Use scanned first-page layout</button><button type="button" :disabled="uploadBusy" @click="useScannedBankLayout(index,'continuation')">Use scanned continuation layout</button>
+        <details><summary>Adjust transaction-table boundaries</summary><p>Coordinates are thousandths of the normalized image. Adjust only after comparing the source. Applying replaces this page's editable fragments, without rerunning recognition.</p><p v-if="page.headerTop!==null">Candidate table header boundary: {{page.headerTop}} / 1000. Compare against the first transaction; this is not verified.</p><button type="button" :disabled="uploadBusy" @click="useScannedBankLayout(index,'first')">Use scanned first-page layout</button><button type="button" :disabled="uploadBusy" @click="useScannedBankLayout(index,'continuation')">Use scanned continuation layout</button><button v-if="page.recognition==='ocr'" type="button" :disabled="uploadBusy||imageExportBusy" @click="suggestBankColumns(index)">Suggest header column boundaries</button>
           <label>Top <input v-model.number="page.top" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
           <label>Bottom <input v-model.number="page.bottom" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
           <label>Eight column edges <input v-model="page.edges" :disabled="uploadBusy"></label>
+          <label v-if="page.recognition!=='pdf-text'">Row tilt (degrees) <input v-model.number="page.rowTiltDegrees" type="number" min="-3" max="3" step="0.1" :disabled="uploadBusy"></label><p v-if="page.recognition!=='pdf-text'">Optional: use the visible row angle, positive when text descends to the right. Changes grouping only, not text or columns. Reproject and compare every cell; prior edits on this page are replaced.</p>
           <button type="button" :disabled="uploadBusy" @click="projectBankPage(index)">Reproject page {{index+1}}</button>
         </details>
+        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy||!page.rowTiltDegrees" @click="retryBankRecognition(index,'deskew-contrast')">Retry deskew and contrast OCR</button><p>Deskew uses the entered row angle, fits the whole image and resets row tilt to zero on success. Check column boundaries again; original preview stays unchanged.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankRecognition(index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
         <p v-if="page.unplaced.length">Unplaced words: {{page.unplaced.join(' · ')}}. Compare and restore any missing source fields below.</p>
       </div>
       <template v-if="bankPages.length">
         <h2>2. Review bank statement lines</h2>
+        <details v-if="bankPdfTiming"><summary>Local PDF processing diagnostics</summary><p>Timing includes PDF processing, not subsequent OCR or review. Device-dependent; no accuracy guarantee.</p><pre data-testid="bank-pdf-timing">{{JSON.stringify(bankPdfTiming)}}</pre></details>
         <details v-if="bankPdfPages"><summary>Original PDF source evidence</summary><p data-testid="bank-pdf-parent">{{bankBatch}}</p><p v-for="p in bankPdfPages" :key="p.pageIndex" :data-testid="'bank-pdf-page-'+p.pageIndex">PDF page {{p.pageIndex}}/{{p.pageCount}} · {{p.pngSha256}} · {{p.width}} × {{p.height}}</p></details>
         <p>Keep date fragments on their original lines and page. Join wrapped dates only through the reconciliation step. Add or remove lines only after comparing the source.</p>
         <div role="region" aria-label="OCR balance suggestions">
@@ -1723,40 +1735,16 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label>Closing bank balance (printed Cr amount) <input v-model="bankClosing" placeholder="150.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Statement row order <select v-model="bankOrder" :disabled="uploadBusy" @change="invalidateBankReview"><option value="newest-first">Newest first</option><option value="oldest-first">Oldest first</option></select></label>
         <div class="table-scroll"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
-          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}</td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview"></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
+          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}</td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview"><button v-if="j>=3&&j<=5&&line.cells[j]&&bankPages[line.page-1]?.sourceBlob&&!bankPages[line.page-1]?.retryNotice" type="button" :disabled="uploadBusy||imageExportBusy" @click="rereadBankNumber(index,j)">Reread line {{index+1}} {{column}}</button></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
         </tbody></table></div>
         <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="uploadBusy" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>
         <p v-if="bankErrorLine">Check source line {{bankErrorLine}} and neighboring fragments against the original page. No amount or date was inferred. <button type="button" @click="focusBankLine(bankErrorLine)">Go to source line {{bankErrorLine}}</button></p>
         <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
-          <p>Bank balances reconcile: {{bankProjection.transactionCount}} transactions · Opening ₹{{money(bankProjection.openingBankPaise)}} · Deposits ₹{{money(bankProjection.depositPaise)}} · Withdrawals ₹{{money(bankProjection.withdrawalPaise)}} · Closing ₹{{money(bankProjection.closingBankPaise)}}.</p>
-          <div class="table-scroll"><table><thead><tr><th>Ledger date</th><th>Value date</th><th>Instrument</th><th>Narrative</th><th>Bank movement</th><th>Balance</th><th>Source pages</th><th>Source lines</th></tr></thead><tbody><template v-for="month in bankProjection.months" :key="month.month"><tr v-for="row in month.transactions" :key="row.sourceIndex"><td>{{row.ledgerDate}}</td><td>{{row.valueDate}}</td><td>{{row.instrument}}</td><td>{{row.narrative}}</td><td>{{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}}</td><td>{{money(row.balancePaise)}}</td><td>{{row.sourcePageStart}}–{{row.sourcePageEnd}}</td><td><button v-if="bankReviewSpans[row.sourceIndex]" type="button" @click="focusBankLine(bankReviewSpans[row.sourceIndex]!.firstLine)">Lines {{bankReviewSpans[row.sourceIndex]!.firstLine}}–{{bankReviewSpans[row.sourceIndex]!.lastLine}}</button></td></tr></template></tbody></table></div>
-          <div role="region" aria-label="Monthly bank reconciliation summary">
-            <h3>Monthly bank reconciliation</h3>
-            <p>Activity months only, using ledger dates. Months without rows are not certified zero activity. Opening and closing reflect the supplied statement's observed coverage, not necessarily the first/last calendar day.</p>
-            <div class="table-scroll"><table><thead><tr><th>Month</th><th>Transactions</th><th>Opening bank</th><th>Deposits</th><th>Withdrawals</th><th>Closing bank</th></tr></thead><tbody>
-              <tr v-for="m in bankProjection.months" :key="m.month"><td>{{m.month}}</td><td>{{m.transactions.length}}</td><td>{{money(m.openingBankPaise)}}</td><td>{{money(m.depositPaise)}}</td><td>{{money(m.withdrawalPaise)}}</td><td>{{money(m.closingBankPaise)}}</td></tr>
-            </tbody></table></div>
-          </div>
-          <details open aria-label="Optional cash-book particulars">
-            <summary>Optional: Assamese / English cash-book particulars</summary>
-            <p>Choose a descriptive movement label or enter your own. The original bank narrative is always appended in every report; no income, expense, savings, loan or transfer classification is inferred. Labels apply only to this reviewed source and are cleared when source rows or balances change.</p>
-            <div v-for="month in bankProjection.months" :key="month.month">
-              <h4>{{month.month}}</h4>
-              <div v-for="row in month.transactions" :key="row.sourceIndex" class="bank-particulars-row">
-                <p>{{row.ledgerDate}} · {{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}} · {{row.narrative}}</p>
-                <label>Particulars for source transaction {{row.sourceIndex+1}} <input :value="bankParticulars[row.sourceIndex]??''" maxlength="120" :disabled="uploadBusy||imageExportBusy" @input="changeBankParticulars(row.sourceIndex,($event.target as HTMLInputElement).value)"></label>
-                <button type="button" :disabled="uploadBusy||imageExportBusy" @click="changeBankParticulars(row.sourceIndex,finacleParticularsSuggestion(row,language))">Use {{finacleParticularsSuggestion(row,language)}}</button>
-                <button type="button" :disabled="uploadBusy||imageExportBusy" @click="changeBankParticulars(row.sourceIndex,'')">Clear particulars</button>
-              </div>
-            </div>
-            <p v-if="bankParticularsError" role="alert">{{bankParticularsError}}</p>
-          </details>
-          <label class="check"><input type="checkbox" v-model="bankReviewed" :disabled="uploadBusy||!!bankParticularsError"> I compared every transaction, page, date, balance and narrative with the source.</label>
-          <p>Any chosen particulars must also be reviewed; they are descriptive labels, not accounting classifications.</p>
+          <BankReviewPanel :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" @focus-line="focusBankLine" @particulars="changeBankParticulars" @review="bankReviewed=$event"/>
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <p>Cash records, ledger folios and voucher numbers are unknown. No journal posting. The report is not a complete cash book.</p>
-          <label>Activity month <select v-model="bankMonth" :disabled="!bankReviewed||imageExportBusy"><option v-for="month in bankProjection.months" :key="month.month" :value="month.month">{{month.month}}</option></select></label>
+          <label>Activity month <select v-model="bankMonth" aria-label="Activity month" :disabled="!bankReviewed||imageExportBusy"><option v-for="month in bankProjection.months" :key="month.month" :value="month.month">{{month.month}}</option></select></label>
           <div v-if="bankReport" class="bank-register-preview" role="region" aria-label="Bank-only cash-book preview">
             <p>{{asrlmOrganisationLabel}} · {{asrlmBookLabel}} · {{bankReport.month}} · Bank-only training draft</p>
             <div v-for="side in ['receipt','payment'] as const" :key="side" class="table-scroll">
@@ -1766,6 +1754,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <p>Cash, folio and cash-book voucher cells remain blank because a bank statement does not establish those values. Original instruments and narratives remain in the reconciled statement.</p>
           </div>
           <button v-if="dataExportTools" type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('csv')">Download bank draft CSV</button>
+          <button type="button" :disabled="!bankReport||imageExportBusy||uploadBusy" @click="downloadBankMonthlyPdf">{{imageExportBusy?'Preparing document…':'Download monthly bank draft PDF'}}</button>
           <button type="button" :disabled="!bankReport||imageExportBusy" @click="exportBankReport('pdf')">Print bank draft / PDF</button>
           <button v-if="bankProjection.months.length>1" type="button" :disabled="!bankReport||imageExportBusy||bankProjection.months.length>12" @click="exportBankReport('all-pdf')">Print all activity months / PDF</button>
           <p v-if="bankProjection.months.length>12">For statements with more than 12 activity months, print individual months.</p>
@@ -2400,36 +2389,4 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     </template>
   </main>
 </template>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7f8;color:#172a33;font:16px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:24px}header{border-bottom:1px solid #ccd8de;margin-bottom:20px}header p:first-child{font-size:12px;letter-spacing:1px;font-weight:700}h1{font-size:32px;margin:8px 0}h2{font-size:20px}section{background:white;border:1px solid #ccd8de;border-radius:8px;padding:16px;margin:16px 0}.settings,form{display:flex;flex-wrap:wrap;align-items:end;gap:14px}label{display:grid;gap:6px}input,select,button{font:inherit;padding:9px;border:1px solid #7c929c;border-radius:5px;background:white;color:inherit;max-width:100%}button{background:#164c58;color:white;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #167a86;outline-offset:2px}.check{display:flex;align-items:center}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.summary div{padding:14px;background:white;border:1px solid #ccd8de;border-radius:8px}.summary strong{display:block;font-size:22px;margin-top:5px}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{border:1px solid #ccd8de;padding:10px;text-align:left}th{background:#eef4f5}p[role=alert]{color:#a02020}footer{font-size:14px;color:#455c65}
-fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
-.document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
-.image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
-.ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.asrlm-page-heading{text-align:center}.asrlm-page-heading h3{margin:3px 0}.asrlm-page-heading p{font-weight:700;color:#a02020}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
-@media screen{main.simple-asrlm{max-width:1440px}main.simple-asrlm>section:not(.settings):not(.primary-asrlm):not(.asrlm-reviewed-source):not([aria-label="Candidate notices"]),main.simple-asrlm>.summary,main.simple-asrlm>.accounting-summary-heading{display:none}.simple-asrlm .document-preview{max-height:300px}.asrlm-direct-upload{display:grid;gap:10px;max-width:760px}.asrlm-direct-upload>select{width:max-content}.asrlm-draft .table-scroll{margin:12px 0}.asrlm-draft table{min-width:950px;table-layout:fixed;white-space:normal}.asrlm-draft th{overflow-wrap:anywhere}.asrlm-draft td{padding:3px}.asrlm-draft input{width:100%;min-width:0;padding:7px 4px;font-size:14px}.asrlm-draft caption,.asrlm-saved-table caption{text-align:center;font-size:18px}.asrlm-review>summary{font-size:20px;font-weight:700;cursor:pointer}.asrlm-reviewed-source button,.asrlm-draft button{margin:4px}.asrlm-saved-table{white-space:normal;min-width:760px}.asrlm-saved-table td{height:30px}button:disabled{opacity:.55;cursor:not-allowed}}
-@media screen{.upload-page{border-top:1px solid #ccd8de;margin-top:20px;padding-top:12px}.upload-page .check{justify-content:flex-start;gap:8px}.upload-page button{margin:5px 4px 5px 0}.upload-page .document-preview{max-height:650px}.upload-page .asrlm-draft table{min-width:950px}}
-@page asrlmSource{size:A4 portrait;margin:12mm}
-.cash-supplement-row{border:1px solid #aaa;padding:0.75rem;margin:0.5rem 0}.bank-workspace .bank-print-content{display:none}.simple-asrlm .bank-workspace .document-preview{max-height:740px}.bank-register-preview table{min-width:850px;table-layout:fixed}.bank-register-preview th,.bank-register-preview td{overflow-wrap:anywhere;white-space:normal}.bank-workspace td input{min-width:100px;width:100%}.bank-workspace .table-scroll{margin:10px 0}
-@page bankRegister{size:A4 portrait;margin:12mm}
-@media print{
- body:has(main.bank-draft-print){page:bankRegister;margin:0;padding:0;background:white}
- main.bank-draft-print{page:bankRegister;display:block;margin:0;padding:0;max-width:none}
- main.bank-draft-print>:not(.bank-workspace){display:none!important}
- main.bank-draft-print>.bank-workspace{display:block!important;border:0;border-radius:0;padding:0;margin:0}
- main.bank-draft-print>.bank-workspace>:not(.bank-print-content){display:none!important}
- main.bank-draft-print .bank-print-content{display:block!important}
- main.bank-draft-print .bank-print-page{break-after:page}
- main.bank-draft-print .bank-print-page:last-child{break-after:auto}
- main.bank-draft-print .bank-print-page h2{font-size:13pt;margin:0 0 3mm}
- main.bank-draft-print .bank-print-page h3{font-size:11pt;margin:2mm 0}
- main.bank-draft-print .bank-print-page p{font-size:8pt;margin:1mm 0;overflow-wrap:anywhere}
- main.bank-draft-print table{width:100%;min-width:0;white-space:normal;table-layout:fixed;font-size:8pt}
- main.bank-draft-print td,main.bank-draft-print th{overflow-wrap:anywhere;border:1px solid #333;padding:1.5mm}
- main.bank-draft-print th{font-size:7pt}
- main.bank-draft-print .annual-bank-page td{color:#153a83;min-height:5mm;height:5mm;padding:0.7mm}
- main.bank-draft-print .annual-bank-page th{padding:0.7mm}
-}
-@media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt;overflow-wrap:anywhere}}
-@media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
-@media screen{.asrlm-draft input[aria-invalid="true"]{outline:2px solid #b45309;outline-offset:-2px;background:#fff7ed;color:#17212b}.asrlm-correction-panel{border:1px solid #b45309;padding:12px;margin:12px 0}.asrlm-correction-panel li{margin:8px 0}.asrlm-correction-panel select{max-width:100%}}
-</style>
+<style src="./accounting.css"></style>

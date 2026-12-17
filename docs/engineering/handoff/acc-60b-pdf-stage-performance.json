@@ -1,0 +1,54 @@
+{
+  "id": "acc-60b-pdf-stage-performance",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Local PDF processing phase timing",
+  "baseline": "c2a1f5eae9eaedb5742c4a1a8c1604758870144e",
+  "objective": "Measure bounded PDF preparation stages on fixed real browser fixtures.",
+  "changes": [
+    "Monotonic per-page phase timings and sizes",
+    "Ephemeral local diagnostics, cleared with draft",
+    "Structured browser evidence for digital and scanned fixture"
+  ],
+  "decisions": [
+    {
+      "decision": "Measure only current PDF preparation",
+      "reason": "Do not conflate subsequent OCR or review with rendering or claim an unmeasured speedup."
+    },
+    {
+      "decision": "No persistent or transmitted telemetry",
+      "reason": "Financial source remains browser-local."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-60A exact-head workflows",
+      "evidence": "PR #248 Accounting candidate run 50052862740 and other applicable workflows passed."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-60B exact-head phase evidence",
+      "evidence": "ACCOUNTING_PDF_STAGE_TIMING and all applicable CI required."
+    }
+  ],
+  "risks": [
+    "Timing is device-dependent and rounded; not a representative performance guarantee.",
+    "Prior security and full workspace issues remain unresolved."
+  ],
+  "rollback": "Reviewed revert of ACC-60B only.",
+  "next": [
+    {
+      "task": "Inspect actual browser phase measurements",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Six digital and three scanned page metrics validated in CI."
+    },
+    {
+      "task": "Integrate security fix only after full acceptance",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Issue #236 resolved without bypass."
+    }
+  ]
+}

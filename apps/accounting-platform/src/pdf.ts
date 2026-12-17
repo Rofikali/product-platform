@@ -1,5 +1,7 @@
-import {BANK_PDF_PAGE_LIMIT,BANK_PDF_TOTAL_PIXELS,BANK_PDF_TOTAL_PNG_BYTES,validateAccountingPdfBatch,type AccountingPdfPage,type FinacleDigitalPage,type FinaclePdfTextRun} from './config'
+import {BANK_PDF_PAGE_LIMIT,BANK_PDF_TOTAL_PIXELS,BANK_PDF_TOTAL_PNG_BYTES,validateAccountingPdfBatch,sampleAccountingPdfRaster,type AccountingPdfPage,type FinacleDigitalPage,type FinaclePdfTextRun} from './config'
 
+export type PdfPageTiming=Readonly<{page:number;pixels:number;pngBytes:number;textMs:number;renderMs:number;sampleMs:number;encodeMs:number;hashMs:number}>
+const elapsed=(start:number)=>Math.max(0,Math.round(performance.now()-start))
 const maxBytes=12*1024*1024,maxSide=4096,maxPixels=8_000_000
 // Encoded scanner images may exceed the normalized OCR raster dimensions.
 // Bound source decoding separately (16M pixels, up to ~64 MB RGBA per image).
@@ -13,6 +15,7 @@ export function isAccountingPdf(file:File){
 export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankText=false){
  if(!isAccountingPdf(file)||file.size<8||file.size>maxBytes)throw Error('PDF_INPUT_LIMIT')
  if(signal.aborted)throw Error('PDF_CANCELLED')
+ const started=performance.now(),timings:PdfPageTiming[]=[]
  const bytes=await file.arrayBuffer()
  if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('PDF_SIGNATURE')
  const parentSha256=await hex(bytes)
@@ -46,6 +49,7 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
      if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>maxSide||height>maxSide||width*height>maxPixels)throw Error('PDF_RASTER_LIMIT')
      totalPixels+=width*height
      if(readBankText&&totalPixels>BANK_PDF_TOTAL_PIXELS)throw Error('PDF_BATCH_RASTER_LIMIT')
+     const textStart=performance.now()
      if(readBankText){
        let candidate:FinacleDigitalPage|null=null
        try{
@@ -69,32 +73,32 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
        }catch(e){if(signal.aborted||(e instanceof Error&&e.message==='PDF_TIMEOUT'))throw e}
        digital.push(candidate)
      }
+     const textMs=readBankText?elapsed(textStart):0,renderStart=performance.now()
      canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
      render=page.render({canvas,viewport,annotationMode:pdf.AnnotationMode.DISABLE})
      await bounded(render.promise)
+     const renderMs=elapsed(renderStart),sampleStart=performance.now()
      // Reject blank or very sparse rendered pages before OCR. A skipped large
      // scan can otherwise leave only a scanner footer and a misleading success.
      // This is a conservative content check, not proof that all PDF objects
      // rendered or all text is legible.
      const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('PDF_RASTER_CANVAS')
-     const pixels=ctx.getImageData(0,0,width,height).data
-     const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
-     for(let y=0;y<end;y+=4)for(let x=0;x<width;x+=4){
-       const offset=(y*width+x)*4
-       if(pixels[offset+3]!>=200&&Math.min(pixels[offset]!,pixels[offset+1]!,pixels[offset+2]!)<180)bands[Math.floor(y*16/height)]!++
-     }
-     if(bands.filter(n=>n>=8).length<2||bands.reduce((n,b)=>n+b,0)<32)throw Error('PDF_RASTER_SPARSE: page '+index+' appears blank or incomplete; export a legible PNG/JPEG locally and retry.')
+     const sample=sampleAccountingPdfRaster(width,height,(top,rows)=>ctx.getImageData(0,top,width,rows).data)
+     if(!sample.hasContent)throw Error('PDF_RASTER_SPARSE: page '+index+' appears blank or incomplete; export a legible PNG/JPEG locally and retry.')
+     const sampleMs=elapsed(sampleStart),encodeStart=performance.now()
      const target=canvas
      const blob=await bounded(new Promise<Blob>((ok,fail)=>target.toBlob(b=>b?ok(b):fail(Error('PDF_PNG')),'image/png')))
      if(blob.size<8||blob.size>maxBytes)throw Error('PDF_PNG_LIMIT')
      totalPngBytes+=blob.size
      if(readBankText&&totalPngBytes>BANK_PDF_TOTAL_PNG_BYTES)throw Error('PDF_BATCH_PNG_LIMIT')
+     const encodeMs=elapsed(encodeStart),hashStart=performance.now()
      const pngSha256=await bounded(hex(await blob.arrayBuffer()))
+     timings.push(Object.freeze({page:index,pixels:width*height,pngBytes:blob.size,textMs,renderMs,sampleMs,encodeMs,hashMs:elapsed(hashStart)}))
      pages.push({parentSha256,pageCount:doc.numPages,pageIndex:index,pngSha256,width,height})
      files.push(new File([blob],'PDF page '+index+'.png',{type:'image/png'}))
      render=undefined;page.cleanup();canvas.width=canvas.height=0;canvas=undefined
    }
-   return {parentSha256,pages:validateAccountingPdfBatch(parentSha256,pages,readBankText?'bank':'asrlm'),files,digital}
+   return {parentSha256,pages:validateAccountingPdfBatch(parentSha256,pages,readBankText?'bank':'asrlm'),files,digital,performance:Object.freeze({elapsedMs:elapsed(started),inputBytes:file.size,pages:Object.freeze(timings)})}
  }finally{
    clearTimeout(timer);signal.removeEventListener('abort',abort)
    if(render)render.cancel()

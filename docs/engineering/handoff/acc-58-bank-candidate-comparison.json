@@ -1,0 +1,48 @@
+{
+  "id": "acc-58-bank-candidate-comparison",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Conservative previous-versus-retry bank recognition comparison",
+  "baseline": "526382793414fc65d67a7150e94b259dc77b3f79",
+  "objective": "Show candidate differences without claiming truth or choosing financial values.",
+  "changes": [
+    "Bounded deterministic syntax and fragment metrics",
+    "Unique exact anchor guard for positional changed cell examples",
+    "Browser comparison output and core immutability regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Abstain on ambiguous or rearranged anchors",
+      "reason": "Avoid presenting misaligned financial cells as corresponding records."
+    },
+    {
+      "decision": "No automatic winner",
+      "reason": "Neither OCR output nor syntactic validity proves source accuracy."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-56 exact-head workflows",
+      "evidence": "PR #243 Accounting candidate run 50047777466 and five other workflows passed."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-58 exact-head tests",
+      "evidence": "All applicable domain, typecheck and browser workflows required."
+    }
+  ],
+  "risks": [
+    "Many wrapped rows will not pair; syntax counts do not certify completeness.",
+    "Explicit retry replaces prior editable fragments; restoration returns original OCR, not manual edits."
+  ],
+  "rollback": "Reviewed revert of ACC-58 only.",
+  "next": [
+    {
+      "task": "Check exact-head CI and integrate predecessor security fix",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows and #236 resolution before main merge."
+    }
+  ]
+}

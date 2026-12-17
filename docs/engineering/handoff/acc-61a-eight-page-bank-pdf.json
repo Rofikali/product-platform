@@ -1,0 +1,50 @@
+{
+  "id": "acc-61a-eight-page-bank-pdf",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Conditionally accept up to eight bank PDF pages within existing aggregate limits",
+  "baseline": "3637359594853abc68ea61d3fbe519706d8dc41e",
+  "objective": "Expand supported page count without increasing total raster/encoded resource ceilings.",
+  "changes": [
+    "Bank-specific count eight, ASRLM two unchanged",
+    "Existing byte, pixel and time bounds preserved",
+    "Eight-page actual digital PDF browser fixture and over-budget/nine-page rejection",
+    "Core provenance and aggregate limits regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Retain original raster resolution and aggregate limits",
+      "reason": "Avoid trading legibility or expanding memory exposure for page count."
+    },
+    {
+      "decision": "Test narrow portrait fixture and reject wide overbudget fixture",
+      "reason": "Page count alone cannot certify resource fit."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head browser and domain evidence",
+      "evidence": "ACCOUNTING_BANK_EIGHT_PAGE_PASS and all applicable CI required."
+    }
+  ],
+  "risks": [
+    "Eight scanned pages may time out or exceed encoded limits; not measured here.",
+    "Larger PDFs beyond eight pages remain unsupported."
+  ],
+  "rollback": "Reviewed revert of ACC-61A only.",
+  "next": [
+    {
+      "task": "Inspect actual eight-page fixture and resource evidence",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "All source hashes and review gates intact, aggregate and page rejection validated."
+    },
+    {
+      "task": "Resolve integration security gate",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Issue #236 resolved and full exact-head checks passed."
+    }
+  ]
+}

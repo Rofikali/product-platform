@@ -512,6 +512,17 @@ try{
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
  await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
  assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count());
+ const boundaryDetails=bank.getByText('Adjust transaction-table boundaries',{exact:true});await boundaryDetails.click();
+ const boundaryPanel=boundaryDetails.locator('..'),beforeEdges=await boundaryPanel.getByLabel('Eight column edges',{exact:true}).inputValue();
+ await boundaryPanel.getByRole('button',{name:'Suggest header column boundaries',exact:true}).click();
+ await bank.getByText('No unique safe header geometry found. Existing boundaries retained.',{exact:true}).waitFor();
+ assert.equal(await boundaryPanel.getByLabel('Eight column edges',{exact:true}).inputValue(),beforeEdges);await boundaryDetails.click();
+ const numericRetry=bank.getByRole('button',{name:/^Reread line \d+ (Withdrawal|Deposit|Balance)/}).first();await numericRetry.waitFor();
+ const initialBankFields=await bank.locator('input[id^="bank-line-"]').evaluateAll(els=>els.map(e=>e.value));
+ const initialBankImage=await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).getAttribute('src');
+ await numericRetry.click();await bank.getByText(/No safe original numeric region|Numeric reread failed|No distinct valid numeric alternative|Compare the source and enter manually if correct/).waitFor({timeout:120000});
+ assert.deepEqual(await bank.locator('input[id^="bank-line-"]').evaluateAll(els=>els.map(e=>e.value)),initialBankFields);
+ assert.equal(await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).getAttribute('src'),initialBankImage);
  // Check and correct all visible fragments from the independently known source.
  while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
  const bankTruth=[['20-03-2024','20-03-2024','','10.00 Dr','','115.00 Cr','TRAINING cheque'],['02-03-2024','02-03-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']];
@@ -554,6 +565,7 @@ try{
  console.log('ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS — reviewed nine-column receipt/payment preview, unknown cash/folio/voucher blank');
  const particulars=reconciled.locator('details[aria-label="Optional cash-book particulars"]');
  assert.equal(await particulars.evaluate(el=>el.open),true);
+ assert.equal(await bank.getByTestId('bank-review-panel').count(),1);
  const particular=particulars.getByLabel('Particulars for source transaction 2',{exact:true});
  await particular.fill('বেংকত জমা');await particular.press('Tab');
  assert.equal(await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).isDisabled(),true);
@@ -604,6 +616,33 @@ try{
  assert.ok(bankPdfInspection[0].text.includes('TRAINING deposit')&&bankPdfInspection[1].text.includes('TRAINING cheque'));
  assert.ok(bankPdfInspection[0].text.includes('125.00')&&bankPdfInspection[1].text.includes('115.00'));
  console.log('ACCOUNTING_BANK_ACTUAL_PDF_PASS — generated Chromium PDF, parsed two A4 portrait pages, reviewed narrative and balances');
+
+ const monthlyDirectDownload=page.waitForEvent('download',{timeout:120000});
+ await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).click();
+ const monthlyDirectFile=await monthlyDirectDownload;
+ assert.equal(monthlyDirectFile.suggestedFilename(),'training-bank-draft-2024-03.pdf');
+ const monthlyDirectBytes=await readFile(await monthlyDirectFile.path());
+ assert.equal(monthlyDirectBytes.subarray(0,4).toString(),'%PDF');
+ const monthlyDirectPages=await page.evaluate(async base64=>{
+   const data=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+   const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+   const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+   try{
+     const doc=await task.promise,pages=[];
+     for(let i=1;i<=doc.numPages;i++){
+       const p=await doc.getPage(i),v=p.getViewport({scale:1});
+       const ops=await p.getOperatorList();
+       pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject)});
+     }
+     return pages;
+   }finally{await task.destroy();}
+ },monthlyDirectBytes.toString('base64'));
+ assert.equal(monthlyDirectPages.length,2);
+ assert.ok(monthlyDirectPages.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3&&p.hasImage));
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).uncheck();
+ assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ console.log('ACCOUNTING_BANK_MONTH_DIRECT_PDF_PASS — local two-sided raster PDF, review revocation, no print dialog');
 
  await bank.getByRole('button',{name:'Use suggested opening balance 100.00 Cr (page 1)',exact:true}).click();
  assert.equal(await reconciled.count(),0);
@@ -891,7 +930,7 @@ try{
  console.log('ACCOUNTING_FINACLE_DIGITAL_PDF_PASS — positioned digital text, explicit source lineage, review gate and corrupt layer OCR fallback');
  // Six-page bounded bank-only PDF: independent vector fixture with one
  // transaction per page, exact running balances and unique raster evidence.
- function multiDigitalBankPdf(count){
+ function multiDigitalBankPdf(count,pageHeight=1200){
    const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],kids=[];
    for(let i=0;i<count;i++){
      const id=objs.length+1;kids.push(id+' 0 R');
@@ -902,7 +941,7 @@ try{
        ...[date,date,'SYN-'+(i+1),'','10.00 Cr',(110+i*10)+'.00 Cr','Synthetic receipt '+(i+1)].flatMap((t,j)=>t?[[xs[j],760,t]]:[])
      ];
      const content=cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
-     objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 1200] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'\nendstream');
+     objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 '+pageHeight+'] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'\nendstream');
    }
    objs[1]='<< /Type /Pages /Count '+count+' /Kids ['+kids.join(' ')+'] >>';
    const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let size=chunks[0].length;
@@ -910,12 +949,51 @@ try{
    chunks.push(Buffer.from('xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+size+'\n%%EOF\n'));
    return Buffer.concat(chunks);
  }
- await bankUpload.setInputFiles({name:'synthetic-seven-pages.pdf',mimeType:'application/pdf',buffer:multiDigitalBankPdf(7)});
+ await bankUpload.setInputFiles({name:'synthetic-nine-pages.pdf',mimeType:'application/pdf',buffer:multiDigitalBankPdf(9)});
  await bank.getByRole('alert').filter({hasText:'PDF_PAGE_LIMIT'}).waitFor();
  assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+
+ // Linux CI-only sampled Chromium process RSS, not a true peak or unique
+ // physical memory. CDP identifies this browser's process set; RSS can
+ // double-count shared pages. A process disappearing mid-sample is skipped.
+ async function observeChromiumRss(action){
+   let session=null,first=null,last=null,max=null,samples=0,skipped=0,done=false,reason=null;
+   const sample=async()=>{
+     if(!session)return;
+     try{
+       const {processInfo}=await session.send('SystemInfo.getProcessInfo');
+       const ids=[...new Set(processInfo.map(p=>p.id))];
+       if(!ids.length||ids.length>100||ids.some(id=>!Number.isSafeInteger(id)||id<=0))throw Error('PROCESS_SET');
+       const values=await Promise.all(ids.map(async id=>{
+         const status=await readFile('/proc/'+id+'/status','utf8');
+         const match=/^VmRSS:\s+(\d+)\s+kB$/m.exec(status);
+         if(!match)throw Error('RSS_UNAVAILABLE');
+         return Number(match[1])*1024;
+       }));
+       const total=values.reduce((n,v)=>n+v,0);
+       if(!Number.isSafeInteger(total)||total<=0)throw Error('RSS_VALUE');
+       if(first===null)first=total;
+       last=total;max=max===null?total:Math.max(max,total);samples++;
+     }catch{skipped++;}
+   };
+   try{if(process.platform==='linux')session=await browser.newBrowserCDPSession();else reason='LINUX_PROC_REQUIRED';}
+   catch{reason='CDP_UNAVAILABLE';}
+   await sample();
+   const loop=session?(async()=>{while(!done){await new Promise(ok=>setTimeout(ok,250));if(!done)await sample()}})():Promise.resolve();
+   try{await action();}
+   finally{done=true;await loop;await sample();if(session)await session.detach();}
+   return {status:samples>=2?'sampled':'unavailable',scope:'sum-of-reported-chromium-process-rss',intervalMs:250,samples,skipped,firstRssBytes:first,lastRssBytes:last,maxSampledRssBytes:max,reason:samples>=2?null:reason??'INSUFFICIENT_COMPLETE_SAMPLES'};
+ }
+ const readPdfTiming=async()=>{
+   const details=bank.getByText('Local PDF processing diagnostics',{exact:true});await details.click();
+   const timing=JSON.parse(await bank.getByTestId('bank-pdf-timing').textContent());await details.click();return timing;
+ };
  const sixPdf=multiDigitalBankPdf(6),sixHash=createHash('sha256').update(sixPdf).digest('hex');
+ const sixMemory=await observeChromiumRss(async()=>{
  await bankUpload.setInputFiles({name:'synthetic-six-pages.pdf',mimeType:'application/pdf',buffer:sixPdf});
  await bank.getByText('Digital PDF text extracted locally — 6 candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.',{exact:true}).waitFor({timeout:90000});
+ });
+ const sixTiming=await readPdfTiming();assert.equal(sixTiming.inputBytes,sixPdf.length);
  await bank.getByText('Original PDF source evidence',{exact:true}).click();
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),sixHash);
  const sixRasterHashes=[];
@@ -944,12 +1022,59 @@ try{
    ctx.fillText('10.00 Cr',660,960);ctx.fillText((110+index*10)+'.00 Cr',835,960);ctx.fillText('TRAINING receipt '+(index+1),1000,960);
    return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
  },i)));
- await bankUpload.setInputFiles({name:'synthetic-three-scans.pdf',mimeType:'application/pdf',buffer:rasterPdf(threeScans)});
+ const threePdf=rasterPdf(threeScans);
+ const scanMemory=await observeChromiumRss(async()=>{
+ await bankUpload.setInputFiles({name:'synthetic-three-scans.pdf',mimeType:'application/pdf',buffer:threePdf});
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:180000});
+ });
+ const threeTiming=await readPdfTiming();assert.equal(threeTiming.inputBytes,threePdf.length);
  assert.equal(await bank.getByText('Recognition: Local OCR',{exact:true}).count(),3);
  for(let i=1;i<=3;i++)await bank.getByRole('img',{name:'Bank statement source page '+i,exact:true}).waitFor();
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
- console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six digital pages, three actual scanned OCR pages, seven-page rejection and complete reviewed source hashes');
+ assert.equal(await bank.getByTestId('bank-pdf-timing').count(),0);
+ console.log('ACCOUNTING_PDF_STAGE_TIMING '+JSON.stringify({sixDigital:sixTiming,threeScanned:threeTiming,publicationAuthorized:false}));
+ const overBudget=multiDigitalBankPdf(8);
+ await bankUpload.setInputFiles({name:'synthetic-eight-overbudget.pdf',mimeType:'application/pdf',buffer:overBudget});
+ await bank.getByRole('alert').filter({hasText:'PDF_BATCH_RASTER_LIMIT'}).waitFor({timeout:90000});
+ assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+ const eightPdf=multiDigitalBankPdf(8,1500),eightHash=createHash('sha256').update(eightPdf).digest('hex');
+ await bankUpload.setInputFiles({name:'synthetic-eight-pages.pdf',mimeType:'application/pdf',buffer:eightPdf});
+ await bank.getByText('Digital PDF text extracted locally — 8 candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.',{exact:true}).waitFor({timeout:90000});
+ const eightTiming=await readPdfTiming();assert.equal(eightTiming.pages.length,8);assert.equal(eightTiming.inputBytes,eightPdf.length);
+ await bank.getByText('Original PDF source evidence',{exact:true}).click();
+ assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),eightHash);
+ const eightRasterHashes=[];
+ for(let i=1;i<=8;i++){
+   const evidence=await bank.getByTestId('bank-pdf-page-'+i).textContent();
+   assert.match(evidence,new RegExp('PDF page '+i+'/8 · [a-f0-9]{64}'));
+   eightRasterHashes.push(evidence.match(/[a-f0-9]{64}/)[0]);
+   await bank.getByRole('img',{name:'Bank statement source page '+i,exact:true}).waitFor();
+ }
+ assert.equal(new Set(eightRasterHashes).size,8);
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ // The bank draft CSV is scoped to the selected activity month, not the whole statement.
+ // Verify every month independently, preserving the full parent/raster lineage in each export.
+ const eightMonthPicker=reconciled.getByRole('combobox',{name:'Activity month',exact:true});
+ await eightMonthPicker.waitFor();
+ assert.equal(await eightMonthPicker.isEnabled(),true);
+ assert.deepEqual(await eightMonthPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),Array.from({length:8},(_,i)=>'2024-0'+(i+1)));
+ for(let i=1;i<=8;i++){
+   await eightMonthPicker.selectOption('2024-0'+i);
+   const eightDownload=page.waitForEvent('download');
+   await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+   const downloaded=await eightDownload;
+   assert.equal(downloaded.suggestedFilename(),'training-bank-draft-2024-0'+i+'.csv');
+   const eightCsv=await readFile(await downloaded.path(),'utf8');
+   assert.ok(eightCsv.includes(eightHash),'missing parent PDF digest in month '+i);
+   for(const [index,hash] of eightRasterHashes.entries())assert.ok(eightCsv.includes(hash),'missing source page '+(index+1)+' digest in month '+i);
+   for(let j=1;j<=8;j++)assert.equal(eightCsv.includes('Synthetic receipt '+j),j===i,'unexpected monthly narrative membership: month '+i+', receipt '+j);
+ }
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ console.log('ACCOUNTING_BANK_EIGHT_PAGE_PASS '+JSON.stringify({pageCount:8,sourceSha256:eightHash,uniqueRasterHashes:eightRasterHashes.length,totalPixels:eightTiming.pages.reduce((n,p)=>n+p.pixels,0),totalPngBytes:eightTiming.pages.reduce((n,p)=>n+p.pngBytes,0),overBudgetRejected:true,nineRejected:true,publicationAuthorized:false}));
+ console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six and eight digital pages, three actual scanned OCR pages, nine-page and aggregate raster rejection, complete reviewed source hashes');
+ console.log('ACCOUNTING_BROWSER_MEMORY_DIAGNOSTIC '+JSON.stringify({sixDigital:sixMemory,threeScanned:scanMemory,publicationAuthorized:false,limitations:'sampled aggregate RSS may double-count shared pages; not a true peak, device guarantee or memory optimization claim'}));
 
 
 
@@ -1013,7 +1138,7 @@ try{
    {ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING deposit',withdrawalPaise:0,depositPaise:2500,balancePaise:12500,sourcePageStart:1,sourcePageEnd:1}
  ];
  const bankFixtureHash=createHash('sha256').update(bankImage).digest('hex');
- const bankBenchmark=[];
+ const bankBenchmark=[],tiltBenchmark=[],preprocessBenchmark=[],deskewBenchmark=[];
  for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg']){
    const original=variant==='original';
    const bytes=original?bankImage:Buffer.from(await page.evaluate(async({source,variant})=>{
@@ -1065,11 +1190,78 @@ try{
    const result={variant,sourceSha256,referenceSha256:bankFixtureHash,elapsedMs,fragmentCount,assembledRows:rows?.length??null,assemblyError,exactFields,comparedFields:comparedRows*fields.length,exactNumeric,comparedNumeric:comparedRows*numeric.length,exactRows,comparedRows,reconcilesWithReferenceBalances,reviewAuthorized:false};
    assert.ok(exactFields<=result.comparedFields&&exactNumeric<=result.comparedNumeric&&exactRows<=comparedRows);
    bankBenchmark.push(result);
+   // Explicit known synthetic angle, not estimated from the expected amounts.
+   // Keep the original measured scores; never turn the trial into review.
+   if(variant==='tilted-noisy-jpeg'){
+     const adjust=bank.getByText('Adjust transaction-table boundaries',{exact:true});
+     await adjust.click();
+     const panel=adjust.locator('..'),angle=panel.getByLabel('Row tilt (degrees)',{exact:true});
+     await angle.fill('1.2');
+     await panel.getByRole('button',{name:'Reproject page 1',exact:true}).click();
+     assert.equal(await reconciled.count(),0);
+     const n=await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),trial=[];
+     assert.ok(n<=100);
+     for(let i=1;i<=n;i++){
+       const cells=[];for(const col of bankColumns)cells.push(await bank.getByLabel('Bank line '+i+' '+col,{exact:true}).inputValue());
+       trial.push({page:1,cells});
+     }
+     let trialRows=null,trialError=null,trialReconciles=false;
+     try{trialRows=assembleFinacleLineReview(trial,1).rows}catch(e){trialError=String(e.message).slice(0,120)}
+     if(trialRows)try{projectFinacleBankDraft({sourceSha256,pageCount:1,order:'newest-first',openingBankPaise:10000,closingBankPaise:11500,rows:trialRows});trialReconciles=true}catch{}
+     let exact=0,exactAmounts=0;
+     const compared=Math.max(bankReference.length,trialRows?.length??0);
+     for(let i=0;i<compared;i++)if(bankReference[i]&&trialRows?.[i])for(const field of fields)if(bankReference[i][field]===trialRows[i][field]){exact++;if(numeric.includes(field))exactAmounts++}
+     tiltBenchmark.push({variant,sourceSha256,angleDegrees:1.2,baselineExactFields:result.exactFields,exactFields:exact,comparedFields:compared*7,exactNumeric:exactAmounts,comparedNumeric:compared*3,assembledRows:trialRows?.length??null,assemblyError:trialError,reconciles:trialReconciles,reviewAuthorized:false});
+     // Returning to zero reproduces the raw initial projection.
+     await angle.fill('0');
+     await panel.getByRole('button',{name:'Reproject page 1',exact:true}).click();
+     assert.equal(await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),fragments.length);
+     for(let i=0;i<fragments.length;i++)for(const [j,col] of bankColumns.entries())assert.equal(await bank.getByLabel('Bank line '+(i+1)+' '+col,{exact:true}).inputValue(),fragments[i].cells[j]);
+   }
+   if(!original){
+     const preview=bank.getByRole('img',{name:'Bank statement source page 1',exact:true}),originalUrl=await preview.getAttribute('src');
+     const panel=bank.locator('details[aria-label="Optional local OCR preprocessing"]');
+     await panel.locator('summary').click();
+     for(const mode of variant==='low-contrast-jpeg'?['contrast']:['median-contrast','deskew-contrast']){
+     if(mode==='deskew-contrast')await bank.getByLabel('Row tilt (degrees)',{exact:true}).fill('1.2');
+     const startedRetry=performance.now();
+     await panel.getByRole('button',{name:mode==='contrast'?'Retry contrast OCR':mode==='median-contrast'?'Retry noise and contrast OCR':'Retry deskew and contrast OCR',exact:true}).click();
+     await bank.getByText('OCR retry complete. Compare every candidate field against the unchanged source.',{exact:true}).waitFor({timeout:120000});
+     const elapsedRetryMs=Math.round(performance.now()-startedRetry);
+     assert.equal(await preview.getAttribute('src'),originalUrl);
+     assert.equal(await reconciled.count(),0);
+     const retryDigest=(await panel.getByTestId('bank-retry-digest').textContent()).match(/[a-f0-9]{64}/)?.[0];
+     assert.match(retryDigest,/^[a-f0-9]{64}$/);
+     assert.match(await panel.getByTestId('bank-retry-digest').textContent(),/Previous → retry: \d+ → \d+ fragments; syntactically valid money fields \d+\/\d+ → \d+\/\d+/);
+     assert.match(await panel.getByTestId('bank-retry-digest').textContent(),/Syntax is not accuracy/);
+     const n=await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),retry=[];
+     assert.ok(n<=100);
+     for(let i=1;i<=n;i++){const cells=[];for(const col of bankColumns)cells.push(await bank.getByLabel('Bank line '+i+' '+col,{exact:true}).inputValue());retry.push({page:1,cells})}
+     let retryRows=null,retryError=null,retryReconciles=false;
+     try{retryRows=assembleFinacleLineReview(retry,1).rows}catch(e){retryError=String(e.message).slice(0,120)}
+     if(retryRows)try{projectFinacleBankDraft({sourceSha256,pageCount:1,order:'newest-first',openingBankPaise:10000,closingBankPaise:11500,rows:retryRows});retryReconciles=true}catch{}
+     let exact=0,exactAmounts=0;const compared=Math.max(bankReference.length,retryRows?.length??0);
+     for(let i=0;i<compared;i++)if(bankReference[i]&&retryRows?.[i])for(const field of fields)if(bankReference[i][field]===retryRows[i][field]){exact++;if(numeric.includes(field))exactAmounts++}
+     (mode==='deskew-contrast'?deskewBenchmark:preprocessBenchmark).push({variant,mode,sourceSha256,processedSha256:retryDigest,elapsedMs:elapsedRetryMs,baselineExactFields:result.exactFields,exactFields:exact,comparedFields:compared*7,exactNumeric:exactAmounts,comparedNumeric:compared*3,assembledRows:retryRows?.length??null,assemblyError:retryError,reconciles:retryReconciles,reviewAuthorized:false});
+     await panel.getByRole('button',{name:'Restore original OCR words',exact:true}).click();
+     assert.equal(await panel.getByTestId('bank-retry-digest').count(),0);
+     assert.equal(await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),fragments.length);
+     for(let i=0;i<fragments.length;i++)for(const [j,col] of bankColumns.entries())assert.equal(await bank.getByLabel('Bank line '+(i+1)+' '+col,{exact:true}).inputValue(),fragments[i].cells[j]);
+     assert.equal(await preview.getAttribute('src'),originalUrl);
+     if(mode==='deskew-contrast')assert.equal(await bank.getByLabel('Row tilt (degrees)',{exact:true}).inputValue(),'0');
+     }
+   }
    await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  }
  assert.equal(bankBenchmark.length,3);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,3);
  assert.equal(bankBenchmark[0].sourceSha256,bankFixtureHash);
  console.log('ACCOUNTING_BANK_OCR_BENCHMARK_PASS '+JSON.stringify({fixture:'synthetic-printed-bank-v1',results:bankBenchmark,publicationAuthorized:false}));
+ assert.equal(tiltBenchmark.length,1);
+ console.log('ACCOUNTING_BANK_ROW_TILT_PASS '+JSON.stringify({results:tiltBenchmark,publicationAuthorized:false}));
+ assert.equal(preprocessBenchmark.length,2);
+ console.log('ACCOUNTING_BANK_PREPROCESS_PASS '+JSON.stringify({results:preprocessBenchmark,publicationAuthorized:false}));
+ assert.equal(deskewBenchmark.length,1);
+ console.log('ACCOUNTING_BANK_IMAGE_DESKEW_PASS '+JSON.stringify({results:deskewBenchmark,publicationAuthorized:false}));
 
 
  await sourceDocument.selectOption('cashbook');
@@ -2279,6 +2471,14 @@ try{
  assert.equal(await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).count(),0);
  await page.getByRole('button',{name:'Return to bookkeeping',exact:true}).click();
  assert.equal(await practice.count(),0);
+ await page.getByRole('button',{name:'Open isolated practice generator',exact:true}).click();
+ await practice.waitFor();
+ assert.equal(await practice.getByLabel('Weekly savings per participant (₹)',{exact:true}).inputValue(),'40');
+ assert.equal(await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).count(),0);
+ assert.equal(await practice.getByRole('button',{name:/^Download SAMPLE-practice-/}).count(),0);
+ await page.getByRole('button',{name:'Return to bookkeeping',exact:true}).click();
+ assert.equal(await practice.count(),0);
+ console.log('ACCOUNTING_PRACTICE_COMPONENT_PASS — reopen preserves settings, discards generated report and images, bookkeeping remains separate');
  const afterPractice=page.waitForEvent('download');
  await page.getByRole('button',{name:'Download project backup',exact:true}).click();
  const afterPracticeBackup=JSON.parse(await readFile(await (await afterPractice).path(),'utf8'));

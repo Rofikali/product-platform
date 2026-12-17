@@ -1,3 +1,4 @@
+import bankAdapterSource from '../config/bank-adapter.json' with {type:'json'}
 // A deliberately narrow, non-executable configuration compiler for the first view.
 export type ProfileId = 'SHG' | 'VO'
 export const fieldIds = ['date','particulars','party','reference','receipt','payment','balance','bankReceipt','bankPayment','bankBalance'] as const
@@ -524,7 +525,24 @@ export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly 
 
 // PDF raster lineage is distinct from split-image lineage. This is only an
 // identity contract: digest verification and safe rendering occur at admission.
-export const BANK_PDF_PAGE_LIMIT=6
+// Sample identical raster coordinates to the original full-frame content
+// check, but limit each temporary JS pixel readback to 64 rows.
+export const PDF_RASTER_SAMPLE_STRIP_ROWS=64
+export function sampleAccountingPdfRaster(width:number,height:number,readStrip:(top:number,rows:number)=>Uint8ClampedArray){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000)throw Error('PDF_RASTER_LIMIT')
+ const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
+ for(let top=0;top<end;top+=PDF_RASTER_SAMPLE_STRIP_ROWS){
+   const rows=Math.min(PDF_RASTER_SAMPLE_STRIP_ROWS,end-top)
+   const pixels=readStrip(top,rows)
+   if(!(pixels instanceof Uint8ClampedArray)||pixels.length!==width*rows*4)throw Error('PDF_RASTER_SAMPLE')
+   for(let y=0;y<rows;y+=4)for(let x=0;x<width;x+=4){
+     const offset=(y*width+x)*4
+     if(pixels[offset+3]!>=200&&Math.min(pixels[offset]!,pixels[offset+1]!,pixels[offset+2]!)<180)bands[Math.floor((top+y)*16/height)]!++
+   }
+ }
+ return Object.freeze({bands:Object.freeze(bands),hasContent:bands.filter(n=>n>=8).length>=2&&bands.reduce((n,b)=>n+b,0)>=32})
+}
+export const BANK_PDF_PAGE_LIMIT=8
 export const BANK_PDF_TOTAL_PIXELS=24_000_000
 export const BANK_PDF_TOTAL_PNG_BYTES=24*1024*1024
 export type AccountingPdfPage=Readonly<{parentSha256:string;pageCount:number;pageIndex:number;pngSha256:string;width:number;height:number}>
@@ -987,13 +1005,20 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  const pdfPages=statement.pdfPages===undefined?undefined:validateAccountingPdfBatch(statement.sourceSha256,statement.pdfPages,'bank')
  if(pdfPages&&pdfPages.length!==statement.pageCount)fail('PDF_PAGE_COUNT')
  if(!amount(statement.openingBankPaise)||!amount(statement.closingBankPaise)||!Array.isArray(statement.rows)||statement.rows.length>FINACLE_BANK_ROW_LIMIT)fail('BOUNDS')
+ // Exact repeated observations can be legitimate after intervening opposite
+ // movements. Surface source indices for human review; never delete them.
+ const observations=new Map<string,number[]>()
  let previousPage=1,previousEnd=1
  for(const [i,r] of statement.rows.entries()){
    if(!date(r.ledgerDate)||!date(r.valueDate)||!bounded(r.narrative,500)||(r.instrument!==null&&!bounded(r.instrument,80)))fail('ROW_FIELDS_'+(i+1))
    if(!amount(r.depositPaise)||!amount(r.withdrawalPaise)||!amount(r.balancePaise)||((r.depositPaise>0)===(r.withdrawalPaise>0)))fail('ROW_AMOUNT_'+(i+1))
    if(!Number.isInteger(r.sourcePageStart)||!Number.isInteger(r.sourcePageEnd)||r.sourcePageStart<previousPage||r.sourcePageStart<previousEnd||r.sourcePageEnd<r.sourcePageStart||r.sourcePageEnd-r.sourcePageStart>1||r.sourcePageEnd>statement.pageCount)fail('ROW_SOURCE_'+(i+1))
    previousPage=r.sourcePageStart;previousEnd=r.sourcePageEnd
+   const key=JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise])
+   const group=observations.get(key)
+   if(group)group.push(i);else observations.set(key,[i])
  }
+ const duplicateCandidates=Object.freeze([...observations.values()].filter(g=>g.length>1).map(g=>Object.freeze(g)))
  const indexed=statement.rows.map((row,index)=>({row,sourceIndex:index}))
  if(statement.order==='newest-first')indexed.reverse()
  let balance=statement.openingBankPaise,deposits=0,withdrawals=0,previousDate=''
@@ -1018,7 +1043,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  return Object.freeze({
    scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,...(pdfPages?{pdfPages}:{}),
    openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
-   transactionCount:indexed.length,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
+   transactionCount:indexed.length,duplicateCandidates,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
  })
 }
@@ -1028,17 +1053,54 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
 // completed transaction. Coordinates and page-specific calibration remain
 // explicit so a misaligned scan cannot silently acquire a new interpretation.
 export type FinacleLine=Readonly<{page:number;cells:readonly string[]}>
-export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[]}>
-// Explicit alternate calibration for scanned Finacle forms. The bank layout
-// is not an official schema or arbitrary perspective detector.
-export function finacleScannedLayout(kind:'first'|'continuation'):FinacleLayout{
- if(kind==='first')return {top:428,bottom:940,edges:[0,175,240,330,450,565,685,1000]}
- if(kind==='continuation')return {top:80,bottom:475,edges:[0,220,267,335,440,535,645,1000]}
- throw Error('FINACLE_LAYOUT')
+export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[];rowTiltDegrees?:number}>
+// The adapter may calibrate the existing seven semantic fields, never change
+// their accounting meaning, execute patterns, or loosen reconciliation.
+const bankColumnIds=['ledgerDate','valueDate','instrument','withdrawal','deposit','balance','narrative'] as const
+const bankPresetIds=['first','continuation','portraitContinuation'] as const
+export type BankPresetId=typeof bankPresetIds[number]
+export function compileFinacleAdapter(raw:unknown){
+ const fail=()=>{throw Error('FINACLE_ADAPTER_CONFIG')}
+ const object=(value:unknown,keys:readonly string[])=>{
+   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||!keys.every(k=>Object.hasOwn(value,k)))return fail() as never
+   return value as Record<string,unknown>
+ }
+ const root=object(raw,['version','id','columns','scanned'])
+ if(root.version!==1||root.id!=='finacle-seven-column-v1'||!Array.isArray(root.columns)||root.columns.length!==7)fail()
+ const aliases=new Set<string>()
+ const columns=(root.columns as unknown[]).map((value,i)=>{
+   const c=object(value,['id','ocrLabel','digitalLabels'])
+   if(c.id!==bankColumnIds[i]||typeof c.ocrLabel!=='string'||!/^[a-z]+(?: [a-z]+)?$/.test(c.ocrLabel)||!Array.isArray(c.digitalLabels)||c.digitalLabels.length<1||c.digitalLabels.length>8)fail()
+   const digitalLabels=(c.digitalLabels as unknown[]).map(label=>{
+     if(typeof label!=='string'||label.length>40||!/^[a-z][a-z0-9 .()]*$/.test(label)||label.trim()!==label||label.includes('  ')||aliases.has(label))return fail() as never
+     aliases.add(label);return label
+   })
+   if(!digitalLabels.includes(c.ocrLabel as string))fail()
+   return Object.freeze({id:bankColumnIds[i]!,ocrLabel:c.ocrLabel as string,digitalLabels:Object.freeze(digitalLabels)})
+ })
+ const s=object(root.scanned,[...bankPresetIds,'landscapeRatio'])
+ if(typeof s.landscapeRatio!=='number'||!Number.isFinite(s.landscapeRatio)||s.landscapeRatio<1||s.landscapeRatio>2)fail()
+ const presets=Object.fromEntries(bankPresetIds.map(id=>{
+   const p=object(s[id],['top','bottom','edges']),top=p.top,bottom=p.bottom
+   if(typeof top!=='number'||typeof bottom!=='number'||!Number.isSafeInteger(top)||!Number.isSafeInteger(bottom)||top<0||bottom>1000||top>=bottom||!Array.isArray(p.edges)||p.edges.length!==8) return fail() as never
+   const edges=p.edges as number[]
+   if(edges[0]!==0||edges[7]!==1000||edges.some((e,i)=>!Number.isSafeInteger(e)||e<0||e>1000||(i>0&&e<=edges[i-1]!)))fail()
+   return [id,Object.freeze({top,bottom,edges:Object.freeze([...edges])})] as const
+ })) as Record<BankPresetId,FinacleLayout>
+ return Object.freeze({id:'finacle-seven-column-v1' as const,columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
+}
+export const FINACLE_ADAPTER=compileFinacleAdapter(bankAdapterSource)
+export function finacleScannedLayout(kind:BankPresetId):FinacleLayout{
+ if(!Object.hasOwn(FINACLE_ADAPTER.presets,kind))throw Error('FINACLE_LAYOUT')
+ return FINACLE_ADAPTER.presets[kind]
+}
+export function finacleInitialScannedLayout(index:number,width:number,height:number):FinacleLayout{
+ if(!Number.isSafeInteger(index)||index<0||index>=20||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096)throw Error('FINACLE_LAYOUT')
+ return finacleScannedLayout(index===0?'first':width>height*FINACLE_ADAPTER.landscapeRatio?'continuation':'portraitContinuation')
 }
 export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):number|null{
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)return null
- const names=['withdrawal','deposit','balance','narrative'],matches=names.map(()=>[] as {x:number;y:number;bottom:number}[])
+ const names=FINACLE_ADAPTER.columns.slice(3).map(c=>c.ocrLabel),matches=names.map(()=>[] as {x:number;y:number;bottom:number}[])
  const lines=tsv.split(/\r?\n/);if(lines.length>5001)return null
  for(const line of lines){
    const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
@@ -1058,14 +1120,63 @@ export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):n
  }
  return bands.length===1?bands[0]!:null
 }
+// Advisory column boundaries from one unambiguous seven-label OCR header.
+// Exact labels only; no inferred missing columns, physical grid or financial facts.
+export function suggestFinacleColumnLayout(tsv:string,width:number,height:number,bottom:number,tilt=0):FinacleLayout|null{
+ if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isSafeInteger(bottom)||bottom<1||bottom>1000||!Number.isFinite(tilt)||Math.abs(tilt)>3)return null
+ type Word={left:number;right:number;top:number;bottom:number;center:number;label:string}
+ const words:Word[]=[],slope=Math.tan(tilt*Math.PI/180)
+ const lines=tsv.trimEnd().split(/\r?\n/);if(lines.length>5001)return null
+ for(const line of lines){
+   const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
+   const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<60||confidence>100)continue
+   const label=p[11]!.trim().toLowerCase().replace(/\s+/g,' ')
+   if(!label||label.length>120)continue
+   words.push({left:x,right:x+w,top:y,bottom:y+h,center:y+h/2-slope*(x+w/2-width/2),label})
+   if(words.length>2000)return null
+ }
+ const labels=FINACLE_ADAPTER.columns.map(c=>c.ocrLabel)
+ const anchors=words.filter(w=>w.label===labels[0]||w.label===labels[0]!.split(' ')[0])
+ if(!anchors.length||anchors.length>12)return null
+ const candidates:FinacleLayout[]=[]
+ for(const anchor of anchors){
+   const band=words.filter(w=>Math.abs(w.center-anchor.center)<=Math.min(w.bottom-w.top,anchor.bottom-anchor.top)*.6).sort((a,b)=>a.left-b.left)
+   const groups:{left:number;right:number;bottom:number}[]=[]
+   let cursor=0
+   for(const label of labels){
+     const first=band[cursor];if(!first)break
+     let end=first
+     if(first.label===label)cursor++
+     else if(band[cursor+1]&&first.label+' '+band[cursor+1]!.label===label&&first.right<=band[cursor+1]!.left){end=band[cursor+1]!;cursor+=2}
+     else break
+     groups.push({left:first.left,right:end.right,bottom:Math.max(first.bottom,end.bottom)})
+   }
+   if(groups.length!==7||cursor!==band.length||groups.some((g,i)=>i>0&&g.left-groups[i-1]!.right<width*.008))continue
+   const top=Math.ceil(Math.max(...groups.map(g=>g.bottom))*1000/height)
+   const edges=[0,...groups.slice(1).map((g,i)=>Math.round((g.left+groups[i]!.right)*500/width)),1000]
+   if(top>=bottom||edges.some((e,i)=>i>0&&e-edges[i-1]!<20))continue
+   const layout={top,bottom,edges,rowTiltDegrees:tilt}
+   // Require actual body observations without crossing any proposed boundary.
+   // This only tests recognized geometry, never source completeness.
+   try{
+     const projected=extractFinaclePageLines(tsv,width,height,1,layout)
+     if(!projected.unplaced.length&&projected.fragments.some(f=>f.cells[0]&&f.cells[1]&&f.cells[5]&&f.cells[6]))candidates.push(layout)
+   }catch{}
+ }
+ return candidates.length===1?candidates[0]!:null
+}
 export function extractFinaclePageLines(tsv:string,width:number,height:number,page:number,layout:FinacleLayout){
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_GEOMETRY_LIMIT')
  const {top,bottom,edges}=layout
+ const tilt=layout.rowTiltDegrees??0
+ if(typeof tilt!=='number'||!Number.isFinite(tilt)||Math.abs(tilt)>3||Math.abs(tilt*10-Math.round(tilt*10))>1e-8)throw Error('FINACLE_ROW_TILT')
+ const slope=Math.tan(tilt*Math.PI/180)
  if(!Number.isInteger(top)||!Number.isInteger(bottom)||top<0||bottom>1000||top>=bottom||edges.length!==8||edges.some((n,i)=>!Number.isInteger(n)||n<0||n>1000||(i>0&&n<=edges[i-1]!)))throw Error('FINACLE_LAYOUT')
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
  if(lines.length>5000)throw Error('FINACLE_GEOMETRY_LIMIT')
- type Word={x:number;y:number;h:number;text:string;column:number}
+ type Word={x:number;y:number;h:number;top:number;w:number;text:string;column:number}
  const words:Word[]=[],unplaced:string[]=[]
  for(const line of lines){
    const p=line.split('\t')
@@ -1077,7 +1188,8 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    if((y+h)*1000<=top*height||y*1000>=bottom*height)continue
    const column=edges.slice(1).findIndex((end,i)=>x*1000>=edges[i]!*width&&(x+w)*1000<=end*width)
    if(column<0||y*1000<top*height||(y+h)*1000>bottom*height){unplaced.push(value);continue}
-   words.push({x,y:y+h/2,h,text:value,column})
+   // Adjust row grouping only; original word bounds, column and text remain unchanged.
+   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,top:y,w,text:value,column})
    if(words.length>2000)throw Error('FINACLE_GEOMETRY_LIMIT')
  }
  words.sort((a,b)=>a.y-b.y||a.x-b.x)
@@ -1089,7 +1201,71 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    else groups.push({anchor:word,words:[word]})
  }
  const fragments:FinacleLine[]=groups.map(g=>({page,cells:Array.from({length:7},(_,i)=>g.words.filter(w=>w.column===i).sort((a,b)=>a.x-b.x).map(w=>w.text).join(' '))}))
- return {fragments,unplaced}
+ const regions=groups.map(g=>Array.from({length:7},(_,column)=>{
+   const cell=g.words.filter(w=>w.column===column)
+   if(!cell.length)return null
+   const left=Math.min(...cell.map(w=>w.x)),top=Math.min(...cell.map(w=>w.top)),right=Math.max(...cell.map(w=>w.x+w.w)),bottom=Math.max(...cell.map(w=>w.top+w.h))
+   // Tight source-word bounds only: do not consume neighboring rows or columns.
+   const rectangle={left,top,width:right-left,height:bottom-top}
+   const overlaps=words.some(w=>!cell.includes(w)&&w.x<right&&w.x+w.w>left&&w.top<bottom&&w.top+w.h>top)
+   return overlaps?null:Object.freeze(rectangle)
+ }))
+ return {fragments,unplaced,regions}
+}
+// Only reread existing observed money cells on an unchanged original projection.
+// A blank or edited row has no trustworthy region; never infer its position.
+export function finacleNumericRegion(tsv:string,width:number,height:number,page:number,layout:FinacleLayout,lines:readonly FinacleLine[],row:number,column:number):CellRegion|null{
+ if(![3,4,5].includes(column)||!Number.isSafeInteger(row)||row<0||row>=lines.length)return null
+ const projected=extractFinaclePageLines(tsv,width,height,page,layout)
+ if(projected.unplaced.length||JSON.stringify(projected.fragments)!==JSON.stringify(lines))return null
+ return projected.regions[row]?.[column]??null
+}
+export function finacleNumericAlternative(previous:string,raw:string,column:number):string|null{
+ if(![3,4,5].includes(column)||typeof raw!=='string'||raw.length>120)return null
+ const value=raw.trim().replace(/[ \t]+/g,' ')
+ if(!value||/[\u0000-\u001f\u007f]/.test(value)||value===previous.trim())return null
+ const side=column===3?'Dr':'Cr'
+ try{
+   const amount=finacleCreditAmount(value,side)
+   if(column!==5&&amount===0)return null
+   // Same monetary fact with cosmetic formatting differences is not an alternative.
+   try{if(finacleCreditAmount(previous,side)===amount)return null}catch{}
+   return value
+ }catch{return null}
+}
+// Compare two observed transcriptions without treating either as truth.
+// Positions are comparable only when unique nonempty row anchors agree.
+// This deliberately abstains for split/wrapped or rearranged fragments.
+export function compareFinacleCandidates(previous:readonly FinacleLine[],candidate:readonly FinacleLine[]){
+ const validate=(lines:readonly FinacleLine[])=>{
+   if(lines.length>8000||lines.some(l=>!Number.isSafeInteger(l.page)||l.page<1||l.page>20||l.cells.length!==7||l.cells.some(c=>typeof c!=='string'||c.length>500)))throw Error('FINACLE_CANDIDATE_LIMIT')
+ }
+ validate(previous);validate(candidate)
+ const metrics=(lines:readonly FinacleLine[])=>{
+   let occupied=0,valid=0
+   for(const l of lines)for(const col of [3,4,5]){
+     const value=l.cells[col]!.trim();if(!value)continue
+     occupied++
+     try{const n=finacleCreditAmount(value,col===3?'Dr':'Cr');if(col===5||n>0)valid++}catch{}
+   }
+   return Object.freeze({rows:lines.length,occupied,valid})
+ }
+ const anchor=(l:FinacleLine)=>l.cells[0]!.trim()&&l.cells[1]!.trim()&&l.cells[6]!.trim()?JSON.stringify([l.page,l.cells[0],l.cells[1],l.cells[6]]):null
+ const a=previous.map(anchor),b=candidate.map(anchor)
+ const aligned=a.length===b.length&&a.length>0&&a.every((key,i)=>key!==null&&key===b[i])&&new Set(a).size===a.length
+ const differences:{line:number;column:number;before:string;after:string}[]=[]
+ let changed=0
+ if(aligned)for(let i=0;i<previous.length;i++)for(let col=0;col<7;col++){
+   const before=previous[i]!.cells[col]!,after=candidate[i]!.cells[col]!
+   if(before!==after){changed++;if(differences.length<8)differences.push(Object.freeze({line:i+1,column:col,before,after}))}
+ }
+ return Object.freeze({previous:metrics(previous),candidate:metrics(candidate),aligned,changed:aligned?changed:null,differences:Object.freeze(differences)})
+}
+export function describeFinacleComparison(previous:readonly FinacleLine[],candidate:readonly FinacleLine[]){
+ const c=compareFinacleCandidates(previous,candidate),a=c.previous,b=c.candidate
+ const summary='Previous → retry: '+a.rows+' → '+b.rows+' fragments; syntactically valid money fields '+a.valid+'/'+a.occupied+' → '+b.valid+'/'+b.occupied+'. '
+ const columns=['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative']
+ return summary+(c.aligned?c.changed+' changed cells'+(c.differences.length?': '+c.differences.map(d=>'line '+d.line+' '+columns[d.column]+' '+JSON.stringify(d.before.slice(0,80))+' → '+JSON.stringify(d.after.slice(0,80))).join('; '):'')+(c.changed!>c.differences.length?' (first 8 shown)':'')+'.':'Row anchors differ or are ambiguous; no cell-by-cell pairing.')+' Syntax is not accuracy; verify against the original source.'
 }
 function finacleDate(raw:string){
  const value=digits(raw).replace(/\s+/g,'')
@@ -1448,8 +1624,18 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
      movements.sort((a,b)=>a.date.localeCompare(b.date))
      if(movements.length&&chunks.at(-1)!.length===format.rowsPerPage-1)chunks.push([])
      add(heading)
-     for(const t of movements)add(t.cells)
+     // Continuation headings are presentation-only: repeat week context when
+     // its transaction rows spill, never copy money or a transaction.
+     const continuation=row('',heading[1]!+' '+label('(continued)','(অব্যাহত)'),null)
+     for(const t of movements){
+       if(chunks.at(-1)!.length===format.rowsPerPage){chunks.push([]);add(continuation)}
+       add(t.cells)
+     }
    }
+   // Keep the final month's summary block together, even if this leaves
+   // blank lines on the previous page. Every summary is still emitted once.
+   const summaryRows=side==='receipt'?2:3
+   if(chunks.at(-1)!.length+summaryRows>format.rowsPerPage)chunks.push([])
    if(side==='receipt'){
      const bankAvailable=m.coverage==='covered'&&m.openingBankPaise!==null&&m.depositPaise!==null?annualSum(m.openingBankPaise,m.depositPaise):null
      const cashAvailable=cm?annualSum(cm.openingCashPaise,cm.receiptPaise):null
@@ -1592,7 +1778,7 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
 // required by the existing word parser, not a probability or accuracy claim.
 export type FinaclePdfTextRun=Readonly<{left:number;top:number;width:number;height:number;text:string}>
 export type FinacleDigitalPage=Readonly<{width:number;height:number;runs:readonly FinaclePdfTextRun[]}>
-const digitalHeaders=[/^(ledger date|date ledger)$/i,/^(value date|date value)$/i,/^(instrument(?: (?:no\.?|number))?)$/i,/^withdrawal(?: \(?dr\)?)?$/i,/^deposit(?: \(?cr\)?)?$/i,/^balance(?: \(?cr\)?)?$/i,/^narrative$/i]
+const digitalHeaders=FINACLE_ADAPTER.columns.map(c=>c.digitalLabels)
 export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  const {width,height,runs}=page
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||runs.length<8||runs.length>2000)throw Error('FINACLE_DIGITAL_GEOMETRY')
@@ -1609,7 +1795,7 @@ export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  for(const g of groups){g.words.sort((a,b)=>a.left-b.left);if(g.words.some((w,i)=>i>0&&w.left<g.words[i-1]!.left+g.words[i-1]!.width-1))throw Error('FINACLE_DIGITAL_OVERLAP')}
  // Recognize seven explicit, separately positioned header runs on one
  // baseline. Multi-line, merged, rotated and unfamiliar headers abstain.
- const matches=groups.filter(g=>g.words.length===7&&g.words.every((w,i)=>digitalHeaders[i]!.test(w.text.trim().replace(/\s+/g,' '))))
+ const matches=groups.filter(g=>g.words.length===7&&g.words.every((w,i)=>digitalHeaders[i]!.includes(w.text.trim().toLowerCase().replace(/\s+/g,' '))))
  if(matches.length!==1)throw Error('FINACLE_DIGITAL_HEADER')
  const header=matches[0]!,headerIndex=groups.indexOf(header)
  const top=Math.ceil(Math.max(...header.words.map(w=>w.top+w.height))*1000/height)
@@ -1765,4 +1951,56 @@ export function finacleParticipantSheets(report:ReturnType<typeof finaclePartici
  const details=[]
  for(let i=0;i<report.lines.length;i+=150)details.push({title:title+' — '+(language==='as'?'লেনদেন':'Movements'),headings:report.lineHeadings,widths:[16,23,12,17,23,9],rows:report.lines.slice(i,i+150),notes:[...report.notes,'Movement records '+(i+1)+'–'+Math.min(i+150,report.lines.length)+' / '+report.lines.length]})
  return {summary,details}
+}
+
+
+// Optional, same-dimension OCR input only. Never modifies the source RGBA.
+// Quantiles are deliberately conservative for sparse printed bank tables;
+// cross median can remove fine marks, so both modes require explicit review.
+export type FinaclePreprocessMode='contrast'|'median-contrast'|'deskew-contrast'
+export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,height:number,mode:FinaclePreprocessMode,angleDegrees=0){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||input.length!==width*height*4||!(input instanceof Uint8ClampedArray)||!['contrast','median-contrast','deskew-contrast'].includes(mode))throw Error('FINACLE_PREPROCESS_LIMIT')
+ if(!Number.isFinite(angleDegrees)||Math.abs(angleDegrees)>3||(mode==='deskew-contrast'?(angleDegrees===0||width<2||height<2):angleDegrees!==0))throw Error('FINACLE_PREPROCESS_ANGLE')
+ const count=width*height,gray=new Uint8Array(count)
+ for(let i=0;i<count;i++){
+   const j=i*4,a=input[j+3]!,v=(77*input[j]!+150*input[j+1]!+29*input[j+2]!+128)>>8
+   gray[i]=Math.round((v*a+255*(255-a))/255)
+ }
+ let filtered=mode==='median-contrast'?gray.slice():gray
+ if(mode==='deskew-contrast'){
+   // Rotate opposite the observed clockwise slope, fitting the entire source
+   // into the existing canvas. White padding, inverse bilinear interpolation;
+   // no clipping or enlargement. Coordinates are candidate-space, not source.
+   const radians=angleDegrees*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians),a=Math.abs(s)
+   const scale=Math.min(width/(width*c+height*a),height/(height*c+width*a))
+   const cx=(width-1)/2,cy=(height-1)/2
+   filtered=new Uint8Array(count);filtered.fill(255)
+   const sample=(x:number,y:number)=>x<0||y<0||x>=width||y>=height?255:gray[y*width+x]!
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+     const dx=(x-cx)/scale,dy=(y-cy)/scale,ox=c*dx-s*dy+cx,oy=s*dx+c*dy+cy
+     if(ox<=-1||oy<=-1||ox>=width||oy>=height)continue
+     const ix=Math.floor(ox),iy=Math.floor(oy),fx=ox-ix,fy=oy-iy
+     filtered[y*width+x]=Math.round((sample(ix,iy)*(1-fx)+sample(ix+1,iy)*fx)*(1-fy)+(sample(ix,iy+1)*(1-fx)+sample(ix+1,iy+1)*fx)*fy)
+   }
+ }
+ if(mode==='median-contrast'){
+   // Five-sample cross median, constant scratch storage, no image rotation.
+   const scratch=new Uint8Array(5)
+   for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
+     const i=y*width+x
+     scratch[0]=gray[i]!;scratch[1]=gray[i-1]!;scratch[2]=gray[i+1]!;scratch[3]=gray[i-width]!;scratch[4]=gray[i+width]!
+     for(let j=1;j<5;j++){const v=scratch[j]!;let k=j;while(k>0&&scratch[k-1]!>v){scratch[k]=scratch[k-1]!;k--}scratch[k]=v}
+     filtered[i]=scratch[2]!
+   }
+ }
+ const hist=new Uint32Array(256)
+ for(const v of filtered)hist[v]=hist[v]!+1
+ const tail=Math.floor(count/1000)
+ let low=0,high=255,n=0
+ while(low<255&&n+hist[low]!<=tail)n+=hist[low++]!
+ n=0;while(high>0&&n+hist[high]!<=tail)n+=hist[high--]!
+ if(high-low<24)throw Error('FINACLE_PREPROCESS_LOW_RANGE')
+ const output=new Uint8ClampedArray(input.length)
+ for(let i=0;i<count;i++){const v=Math.max(0,Math.min(255,Math.round((filtered[i]!-low)*255/(high-low)))),j=i*4;output[j]=output[j+1]=output[j+2]=v;output[j+3]=255}
+ return {pixels:output,low,high}
 }

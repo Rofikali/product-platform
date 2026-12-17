@@ -1,0 +1,60 @@
+{
+  "id": "acc-52-bank-preprocessing",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Source-preserving contrast and cross-median bank OCR retries",
+  "baseline": "3ea35e2875b84dd6720b524267aafef11631530d",
+  "objective": "Measure whether opt-in pixel preprocessing improves degraded bank transaction reconstruction without changing source evidence.",
+  "changes": [
+    "Bounded grayscale quantile contrast and cross median with source immutability",
+    "Explicit local OCR retry, selected-page replacement, original words restoration and review invalidation",
+    "Independent synthetic degraded browser comparison, processed hashes, accuracy/reconciliation diagnostic"
+  ],
+  "decisions": [
+    {
+      "decision": "No automatic preprocessing selection or digit repair",
+      "reason": "Degraded recognition remains unverified; a balanced draft does not establish accuracy."
+    },
+    {
+      "decision": "Stack on ACC-51 and block merge until predecessor security gate resolves",
+      "reason": "Preserve source budget, validated component and geometry paths."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-51 exact-head tests and diagnostic execution",
+      "evidence": "PR #237 job 154214227975; known tilt still 0/14 fields, FINACLE_DATE."
+    },
+    {
+      "status": "failed",
+      "claim": "ACC-50 full workspace acceptance",
+      "evidence": "PR #235 run 50022447579, critical Vite advisory; issue #236, proposal #238."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-52 exact-head core and browser diagnostic",
+      "evidence": "ACCOUNTING_BANK_PREPROCESS_PASS required."
+    }
+  ],
+  "risks": [
+    "Cross median may remove fine marks; opt-in only.",
+    "Retry replaces prior edits on selected page; restoration uses original words with current boundaries.",
+    "Low contrast, handwritten accuracy and true peak memory remain unverified."
+  ],
+  "rollback": "Reviewed revert of ACC-52 only; original OCR and geometry remain available.",
+  "next": [
+    {
+      "task": "Verify exact candidate and security predecessor",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows, full main-based gate and measured diagnostic."
+    },
+    {
+      "task": "Improve OCR row/cell segmentation and lower-memory pipeline",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Independent exact comparison, preserved source and review."
+    }
+  ]
+}
