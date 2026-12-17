@@ -84,20 +84,32 @@ function run(bin,args,cwd,env,timeout=600000){
 // Historical recovery remains byte-for-byte. A separately identified security
 // overlay is applied ONLY to a disposable acceptance workspace, before install.
 // No audit waiver, no source mutation, no registry re-resolution.
-export function applyHistoricalImgengineSecurityOverlay(bytes){
+const imgengineOverlayExpected=Object.freeze({"advisories":["GHSA-rfgr-cjwv-66j6","GHSA-p4f5-76q4-ffq7"],"artifactId":17105072952,"artifactSha256":"3c68ce7df15d339bb092ab0fd62baf0a87fb2ea557f6d3584e39a1e114ea722f","overrides":{"vite":"8.3.7","rolldown":"1.2.19","semver":"7.8.6"},"manifestSha256":"f2c0bcf8ef094368e07d3fc3f14ab0a3915a567794d8c479f2135c5d70db222b","historicalManifestBlob":"e4514db2e6a6cfde0217bf45e11db1a1587b9609","lockBlob":"2f54012c511eed2bbf34fd230ddb8704b1406044","manifestBlob":"94bead57453a5acc403dfa00c1e7904985381f0a"});
+const overlayHash=b=>createHash('sha256').update(b).digest('hex');
+function pinnedImgengineOverlayFile(name){
+ const dir=join(root,'engineering','security-overlays');
+ const d=lstatSync(dir);assert.ok(d.isDirectory()&&!d.isSymbolicLink(),'unsafe security overlay directory');
+ const path=join(dir,name),st=lstatSync(path);assert.ok(st.isFile()&&!st.isSymbolicLink()&&st.size>0&&st.size<=256*1024,'unsafe security overlay file');
+ return readFileSync(path);
+}
+export function applyHistoricalImgengineSecurityOverlay(bytes,candidate=pinnedImgengineOverlayFile('imgengine-vite.lock.yaml')){
  const p=profiles['imgengine-free'],overlay=p.securityOverlay;
- assert.deepEqual(overlay,{advisory:'GHSA-rfgr-cjwv-66j6',from:'7.8.5',to:'7.8.6',references:4});
- const hash=b=>createHash('sha256').update(b).digest('hex');
- assert.ok(Buffer.isBuffer(bytes)&&hash(bytes)===p.historicalLockSha256,'historical lock mismatch');
- const original=bytes.toString('utf8');assert.deepEqual(Buffer.from(original),bytes);
- const oldBlock="  semver@7.8.5:\n    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}\n    engines: {node: '>=10'}\n    hasBin: true";
- const newBlock="  semver@7.8.6:\n    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}\n    engines: {node: '>=10'}\n    hasBin: true";
- assert.equal(original.split(oldBlock).length,2,'historical semver package block mismatch');
- assert.equal(original.split('      semver: 7.8.5\n').length,5,'historical semver references mismatch');
- assert.equal(original.split('  semver@7.8.5: {}\n').length,2,'historical semver snapshot mismatch');
- const effective=Buffer.from(original.replace(oldBlock,newBlock).replaceAll('      semver: 7.8.5\n','      semver: 7.8.6\n').replace('  semver@7.8.5: {}\n','  semver@7.8.6: {}\n'));
- assert.equal(hash(effective),p.lockSha256,'security overlay effective lock mismatch');
- return effective;
+ assert.deepEqual(overlay,imgengineOverlayExpected);
+ assert.ok(Buffer.isBuffer(bytes)&&overlayHash(bytes)===p.historicalLockSha256,'historical lock mismatch');
+ assert.ok(Buffer.isBuffer(candidate)&&candidate.length<=256*1024&&overlayHash(candidate)===p.lockSha256&&gitBlobId(candidate)===overlay.lockBlob,'security overlay effective lock mismatch');
+ const lock=candidate.toString('utf8');assert.deepEqual(Buffer.from(lock),candidate);
+ assert.ok(lock.includes('  vite@8.3.7:')&&lock.includes('  rolldown@1.2.19:')&&lock.includes('  semver@7.8.6:'));
+ assert.ok(!/vite@8\.3\.6|rolldown@1\.2\.16|semver@7\.8\.5/.test(lock));
+ return Buffer.from(candidate);
+}
+export function applyHistoricalImgengineManifestOverlay(bytes,candidate=pinnedImgengineOverlayFile('imgengine-vite.package.json')){
+ const overlay=profiles['imgengine-free'].securityOverlay;
+ assert.deepEqual(overlay,imgengineOverlayExpected);
+ assert.ok(Buffer.isBuffer(bytes)&&gitBlobId(bytes)===overlay.historicalManifestBlob,'historical manifest mismatch');
+ assert.ok(Buffer.isBuffer(candidate)&&candidate.length<=256*1024&&overlayHash(candidate)===overlay.manifestSha256&&gitBlobId(candidate)===overlay.manifestBlob,'security overlay manifest mismatch');
+ const original=JSON.parse(bytes.toString('utf8'));Object.assign(original.pnpm.overrides,overlay.overrides);
+ assert.deepEqual(Buffer.from(JSON.stringify(original,null,2)+'\n'),candidate,'security overlay manifest exceeds reviewed overrides');
+ return Buffer.from(candidate);
 }
 
 function build(args){
@@ -113,13 +125,14 @@ function build(args){
    env.PATH=join(tools,'node_modules','.bin')+delimiter+(env.PATH??'');
    const v=spawnSync('pnpm',['--version'],{cwd,env,encoding:'utf8',timeout:30000});assert.equal(v.status,0);assert.equal(v.stdout.trim(),p.pnpm);
    if(id==='imgengine-free'){
-    const lockPath=join(cwd,'pnpm-lock.yaml');
-    const original=readFileSync(lockPath),effective=applyHistoricalImgengineSecurityOverlay(original);
-    writeFileSync(lockPath,effective);
-    console.log('HISTORICAL_IMGENGINE_SECURITY_OVERLAY '+JSON.stringify({advisory:p.securityOverlay.advisory,historicalLockSha256:p.historicalLockSha256,effectiveLockSha256:p.lockSha256,publicationAuthorized:false}));
+    const lockPath=join(cwd,'pnpm-lock.yaml'),manifestPath=join(cwd,'package.json');
+    const effective=applyHistoricalImgengineSecurityOverlay(readFileSync(lockPath));
+    const manifest=applyHistoricalImgengineManifestOverlay(readFileSync(manifestPath));
+    writeFileSync(lockPath,effective);writeFileSync(manifestPath,manifest);
+    console.log('HISTORICAL_IMGENGINE_SECURITY_OVERLAY '+JSON.stringify({advisories:p.securityOverlay.advisories,historicalLockSha256:p.historicalLockSha256,effectiveLockSha256:p.lockSha256,manifestSha256:p.securityOverlay.manifestSha256,artifactId:p.securityOverlay.artifactId,publicationAuthorized:false}));
    }
    assert.equal(digest(join(cwd,'pnpm-lock.yaml')),p.lockSha256);
-   pm('install','--frozen-lockfile','--ignore-scripts');
+   pm('install','--frozen-lockfile','--ignore-scripts',...(id==='imgengine-free'?['--strict-peer-dependencies']:[]));
   }
   if(id==='language-platform'){
    writeFileSync(join(stage,'package.json'),JSON.stringify({private:true,type:'module'})+'\n',{flag:'wx'});
@@ -168,6 +181,7 @@ function build(args){
    }
   }
   if(p.pnpm)assert.equal(digest(join(cwd,'pnpm-lock.yaml')),p.lockSha256,'lock drift');
+  if(id==='imgengine-free')assert.equal(digest(join(cwd,'package.json')),p.securityOverlay.manifestSha256,'manifest drift');
   const output=join(cwd,p.output),summary=inventory(output);
   if(action==='build'||exportCandidate){
    const dist=join(root,'dist');if(!existsSync(dist))mkdirSync(dist,{mode:0o755});
