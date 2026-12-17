@@ -1,5 +1,5 @@
 // Browser-independent, immutable, integer-paise journal. Training policies only.
-import type { ProfileId } from './config.ts'
+import type { ProfileId, AsrlmFormat } from './config.ts'
 export type Kind='savings'|'principal'|'interest'|'loan'|'deposit'|'withdrawal'|'expense'|'bank-expense'|'savings-refund'|'bank-savings-refund'|'bank-savings'|'bank-principal'|'bank-interest'|'bank-loan'
 export type Account='cash'|'bank'|'loan'|'savings'|'interest'|'expense'|'fund'
 export type Line=Readonly<{account:Account;debit:number;credit:number;party?:string}>
@@ -609,7 +609,7 @@ export type PracticePage=Readonly<{month:string;side:'receipt'|'payment';part:nu
 const practiceKinds:Readonly<Partial<Record<Kind,readonly [string,string]>>>=Object.freeze({
  savings:['Weekly savings','সাপ্তাহিক জমা'],principal:['Loan principal recovery','ঋণৰ মূলধন আদায়'],interest:['Loan interest','ঋণৰ সুদ'],loan:['Loan disbursement','ঋণ প্ৰদান'],expense:['General expenses','সাধাৰণ খৰচ'],deposit:['C — Cash-to-bank transfer','C — বেংকত নগদ জমা']
 })
-export function generatePracticeBook(settings:PracticeSettings,language:'en'|'as'='en'){
+export function generatePracticeBook(settings:PracticeSettings,format:AsrlmFormat,language:'en'|'as'='en'){
  const s=settings
  if(!['SHG','VO'].includes(s.profile)||!['en','as'].includes(language)||!Number.isInteger(s.year)||s.year<2000||s.year>2098||![1,4].includes(s.startMonth)||!Number.isInteger(s.participants)||s.participants<1||s.participants>16||!Number.isInteger(s.meetingWeekday)||s.meetingWeekday<0||s.meetingWeekday>6)reject('PRACTICE_SETTINGS')
  for(const n of [s.weeklySavingsPaise,s.openingCashPaise,s.loanPaise,s.monthlyInterestPaise,s.monthlyExpensePaise,s.monthlyDepositPaise])if(!Number.isSafeInteger(n)||n<0||n>100_000_000)reject('PRACTICE_AMOUNT_LIMIT')
@@ -642,7 +642,8 @@ export function generatePracticeBook(settings:PracticeSettings,language:'en'|'as
  for(let i=0;i<inputs.length;i+=50)practice=postBatch(practice,inputs.slice(i,i+50),true)
  const result=projectViews(practice),summary=result.summary
  const label=(en:string,as:string)=>language==='as'?as:en
- const headings=Object.freeze(language==='as'?['তাৰিখ','বিৱৰণ','সাধাৰণ খতিয়ান পৃষ্ঠা নং','ৰচিদ নং','নগদ টকা','পইচা','বেংক টকা','পইচা','মুঠ']:['Date','Particulars','General ledger folio','Reference','Cash (Rs)','Paise','Bank (Rs)','Paise','Total'])
+ const headers=format.columns.map((c,i)=>language==='as'?c.label:['Date','Particulars','General ledger folio','Reference','Cash','Bank','Total'][i]!)
+ const headings=Object.freeze(headers.flatMap((v,i)=>i===4||i===5?[v+' '+(language==='as'?'টকা':'(Rs)'),language==='as'?'পইচা':'Paise']:[v]))
  const money=(n:number)=>Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
  const split=(n:number|null)=>n===null?['','']:[Math.floor(n/100).toLocaleString('en-IN'),String(n%100).padStart(2,'0')]
  const day=(date:string)=>date?date.slice(8)+'/'+date.slice(5,7)+'/'+date.slice(2,4):''
@@ -676,8 +677,8 @@ export function generatePracticeBook(settings:PracticeSettings,language:'en'|'as
      }
      if(side==='receipt')rows.push(row('',label('Total available','মুঠ জমা'),sum([cash,receipts]),sum([bank,bankReceipts])))
      else rows.push(row('',label('Total payments','মুঠ খৰচ'),payments,bankPayments),row('',label('Closing balance','হাতত থকা জমা'),endCash,endBank),row('',label('Grand total','সৰ্বমুঠ'),sum([payments,endCash]),sum([bankPayments,endBank])))
-     const parts=Math.ceil(rows.length/19)
-     for(let i=0;i<parts;i++){const cells=rows.slice(i*19,(i+1)*19);while(cells.length<19)cells.push(row('',''));pages.push(Object.freeze({month,side,part:i+1,parts,rows:Object.freeze(cells)}))}
+     const parts=Math.ceil(rows.length/format.rowsPerPage)
+     for(let i=0;i<parts;i++){const cells=rows.slice(i*format.rowsPerPage,(i+1)*format.rowsPerPage);while(cells.length<format.rowsPerPage)cells.push(row('',''));pages.push(Object.freeze({month,side,part:i+1,parts,rows:Object.freeze(cells)}))}
    }
    cash=endCash;bank=endBank
  }
