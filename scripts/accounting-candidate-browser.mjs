@@ -562,6 +562,11 @@ try{
  assert.equal(await register.locator('table').first().locator('thead th').count(),9);
  const depositRow=register.locator('table').first().locator('tbody tr').nth(1);
  assert.deepEqual(await depositRow.locator('td').allTextContents(),['02/03/24','TRAINING deposit','','','','','25','00','25.00']);
+ const bankNameField=reconciled.getByLabel('Organisation name (optional)',{exact:true});
+ await bankNameField.fill('SYNTHETIC SHG');
+ assert.ok((await register.textContent()).includes('Organisation (SHG): SYNTHETIC SHG'));
+ assert.equal(await depositRow.locator('td').nth(1).evaluate(el=>getComputedStyle(el).color),'rgb(21, 58, 131)');
+ assert.notEqual(await register.locator('table').first().locator('tbody tr').first().locator('td').nth(1).evaluate(el=>getComputedStyle(el).color),'rgb(21, 58, 131)');
  console.log('ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS — reviewed nine-column receipt/payment preview, unknown cash/folio/voucher blank');
  const particulars=reconciled.locator('details[aria-label="Optional cash-book particulars"]');
  assert.equal(await particulars.evaluate(el=>el.open),true);
@@ -615,6 +620,7 @@ try{
  assert.ok(bankPdfInspection.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3),'A4 portrait pages required');
  assert.ok(bankPdfInspection[0].text.includes('TRAINING deposit')&&bankPdfInspection[1].text.includes('TRAINING cheque'));
  assert.ok(bankPdfInspection[0].text.includes('125.00')&&bankPdfInspection[1].text.includes('115.00'));
+ assert.ok(bankPdfInspection.every(p=>p.text.includes('SYNTHETIC SHG')),'user-supplied organisation must appear on both print pages');
  console.log('ACCOUNTING_BANK_ACTUAL_PDF_PASS — generated Chromium PDF, parsed two A4 portrait pages, reviewed narrative and balances');
 
  const monthlyDirectDownload=page.waitForEvent('download',{timeout:120000});
@@ -632,13 +638,21 @@ try{
      for(let i=1;i<=doc.numPages;i++){
        const p=await doc.getPage(i),v=p.getViewport({scale:1});
        const ops=await p.getOperatorList();
-       pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject)});
+       const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+       await p.render({canvas,viewport:v}).promise;
+       const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+       let blue=0;
+       for(let n=0;n<pixels.length;n+=4)if(pixels[n+2]>pixels[n]+35&&pixels[n+2]>pixels[n+1]+25)blue++;
+       canvas.width=canvas.height=0;p.cleanup();
+       pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject),blue});
      }
      return pages;
    }finally{await task.destroy();}
  },monthlyDirectBytes.toString('base64'));
  assert.equal(monthlyDirectPages.length,2);
  assert.ok(monthlyDirectPages.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3&&p.hasImage));
+ assert.ok(monthlyDirectPages.every(p=>p.blue>20),'both receipt and payment PDF pages must contain blue entry pixels');
+ console.log('ACCOUNTING_NAMED_BLUE_REGISTER_PASS '+JSON.stringify({pages:monthlyDirectPages.length,bluePixels:monthlyDirectPages.map(p=>p.blue),nameOnPrintPages:true,publicationAuthorized:false}));
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).uncheck();
  assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
@@ -682,6 +696,7 @@ try{
  await monthPicker.selectOption('2024-02');
  const previewTables=annualBank.locator('table');
  assert.equal(await previewTables.count(),2);
+ assert.ok((await annualBank.textContent()).includes('Organisation (SHG): SYNTHETIC SHG'));
  assert.equal(await previewTables.first().locator('tbody tr').count(),19);
  assert.equal(await previewTables.first().locator('thead th').count(),9);
  assert.match(await previewTables.first().textContent(),/Fifth weekly receipts/);
@@ -1056,6 +1071,7 @@ try{
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  // The bank draft CSV is scoped to the selected activity month, not the whole statement.
  // Verify every month independently, preserving the full parent/raster lineage in each export.
+ assert.equal(await reconciled.getByLabel('Organisation name (optional)',{exact:true}).inputValue(),'','new bank source must not retain the previous organisation');
  const eightMonthPicker=reconciled.getByRole('combobox',{name:'Activity month',exact:true});
  await eightMonthPicker.waitFor();
  assert.equal(await eightMonthPicker.isEnabled(),true);

@@ -1,6 +1,6 @@
 // Local document images, generated from reviewed typed rows, not screenshots.
 export type DocumentImageFormat='png'|'jpeg'
-export type DocumentImageSheet=Readonly<{title:string;headings:readonly string[];widths:readonly number[];rows:readonly (readonly string[])[];notes:readonly string[]}>
+export type DocumentImageSheet=Readonly<{title:string;headings:readonly string[];widths:readonly number[];rows:readonly (readonly string[])[];notes:readonly string[];datedEntryInk?:'blue'}>
 export const A4_IMAGE_WIDTH=2480,A4_IMAGE_HEIGHT=3508
 const MARGIN=100,LINE=54,FONT='Accounting Assamese, sans-serif'
 let fontReady:Promise<void>|undefined
@@ -27,7 +27,7 @@ function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){
  return result
 }
 export async function renderDocumentImages(sheet:DocumentImageSheet,format:DocumentImageFormat){
- if(!['png','jpeg'].includes(format)||sheet.headings.length<1||sheet.headings.length>12||sheet.widths.length!==sheet.headings.length||sheet.rows.length>300||sheet.notes.length>12||sheet.widths.some(x=>!Number.isFinite(x)||x<=0)||sheet.rows.some(row=>row.length!==sheet.headings.length))throw Error('DOCUMENT_IMAGE_SHAPE')
+ if((sheet.datedEntryInk!==undefined&&sheet.datedEntryInk!=='blue')||!['png','jpeg'].includes(format)||sheet.headings.length<1||sheet.headings.length>12||sheet.widths.length!==sheet.headings.length||sheet.rows.length>300||sheet.notes.length>12||sheet.widths.some(x=>!Number.isFinite(x)||x<=0)||sheet.rows.some(row=>row.length!==sheet.headings.length))throw Error('DOCUMENT_IMAGE_SHAPE')
  if([sheet.title,...sheet.headings,...sheet.notes,...sheet.rows.flat()].some(s=>typeof s!=='string'||s.length>1000))throw Error('DOCUMENT_IMAGE_TEXT_LIMIT')
  await loadAssameseFont()
  const canvas=document.createElement('canvas');canvas.width=A4_IMAGE_WIDTH;canvas.height=A4_IMAGE_HEIGHT
@@ -52,7 +52,7 @@ export async function renderDocumentImages(sheet:DocumentImageSheet,format:Docum
        const w=widths[i]!
        ctx!.fillStyle=header?'#e8e8e8':'#fff';ctx!.fillRect(x,y,w,height)
        ctx!.strokeStyle='#222';ctx!.lineWidth=2;ctx!.strokeRect(x,y,w,height)
-       ctx!.fillStyle='#111';for(const [j,line] of lines.entries())ctx!.fillText(line,x+12,y+45+j*LINE)
+       ctx!.fillStyle=!header&&sheet.datedEntryInk==='blue'&&/^\d{2}\/\d{2}\/\d{2}$/.test(values[0]??'')?'#153a83':'#111';for(const [j,line] of lines.entries())ctx!.fillText(line,x+12,y+45+j*LINE)
        x+=w
      }
      y+=height
