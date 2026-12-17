@@ -95,7 +95,7 @@ function togglePractice(){
  practiceOpen.value=!practiceOpen.value
 }
 const sourceMode=ref<'cashbook'|'bank'>('cashbook')
-type BankPage={name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;unplaced:string[]}
+type BankPage={name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;unplaced:string[]}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<{page:number;cells:string[]}[]>([])
 const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=ref('')
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
@@ -264,7 +264,7 @@ onBeforeUnmount(clearBankDraft)
 function projectBankPage(index:number){
  const page=bankPages.value[index];if(!page||uploadBusy.value)return
  try{
-   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(x=>Number(x.trim()))}
+   const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(x=>Number(x.trim())),rowTiltDegrees:page.recognition==='pdf-text'?0:Number(page.rowTiltDegrees??0)}
    const result=extractFinaclePageLines(page.tsv,page.width,page.height,index+1,layout)
    bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
    page.unplaced=result.unplaced;invalidateBankReview()
@@ -273,7 +273,7 @@ function projectBankPage(index:number){
 function useScannedBankLayout(index:number,kind:'first'|'continuation'){
  const page=bankPages.value[index];if(!page||uploadBusy.value)return
  const layout=finacleScannedLayout(kind)
- page.top=kind==='first'&&page.headerTop!==null&&page.headerTop<layout.bottom?Math.max(0,page.headerTop-5):layout.top;page.bottom=layout.bottom;page.edges=layout.edges.join(',')
+ page.top=kind==='first'&&page.headerTop!==null&&page.headerTop<layout.bottom?Math.max(0,page.headerTop-5):layout.top;page.bottom=layout.bottom;page.edges=layout.edges.join(',');page.rowTiltDegrees=0
  // This action selects the layout only; reproject explicitly after comparing.
 }
 function applyBankHeader(candidate:FinacleHeaderCandidate){
@@ -1631,6 +1631,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <label>Top <input v-model.number="page.top" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
           <label>Bottom <input v-model.number="page.bottom" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
           <label>Eight column edges <input v-model="page.edges" :disabled="uploadBusy"></label>
+          <label v-if="page.recognition!=='pdf-text'">Row tilt (degrees) <input v-model.number="page.rowTiltDegrees" type="number" min="-3" max="3" step="0.1" :disabled="uploadBusy"></label><p v-if="page.recognition!=='pdf-text'">Optional: use the visible row angle, positive when text descends to the right. Changes grouping only, not text or columns. Reproject and compare every cell; prior edits on this page are replaced.</p>
           <button type="button" :disabled="uploadBusy" @click="projectBankPage(index)">Reproject page {{index+1}}</button>
         </details>
         <p v-if="page.unplaced.length">Unplaced words: {{page.unplaced.join(' · ')}}. Compare and restore any missing source fields below.</p>
