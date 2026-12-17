@@ -144,3 +144,7 @@ After the improved launcher merges, use `bash scripts/accounting-candidate-codes
 ### Private release evidence packet — 2026-12-15
 
 After the release-evidence candidate merges, the normal Accounting-only launcher writes accounting-release-evidence.json into the private evidence directory printed by the launcher (alongside receipt.json and static-inventory.json). Retain that exact directory outside the public repository. Use the SHA-256 printed by ACCOUNTING_RELEASE_EVIDENCE_PACKET_PASS to identify the packet. No owner acceptance or publication is granted by its creation; all owner gates are initially not-observed. Compare the exact candidate, independently reviewed commit/inventory and actual observations using the ASRLM runbook. Do not post the evidence directory publicly or paste credentials or real financial data. Existing private port 4173, toolchain and no-overwrite controls unchanged.
+
+
+## ACC-40 annual preview (candidate)
+Use the same accounting-only launcher, private port and exact version checks. After successful candidate integration, follow the annual steps in the app README and verify the retained ACCOUNTING_BANK_ANNUAL_PASS evidence. Do not upload actual bank documents to Codespaces, and check allowance before starting; prefer the CI artifact plus local Ubuntu Docker Desktop for owner private acceptance. Do not create a second dev environment.

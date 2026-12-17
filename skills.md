@@ -811,3 +811,7 @@ Owner screenshot showed Finacle customer/header words and transaction fragments 
 ### ACC-37R — Isolated A4 bank print recovery (2026-12-16)
 
 #220 is merged at 693f738f8d944583e30aa49a9c0f470d8c1a505e with six successful workflows. #219 actual PDF test failed: job 153210222395 produced four pages instead of two. Successor from current main preserves #220 and the original two-page assertion. Isolate all non-bank main children (including accounting summary heading), assign named portrait page at body/main level, remove screen margins and compact headings, use nine physical column widths. Keep actual generated PDF parse and log page sizes, text lengths and synthetic narrative-presence flags for diagnostics. No actual records. Fresh CI required; physical printer and long-document acceptance remain separate. Supersedes #219 only after successor exists; no bypass, new dependency or publication.
+
+
+### ACC-40 annual bank-derived cash book (2026-12-17)
+Use the existing Accounting Platform skill and ACC-40 handoff. Confirm printed statement coverage independently of transaction dates, preserve twelve months/weekly sections and unknown cash, retain reviewed source amounts and narrative. Verify actual local raster PDF via Chromium and PDF.js; no journal posting, assumptions, backend, dependency or release changes. Continue supplementary verified records and isolated practice only through separately tested milestones.

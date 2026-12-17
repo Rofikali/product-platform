@@ -7,7 +7,8 @@ import imageWorkerUrl from '@product-platform/image-tools/worker-entry?worker&ur
 import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
-import {renderDocumentImages,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
+import {finacleAnnualPages,type FinacleAnnualPage} from '../src/config'
+import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
@@ -102,13 +103,73 @@ const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankReport=computed(()=>bankStatement.value&&bankReviewed.value&&bankMonth.value?finacleMonthlyReport(asrlm,bankStatement.value,bankMonth.value,true,language.value,bankReportParticulars.value):null)
+const bankAnnualStart=ref(''),bankCoverageStart=ref(''),bankCoverageEnd=ref(''),bankCoverageConfirmed=ref(false),bankAnnualMonth=ref(''),bankAnnualPrint=ref(false)
 const bankPrintReports=computed(()=>{
- if(!bankReport.value)return []
+ if(bankAnnualPrint.value||!bankReport.value)return []
  if(!bankPrintAll.value)return [bankReport.value]
  if(!bankStatement.value||!bankProjection.value||bankProjection.value.months.length>12)return []
  return bankProjection.value.months.map(m=>finacleMonthlyReport(asrlm,bankStatement.value!,m.month,true,language.value,bankReportParticulars.value))
 })
 watch([bankReport,sourceMode],clearDocumentImages,{flush:'sync'})
+const bankAnnualResult=computed(()=>{
+ if(!bankStatement.value||!bankReviewed.value||!bankCoverageConfirmed.value)return {report:null,error:''}
+ try{return {report:finacleAnnualPages(asrlm,bankStatement.value,{startMonth:bankAnnualStart.value,coverageStart:bankCoverageStart.value,coverageEnd:bankCoverageEnd.value,coverageConfirmed:true},true,language.value,bankReportParticulars.value),error:''}}
+ catch(e){return {report:null,error:e instanceof Error?e.message:'FINACLE_ANNUAL_REPORT'}}
+})
+const bankAnnualPreview=computed(()=>bankAnnualResult.value.report?.pages.filter(p=>p.month===bankAnnualMonth.value)??[])
+watch(bankStatement,statement=>{
+ bankCoverageConfirmed.value=false;bankCoverageStart.value='';bankCoverageEnd.value=''
+ const first=statement?projectFinacleBankDraft(statement).months[0]?.month:''
+ bankAnnualStart.value=first?first.slice(0,4)+'-01':''
+ bankAnnualMonth.value=bankAnnualStart.value
+},{flush:'sync'})
+watch([bankAnnualStart,bankCoverageStart,bankCoverageEnd],()=>{
+ bankCoverageConfirmed.value=false;bankAnnualMonth.value=bankAnnualStart.value
+},{flush:'sync'})
+watch([bankAnnualResult,bankAnnualMonth],clearDocumentImages,{flush:'sync'})
+function annualCoverageLabel(page:FinacleAnnualPage){
+ return page.coverage==='covered'?'Covered by confirmed statement dates':page.coverage==='partial'?'Partial statement coverage — recorded movements only':'Outside confirmed statement coverage — activity unknown'
+}
+async function printBankAnnual(){
+ const result=bankAnnualResult.value.report
+ if(!result||uploadBusy.value||imageExportBusy.value)return
+ bankError.value='';bankAnnualPrint.value=true;bankPrint.value=true
+ try{await nextTick();if(bankAnnualResult.value.report===result)window.print()}
+ catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_PRINT'}
+ finally{bankAnnualPrint.value=false;bankPrint.value=false}
+}
+function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
+ return {title:asrlmOrganisationLabel.value+' · '+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+page.month,
+   headings:page.headings,widths:physicalColumns.map(c=>c.width),rows:page.rows,
+   notes:['BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+' · Cash, folio and voucher unknown',
+   'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256)]}
+}
+const bankAnnualExportStatus=ref('')
+watch([bankAnnualResult,bankAnnualMonth],()=>{bankAnnualExportStatus.value=''},{flush:'sync'})
+async function downloadBankAnnualPdf(monthOnly:boolean){
+ const result=bankAnnualResult.value.report
+ if(!result||uploadBusy.value||imageExportBusy.value)return
+ const month=bankAnnualMonth.value,selected=monthOnly?result.pages.filter(p=>p.month===month):result.pages
+ clearDocumentImages();const epoch=imageExportEpoch
+ imageExportBusy.value=true;bankError.value='';bankAnnualExportStatus.value='Preparing local PDF…'
+ const current=()=>bankAnnualResult.value.report===result&&imageExportEpoch===epoch&&(!monthOnly||bankAnnualMonth.value===month)
+ try{
+   const pdf=await renderDocumentPdf(selected.map(bankAnnualSheet),current)
+   if(!current())return
+   downloadReport(pdf.blob,'bank-derived-'+(monthOnly?month:bankAnnualStart.value)+'-draft.pdf')
+   bankAnnualExportStatus.value='Prepared '+pdf.pageCount+' A4 PDF pages.'
+ }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_PDF';bankAnnualExportStatus.value=''}}
+ finally{imageExportBusy.value=false}
+}
+async function prepareBankAnnualImage(page:FinacleAnnualPage,format:DocumentImageFormat){
+ const result=bankAnnualResult.value.report
+ if(!result||!result.pages.includes(page)||uploadBusy.value||imageExportBusy.value)return
+ bankError.value=''
+ try{
+   await prepareDocumentImages(bankAnnualSheet(page),
+     format,'bank-annual-'+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
+ }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_IMAGE'}
+}
 function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
 function changeBankParticulars(index:number,value:string){
  if(uploadBusy.value||imageExportBusy.value||!bankStatement.value?.rows[index])return
@@ -1542,10 +1603,44 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <button v-if="bankProjection.months.length>1" type="button" :disabled="!bankReport||imageExportBusy||bankProjection.months.length>12" @click="exportBankReport('all-pdf')">Print all activity months / PDF</button>
           <p v-if="bankProjection.months.length>12">For statements with more than 12 activity months, print individual months.</p>
           <div v-for="side in sides" :key="side"><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'png')">Prepare bank {{asrlm.sides[side].english}} PNG</button><button type="button" :disabled="!bankReport||imageExportBusy" @click="prepareBankImages(side,'jpeg')">Prepare bank {{asrlm.sides[side].english}} JPG</button></div>
+          <section class="bank-annual-workspace" aria-label="Annual bank-only cash-book draft">
+            <h2>4. Annual cash-book draft · 12 months</h2>
+            <p>Confirm the printed statement coverage dates, not just the first and last transaction dates. Cash, savings and loan records are not inferred. Weeks are date groups, not verified meetings.</p>
+            <label>Reporting year start (YYYY-01 or YYYY-04) <input v-model="bankAnnualStart" type="month" :disabled="!bankReviewed||imageExportBusy"></label>
+            <label>Statement coverage start <input v-model="bankCoverageStart" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
+            <label>Statement coverage end <input v-model="bankCoverageEnd" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
+            <label class="check"><input v-model="bankCoverageConfirmed" type="checkbox" :disabled="!bankReviewed||!bankAnnualStart||!bankCoverageStart||!bankCoverageEnd||imageExportBusy"> I confirmed these dates against the complete supplied statement.</label>
+            <p v-if="bankAnnualResult.error" role="alert">{{bankAnnualResult.error}}</p>
+            <template v-if="bankAnnualResult.report">
+              <p>{{bankAnnualResult.report.pages.length}} register pages (12 months; continuation pages where required). Recorded bank credits ₹{{money(bankAnnualResult.report.draft.depositPaise)}} · recorded debits ₹{{money(bankAnnualResult.report.draft.withdrawalPaise)}}. Opening/closing balances are excluded from activity totals.</p>
+              <label>Annual preview month <select v-model="bankAnnualMonth" aria-label="Annual preview month" :disabled="imageExportBusy"><option v-for="m in bankAnnualResult.report.draft.months" :key="m.month" :value="m.month">{{m.month}} — {{m.coverage}}</option></select></label>
+              <div v-for="page in bankAnnualPreview" :key="page.side+'-'+page.part" class="bank-register-preview">
+                <p>{{page.month}} · {{asrlmSideLabel(page.side)}} · Part {{page.part}}/{{page.parts}} · {{annualCoverageLabel(page)}}</p>
+                <div class="table-scroll"><table class="asrlm-saved-table"><caption>{{asrlmSideLabel(page.side)}}</caption><thead><tr><th v-for="(h,j) in page.headings" :key="j">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in page.rows" :key="i"><td v-for="(cell,j) in row" :key="j">{{cell}}</td></tr></tbody></table></div>
+                <button type="button" :disabled="imageExportBusy||uploadBusy" @click="prepareBankAnnualImage(page,'png')">Prepare annual page PNG</button>
+                <button type="button" :disabled="imageExportBusy||uploadBusy" @click="prepareBankAnnualImage(page,'jpeg')">Prepare annual page JPG</button>
+              </div>
+              <button type="button" :disabled="imageExportBusy||uploadBusy" @click="downloadBankAnnualPdf(false)">Download annual draft PDF</button>
+              <button type="button" :disabled="imageExportBusy||uploadBusy" @click="downloadBankAnnualPdf(true)">Download selected month PDF</button>
+              <p v-if="bankAnnualExportStatus" role="status">{{bankAnnualExportStatus}}</p>
+              <button type="button" :disabled="imageExportBusy||uploadBusy" @click="printBankAnnual">Print annual draft / Save as PDF</button>
+              <p>Direct PDF contains locally rendered page images; text is not selectable. Long entries may require additional pages. Physical print acceptance is separate.</p>
+            </template>
+          </section>
         </div>
         <button type="button" :disabled="uploadBusy||imageExportBusy" @click="clearBankDraft">Remove bank draft</button>
       </template>
       <p v-if="bankError" role="alert">{{bankError}}</p>
+      <div v-if="bankAnnualPrint&&bankAnnualResult.report" class="bank-print-content">
+        <div v-for="page in bankAnnualResult.report.pages" :key="page.month+'-'+page.side+'-'+page.part" class="bank-print-page annual-bank-page">
+          <h2>{{asrlmOrganisationLabel}} · {{asrlmBookLabel}}</h2>
+          <h3>{{page.month}} · {{asrlmSideLabel(page.side)}} · Part {{page.part}}/{{page.parts}}</h3>
+          <p>Bank-statement-derived draft — not a complete cash book. {{annualCoverageLabel(page)}}. Cash, folio and voucher unknown.</p>
+          <p class="bank-source-lineage">Source SHA-256: {{bankBatch}}</p>
+          <template v-if="bankPdfPages"><p v-for="p in bankPdfPages" :key="p.pageIndex" class="bank-source-lineage">PDF page {{p.pageIndex}}/{{p.pageCount}} · Raster PNG SHA-256: {{p.pngSha256}}</p></template>
+          <table><colgroup><col v-for="col in physicalColumns" :key="col.id" :style="{width:col.width/10+'%'}"></colgroup><thead><tr><th v-for="(h,j) in page.headings" :key="j">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in page.rows" :key="i"><td v-for="(cell,j) in row" :key="j">{{cell}}</td></tr></tbody></table>
+        </div>
+      </div>
       <div v-if="bankPrintReports.length" class="bank-print-content">
         <template v-for="report in bankPrintReports" :key="report.month">
           <div v-for="side in ['receipt','payment'] as const" :key="side" class="bank-print-page">
@@ -2082,6 +2177,8 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
  main.bank-draft-print table{width:100%;min-width:0;white-space:normal;table-layout:fixed;font-size:8pt}
  main.bank-draft-print td,main.bank-draft-print th{overflow-wrap:anywhere;border:1px solid #333;padding:1.5mm}
  main.bank-draft-print th{font-size:7pt}
+ main.bank-draft-print .annual-bank-page td{color:#153a83;min-height:5mm;height:5mm;padding:0.7mm}
+ main.bank-draft-print .annual-bank-page th{padding:0.7mm}
 }
 @media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt;overflow-wrap:anywhere}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
