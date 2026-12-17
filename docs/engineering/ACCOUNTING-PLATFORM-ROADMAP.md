@@ -529,3 +529,14 @@ ACC-45 PR #229 merged at d150824698b837d683fc5dcae0e05e962b76e1d1 after six exac
 | ACC-46A (M11/M15/M16) | Candidate | Actual verified meeting records and optional participant links. |
 | ACC-46B (M16/M25) | Candidate | Participant cash activity, review-gated UI/export and regressions. |
 | ACC-47 | Pending | Full member/SHG opening and closing ledger integration and classification policy. |
+
+
+### ACC-47 — Reviewed participant savings and loan balances (candidate, 2026-12-17)
+ACC-46 PR #230 merged at 485460500de90dc2a8f92089a8ef2736de7931f8 after six exact-head workflows passed, including ACCOUNTING_VERIFIED_MEETINGS_PASS and Docker acceptance (job 154152590024). ACC-47 adds an optional participant ledger to the reviewed cash supplement. Require full confirmed bank coverage of the reporting year, complete reviewed participant roster (max 500), explicit opening and closing savings/loan amounts and independent evidence references, attributed cash movements, and exactly one user-reviewed classification with evidence for every in-year bank row except a confirmed contra. Bank amounts/dates remain source-derived; never classify a deposit automatically. Distinguish principal and interest; reject unsplit cash instalments, unlinked participant movements, wrong bank direction, duplicate references/links, negative end-of-day balances and closing mismatches. Interest does not reduce principal. Cash plus bank movements reconcile savings and loan balances independently without journal posting or audit claims. Same-day cross-channel order is unknown; only end-of-day balances checked. UI shows participant balances and evidence; annual PDF/PNG/JPEG particulars preserve bank source narrative with explicit participant classification and reference. Standalone participant-ledger download is not included. Editing revokes reviewed exports. Require ACCOUNTING_PARTY_LEDGER_PASS and all applicable workflows. No new dependencies, real account records, paid services or deployment. OpenCV #228 remains blocked by strict CSP; independent work proceeds. Separate physical/representative OCR acceptance, config-driven reporting policy and loan-specific multi-account schedules remain pending.
+
+| Milestone | State | Acceptance |
+| --- | --- | --- |
+| ACC-46 | Merged / PR verified | Actual meeting evidence and participant activity. |
+| ACC-47A | Candidate | Explicit opening/closing savings and loan ledger, cash/bank classifications and invariants. |
+| ACC-47B | Candidate | Optional review-gated UI and report particulars, synthetic core/browser regressions. |
+| ACC-48 | Pending | Configuration-driven reporting policy and expanded independent recognition benchmark. |

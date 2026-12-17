@@ -1,0 +1,65 @@
+{
+  "id": "acc-47-reviewed-party-ledger",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Non-posting reconciled participant savings and loan balances across cash and bank",
+  "baseline": "485460500de90dc2a8f92089a8ef2736de7931f8",
+  "objective": "Use separately reviewed participant opening/closing evidence and explicit classifications to reconcile actual annual cash and bank activity.",
+  "changes": [
+    "Full-year source coverage and participant roster required",
+    "Exact integer-paise savings/refunds and loan principal/interest reconciliation, one classification per non-contra bank row",
+    "Optional editor, balance preview, classified annual register particulars and synthetic core/browser tests"
+  ],
+  "decisions": [
+    {
+      "decision": "Reject unsplit instalments and require full-year coverage",
+      "reason": "No unsupported principal allocation or complete ledger assumption."
+    },
+    {
+      "decision": "End-of-day rather than intraday balance check",
+      "reason": "Same-day cross-channel sequence is not established."
+    },
+    {
+      "decision": "No automatic posting, standalone ledger export or independent audit claim",
+      "reason": "Preserve source review and non-posting reporting boundary."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-46 exact-head CI and actual meeting UI acceptance",
+      "evidence": "PR #230, job 154152590024, merge 485460500de90dc2a8f92089a8ef2736de7931f8."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-47 exact-head core, browser and accounting review",
+      "evidence": "ACCOUNTING_PARTY_LEDGER_PASS required."
+    }
+  ],
+  "risks": [
+    "Bank classification remains a user attestation; a balanced ledger is not independent proof of completeness.",
+    "Participant aggregates do not distinguish multiple loans for one participant.",
+    "Physical printer and representative private-source acceptance remain unobserved."
+  ],
+  "rollback": "Reviewed revert of ACC-47; keep ACC-46 activity reporting.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows and party-ledger marker."
+    },
+    {
+      "task": "Externalized reporting policy and representative OCR benchmark",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Validated config and independent source comparison."
+    },
+    {
+      "task": "OpenCV secure runtime admission",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "No unsafe-eval, exact provenance and measured benefit."
+    }
+  ]
+}
