@@ -1121,7 +1121,7 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
  if(lines.length>5000)throw Error('FINACLE_GEOMETRY_LIMIT')
- type Word={x:number;y:number;h:number;text:string;column:number}
+ type Word={x:number;y:number;h:number;top:number;w:number;text:string;column:number}
  const words:Word[]=[],unplaced:string[]=[]
  for(const line of lines){
    const p=line.split('\t')
@@ -1134,7 +1134,7 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    const column=edges.slice(1).findIndex((end,i)=>x*1000>=edges[i]!*width&&(x+w)*1000<=end*width)
    if(column<0||y*1000<top*height||(y+h)*1000>bottom*height){unplaced.push(value);continue}
    // Adjust row grouping only; original word bounds, column and text remain unchanged.
-   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,text:value,column})
+   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,top:y,w,text:value,column})
    if(words.length>2000)throw Error('FINACLE_GEOMETRY_LIMIT')
  }
  words.sort((a,b)=>a.y-b.y||a.x-b.x)
@@ -1146,7 +1146,37 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    else groups.push({anchor:word,words:[word]})
  }
  const fragments:FinacleLine[]=groups.map(g=>({page,cells:Array.from({length:7},(_,i)=>g.words.filter(w=>w.column===i).sort((a,b)=>a.x-b.x).map(w=>w.text).join(' '))}))
- return {fragments,unplaced}
+ const regions=groups.map(g=>Array.from({length:7},(_,column)=>{
+   const cell=g.words.filter(w=>w.column===column)
+   if(!cell.length)return null
+   const left=Math.min(...cell.map(w=>w.x)),top=Math.min(...cell.map(w=>w.top)),right=Math.max(...cell.map(w=>w.x+w.w)),bottom=Math.max(...cell.map(w=>w.top+w.h))
+   // Tight source-word bounds only: do not consume neighboring rows or columns.
+   const rectangle={left,top,width:right-left,height:bottom-top}
+   const overlaps=words.some(w=>!cell.includes(w)&&w.x<right&&w.x+w.w>left&&w.top<bottom&&w.top+w.h>top)
+   return overlaps?null:Object.freeze(rectangle)
+ }))
+ return {fragments,unplaced,regions}
+}
+// Only reread existing observed money cells on an unchanged original projection.
+// A blank or edited row has no trustworthy region; never infer its position.
+export function finacleNumericRegion(tsv:string,width:number,height:number,page:number,layout:FinacleLayout,lines:readonly FinacleLine[],row:number,column:number):CellRegion|null{
+ if(![3,4,5].includes(column)||!Number.isSafeInteger(row)||row<0||row>=lines.length)return null
+ const projected=extractFinaclePageLines(tsv,width,height,page,layout)
+ if(projected.unplaced.length||JSON.stringify(projected.fragments)!==JSON.stringify(lines))return null
+ return projected.regions[row]?.[column]??null
+}
+export function finacleNumericAlternative(previous:string,raw:string,column:number):string|null{
+ if(![3,4,5].includes(column)||typeof raw!=='string'||raw.length>120)return null
+ const value=raw.trim().replace(/[ \t]+/g,' ')
+ if(!value||/[\u0000-\u001f\u007f]/.test(value)||value===previous.trim())return null
+ const side=column===3?'Dr':'Cr'
+ try{
+   const amount=finacleCreditAmount(value,side)
+   if(column!==5&&amount===0)return null
+   // Same monetary fact with cosmetic formatting differences is not an alternative.
+   try{if(finacleCreditAmount(previous,side)===amount)return null}catch{}
+   return value
+ }catch{return null}
 }
 function finacleDate(raw:string){
  const value=digits(raw).replace(/\s+/g,'')

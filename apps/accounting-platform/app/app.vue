@@ -8,7 +8,7 @@ import source from '../config/cash-book.json'
 import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
-import {suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,finacleParticularsSuggestion,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -307,6 +307,24 @@ function restoreBankRecognition(index:number){
  const page=bankPages.value[index];if(!page?.originalTsv||uploadBusy.value||imageExportBusy.value)return
  page.tsv=page.originalTsv;page.retryNotice='';projectBankPage(index)
  bankStatus.value='Original OCR words restored using current table boundaries. Compare every field.'
+}
+async function rereadBankNumber(index:number,column:number){
+ const line=bankLines.value[index],page=line&&bankPages.value[line.page-1]
+ if(!line||!page?.sourceBlob||page.retryNotice||!page.originalTsv||uploadBusy.value||ocrBusy.value||imageBusy.value||imageExportBusy.value)return
+ const lines=bankLines.value.filter(x=>x.page===line.page),previous=line.cells[column]??'',epoch=bankEpoch
+ try{
+   const rectangle=finacleNumericRegion(page.originalTsv,page.width,page.height,line.page,{top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:Number(page.rowTiltDegrees??0)},lines,lines.indexOf(line),column)
+   if(!rectangle){bankStatus.value='No safe original numeric region. Restore original OCR words and reproject, or correct manually.';return}
+   uploadBusy.value=true;invalidateBankReview()
+   bankStatus.value='Re-reading the selected money cell locally…'
+   const digest=await sha256(page.sourceBlob)
+   if(epoch!==bankEpoch)return
+   await recognizeImage(undefined,true,{blob:page.sourceBlob,digest},undefined,rectangle)
+   if(epoch!==bankEpoch)return
+   const value=finacleNumericAlternative(previous,retryRaw.value,column)
+   bankStatus.value=ocrError.value?'Numeric reread failed; source and lines unchanged.':value?'Line '+(index+1)+' / '+bankColumns[column]+': original '+previous+' → candidate '+value+'. Compare the source and enter manually if correct.':'No distinct valid numeric alternative. Source and lines unchanged.'
+ }catch{if(epoch===bankEpoch)bankStatus.value='Numeric reread unavailable; source and lines unchanged.'}
+ finally{uploadBusy.value=false;clearImage()}
 }
 function suggestBankColumns(index:number){
  const page=bankPages.value[index];if(!page||page.recognition!=='ocr'||uploadBusy.value||imageExportBusy.value)return
@@ -1125,11 +1143,11 @@ function clearRecognition(){
  if(ocrWorker)void ocrWorker.terminate().catch(()=>{})
  ocrText.value='';ocrSource.value='';ocrReviewed.value=false;ocrError.value='';ocrStatus.value='';ocrGeometry.value='';geometryError.value='';geometryInfo.value='';tableLayout.value=null;layoutDraft='';retryRaw.value='';rawOcr.value=null;qualityReference.value='';qualityResult.value=null;qualityError.value=''
 }
-async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob:Blob;digest:string},asrlmDraftItem?:UploadDraft){
+async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob:Blob;digest:string},asrlmDraftItem?:UploadDraft,bankRegion?:import('../src/config').CellRegion){
  if(ocrBusy.value||imageBusy.value||(!asrlmInput&&(!preparedBlob||!previewDigest.value)))return
  if(retry){ocrReviewed.value=false;invalidateMapping();ocrError.value='';retryRaw.value=''}else clearRecognition()
  const ticket=++ocrGeneration,blob=asrlmInput?.blob??preparedBlob!,digest=asrlmInput?.digest??previewDigest.value
- const lang=retry?(retry.field==='date'?'asm':'eng'):ocrLanguage.value
+ const lang=bankRegion?'eng':retry?(retry.field==='date'?'asm':'eng'):ocrLanguage.value
  ocrBusy.value=true;ocrStatus.value='Loading local OCR assets'
  let worker:typeof ocrWorker=null, timer:ReturnType<typeof setTimeout>|undefined
  let initializing=false,expired=false
@@ -1154,10 +1172,12 @@ async function recognizeImage(retry?:CellRetry,asrlmMode=false,asrlmInput?:{blob
    const ready=await Promise.race([pending,deadline])
    ocrStatus.value='Recognizing text locally'
    if(retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,...(retry.field==='date'?{tessedit_char_whitelist:'0123456789০১২৩৪৫৬৭৮৯-'}:{})}),deadline])
-   if(asrlmMode&&!retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SPARSE_TEXT}),deadline])
-   const result=await Promise.race([ready.recognize(blob,retry?{rectangle:retry.rectangle}:{},{text:true,tsv:!retry}),deadline])
+   if(bankRegion)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SINGLE_LINE,tessedit_char_whitelist:'0123456789.,CrDrcrd '}),deadline])
+   else if(asrlmMode&&!retry)await Promise.race([ready.setParameters({tessedit_pageseg_mode:PSM.SPARSE_TEXT}),deadline])
+   const result=await Promise.race([ready.recognize(blob,bankRegion?{rectangle:bankRegion}:retry?{rectangle:retry.rectangle}:{},{text:true,tsv:!retry&&!bankRegion}),deadline])
    if(ticket!==ocrGeneration||expired)return
    if(typeof result.data.text!=='string'||result.data.text.length>100000)throw Error('OCR_RESULT_LIMIT')
+   if(bankRegion){retryRaw.value=result.data.text.trim();return}
    if(retry){
      if(ocrText.value!==retry.draft||ocrSource.value!==digest)throw Error('OCR_RETRY_STALE')
      const value=result.data.text.normalize('NFC').trim()
@@ -1696,7 +1716,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label>Closing bank balance (printed Cr amount) <input v-model="bankClosing" placeholder="150.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Statement row order <select v-model="bankOrder" :disabled="uploadBusy" @change="invalidateBankReview"><option value="newest-first">Newest first</option><option value="oldest-first">Oldest first</option></select></label>
         <div class="table-scroll"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
-          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}</td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview"></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
+          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}</td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview"><button v-if="j>=3&&j<=5&&line.cells[j]&&bankPages[line.page-1]?.sourceBlob&&!bankPages[line.page-1]?.retryNotice" type="button" :disabled="uploadBusy||imageExportBusy" @click="rereadBankNumber(index,j)">Reread line {{index+1}} {{column}}</button></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
         </tbody></table></div>
         <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="uploadBusy" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>

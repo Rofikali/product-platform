@@ -1,0 +1,43 @@
+{
+  "id": "acc-57-bank-numeric-reread",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Explicit original bank numeric-cell reread",
+  "baseline": "d3a8e7cbf37d3245b27dbf14f57300adab4744f2",
+  "objective": "Provide source-bound local numeric OCR alternatives without altering accounting facts.",
+  "changes": [
+    "Source-cell rectangles from existing word geometry",
+    "Explicit numeric reread using existing English worker and deadline",
+    "Strict alternative validation and immutable source regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Require unchanged original projection and observed region",
+      "reason": "Processed or edited geometry cannot safely be matched to original pixels."
+    },
+    {
+      "decision": "Manual candidate entry only",
+      "reason": "Recognition and arithmetic do not certify actual financial facts."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head domain and browser tests",
+      "evidence": "All applicable GitHub workflows required; abstention is not recognition accuracy."
+    }
+  ],
+  "risks": [
+    "Tight crop may omit unrecognized glyphs or produce no alternative.",
+    "No targeted reread of empty cells or processed pages; representative accuracy unknown."
+  ],
+  "rollback": "Reviewed revert of ACC-57 only.",
+  "next": [
+    {
+      "task": "Verify exact-head checks and integrate predecessors",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable CI and issue #236 resolved before merge."
+    }
+  ]
+}

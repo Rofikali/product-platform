@@ -1,4 +1,4 @@
-import {finaclePreprocessPixels,suggestFinacleColumnLayout} from '../src/config.ts'
+import {finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1776,4 +1776,23 @@ test('advisory Finacle columns require a unique exact seven-label header and non
  assert.equal(suggestFinacleColumnLayout([...header,...body,line('crossing',125,420,70)].join('\n'),1000,1000,900),null)
  assert.equal(suggestFinacleColumnLayout(source,1000,1000,310),null)
  assert.equal(suggestFinacleColumnLayout(source,1000,1000,900,4),null)
+})
+
+// ACC-57: geometry is bound to the unchanged original transcription, and
+// numerical alternatives must contain an actual recognized direction suffix.
+test('targeted Finacle numeric regions and alternatives reject stale or invented money',()=>{
+ const line=(text:string,x:number,y:number,w=45)=>[5,1,1,1,1,1,x,y,w,20,95,text].join('\t')
+ const layout={top:100,bottom:900,edges:[0,150,280,400,530,660,800,1000]}
+ const tsv=[line('02-03-2024',20,200,100),line('02-03-2024',160,200,100),line('10.OO',410,200),line('Dr',460,200,20),line('115.00 Cr',670,200,95),line('SYNTHETIC',820,200,100)].join('\n')
+ const projection=extractFinaclePageLines(tsv,1000,1000,1,layout),before=JSON.stringify(projection.fragments)
+ assert.deepEqual(finacleNumericRegion(tsv,1000,1000,1,layout,projection.fragments,0,3),{left:410,top:200,width:70,height:20})
+ assert.equal(finacleNumericRegion(tsv,1000,1000,1,layout,projection.fragments,0,4),null)
+ assert.equal(finacleNumericRegion(tsv,1000,1000,1,layout,projection.fragments,0,6),null)
+ const edited=projection.fragments.map(f=>({...f,cells:f.cells.map((c,i)=>i===3?'10.00 Dr':c)}))
+ assert.equal(finacleNumericRegion(tsv,1000,1000,1,layout,edited,0,3),null)
+ assert.equal(JSON.stringify(projection.fragments),before)
+ assert.equal(finacleNumericAlternative('10.OO Dr','10.00 Dr\n',3),'10.00 Dr')
+ assert.equal(finacleNumericAlternative('10.00 Dr','11.00 Dr',3),'11.00 Dr')
+ for(const v of ['10.00','10.00 Cr','10.00 Dr\n11.00 Dr','0.00 Dr','10.00 Dr','10.00 dr'])assert.equal(finacleNumericAlternative('10.00 Dr',v,3),null)
+ assert.equal(finacleNumericAlternative('bad','0.00 Cr',5),'0.00 Cr')
 })

@@ -517,6 +517,12 @@ try{
  await boundaryPanel.getByRole('button',{name:'Suggest header column boundaries',exact:true}).click();
  await bank.getByText('No unique safe header geometry found. Existing boundaries retained.',{exact:true}).waitFor();
  assert.equal(await boundaryPanel.getByLabel('Eight column edges',{exact:true}).inputValue(),beforeEdges);await boundaryDetails.click();
+ const numericRetry=bank.getByRole('button',{name:/^Reread line \d+ (Withdrawal|Deposit|Balance)/}).first();await numericRetry.waitFor();
+ const initialBankFields=await bank.locator('input[id^="bank-line-"]').evaluateAll(els=>els.map(e=>e.value));
+ const initialBankImage=await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).getAttribute('src');
+ await numericRetry.click();await bank.getByText(/No safe original numeric region|Numeric reread failed|No distinct valid numeric alternative|Compare the source and enter manually if correct/).waitFor({timeout:120000});
+ assert.deepEqual(await bank.locator('input[id^="bank-line-"]').evaluateAll(els=>els.map(e=>e.value)),initialBankFields);
+ assert.equal(await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).getAttribute('src'),initialBankImage);
  // Check and correct all visible fragments from the independently known source.
  while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
  const bankTruth=[['20-03-2024','20-03-2024','','10.00 Dr','','115.00 Cr','TRAINING cheque'],['02-03-2024','02-03-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']];
