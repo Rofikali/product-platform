@@ -1344,7 +1344,8 @@ export function compileFinacleAnnualPolicy(input:unknown):FinacleAnnualPolicy{
  const r=obj(input,['version','weekEnds','weekNames','weekSuffix'])
  // Weekly intervals are fixed in this revision; configuration changes labels,
  // not accounting dates or the established 1–7, 8–14, ... grouping contract.
- if(r.version!==1||!Array.isArray(r.weekEnds)||r.weekEnds.length!==5||[7,14,21,28,31].some((v,i)=>r.weekEnds[i]!==v))return fail()
+ const ends=r.weekEnds
+ if(r.version!==1||!Array.isArray(ends)||ends.length!==5||[7,14,21,28,31].some((v,i)=>ends[i]!==v))return fail()
  const names=obj(r.weekNames,['en','as']),suffixes=obj(r.weekSuffix,['en','as'])
  const compileNames=(lang:'en'|'as')=>{
    const values=names[lang]
