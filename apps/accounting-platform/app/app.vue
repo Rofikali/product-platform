@@ -1613,7 +1613,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <p v-if="bankAnnualResult.error" role="alert">{{bankAnnualResult.error}}</p>
             <template v-if="bankAnnualResult.report">
               <p>{{bankAnnualResult.report.pages.length}} register pages (12 months; continuation pages where required). Recorded bank credits ₹{{money(bankAnnualResult.report.draft.depositPaise)}} · recorded debits ₹{{money(bankAnnualResult.report.draft.withdrawalPaise)}}. Opening/closing balances are excluded from activity totals.</p>
-              <label>Annual preview month <select v-model="bankAnnualMonth" :disabled="imageExportBusy"><option v-for="m in bankAnnualResult.report.draft.months" :key="m.month" :value="m.month">{{m.month}} — {{m.coverage}}</option></select></label>
+              <label>Annual preview month <select v-model="bankAnnualMonth" aria-label="Annual preview month" :disabled="imageExportBusy"><option v-for="m in bankAnnualResult.report.draft.months" :key="m.month" :value="m.month">{{m.month}} — {{m.coverage}}</option></select></label>
               <div v-for="page in bankAnnualPreview" :key="page.side+'-'+page.part" class="bank-register-preview">
                 <p>{{page.month}} · {{asrlmSideLabel(page.side)}} · Part {{page.part}}/{{page.parts}} · {{annualCoverageLabel(page)}}</p>
                 <div class="table-scroll"><table class="asrlm-saved-table"><caption>{{asrlmSideLabel(page.side)}}</caption><thead><tr><th v-for="(h,j) in page.headings" :key="j">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in page.rows" :key="i"><td v-for="(cell,j) in row" :key="j">{{cell}}</td></tr></tbody></table></div>
