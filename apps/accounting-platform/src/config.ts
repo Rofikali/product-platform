@@ -1178,6 +1178,40 @@ export function finacleNumericAlternative(previous:string,raw:string,column:numb
    return value
  }catch{return null}
 }
+// Compare two observed transcriptions without treating either as truth.
+// Positions are comparable only when unique nonempty row anchors agree.
+// This deliberately abstains for split/wrapped or rearranged fragments.
+export function compareFinacleCandidates(previous:readonly FinacleLine[],candidate:readonly FinacleLine[]){
+ const validate=(lines:readonly FinacleLine[])=>{
+   if(lines.length>8000||lines.some(l=>!Number.isSafeInteger(l.page)||l.page<1||l.page>20||l.cells.length!==7||l.cells.some(c=>typeof c!=='string'||c.length>500)))throw Error('FINACLE_CANDIDATE_LIMIT')
+ }
+ validate(previous);validate(candidate)
+ const metrics=(lines:readonly FinacleLine[])=>{
+   let occupied=0,valid=0
+   for(const l of lines)for(const col of [3,4,5]){
+     const value=l.cells[col]!.trim();if(!value)continue
+     occupied++
+     try{const n=finacleCreditAmount(value,col===3?'Dr':'Cr');if(col===5||n>0)valid++}catch{}
+   }
+   return Object.freeze({rows:lines.length,occupied,valid})
+ }
+ const anchor=(l:FinacleLine)=>l.cells[0]!.trim()&&l.cells[1]!.trim()&&l.cells[6]!.trim()?JSON.stringify([l.page,l.cells[0],l.cells[1],l.cells[6]]):null
+ const a=previous.map(anchor),b=candidate.map(anchor)
+ const aligned=a.length===b.length&&a.length>0&&a.every((key,i)=>key!==null&&key===b[i])&&new Set(a).size===a.length
+ const differences:{line:number;column:number;before:string;after:string}[]=[]
+ let changed=0
+ if(aligned)for(let i=0;i<previous.length;i++)for(let col=0;col<7;col++){
+   const before=previous[i]!.cells[col]!,after=candidate[i]!.cells[col]!
+   if(before!==after){changed++;if(differences.length<8)differences.push(Object.freeze({line:i+1,column:col,before,after}))}
+ }
+ return Object.freeze({previous:metrics(previous),candidate:metrics(candidate),aligned,changed:aligned?changed:null,differences:Object.freeze(differences)})
+}
+export function describeFinacleComparison(previous:readonly FinacleLine[],candidate:readonly FinacleLine[]){
+ const c=compareFinacleCandidates(previous,candidate),a=c.previous,b=c.candidate
+ const summary='Previous → retry: '+a.rows+' → '+b.rows+' fragments; syntactically valid money fields '+a.valid+'/'+a.occupied+' → '+b.valid+'/'+b.occupied+'. '
+ const columns=['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative']
+ return summary+(c.aligned?c.changed+' changed cells'+(c.differences.length?': '+c.differences.map(d=>'line '+d.line+' '+columns[d.column]+' '+JSON.stringify(d.before.slice(0,80))+' → '+JSON.stringify(d.after.slice(0,80))).join('; '):'')+(c.changed!>c.differences.length?' (first 8 shown)':'')+'.':'Row anchors differ or are ambiguous; no cell-by-cell pairing.')+' Syntax is not accuracy; verify against the original source.'
+}
 function finacleDate(raw:string){
  const value=digits(raw).replace(/\s+/g,'')
  const m=/^(\d{2})[-/](\d{2})[-/](20\d{2})$/.exec(value)

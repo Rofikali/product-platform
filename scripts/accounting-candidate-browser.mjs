@@ -1155,6 +1155,8 @@ try{
      assert.equal(await reconciled.count(),0);
      const retryDigest=(await panel.getByTestId('bank-retry-digest').textContent()).match(/[a-f0-9]{64}/)?.[0];
      assert.match(retryDigest,/^[a-f0-9]{64}$/);
+     assert.match(await panel.getByTestId('bank-retry-digest').textContent(),/Previous → retry: \d+ → \d+ fragments; syntactically valid money fields \d+\/\d+ → \d+\/\d+/);
+     assert.match(await panel.getByTestId('bank-retry-digest').textContent(),/Syntax is not accuracy/);
      const n=await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),retry=[];
      assert.ok(n<=100);
      for(let i=1;i<=n;i++){const cells=[];for(const col of bankColumns)cells.push(await bank.getByLabel('Bank line '+i+' '+col,{exact:true}).inputValue());retry.push({page:1,cells})}

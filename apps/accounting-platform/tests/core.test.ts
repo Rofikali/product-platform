@@ -1,4 +1,4 @@
-import {finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1795,4 +1795,21 @@ test('targeted Finacle numeric regions and alternatives reject stale or invented
  assert.equal(finacleNumericAlternative('10.00 Dr','11.00 Dr',3),'11.00 Dr')
  for(const v of ['10.00','10.00 Cr','10.00 Dr\n11.00 Dr','0.00 Dr','10.00 Dr','10.00 dr'])assert.equal(finacleNumericAlternative('10.00 Dr',v,3),null)
  assert.equal(finacleNumericAlternative('bad','0.00 Cr',5),'0.00 Cr')
+})
+
+test('Finacle candidate comparison is positional only with unique anchors and never claims accuracy',()=>{
+ const row=(date:string,narrative:string,withdrawal:string,deposit:string,balance:string)=>({page:1,cells:[date,date,'',withdrawal,deposit,balance,narrative]})
+ const a=[row('01-01-2025','SYNTHETIC first','10.OO Dr','','100.00 Cr'),row('02-01-2025','SYNTHETIC second','','5.00 Cr','105.00 Cr')]
+ const b=[row('01-01-2025','SYNTHETIC first','10.00 Dr','','100.00 Cr'),row('02-01-2025','SYNTHETIC second','','6.00 Cr','106.00 Cr')]
+ const before=JSON.stringify([a,b]),c=compareFinacleCandidates(a,b)
+ assert.deepEqual(c.previous,{rows:2,occupied:4,valid:3});assert.deepEqual(c.candidate,{rows:2,occupied:4,valid:4})
+ assert.equal(c.aligned,true);assert.equal(c.changed,3)
+ assert.deepEqual(c.differences[0],{line:1,column:3,before:'10.OO Dr',after:'10.00 Dr'})
+ assert.equal(compareFinacleCandidates(a,[...b].reverse()).changed,null)
+ assert.equal(compareFinacleCandidates([a[0]!,a[0]!],[b[0]!,b[0]!]).aligned,false)
+ assert.equal(compareFinacleCandidates(a,b.slice(0,1)).changed,null)
+ assert.equal(compareFinacleCandidates([],[]).aligned,false)
+ assert.match(describeFinacleComparison(a,b),/Syntax is not accuracy/)
+ assert.equal(JSON.stringify([a,b]),before)
+ assert.throws(()=>compareFinacleCandidates([{page:1,cells:['invalid']}],b),/CANDIDATE_LIMIT/)
 })
