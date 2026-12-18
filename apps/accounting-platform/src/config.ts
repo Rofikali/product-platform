@@ -2415,3 +2415,37 @@ export function balanceSheets(report:AnnualReview,month:string|null,language:'en
  }
  return sheets
 }
+
+export const bankColumns=Object.freeze(['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative'])
+export const BANK_REVIEW_SIZE=50
+// Indices are always relative to the entire input, including empty source
+// fragments and continuations. Never pass a slice into reconciliation.
+export function reviewWindow<T>(rows:readonly T[],requested:number){
+ const count=Math.max(1,Math.ceil(rows.length/BANK_REVIEW_SIZE))
+ const page=Number.isSafeInteger(requested)?Math.min(count,Math.max(1,requested)):1
+ const offset=(page-1)*BANK_REVIEW_SIZE
+ return {count,page,offset,items:rows.slice(offset,offset+BANK_REVIEW_SIZE).map((line,i)=>({index:offset+i,line}))}
+}
+const bankQuery=(text:string)=>digits(text.normalize('NFC')).toLowerCase().trim().replace(/\s+/g,' ')
+export function sourceMatches(lines:readonly (FinacleLine&{observed?:BankObservation})[],query:string,changes:boolean){
+ const term=bankQuery(query.slice(0,120))
+ const matches:{line:number;column:number}[]=[]
+ if(!term&&!changes)return matches
+ for(const [index,row] of lines.entries()){
+   const column=row.cells.findIndex((cell,j)=>{
+     if(changes&&row.observed&&cell===row.observed.cells[j])return false
+     return !term||bankQuery(cell).includes(term)
+   })
+   if(column>=0)matches.push({line:index+1,column})
+ }
+ return matches
+}
+export function findBankMovements(projection:ReturnType<typeof projectFinacleBankDraft>,query:string,side:'all'|AsrlmSide,month:string,amount:string){
+ const term=bankQuery(query.slice(0,120)),value=printedFigure(amount,true)
+ const rows=projection.months.flatMap(m=>month&&m.month!==month?[]:m.transactions.filter(row=>
+   (side==='all'||row.side===side)&&(value===undefined||row.bankPaise===value)&&
+   (!term||[row.narrative,row.instrument??'',row.ledgerDate,row.valueDate].some(text=>bankQuery(text).includes(term)))))
+ // Each subtotal is a subset of its validated nonnegative statement total.
+ return {rows,invalidAmount:value===null,filtered:!!term||side!=='all'||!!month||value!==undefined,
+   credits:rows.reduce((n,r)=>n+r.depositPaise,0),debits:rows.reduce((n,r)=>n+r.withdrawalPaise,0)}
+}

@@ -1,4 +1,4 @@
-import {balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -2099,4 +2099,39 @@ test('opposite row order is proposed only after every balance and date validate'
    const rejected=checkFinacleSource({...input,...change})
    assert.ok(!rejected.ok);assert.equal(rejected.alternative,null)
  }
+})
+
+test('long review windows preserve source indices, partial final page and full ledger totals',()=>{
+ const lines=Array.from({length:8000},(_,i)=>({page:1,cells:['01-02-2025','','','','','','ENTRY '+(i+1)]}))
+ const tail=reviewWindow(lines,9999)
+ assert.equal(tail.page,160)
+ assert.equal(tail.items[49]?.index,7999)
+ assert.equal(tail.items[49]?.line,lines[7999])
+ assert.deepEqual(reviewWindow([],0),{page:1,count:1,offset:0,items:[]})
+ assert.equal(reviewWindow(lines,NaN).offset,0)
+ assert.deepEqual(reviewWindow(lines.slice(0,52),2).items.map(t=>t.index),[50,51])
+ assert.deepEqual(sourceMatches(lines,'entry   ৮০০০',false),[{line:8000,column:6}])
+ const originals=bankObservations(lines.slice(0,2),null)
+ const working=originals.map(observed=>({page:1,cells:[...observed.cells],observed}))
+ working[1]!.cells[3]='1,250.00 Dr'
+ assert.deepEqual(sourceMatches(working,'',true),[{line:2,column:3}])
+ assert.deepEqual(sourceMatches(working,'entry',true),[])
+ const rows=Array.from({length:2000},(_,i)=>({
+   ledgerDate:'2025-01-01',valueDate:'2025-01-02',instrument:'ID-'+i,narrative:'সঞ্চয় '+i,
+   withdrawalPaise:i%2?100:0,depositPaise:i%2?0:125,balancePaise:Math.floor(i/2)*25+(i%2?25:125),
+   sourcePageStart:1,sourcePageEnd:1
+ }))
+ const draft=projectFinacleBankDraft({sourceSha256:'d'.repeat(64),order:'newest-first',pageCount:1,openingBankPaise:0,closingBankPaise:25000,rows:[...rows].reverse()})
+ const all=findBankMovements(draft,'','all','','')
+ assert.deepEqual([all.rows.length,all.credits,all.debits,all.filtered],[2000,125000,100000,false])
+ assert.equal(reviewWindow(all.rows,40).items[49]!.line.sourceIndex,0)
+ const credits=findBankMovements(draft,'সঞ্চয়','receipt','2025-01','১.২৫')
+ assert.deepEqual([credits.rows.length,credits.credits,credits.debits],[1000,125000,0])
+ assert.equal(findBankMovements(draft,'id-১৯৯৯','payment','','1.00').rows[0]?.sourceIndex,0)
+ assert.equal(findBankMovements(draft,'2025-01-02','all','','').rows.length,2000)
+ assert.equal(findBankMovements(draft,'','payment','2025-02','').rows.length,0)
+ assert.equal(findBankMovements(draft,'','all','','1.2').invalidAmount,true)
+ assert.equal(findBankMovements(draft,'','all','','1.2').rows.length,0)
+ assert.equal(findBankMovements(draft,'.*','all','','').rows.length,0)
+ assert.equal(draft.transactionCount,2000)
 })

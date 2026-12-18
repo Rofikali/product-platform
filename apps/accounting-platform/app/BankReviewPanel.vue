@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue'
-import {checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
+import {computed,nextTick,ref,shallowRef,watch} from 'vue'
+import {bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
+type EditLine={page:number;cells:string[];observed?:BankObservation}
+const bankLines=defineModel<EditLine[]>("bankLines",{required:true})
 const props=defineProps<{
  hints:StatementHints
- bankProjection:ReturnType<typeof projectFinacleBankDraft>
+ bankProjection:ReturnType<typeof projectFinacleBankDraft>|null
+ bankPages:readonly {sourceBlob?:Blob;retryNotice?:string;recognition?:string}[]
+ bankErrorLine:number|null
  bankReviewSpans:readonly {firstLine:number;lastLine:number}[]
  language:'en'|'as'
  bankParticulars:FinacleParticulars
@@ -12,7 +16,7 @@ const props=defineProps<{
  uploadBusy:boolean
  imageExportBusy:boolean
 }>()
-const emit=defineEmits<{'focus-line':[line:number];particulars:[index:number,value:string];review:[value:boolean]}>()
+const emit=defineEmits<{invalidate:[];reread:[index:number,column:number];particulars:[index:number,value:string];review:[value:boolean]}>()
 const labelLanguages=computed(()=>props.language==='as'?['as','en'] as const:['en','as'] as const)
 const dismissed=ref(new Set<number>())
 watch(()=>props.bankProjection,()=>dismissed.value.clear(),{flush:'sync'})
@@ -21,7 +25,7 @@ const repeated=ref(new Set<number>())
 watch(()=>props.bankProjection,()=>{gapsReviewed.value=false;repeated.value.clear()},{flush:'sync'})
 const busy=computed(()=>props.uploadBusy||props.imageExportBusy)
 const controls=defineModel<StatementControls>('controls',{required:true})
-const comparison=computed(()=>checkStatementControls(props.bankProjection,controls.value))
+const comparison=computed(()=>checkStatementControls(props.bankProjection!,controls.value))
 const skipped=ref(new Set<keyof StatementControls>())
 watch(()=>props.bankProjection,()=>skipped.value.clear(),{flush:'sync'})
 const figures=computed(()=>comparison.value.fields.map(field=>{
@@ -29,7 +33,7 @@ const figures=computed(()=>comparison.value.fields.map(field=>{
  return {...field,hints,pending:hints.length>0&&field.status==='absent'&&!skipped.value.has(field.key)}
 }))
 const pending=computed(()=>figures.value.some(f=>f.pending))
-const canReview=computed(()=>!busy.value&&!props.bankParticularsError&&!comparison.value.blocked&&!pending.value&&
+const canReview=computed(()=>!!props.bankProjection&&(props.bankReviewed||!results.value.filtered)&&!busy.value&&!props.bankParticularsError&&!comparison.value.blocked&&!pending.value&&
  (!props.bankProjection.pagesWithoutRows.length||gapsReviewed.value)&&
  props.bankProjection.duplicateCandidates.every(group=>repeated.value.has(group[0]!)))
 function setFigure(key:keyof StatementControls,value:string){
@@ -49,11 +53,152 @@ const labels={
  as:{depositPaise:'মুঠ জমা',withdrawalPaise:'মুঠ উলিওৱা ধন',depositCount:'জমাৰ সংখ্যা',withdrawalCount:'উলিওৱাৰ সংখ্যা',transactionCount:'লেনদেনৰ সংখ্যা'}
 }
 const assamese=computed(()=>props.language==='as')
+
+// Editors retain all source rows. Only the displayed range changes.
+const bankTargets=computed(()=>bankReviewTargets(bankLines.value))
+const sourcePage=ref(1),sourceQuery=ref(''),changesOnly=ref(false),matchIndex=ref(-1)
+const sourceWindow=computed(()=>reviewWindow(bankLines.value,sourcePage.value))
+const matches=computed(()=>sourceMatches(bankLines.value,sourceQuery.value,changesOnly.value))
+const removed=shallowRef<{index:number;line:EditLine}|null>(null)
+watch(matches,()=>{matchIndex.value=-1},{flush:'sync'})
+watch(bankLines,()=>{
+ sourcePage.value=1;removed.value=null;sourceQuery.value='';changesOnly.value=false
+},{flush:'sync'})
+async function focusBankLine(line:number,column=0){
+ if(busy.value||!bankLines.value[line-1])return
+ sourcePage.value=Math.floor((line-1)/BANK_REVIEW_SIZE)+1
+ await nextTick()
+ const input=document.getElementById('bank-line-'+line+'-'+column)
+ if(input instanceof HTMLInputElement){input.focus({preventScroll:true});input.scrollIntoView({block:'center',inline:'nearest'})}
+}
+function jumpMatch(step:number){
+ const n=matches.value.length
+ if(!n)return
+ matchIndex.value=matchIndex.value<0?(step<0?n-1:0):(matchIndex.value+step+n)%n
+ const target=matches.value[matchIndex.value]!
+ void focusBankLine(target.line,target.column)
+}
+function restoreBankCell(line:EditLine,column:number){
+ if(!line.observed||busy.value)return
+ line.cells[column]=line.observed.cells[column]!
+ emit('invalidate')
+}
+function insertBankLine(index:number,page=bankLines.value[index]?.page){
+ if(busy.value||!page||!props.bankPages[page-1]||bankLines.value.length>=8000)return
+ removed.value=null
+ emit('invalidate')
+ bankLines.value.splice(index,0,{page,cells:Array(7).fill('')})
+ void focusBankLine(index+1)
+}
+function addBankLine(page:number){
+ const index=bankLines.value.findIndex(row=>row.page>page)
+ insertBankLine(index<0?bankLines.value.length:index,page)
+}
+function removeLine(index:number){
+ const line=bankLines.value[index]
+ if(!line||busy.value)return
+ removed.value={line,index}
+ emit('invalidate')
+ bankLines.value.splice(index,1)
+ sourcePage.value=sourceWindow.value.page
+}
+function undoRemoval(){
+ if(!removed.value||busy.value||bankLines.value.length>=8000)return
+ const {line,index}=removed.value
+ removed.value=null
+ emit('invalidate')
+ bankLines.value.splice(index,0,line)
+ void focusBankLine(index+1)
+}
+
+const movementText=ref(''),movementMonth=ref(''),movementAmount=ref(''),movementSide=ref<'all'|'receipt'|'payment'>('all')
+const movementPage=ref(1)
+const results=computed(()=>findBankMovements(props.bankProjection!,movementText.value,movementSide.value,movementMonth.value,movementAmount.value))
+const movementWindow=computed(()=>reviewWindow(results.value.rows,movementPage.value))
+watch([movementText,movementMonth,movementAmount,movementSide],()=>{movementPage.value=1},{flush:'sync'})
+function resetSearch(){
+ movementText.value='';movementAmount.value='';movementSide.value='all';movementMonth.value='';movementPage.value=1
+}
+watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
 </script>
 <template>
+        <p v-if="bankPages.some(p=>p.recognition==='ocr')">OCR scores show the lowest word confidence in each cell (0–100). Check every value against the image, including high scores. Edits are compared with the latest projection.</p>
+        <div v-if="bankTargets.length" role="region" aria-label="OCR review shortcuts">
+          <p>Lowest scores for unchanged dates and amounts (up to five)</p>
+          <button v-for="t in bankTargets" :key="t.line+'-'+t.column" type="button" :disabled="busy" @click="focusBankLine(t.line,t.column)">Line {{t.line}} · {{bankColumns[t.column]}} · {{t.score.toFixed(1)}}</button>
+        </div>
+        <fieldset data-testid="source-navigation" :disabled="busy">
+          <legend>{{assamese?'উৎসৰ শাৰী বিচাৰক':'Find source lines'}}</legend>
+          <div class="bank-tools">
+            <label>{{assamese?'কোষৰ পাঠ্য':'Cell text'}} <input v-model="sourceQuery" type="search" maxlength="120" autocomplete="off" @keydown.enter.prevent="jumpMatch(1)"></label>
+            <label class="check"><input v-model="changesOnly" type="checkbox">{{assamese?'কেৱল সংশোধিত বা হাতে লিখা':'Edited or manual cells only'}}</label>
+            <template v-if="sourceQuery.trim()||changesOnly">
+              <span aria-live="polite">{{matchIndex+1}} / {{matches.length}} {{assamese?'শাৰী':'matching lines'}}</span>
+              <button type="button" :disabled="!matches.length" @click="jumpMatch(-1)">{{assamese?'আগৰ মিল':'Previous match'}}</button>
+              <button type="button" :disabled="!matches.length" @click="jumpMatch(1)">{{assamese?'পিছৰ মিল':'Next match'}}</button>
+            </template>
+            <button v-if="removed" type="button" @click="undoRemoval">{{assamese?'শাৰী পুনৰুদ্ধাৰ কৰক':'Undo removal of line'}} {{removed.index+1}}</button>
+          </div>
+          <div v-if="sourceWindow.count>1" class="bank-tools">
+            <button type="button" :disabled="sourceWindow.page===1" @click="sourcePage=sourceWindow.page-1">{{assamese?'আগৰ শাৰীসমূহ':'Previous lines'}}</button>
+            <label>{{assamese?'শাৰীৰ পৰিসৰ':'Line range'}} <select v-model="sourcePage">
+              <option v-for="n in sourceWindow.count" :key="n" :value="n">{{(n-1)*BANK_REVIEW_SIZE+1}}–{{Math.min(n*BANK_REVIEW_SIZE,bankLines.length)}}</option>
+            </select></label>
+            <button type="button" :disabled="sourceWindow.page===sourceWindow.count" @click="sourcePage=sourceWindow.page+1">{{assamese?'পিছৰ শাৰীসমূহ':'Next lines'}}</button>
+          </div>
+        </fieldset>
+        <div class="table-scroll" data-testid="source-editor"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
+          <tr v-for="{line,index} in sourceWindow.items" :key="index"><td>{{line.page}} · {{index+1}}<small v-if="!line.observed"> Manual</small><small v-else> · Page line {{line.observed.line}}</small></td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="busy" @input="emit('invalidate')">
+            <template v-if="line.observed">
+              <small v-if="line.cells[j]!==line.observed.cells[j]" data-testid="bank-edited">Edited · was {{line.observed.cells[j]||'blank'}}
+                <button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankCell(line,j)">Restore line {{index+1}} {{column}}</button>
+              </small>
+              <small v-else-if="line.observed.scores?.[j]!=null" data-testid="bank-confidence">OCR {{line.observed.scores[j]!.toFixed(1)}} / 100</small>
+            </template>
+            <button v-if="j>=3&&j<=5&&line.cells[j]&&bankPages[line.page-1]?.sourceBlob&&!bankPages[line.page-1]?.retryNotice" type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('reread',index,j)">Reread line {{index+1}} {{column}}</button></td><td><button type="button" :disabled="busy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="busy" @click="removeLine(index)">Remove line {{index+1}}</button></td></tr>
+        </tbody></table></div>
+        <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="busy||bankLines.length>=8000" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
+   <slot name="actions"/>
+        <p v-if="bankErrorLine">Check source line {{bankErrorLine}} and neighboring fragments against the original page. No amount or date was inferred. <button type="button" @click="focusBankLine(bankErrorLine!)">Go to source line {{bankErrorLine}}</button></p>
+ <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
  <div data-testid="bank-review-panel">
   <p>Bank balances reconcile: {{bankProjection.transactionCount}} transactions · Opening ₹{{money(bankProjection.openingBankPaise)}} · Deposits ₹{{money(bankProjection.depositPaise)}} · Withdrawals ₹{{money(bankProjection.withdrawalPaise)}} · Closing ₹{{money(bankProjection.closingBankPaise)}}.</p>
-  <div class="table-scroll"><table><thead><tr><th>Ledger date</th><th>Value date</th><th>Instrument</th><th>Narrative</th><th>Bank movement</th><th>Balance</th><th>Source pages</th><th>Source lines</th></tr></thead><tbody><template v-for="month in bankProjection.months" :key="month.month"><tr v-for="row in month.transactions" :key="row.sourceIndex"><td>{{row.ledgerDate}}</td><td>{{row.valueDate}}</td><td>{{row.instrument}}</td><td>{{row.narrative}}</td><td>{{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}}</td><td>{{money(row.balancePaise)}}</td><td>{{row.sourcePageStart}}–{{row.sourcePageEnd}}</td><td><button v-if="bankReviewSpans[row.sourceIndex]" type="button" @click="emit('focus-line',bankReviewSpans[row.sourceIndex]!.firstLine)">Lines {{bankReviewSpans[row.sourceIndex]!.firstLine}}–{{bankReviewSpans[row.sourceIndex]!.lastLine}}</button></td></tr></template></tbody></table></div>
+  <fieldset data-testid="bank-find" :disabled="busy">
+    <legend>{{assamese?'লেনদেন বিচাৰক':'Find transactions'}}</legend>
+    <div class="opening-grid">
+      <label>{{assamese?'বিৱৰণ, নম্বৰ বা তাৰিখ':'Narrative, instrument or date'}}
+        <input v-model="movementText" type="search" maxlength="120" autocomplete="off">
+      </label>
+      <label>{{assamese?'সঠিক পৰিমাণ (₹)':'Exact amount (₹)'}}
+        <input v-model="movementAmount" inputmode="decimal" maxlength="24" placeholder="0.00" autocomplete="off" :aria-invalid="results.invalidAmount">
+      </label>
+      <label>{{assamese?'লেনদেনৰ প্ৰকাৰ':'Movement'}}
+        <select v-model="movementSide" aria-label="Movement">
+          <option value="all">{{assamese?'সকলো':'Both'}}</option>
+          <option value="receipt">{{assamese?'জমা':'Deposits'}}</option>
+          <option value="payment">{{assamese?'উলিওৱা ধন':'Withdrawals'}}</option>
+        </select>
+      </label>
+      <label>{{assamese?'খতিয়ানৰ মাহ':'Ledger month'}}
+        <select v-model="movementMonth" aria-label="Ledger month">
+          <option value="">{{assamese?'সকলো মাহ':'All activity months'}}</option>
+          <option v-for="m in bankProjection.months" :key="m.month" :value="m.month">{{m.month}}</option>
+        </select>
+      </label>
+    </div>
+    <p v-if="results.invalidAmount" role="alert">{{assamese?'দুটা দশমিক স্থান ব্যৱহাৰ কৰক।':'Enter a nonnegative amount with two decimal places.'}}</p>
+    <p v-else aria-live="polite" data-testid="bank-find-subtotal">{{assamese?'মিল থকা লেনদেন':'Matching transactions'}} {{results.rows.length}} / {{bankProjection.transactionCount}} · Cr ₹{{money(results.credits)}} · Dr ₹{{money(results.debits)}}</p>
+    <p v-if="results.filtered">{{assamese?'নিশ্চিত কৰাৰ আগতে সকলো লেনদেন দেখুৱাওক। প্ৰতিবেদনত নিৰ্বাচিত সময়ছোৱাৰ সকলো লেনদেন থাকিব।':'Clear the search before confirming review. Reports still use the full selected period.'}}</p>
+    <div class="bank-tools">
+      <button v-if="results.filtered" type="button" @click="resetSearch">{{assamese?'সকলো লেনদেন দেখুৱাওক':'Show all transactions'}}</button>
+      <template v-if="movementWindow.count>1">
+        <button type="button" :disabled="movementWindow.page===1" @click="movementPage--">{{assamese?'আগৰ লেনদেন':'Previous transactions'}}</button>
+        <span>{{movementWindow.offset+1}}–{{movementWindow.offset+movementWindow.items.length}} / {{results.rows.length}}</span>
+        <button type="button" :disabled="movementWindow.page===movementWindow.count" @click="movementPage++">{{assamese?'পিছৰ লেনদেন':'Next transactions'}}</button>
+      </template>
+    </div>
+  </fieldset>
+  <div class="table-scroll" data-testid="bank-find-results"><table><thead><tr><th>Ledger date</th><th>Value date</th><th>Instrument</th><th>Narrative</th><th>Bank movement</th><th>Balance</th><th>Source pages</th><th>Source lines</th></tr></thead><tbody><tr v-for="{line:row} in movementWindow.items" :key="row.sourceIndex"><td>{{row.ledgerDate}}</td><td>{{row.valueDate}}</td><td>{{row.instrument}}</td><td>{{row.narrative}}</td><td>{{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}}</td><td>{{money(row.balancePaise)}}</td><td>{{row.sourcePageStart}}–{{row.sourcePageEnd}}</td><td><button v-if="bankReviewSpans[row.sourceIndex]" type="button" @click="focusBankLine(bankReviewSpans[row.sourceIndex]!.firstLine)">Lines {{bankReviewSpans[row.sourceIndex]!.firstLine}}–{{bankReviewSpans[row.sourceIndex]!.lastLine}}</button></td></tr></tbody></table></div>
   <fieldset data-testid="bank-controls" :disabled="busy">
     <legend>{{assamese?'বেংক বিবৃতিৰ মুঠ অংক মিলাওক':'Compare printed statement totals'}}</legend>
     <p>{{assamese?'গোটেই বিবৃতিৰ মুঠ অংক আৰু সংখ্যা লিখক। নথকা ঘৰ খালী ৰাখক। টকাৰ অংক ১২৩.৪৫ ৰূপত লিখক।':'Enter only figures printed for the whole statement. Leave unavailable fields blank. Use two decimal places for amounts, for example 1,250.00.'}}</p>
@@ -89,7 +234,7 @@ const assamese=computed(()=>props.language==='as')
   <div v-if="bankProjection.duplicateCandidates.length" role="region" aria-label="Possible repeated bank transactions">
     <p>{{language==='as'?'সম্ভাৱ্য পুনৰাবৃত্ত লেনদেন। মূল নথিৰ সৈতে পৰীক্ষা কৰক; কোনো লেনদেন স্বয়ংক্ৰিয়ভাৱে আঁতৰোৱা হোৱা নাই।':'Possible repeated transactions. Compare every occurrence with the source; no transaction was automatically removed.'}}</p>
     <div v-for="group in bankProjection.duplicateCandidates" :key="group[0]">{{language==='as'?'উৎস লাইন':'Source lines'}}:
-      <button v-for="index in group" :key="index" type="button" :disabled="!bankReviewSpans[index]" @click="emit('focus-line',bankReviewSpans[index]!.firstLine)">{{bankReviewSpans[index]?.firstLine}}–{{bankReviewSpans[index]?.lastLine}}</button>
+      <button v-for="index in group" :key="index" type="button" :disabled="!bankReviewSpans[index]" @click="focusBankLine(bankReviewSpans[index]!.firstLine)">{{bankReviewSpans[index]?.firstLine}}–{{bankReviewSpans[index]?.lastLine}}</button>
       <label class="check"><input type="checkbox" v-model="repeated" :value="group[0]" :disabled="busy" @change="emit('review',false)">
         {{assamese?'এই গোটৰ প্ৰতিটো লেনদেন পৃথক বুলি মূল নথিত পৰীক্ষা কৰিলোঁ।':'I checked that each entry in this group is a separate transaction.'}}
       </label>
@@ -105,9 +250,8 @@ const assamese=computed(()=>props.language==='as')
   <details open aria-label="Optional cash-book particulars">
     <summary>Optional: Assamese / English cash-book particulars</summary>
     <p>{{language==='as'?'বিৱৰণ আৰু প্ৰমাণ মিলাই পৰামৰ্শ বাছক বা নিজে লিখক। মূল বিৱৰণ অক্ষুণ্ণ থাকিব। ইয়াৰ দ্বাৰা হিচাপত কোনো লেনদেন যোগ নহয়।':'Check each label against the source and supporting records. A matching description is a suggestion only. Accept it, edit the text or dismiss it. The original narrative stays in the report. No entry is posted.'}}</p>
-    <div v-for="month in bankProjection.months" :key="month.month">
-      <h4>{{month.month}}</h4>
-      <div v-for="row in month.transactions" :key="row.sourceIndex" class="bank-particulars-row">
+    <div>
+      <div v-for="{line:row} in movementWindow.items" :key="row.sourceIndex" class="bank-particulars-row">
         <p>{{row.ledgerDate}} · {{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}} · {{row.narrative}}</p>
         <label>Particulars for source transaction {{row.sourceIndex+1}} <input :value="bankParticulars[row.sourceIndex]??''" maxlength="120" :disabled="busy" @input="emit('particulars',row.sourceIndex,($event.target as HTMLInputElement).value)"></label>
         <div v-if="!bankParticulars[row.sourceIndex]?.trim()" :data-testid="'purpose-'+row.sourceIndex">
@@ -131,8 +275,15 @@ const assamese=computed(()=>props.language==='as')
   <label class="check"><input type="checkbox" :checked="bankReviewed" @change="emit('review',canReview&&($event.target as HTMLInputElement).checked)" :disabled="!canReview"> I compared every transaction, page, date, balance and narrative with the source.</label>
   <p>Any chosen particulars must also be reviewed; they are descriptive labels, not accounting classifications.</p>
  </div>
+ <slot/>
+ </div>
 </template>
 <style scoped>
+.bank-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bank-tools+.bank-tools{margin-top:12px}
+.bank-tools label,.bank-tools input,.opening-grid select{max-width:100%;min-width:0}
+.opening-grid select{width:100%}
+[data-testid="source-editor"] input:focus{outline:3px solid #176057;outline-offset:-3px;background:#e2f6ec}
 .opening-grid{align-items:start}
 .opening-grid input{width:100%;min-width:0}
 .summary-hint{border-left:3px solid #387978;padding-left:8px;margin-top:8px}

@@ -1,0 +1,12 @@
+{
+ "id":"acc-72-bank-review","date":"2026-12-18","status":"proposed",
+ "scope":"SHG and VO statement source editing and reconciled transaction review",
+ "baseline":"5cb2588f0a15b8241bcd44e3539686a520da976d",
+ "objective":"Make long statements easier to inspect while preserving every financial row and its source.",
+ "changes":["Bound both lists to 50 rows with cross-window source navigation.","Add exact-amount, ledger month, movement and literal bilingual text filters.","Keep the last removal available for undo until another structural edit."],
+ "decisions":[{"decision":"Keep the complete statement outside display filtering.","reason":"A search must never remove money from the selected reporting period."}],
+ "verification":[{"status":"passed","claim":"Prior accounting candidate","evidence":"PR #267 passed all six workflows with accounting run 50294384642."},{"status":"pending","claim":"Current change","evidence":"Require ACCOUNTING_BANK_LARGE_REVIEW_PASS, 8000-line and 2000-entry tests, existing OCR, annual and reconciliation PDF and Docker checks."}],
+ "risks":["Search does not replace complete source review. Raw OCR and observations remain in memory.","Physical acceptance, representative source accuracy and #236 remain open."],
+ "rollback":"Revert the review changes together. No storage migration.",
+ "next":[{"task":"Check cross-window edits and exports","status":"pending","owner":"Engineering agent","acceptance":"Correct source line receives focus, structural edits invalidate review and full reporting scope survives searches."}]
+}

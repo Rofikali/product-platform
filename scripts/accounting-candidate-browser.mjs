@@ -1176,15 +1176,16 @@ try{
  console.log('ACCOUNTING_FINACLE_DIGITAL_PDF_PASS — positioned digital text, explicit source lineage, review gate and corrupt layer OCR fallback');
  // Six-page bounded bank-only PDF: independent vector fixture with one
  // transaction per page, exact running balances and unique raster evidence.
- function multiDigitalBankPdf(count,pageHeight=1200){
+ function multiDigitalBankPdf(count,pageHeight=1200,perPage=1){
    const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],kids=[];
    for(let i=0;i<count;i++){
      const id=objs.length+1;kids.push(id+' 0 R');
      const xs=[40,180,320,430,560,690,820],date='01-0'+(i+1)+'-2024';
      const cells=[
-       ...(i===0?[[70,1120,'Opening balance: 100.00 Cr'],[70,1070,'Closing balance: '+(100+count*10)+'.00 Cr']]:[]),
+       ...(i===0?[[70,1120,'Opening balance: 100.00 Cr'],[70,1070,'Closing balance: '+(100+count*perPage*10)+'.00 Cr']]:[]),
        ...['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative'].map((t,j)=>[xs[j],900,t]),
-       ...[date,date,'SYN-'+(i+1),'','10.00 Cr',(110+i*10)+'.00 Cr','Synthetic receipt '+(i+1)].flatMap((t,j)=>t?[[xs[j],760,t]]:[])
+       ...Array.from({length:perPage},(_,k)=>i*perPage+k+1).flatMap((n,k)=>
+         [date,date,'SYN-'+n,'','10.00 Cr',(100+n*10)+'.00 Cr','Synthetic receipt '+n].flatMap((t,j)=>t?[[xs[j],760-k*26,t]]:[]))
      ];
      const content=cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
      objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 '+pageHeight+'] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'\nendstream');
@@ -1391,6 +1392,65 @@ try{
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_BANK_EIGHT_PAGE_PASS '+JSON.stringify({pageCount:8,sourceSha256:eightHash,uniqueRasterHashes:eightRasterHashes.length,totalPixels:eightTiming.pages.reduce((n,p)=>n+p.pixels,0),totalPngBytes:eightTiming.pages.reduce((n,p)=>n+p.pngBytes,0),overBudgetRejected:true,nineRejected:true,publicationAuthorized:false}));
  console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six and eight digital pages, three actual scanned OCR pages, nine-page and aggregate raster rejection, complete reviewed source hashes');
+ // Force both review windows to turn a page. Search changes the view only.
+ await bankUpload.setInputFiles({name:'long-statement.pdf',mimeType:'application/pdf',buffer:multiDigitalBankPdf(2,1200,26)});
+ await reconciled.waitFor({timeout:60000});
+ const nav=bank.getByTestId('source-navigation'),find=bank.getByTestId('bank-find');
+ const sourceInputs=bank.getByTestId('source-editor').locator('input');
+ const foundRows=reconciled.getByTestId('bank-find-results').locator('tbody tr');
+ const sourceQuery=nav.getByLabel('Cell text',{exact:true});
+ const narrativeSearch=find.getByLabel('Narrative, instrument or date',{exact:true});
+ const amountSearch=find.getByLabel('Exact amount (₹)',{exact:true});
+ const lastLine=bank.getByLabel('Bank line 52 Narrative',{exact:true});
+ assert.equal(await sourceInputs.count(),350);
+ assert.equal(await foundRows.count(),50);
+ await find.getByRole('button',{name:'Next transactions'}).click();
+ assert.equal(await foundRows.count(),2);
+ await foundRows.last().getByRole('button',{name:'Lines 52–52'}).click();
+ await lastLine.waitFor();
+ assert.equal(await sourceInputs.count(),14);
+ assert.equal(await lastLine.inputValue(),'Synthetic receipt 52');
+ await nav.getByRole('button',{name:'Previous lines'}).click();
+ assert.equal(await lastLine.count(),0);
+ await sourceQuery.fill('receipt ৫২');
+ await nav.getByRole('button',{name:'Next match'}).click();
+ await lastLine.waitFor();
+ assert.equal(await lastLine.evaluate(el=>el===document.activeElement),true);
+ await amountSearch.fill('10.0');
+ assert.equal(await foundRows.count(),0);
+ assert.equal(await review.isDisabled(),true);
+ await amountSearch.fill('১০.০০');
+ await find.getByLabel('Ledger month',{exact:true}).selectOption('2024-02');
+ assert.match(await find.getByTestId('bank-find-subtotal').textContent(),/26 \/ 52 · Cr ₹260.00 · Dr ₹0.00/);
+ await narrativeSearch.fill('syn-৫২');
+ assert.equal(await foundRows.count(),1);
+ assert.equal(await particulars.getByLabel('Particulars for source transaction 52',{exact:true}).count(),1);
+ await find.getByRole('button',{name:'Show all transactions'}).click();
+ await review.check();
+ await narrativeSearch.fill('syn-52');
+ assert.equal(await review.isChecked(),true);
+ await reconciled.getByLabel('Activity month',{exact:true}).selectOption('2024-02');
+ const longDownload=page.waitForEvent('download');
+ await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();
+ const longCsv=await readFile(await (await longDownload).path(),'utf8');
+ assert.ok(longCsv.includes('Synthetic receipt 27')&&longCsv.includes('Synthetic receipt 52')&&!longCsv.includes('Synthetic receipt 26'));
+ await bank.getByRole('button',{name:'Remove line 52',exact:true}).click();
+ assert.equal(await reconciled.count(),0);
+ await nav.getByRole('button',{name:'Undo removal of line 52'}).click();
+ assert.equal(await lastLine.inputValue(),'Synthetic receipt 52');
+ await lastLine.fill('Edited receipt 52');
+ await sourceQuery.fill('');
+ await nav.getByLabel('Edited or manual cells only').check();
+ await nav.getByRole('button',{name:'Previous lines'}).click();
+ await nav.getByRole('button',{name:'Next match'}).click();
+ await lastLine.waitFor();
+ await bank.getByRole('button',{name:'Restore line 52 Narrative',exact:true}).click();
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await foundRows.count(),50);
+ assert.equal(await narrativeSearch.inputValue(),'');
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ console.log('ACCOUNTING_BANK_LARGE_REVIEW_PASS — 52 entries, bounded inputs, source jumps, Assamese search, undo, restore and unchanged full-month export');
  console.log('ACCOUNTING_BROWSER_MEMORY_DIAGNOSTIC '+JSON.stringify({sixDigital:sixMemory,threeScanned:scanMemory,publicationAuthorized:false,limitations:'sampled aggregate RSS may double-count shared pages; not a true peak, device guarantee or memory optimization claim'}));
 
 

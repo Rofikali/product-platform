@@ -1006,3 +1006,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-70-state
 ### ACC-71 · Monthly and weekly reconciliation PDFs (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-71-reconciliation-pdf.json. Preserve the annual registers. Separate A4 summaries show bank activity and optional verified cash. Exclude confirmed internal transfers from both sides of the combined view. Never fill in uncovered activity. Require ACCOUNTING_RECONCILIATION_PDF_PASS, source and browser regression tests, and Docker acceptance. No extra dependencies, storage, paid processing or deployment. Review #236 separately.
+
+### ACC-72 · Search and review long bank statements (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-72-bank-review.json. Keep all original indices and reconcile the complete draft. Show 50 lines or transactions at a time, support bilingual search and one removal undo. Require ACCOUNTING_BANK_LARGE_REVIEW_PASS, full-month export under search, existing OCR review and Docker checks. No persistence, additional packages, journal or hosting changes. Review #236 remains open.

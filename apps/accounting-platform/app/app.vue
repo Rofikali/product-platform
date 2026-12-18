@@ -9,7 +9,7 @@ import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
 import BankReviewPanel from './BankReviewPanel.vue'
-import {annualRegisterNotes,balanceSheets,annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankReviewTargets,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {annualRegisterNotes,balanceSheets,annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankColumns,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,statementHints,checkFinacleSource,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -101,14 +101,8 @@ type BankEditLine={page:number;cells:string[];observed?:BankObservation}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<BankEditLine[]>([])
 const hints=computed(()=>statementHints(bankPages.value))
 const otherOrder=ref<FinacleBankStatement['order']|null>(null)
-const bankTargets=computed(()=>bankReviewTargets(bankLines.value))
 function editableLines(observations:readonly BankObservation[]):BankEditLine[]{
  return observations.map(observed=>({page:observed.page,cells:[...observed.cells],observed}))
-}
-function restoreBankCell(line:BankEditLine,column:number){
- if(!line.observed||uploadBusy.value||imageExportBusy.value)return
- line.cells[column]=line.observed.cells[column]!
- invalidateBankReview()
 }
 const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=ref('')
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
@@ -120,7 +114,6 @@ const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>(
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankPdfTiming=shallowRef<Awaited<ReturnType<typeof renderAccountingPdf>>['performance']|null>(null)
-const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
 const bankControls=ref<StatementControls>({})
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankOrganisationName=ref('')
@@ -390,22 +383,6 @@ function applyBankHeader(candidate:FinacleHeaderCandidate){
  invalidateBankReview()
  if(candidate.kind==='opening')bankOpening.value=candidate.raw
  else bankClosing.value=candidate.raw
-}
-function addBankLine(page:number){
- if(uploadBusy.value||bankLines.value.length>=8000||!bankPages.value[page-1])return
- invalidateBankReview()
- const index=bankLines.value.findIndex(x=>x.page>page)
- bankLines.value.splice(index<0?bankLines.value.length:index,0,{page,cells:Array(7).fill('')})
-}
-function focusBankLine(line:number,column=0){
- const input=document.getElementById('bank-line-'+line+'-'+column)
- if(input instanceof HTMLInputElement){input.focus({preventScroll:true});input.scrollIntoView({block:'center',inline:'nearest'})}
-}
-function insertBankLine(index:number){
- const row=bankLines.value[index]
- if(uploadBusy.value||!row||bankLines.value.length>=8000)return
- invalidateBankReview();bankLines.value.splice(index,0,{page:row.page,cells:Array(7).fill('')})
- void nextTick(()=>focusBankLine(index+1))
 }
 async function selectBankImages(event:Event){
  const input=event.target as HTMLInputElement,selected=Array.from(input.files??[]);input.value=''
@@ -1775,27 +1752,13 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label>Opening bank balance (printed Cr amount) <input v-model="bankOpening" placeholder="100.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Closing bank balance (printed Cr amount) <input v-model="bankClosing" placeholder="150.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Statement row order <select aria-label="Statement row order" v-model="bankOrder" :disabled="uploadBusy" @change="invalidateBankReview"><option value="newest-first">Newest first</option><option value="oldest-first">Oldest first</option></select></label>
-        <p v-if="bankPages.some(p=>p.recognition==='ocr')">OCR scores show the lowest word confidence in each cell (0–100). Check every value against the image, including high scores. Edits are compared with the latest projection.</p>
-        <div v-if="bankTargets.length" role="region" aria-label="OCR review shortcuts">
-          <p>Lowest scores for unchanged dates and amounts (up to five)</p>
-          <button v-for="t in bankTargets" :key="t.line+'-'+t.column" type="button" :disabled="uploadBusy" @click="focusBankLine(t.line,t.column)">Line {{t.line}} · {{bankColumns[t.column]}} · {{t.score.toFixed(1)}}</button>
-        </div>
-        <div class="table-scroll"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
-          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}<small v-if="!line.observed"> Manual</small><small v-else> · Page line {{line.observed.line}}</small></td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview">
-            <template v-if="line.observed">
-              <small v-if="line.cells[j]!==line.observed.cells[j]" data-testid="bank-edited">Edited · was {{line.observed.cells[j]||'blank'}}
-                <button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankCell(line,j)">Restore line {{index+1}} {{column}}</button>
-              </small>
-              <small v-else-if="line.observed.scores?.[j]!=null" data-testid="bank-confidence">OCR {{line.observed.scores[j]!.toFixed(1)}} / 100</small>
-            </template>
-            <button v-if="j>=3&&j<=5&&line.cells[j]&&bankPages[line.page-1]?.sourceBlob&&!bankPages[line.page-1]?.retryNotice" type="button" :disabled="uploadBusy||imageExportBusy" @click="rereadBankNumber(index,j)">Reread line {{index+1}} {{column}}</button></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
-        </tbody></table></div>
-        <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="uploadBusy" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
+          <BankReviewPanel :hints="hints" v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" v-model:bank-lines="bankLines" :bank-pages="bankPages" :bank-error-line="bankErrorLine" @invalidate="invalidateBankReview" @reread="rereadBankNumber" @particulars="changeBankParticulars" @review="bankReviewed=$event">
+          <template #actions>
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>
         <button v-if="otherOrder" type="button" :disabled="uploadBusy||imageExportBusy" @click="bankOrder=otherOrder!;checkBankStatement()">{{language==='as'?'এই ক্ৰমত হিচাপ মিলিছে':'Balances reconcile in the opposite order. Check the source and use'}} {{otherOrder}}</button>
-        <p v-if="bankErrorLine">Check source line {{bankErrorLine}} and neighboring fragments against the original page. No amount or date was inferred. <button type="button" @click="focusBankLine(bankErrorLine)">Go to source line {{bankErrorLine}}</button></p>
-        <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
-          <BankReviewPanel :hints="hints" v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" @focus-line="focusBankLine" @particulars="changeBankParticulars" @review="bankReviewed=$event"/>
+          </template>
+          <template #default>
+            <template v-if="bankProjection">
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <label>Monthly and annual register digits <select v-model="annualNumerals" :disabled="imageExportBusy||uploadBusy"><option value="latin">0123456789</option><option value="as">০১২৩৪৫৬৭৮৯</option></select></label>
           <label>{{language==='as'?'সংগঠনৰ নাম (ঐচ্ছিক)':'Organisation name (optional)'}} <input v-model="bankOrganisationName" aria-label="Organisation name (optional)" maxlength="120" :aria-invalid="bankName===null" :disabled="uploadBusy||imageExportBusy" autocomplete="off"></label>
@@ -1953,7 +1916,9 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <p>Reconciliation PDFs include both sides. The side selector applies only to register PDFs. Preview and print include both sides. Direct PDFs contain local page images without selectable text. Long entries may require additional pages. Physical print acceptance is separate.</p>
             </template>
           </section>
-        </div>
+            </template>
+          </template>
+        </BankReviewPanel>
         <button type="button" :disabled="uploadBusy||imageExportBusy" @click="clearBankDraft">Remove bank draft</button>
       </template>
       <p v-if="bankError" role="alert">{{bankError}}</p>
