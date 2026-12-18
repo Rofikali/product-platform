@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed,ref,watch} from 'vue'
 import {finacleParticularsSuggestion,type FinacleParticulars,type projectFinacleBankDraft} from '../src/config'
 const props=defineProps<{
  bankProjection:ReturnType<typeof projectFinacleBankDraft>
@@ -12,6 +12,8 @@ const props=defineProps<{
  imageExportBusy:boolean
 }>()
 const emit=defineEmits<{'focus-line':[line:number];particulars:[index:number,value:string];review:[value:boolean]}>()
+const gapsReviewed=ref(false)
+watch(()=>props.bankProjection,()=>{gapsReviewed.value=false},{flush:'sync'})
 const busy=computed(()=>props.uploadBusy||props.imageExportBusy)
 const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 </script>
@@ -46,7 +48,11 @@ const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,
     </div>
     <p v-if="bankParticularsError" role="alert">{{bankParticularsError}}</p>
   </details>
-  <label class="check"><input type="checkbox"  :checked="bankReviewed" @change="emit('review',($event.target as HTMLInputElement).checked)" :disabled="uploadBusy||!!bankParticularsError"> I compared every transaction, page, date, balance and narrative with the source.</label>
+  <div v-if="bankProjection.pagesWithoutRows.length" role="region" aria-label="Source pages without transactions">
+    <p>No transaction touches page(s) {{bankProjection.pagesWithoutRows.join(', ')}}. A balanced statement can still omit movements. Inspect these pages for missing lines and correct the draft if necessary.</p>
+    <label class="check"><input type="checkbox" v-model="gapsReviewed" :disabled="busy" @change="emit('review',false)"> I verified that these pages contain no missing transactions.</label>
+  </div>
+  <label class="check"><input type="checkbox"  :checked="bankReviewed" @change="emit('review',($event.target as HTMLInputElement).checked)" :disabled="uploadBusy||!!bankParticularsError||(bankProjection.pagesWithoutRows.length>0&&!gapsReviewed)"> I compared every transaction, page, date, balance and narrative with the source.</label>
   <p>Any chosen particulars must also be reviewed; they are descriptive labels, not accounting classifications.</p>
  </div>
 </template>

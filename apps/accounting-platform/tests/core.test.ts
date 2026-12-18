@@ -4,7 +4,7 @@ import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/co
 import {finacleDigitalBatch} from '../src/config.ts'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
 import test from 'node:test'
-import {registerMonthLabel,registerRows,registerHeadings,selectAnnualSheets,finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
+import {bankReviewTargets,bankObservations,registerMonthLabel,registerRows,registerHeadings,selectAnnualSheets,finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
@@ -1171,6 +1171,9 @@ test('Finacle bank draft preserves reverse-order source lineage, value dates and
    {ledgerDate:'2024-03-03',valueDate:'2024-03-03',instrument:null,narrative:'TRAINING transfer',withdrawalPaise:0,depositPaise:35000,balancePaise:160000,sourcePageStart:2,sourcePageEnd:2}
  ]}
  const before=JSON.stringify(statement),draft=projectFinacleBankDraft(statement)
+ assert.deepEqual(draft.pagesWithoutRows,[])
+ assert.deepEqual(projectFinacleBankDraft({...statement,pageCount:3}).pagesWithoutRows,[3])
+ assert.deepEqual(projectFinacleBankDraft({...statement,pageCount:4,rows:statement.rows.map(r=>({...r,sourcePageStart:r.sourcePageStart+1,sourcePageEnd:r.sourcePageEnd+1}))}).pagesWithoutRows,[1,4])
  assert.equal(draft.depositPaise,37500);assert.equal(draft.withdrawalPaise,20000);assert.equal(draft.closingBankPaise,142500)
  assert.equal(draft.transactionCount,3)
  assert.deepEqual(draft.months.map(m=>[m.month,m.openingBankPaise,m.depositPaise,m.withdrawalPaise,m.closingBankPaise]),[['2024-03',125000,35000,20000,140000],['2024-04',140000,2500,0,142500]])
@@ -1242,6 +1245,28 @@ test('Finacle page geometry separates line fragments and reports crossing words'
  assert.throws(()=>extractFinaclePageLines(tsv,1000,1000,1,{...layout,edges:[0,200]}),/FINACLE_LAYOUT/)
 })
 
+
+test('bank observations keep minimum word scores attached only to observed OCR cells',()=>{
+ const layout={top:100,bottom:900,edges:[0,150,300,400,500,650,800,1000]}
+ const word=(x:number,text:string,confidence:string)=>[5,1,1,1,1,1,x,200,25,20,confidence,text].join('\t')
+ const tsv=[word(15,'০১','0'),word(410,'12.00','97.5'),word(440,'Dr','63.125'),word(810,'Synthetic','100')].join('\n')
+ const projection=extractFinaclePageLines(tsv,1000,1000,2,layout)
+ assert.deepEqual(projection.minimumScores,[[0,null,null,63.125,null,null,100]])
+ const frozen=bankObservations(projection.fragments,projection.minimumScores)
+ assert.ok(Object.isFrozen(frozen)&&Object.isFrozen(frozen[0])&&Object.isFrozen(frozen[0]!.cells)&&Object.isFrozen(frozen[0]!.scores))
+ assert.equal(frozen[0]!.page,2);assert.equal(frozen[0]!.line,1)
+ assert.equal(frozen[0]!.cells[3],'12.00 Dr')
+ const edit=[...frozen[0]!.cells];edit[3]='10.00 Dr'
+ assert.equal(frozen[0]!.cells[3],'12.00 Dr')
+ const line={page:2,cells:frozen[0]!.cells,observed:frozen[0]!}
+ assert.deepEqual(bankReviewTargets([line]),[{line:1,column:0,score:0},{line:1,column:3,score:63.125}])
+ assert.deepEqual(bankReviewTargets([{...line,cells:edit}]),[{line:1,column:0,score:0}])
+ assert.deepEqual(bankReviewTargets([{...line,page:1},{page:2,cells:edit}]),[])
+ assert.deepEqual(bankReviewTargets(Array(8).fill(line)).map(t=>t.line),[1,2,3,4,5])
+ assert.equal(bankObservations(projection.fragments,null)[0]!.scores,null)
+ for(const scores of [[],[[0]],[[0,80,null,63,null,null,100]],[[0,null,null,NaN,null,null,100]]])assert.throws(()=>bankObservations(projection.fragments,scores),/FINACLE_SCORE_SHAPE/)
+ for(const bad of ['','-1','101','NaN','1e1'])assert.throws(()=>extractFinaclePageLines(word(410,'Dr',bad),1000,1000,1,layout),/GEOMETRY_WORD/)
+})
 
 test('Finacle header suggestions require explicit labelled Cr balances and retain conflicts',()=>{
  const text='TRAINING BANK STATEMENT\nOpening Balance: 100.00 Cr\nClosing Bank Balance\n115.00 Cr\nOpening Balance: 100.00 Cr\nOpening Balance: 120.00 Cr\nClosing Balance: 90.00 Dr\nDeposit 20.00 Cr\nNarrative Opening Balance 999.00 Cr\nClosing Balance: 30.0 Cr'

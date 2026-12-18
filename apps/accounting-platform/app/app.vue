@@ -9,7 +9,7 @@ import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
 import BankReviewPanel from './BankReviewPanel.vue'
-import {registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {bankReviewTargets,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -96,8 +96,18 @@ function togglePractice(){
  practiceOpen.value=!practiceOpen.value
 }
 const sourceMode=ref<'cashbook'|'bank'>('cashbook')
-type BankPage={name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
-const bankPages=ref<BankPage[]>([]),bankLines=ref<{page:number;cells:string[]}[]>([])
+type BankPage={initial?:readonly BankObservation[];name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
+type BankEditLine={page:number;cells:string[];observed?:BankObservation}
+const bankPages=ref<BankPage[]>([]),bankLines=ref<BankEditLine[]>([])
+const bankTargets=computed(()=>bankReviewTargets(bankLines.value))
+function editableLines(observations:readonly BankObservation[]):BankEditLine[]{
+ return observations.map(observed=>({page:observed.page,cells:[...observed.cells],observed}))
+}
+function restoreBankCell(line:BankEditLine,column:number){
+ if(!line.observed||uploadBusy.value||imageExportBusy.value)return
+ line.cells[column]=line.observed.cells[column]!
+ invalidateBankReview()
+}
 const bankHeaderCandidates=ref<FinacleHeaderCandidate[]>([]),bankHeaderNotice=ref('')
 const bankOpening=ref(''),bankClosing=ref(''),bankOrder=ref<'newest-first'|'oldest-first'>('newest-first')
 const bankBatch=ref(''),bankStatus=ref(''),bankError=ref(''),bankReviewed=ref(false),bankMonth=ref('')
@@ -287,7 +297,7 @@ function projectBankPage(index:number){
  try{
    const layout={top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(x=>Number(x.trim())),rowTiltDegrees:page.recognition==='pdf-text'?0:Number(page.rowTiltDegrees??0)}
    const result=extractFinaclePageLines(page.tsv,page.width,page.height,index+1,layout)
-   bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
+   bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...editableLines(bankObservations(result.fragments,page.recognition==='pdf-text'?null:result.minimumScores)),...bankLines.value.filter(x=>x.page>index+1)]
    page.unplaced=result.unplaced;invalidateBankReview()
  }catch(e){invalidateBankReview();bankError.value=e instanceof Error?e.message:'FINACLE_LAYOUT'}
 }
@@ -320,7 +330,7 @@ async function retryBankRecognition(index:number,mode:FinaclePreprocessMode){
    const result=extractFinaclePageLines(ocrGeometry.value,page.width,page.height,index+1,layout)
    const comparison=describeFinacleComparison(bankLines.value.filter(x=>x.page===index+1),result.fragments)
    page.tsv=ocrGeometry.value;page.unplaced=result.unplaced;if(mode==='deskew-contrast')page.rowTiltDegrees=0;page.retryNotice=mode+(angle?' ('+angle+'°)':'')+' · SHA-256 '+digest+' · '+comparison
-   bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})),...bankLines.value.filter(x=>x.page>index+1)]
+   bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...editableLines(bankObservations(result.fragments,result.minimumScores)),...bankLines.value.filter(x=>x.page>index+1)]
    bankStatus.value='OCR retry complete. Compare every candidate field against the unchanged source.'
  }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_PREPROCESS_FAILED';bankStatus.value='OCR retry failed; previous fragments retained.'}}
  finally{bitmap?.close();if(canvas)canvas.width=canvas.height=0;uploadBusy.value=false;clearImage()}
@@ -335,7 +345,7 @@ async function rereadBankNumber(index:number,column:number){
  if(!line||!page?.sourceBlob||page.retryNotice||!page.originalTsv||uploadBusy.value||ocrBusy.value||imageBusy.value||imageExportBusy.value)return
  const lines=bankLines.value.filter(x=>x.page===line.page),previous=line.cells[column]??'',epoch=bankEpoch
  try{
-   const rectangle=finacleNumericRegion(page.originalTsv,page.width,page.height,line.page,{top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:Number(page.rowTiltDegrees??0)},lines,lines.indexOf(line),column)
+   const rectangle=finacleNumericRegion(page.originalTsv,page.width,page.height,line.page,{top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:Number(page.rowTiltDegrees??0)},lines.map(({page,cells})=>({page,cells})),lines.indexOf(line),column)
    if(!rectangle){bankStatus.value='No safe original numeric region. Restore original OCR words and reproject, or correct manually.';return}
    uploadBusy.value=true;invalidateBankReview()
    bankStatus.value='Re-reading the selected money cell locally…'
@@ -373,8 +383,8 @@ function addBankLine(page:number){
  const index=bankLines.value.findIndex(x=>x.page>page)
  bankLines.value.splice(index<0?bankLines.value.length:index,0,{page,cells:Array(7).fill('')})
 }
-function focusBankLine(line:number){
- const input=document.getElementById('bank-line-'+line+'-0')
+function focusBankLine(line:number,column=0){
+ const input=document.getElementById('bank-line-'+line+'-'+column)
  if(input instanceof HTMLInputElement){input.focus({preventScroll:true});input.scrollIntoView({block:'center',inline:'nearest'})}
 }
 function insertBankLine(index:number){
@@ -400,8 +410,9 @@ async function selectBankImages(event:Event){
      if(candidate&&new Set(pdfSource.pages.map(p=>p.pngSha256)).size===pdfSource.pages.length){
        for(const [index,result] of candidate.pages.entries()){
          const evidence=pdfSource.pages[index]!,file=files[index]!
-         bankPages.value.push({name:file.name,digest:evidence.pngSha256,preview:URL.createObjectURL(file),recognition:'pdf-text',tsv:result.tsv,width:evidence.width,height:evidence.height,top:result.layout.top,bottom:result.layout.bottom,edges:result.layout.edges.join(','),headerTop:result.layout.top,unplaced:[]})
-         bankLines.value.push(...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})))
+         const initial=bankObservations(result.fragments,null)
+         bankPages.value.push({initial,name:file.name,digest:evidence.pngSha256,preview:URL.createObjectURL(file),recognition:'pdf-text',tsv:result.tsv,width:evidence.width,height:evidence.height,top:result.layout.top,bottom:result.layout.bottom,edges:result.layout.edges.join(','),headerTop:result.layout.top,unplaced:[]})
+         bankLines.value.push(...editableLines(initial))
          for(const header of result.headers)if(!bankHeaderCandidates.value.some(c=>c.page===header.page&&c.kind===header.kind&&c.paise===header.paise))bankHeaderCandidates.value.push(header)
        }
        bankBatch.value=pdfSource.parentSha256;bankPdfPages.value=pdfSource.pages;bankPdfTiming.value=pdfSource.performance
@@ -440,7 +451,9 @@ async function selectBankImages(event:Event){
      bankPages.value.push(page)
      const result=extractFinaclePageLines(page.tsv,width,height,index+1,{top:layout.top,bottom:layout.bottom,edges:layout.edges.split(',').map(Number)})
      bankPages.value[index]!.unplaced=result.unplaced
-     bankLines.value.push(...result.fragments.map(x=>({page:x.page,cells:[...x.cells]})))
+     const initial=bankObservations(result.fragments,result.minimumScores)
+     bankPages.value[index]!.initial=initial
+     bankLines.value.push(...editableLines(initial))
    }
    // An ordered image batch identity, not a fabricated original PDF digest.
    const identity=pdfSource?pdfSource.parentSha256:await sha256(new Blob([JSON.stringify({type:'finacle-image-batch-v1',pages:hashes})],{type:'application/json'}))
@@ -1737,6 +1750,11 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <button type="button" :disabled="uploadBusy" @click="projectBankPage(index)">Reproject page {{index+1}}</button>
         </details>
         <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="retryBankRecognition(index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy||!page.rowTiltDegrees" @click="retryBankRecognition(index,'deskew-contrast')">Retry deskew and contrast OCR</button><p>Deskew uses the entered row angle, fits the whole image and resets row tilt to zero on success. Check column boundaries again; original preview stays unchanged.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankRecognition(index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
+        <details v-if="page.initial?.length">
+          <summary>Initial extraction · page {{index+1}} · {{page.initial.length}} lines</summary>
+          <p>Before edits, retries or boundary changes. Compare with the source image. Column order follows the review table.</p>
+          <ol :data-testid="'bank-initial-'+index"><li v-for="item in page.initial" :key="item.line">{{item.cells.map(v=>v||'—').join(' | ')}}</li></ol>
+        </details>
         <p v-if="page.unplaced.length">Unplaced words: {{page.unplaced.join(' · ')}}. Compare and restore any missing source fields below.</p>
       </div>
       <template v-if="bankPages.length">
@@ -1753,8 +1771,20 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <label>Opening bank balance (printed Cr amount) <input v-model="bankOpening" placeholder="100.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Closing bank balance (printed Cr amount) <input v-model="bankClosing" placeholder="150.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Statement row order <select v-model="bankOrder" :disabled="uploadBusy" @change="invalidateBankReview"><option value="newest-first">Newest first</option><option value="oldest-first">Oldest first</option></select></label>
+        <p v-if="bankPages.some(p=>p.recognition==='ocr')">OCR scores show the lowest word confidence in each cell (0–100). Check every value against the image, including high scores. Edits are compared with the latest projection.</p>
+        <div v-if="bankTargets.length" role="region" aria-label="OCR review shortcuts">
+          <p>Lowest scores for unchanged dates and amounts (up to five)</p>
+          <button v-for="t in bankTargets" :key="t.line+'-'+t.column" type="button" :disabled="uploadBusy" @click="focusBankLine(t.line,t.column)">Line {{t.line}} · {{bankColumns[t.column]}} · {{t.score.toFixed(1)}}</button>
+        </div>
         <div class="table-scroll"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
-          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}</td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview"><button v-if="j>=3&&j<=5&&line.cells[j]&&bankPages[line.page-1]?.sourceBlob&&!bankPages[line.page-1]?.retryNotice" type="button" :disabled="uploadBusy||imageExportBusy" @click="rereadBankNumber(index,j)">Reread line {{index+1}} {{column}}</button></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
+          <tr v-for="(line,index) in bankLines" :key="index"><td>{{line.page}} · {{index+1}}<small v-if="!line.observed"> Manual</small><small v-else> · Page line {{line.observed.line}}</small></td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="uploadBusy" @input="invalidateBankReview">
+            <template v-if="line.observed">
+              <small v-if="line.cells[j]!==line.observed.cells[j]" data-testid="bank-edited">Edited · was {{line.observed.cells[j]||'blank'}}
+                <button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankCell(line,j)">Restore line {{index+1}} {{column}}</button>
+              </small>
+              <small v-else-if="line.observed.scores?.[j]!=null" data-testid="bank-confidence">OCR {{line.observed.scores[j]!.toFixed(1)}} / 100</small>
+            </template>
+            <button v-if="j>=3&&j<=5&&line.cells[j]&&bankPages[line.page-1]?.sourceBlob&&!bankPages[line.page-1]?.retryNotice" type="button" :disabled="uploadBusy||imageExportBusy" @click="rereadBankNumber(index,j)">Reread line {{index+1}} {{column}}</button></td><td><button type="button" :disabled="uploadBusy||bankLines.length>=8000" @click="insertBankLine(index)">Insert before line {{index+1}}</button><button type="button" :disabled="uploadBusy" @click="bankLines.splice(index,1);invalidateBankReview()">Remove line {{index+1}}</button></td></tr>
         </tbody></table></div>
         <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="uploadBusy" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>

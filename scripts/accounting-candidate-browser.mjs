@@ -512,6 +512,26 @@ try{
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
  await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
  assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count());
+ const originalList=bank.getByTestId('bank-initial-0');
+ const originalText=await originalList.textContent();
+ assert.ok(originalText.trim().length>0);
+ const shortcuts=bank.getByRole('region',{name:'OCR review shortcuts'}).getByRole('button');
+ assert.ok(await shortcuts.count()>=1&&await shortcuts.count()<=5);
+ await shortcuts.first().click();
+ assert.match(await page.evaluate(()=>document.activeElement.id),/^bank-line-\d+-[01345]$/);
+ const scoredCell=bank.getByTestId('bank-confidence').first().locator('..');
+ const scoreText=await scoredCell.getByTestId('bank-confidence').textContent();
+ assert.match(scoreText,/^OCR \d{1,3}\.\d \/ 100$/);
+ const cellId=await scoredCell.locator('input').getAttribute('id');
+ const savedCell=bank.locator('#'+cellId).locator('..');
+ const observedText=await savedCell.locator('input').inputValue();
+ await savedCell.locator('input').fill('SYNTHETIC correction');
+ assert.equal(await savedCell.getByTestId('bank-confidence').count(),0);
+ assert.ok((await savedCell.getByTestId('bank-edited').textContent()).includes(observedText));
+ assert.equal(await originalList.textContent(),originalText);
+ await savedCell.getByRole('button',{name:/^Restore line/}).click();
+ assert.equal(await savedCell.locator('input').inputValue(),observedText);
+ assert.equal(await savedCell.getByTestId('bank-confidence').textContent(),scoreText);
  const boundaryDetails=bank.getByText('Adjust transaction-table boundaries',{exact:true});await boundaryDetails.click();
  const boundaryPanel=boundaryDetails.locator('..'),beforeEdges=await boundaryPanel.getByLabel('Eight column edges',{exact:true}).inputValue();
  await boundaryPanel.getByRole('button',{name:'Suggest header column boundaries',exact:true}).click();
@@ -525,6 +545,8 @@ try{
  assert.equal(await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).getAttribute('src'),initialBankImage);
  // Check and correct all visible fragments from the independently known source.
  while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
+ assert.equal(await originalList.textContent(),originalText);
+ assert.equal(await bank.getByTestId('bank-confidence').count(),0);
  const bankTruth=[['20-03-2024','20-03-2024','','10.00 Dr','','115.00 Cr','TRAINING cheque'],['02-03-2024','02-03-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']];
  const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative'];
  for(const [i,row] of bankTruth.entries()){
@@ -972,6 +994,8 @@ try{
  assert.equal(await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).inputValue(),'125.00 Cr');
  await bank.getByText('Original PDF source evidence',{exact:true}).click();
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),digitalHash);
+ assert.equal(await bank.getByTestId('bank-confidence').count(),0);
+ assert.match(await originalList.textContent(),/Synthetic receipt/);
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
  await reconciled.waitFor();
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
@@ -1180,6 +1204,26 @@ try{
  }
  await eightCashReview.uncheck();
  assert.equal(await eightAnnual.getByRole('button',{name:'Download selected month PDF',exact:true}).count(),0);
+ // Simulate a dropped final page and a correspondingly misread closing
+ // balance. Arithmetic alone must not let this draft through final review.
+ await bank.getByRole('button',{name:'Remove line 8',exact:true}).click();
+ await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('170.00 Cr');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ const pageGap=reconciled.getByRole('region',{name:'Source pages without transactions'});
+ await pageGap.waitFor();
+ assert.match(await pageGap.textContent(),/page\(s\) 8\./);
+ assert.equal(await review.isDisabled(),true);
+ assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
+ await pageGap.getByRole('checkbox').check();
+ assert.equal(await review.isEnabled(),true);
+ assert.equal(await review.isChecked(),false);
+ await review.check();
+ await pageGap.getByRole('checkbox').uncheck();
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await review.isDisabled(),true);
+ assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
+ assert.match(await bank.getByTestId('bank-initial-7').textContent(),/Synthetic receipt 8/);
+ console.log('ACCOUNTING_BANK_OBSERVATIONS_PASS — OCR scores, immutable observations, restore, PDF abstention and page-gap review revocation');
  console.log('ACCOUNTING_EIGHT_CASH_EXPORT_PASS '+JSON.stringify({sourcePages:8,registerPages:eightPrint.length,boundaryPdfPages:eightBoundaryCounts,fullLineageOnPrint:true,reviewRevoked:true,publicationAuthorized:false}));
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_BANK_EIGHT_PAGE_PASS '+JSON.stringify({pageCount:8,sourceSha256:eightHash,uniqueRasterHashes:eightRasterHashes.length,totalPixels:eightTiming.pages.reduce((n,p)=>n+p.pixels,0),totalPngBytes:eightTiming.pages.reduce((n,p)=>n+p.pngBytes,0),overBudgetRejected:true,nineRejected:true,publicationAuthorized:false}));

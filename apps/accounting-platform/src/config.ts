@@ -1008,11 +1008,13 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  // Exact repeated observations can be legitimate after intervening opposite
  // movements. Surface source indices for human review; never delete them.
  const observations=new Map<string,number[]>()
+ const representedPages=new Set<number>()
  let previousPage=1,previousEnd=1
  for(const [i,r] of statement.rows.entries()){
    if(!date(r.ledgerDate)||!date(r.valueDate)||!bounded(r.narrative,500)||(r.instrument!==null&&!bounded(r.instrument,80)))fail('ROW_FIELDS_'+(i+1))
    if(!amount(r.depositPaise)||!amount(r.withdrawalPaise)||!amount(r.balancePaise)||((r.depositPaise>0)===(r.withdrawalPaise>0)))fail('ROW_AMOUNT_'+(i+1))
    if(!Number.isInteger(r.sourcePageStart)||!Number.isInteger(r.sourcePageEnd)||r.sourcePageStart<previousPage||r.sourcePageStart<previousEnd||r.sourcePageEnd<r.sourcePageStart||r.sourcePageEnd-r.sourcePageStart>1||r.sourcePageEnd>statement.pageCount)fail('ROW_SOURCE_'+(i+1))
+   representedPages.add(r.sourcePageStart);representedPages.add(r.sourcePageEnd)
    previousPage=r.sourcePageStart;previousEnd=r.sourcePageEnd
    const key=JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise])
    const group=observations.get(key)
@@ -1039,11 +1041,14 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
    balance=next;previousDate=r.ledgerDate;m.closingBankPaise=balance
    m.transactions.push(movement(r,sourceIndex))
  }
- if(balance!==statement.closingBankPaise)fail('CLOSING_BALANCE')
+ // Independently cross-check aggregate totals without an unsafe intermediate
+ // when opening plus gross deposits exceeds the safe integer range.
+ if(balance!==statement.closingBankPaise||statement.closingBankPaise-statement.openingBankPaise!==deposits-withdrawals)fail('CLOSING_BALANCE')
+ const pagesWithoutRows=Object.freeze(Array.from({length:statement.pageCount},(_,i)=>i+1).filter(page=>!representedPages.has(page)))
  return Object.freeze({
    scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,...(pdfPages?{pdfPages}:{}),
    openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
-   transactionCount:indexed.length,duplicateCandidates,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
+   transactionCount:indexed.length,duplicateCandidates,pagesWithoutRows,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
  })
 }
@@ -1176,7 +1181,7 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
  if(lines.length>5000)throw Error('FINACLE_GEOMETRY_LIMIT')
- type Word={x:number;y:number;h:number;top:number;w:number;text:string;column:number}
+ type Word={x:number;y:number;h:number;top:number;w:number;text:string;column:number;confidence:number}
  const words:Word[]=[],unplaced:string[]=[]
  for(const line of lines){
    const p=line.split('\t')
@@ -1184,12 +1189,12 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    if(p[0]!=='5')continue
    const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
    const value=p[11]!.trim()
-   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_GEOMETRY_WORD')
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!/^\d+(?:\.\d+)?$/.test(p[10]!)||!Number.isFinite(confidence)||confidence<0||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_GEOMETRY_WORD')
    if((y+h)*1000<=top*height||y*1000>=bottom*height)continue
    const column=edges.slice(1).findIndex((end,i)=>x*1000>=edges[i]!*width&&(x+w)*1000<=end*width)
    if(column<0||y*1000<top*height||(y+h)*1000>bottom*height){unplaced.push(value);continue}
    // Adjust row grouping only; original word bounds, column and text remain unchanged.
-   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,top:y,w,text:value,column})
+   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,top:y,w,text:value,column,confidence})
    if(words.length>2000)throw Error('FINACLE_GEOMETRY_LIMIT')
  }
  words.sort((a,b)=>a.y-b.y||a.x-b.x)
@@ -1201,6 +1206,11 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    else groups.push({anchor:word,words:[word]})
  }
  const fragments:FinacleLine[]=groups.map(g=>({page,cells:Array.from({length:7},(_,i)=>g.words.filter(w=>w.column===i).sort((a,b)=>a.x-b.x).map(w=>w.text).join(' '))}))
+ const minimumScores=groups.map(g=>{
+   const scores=Array<number|null>(7).fill(null)
+   for(const word of g.words)scores[word.column]=Math.min(scores[word.column]??100,word.confidence)
+   return Object.freeze(scores)
+ })
  const regions=groups.map(g=>Array.from({length:7},(_,column)=>{
    const cell=g.words.filter(w=>w.column===column)
    if(!cell.length)return null
@@ -1210,7 +1220,40 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    const overlaps=words.some(w=>!cell.includes(w)&&w.x<right&&w.x+w.w>left&&w.top<bottom&&w.top+w.h>top)
    return overlaps?null:Object.freeze(rectangle)
  }))
- return {fragments,unplaced,regions}
+ return {fragments,unplaced,regions,minimumScores:Object.freeze(minimumScores)}
+}
+
+// Keep immutable observations separate from editable fragments. The digital
+// adapter uses a synthetic TSV sentinel, which must never become an OCR score.
+export type BankObservation=Readonly<{page:number;line:number;cells:readonly string[];scores:readonly (number|null)[]|null}>
+export function bankObservations(fragments:readonly FinacleLine[],scores:readonly (readonly (number|null)[])[]|null){
+ if(scores!==null&&scores.length!==fragments.length)throw Error('FINACLE_SCORE_SHAPE')
+ return Object.freeze(fragments.map((fragment,i)=>{
+   const values=scores?.[i]
+   if(fragment.cells.length!==7||(scores!==null&&(!values||values.length!==7||fragment.cells.some((text,j)=>{
+     const score=values[j]
+     return text.trim()?typeof score!=='number'||!Number.isFinite(score)||score<0||score>100:score!==null
+   }))))throw Error('FINACLE_SCORE_SHAPE')
+   return Object.freeze({page:fragment.page,line:i+1,cells:Object.freeze([...fragment.cells]),scores:values?Object.freeze([...values]):null})
+ }))
+}
+// Bound the review shortlist independently of document size. Preserve page
+// order on ties. A low score suggests inspection and never changes a value.
+export function bankReviewTargets(lines:readonly (FinacleLine&{observed?:BankObservation})[]){
+ const targets:{line:number;column:number;score:number}[]=[]
+ for(const [index,line] of lines.entries()){
+   const original=line.observed
+   if(!original?.scores||original.page!==line.page)continue
+   for(const column of [0,1,3,4,5]){
+     const score=original.scores[column]
+     if(score==null||original.cells[column]!==line.cells[column])continue
+     const position=targets.findIndex(t=>t.score>score)
+     if(position<0&&targets.length===5)continue
+     targets.splice(position<0?targets.length:position,0,{line:index+1,column,score})
+     if(targets.length>5)targets.pop()
+   }
+ }
+ return targets
 }
 // Only reread existing observed money cells on an unchanged original projection.
 // A blank or edited row has no trustworthy region; never infer its position.
