@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,shallowRef,watch} from 'vue'
-import {bankFieldView,type BankPage,type FinaclePreprocessMode,type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
+import {type FinacleHeaderCandidate,type matchedBankDraft,bankFieldView,type BankPage,type FinaclePreprocessMode,type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
 type EditLine={page:number;cells:string[];observed?:BankObservation}
 const bankLines=defineModel<EditLine[]>("bankLines",{required:true})
 const props=defineProps<{
  hints:StatementHints
  bankProjection:ReturnType<typeof projectFinacleBankDraft>|null
  bankPages:readonly BankPage[]
+ matchedScan:ReturnType<typeof matchedBankDraft>
+ bankHeaderNotice:string
+ bankHeaderCandidates:readonly FinacleHeaderCandidate[]
  reading:boolean
  readMessage:string
  undoIndex:number
@@ -25,6 +28,8 @@ const emit=defineEmits<{
  suggest:[index:number]
  project:[index:number]
  retry:[index:number,mode:FinaclePreprocessMode|'estimate'|'suggested']
+ header:[candidate:FinacleHeaderCandidate]
+ scan:[]
  cancel:[]
  undo:[]
  restore:[index:number]
@@ -207,6 +212,18 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
         <p v-if="page.unplaced.length">Unplaced words: {{page.unplaced.join(' · ')}}. Compare and restore any missing source fields below.</p>
       </div>
    <slot name="headers"/>
+        <p>Keep date fragments on their original lines and page. Join wrapped dates only through the reconciliation step. Add or remove lines only after comparing the source.</p>
+        <div role="region" aria-label="OCR balance suggestions">
+          <p>Suggested header balances come from explicit recognized labels and adjacent amounts, including side-by-side header fields. They are not verified. Compare the source image before using one; conflicting candidates are shown separately. Manual entry is always available.</p>
+          <div v-if="matchedScan" data-testid="bank-scan-match">
+            <p>{{language==='as'?'মূল নথিৰ সৈতে মিলাওক':'Compare with the source'}} · {{matchedScan.transactionCount}} · {{matchedScan.opening.raw}} → {{matchedScan.closing.raw}} · {{matchedScan.order}}</p>
+            <button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('scan')">{{language==='as'?'মিল থকা বাকী ব্যৱহাৰ কৰি পৰীক্ষা কৰক':'Use matching balances and review scan'}}</button>
+          </div>
+          <p v-if="bankHeaderNotice">{{bankHeaderNotice}}</p>
+          <p v-if="!bankHeaderCandidates.length">No labelled credit balance suggestions found.</p>
+          <button v-for="(candidate,i) in bankHeaderCandidates" :key="i" type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('header',candidate)">Use suggested {{candidate.kind}} balance {{candidate.raw}} (page {{candidate.page}})</button>
+        </div>
+   <slot name="balances"/>
         <p v-if="bankPages.some(p=>p.recognition==='ocr')">OCR scores show the lowest word confidence in each cell (0–100). Check every value against the image, including high scores. Edits are compared with the latest projection.</p>
         <div v-if="bankTargets.length" role="region" aria-label="OCR review shortcuts">
           <p>Lowest scores for unchanged dates and amounts (up to five)</p>

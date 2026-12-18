@@ -1161,8 +1161,18 @@ try{
  console.log('ACCOUNTING_FINACLE_PDF_INPUT_PASS — original PDF and raster lineage, actual local OCR, reconciliation and reviewed CSV');
  // Independent vector PDF fixture, positioned cells rather than a canvas
  // image. Do not use PDF text generated from the application itself.
- function digitalBankPdf(bad=false){
-   const cells=[
+ function digitalBankPdf(bad=false,year=false){
+   const cells=year?[
+     [70,930,'Opening balance: 100.00 Cr'],[70,880,'Closing balance: 172.00 Cr'],
+     [70,850,'Statement period: 01-04-2024 to 31-03-2025'],
+     [70,825,'Total deposits: 120.00 Cr'],[70,800,'Total withdrawals: 48.00 Dr'],[70,775,'Transaction count: 24'],
+     ...['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative'].map((t,i)=>[[40,180,320,430,560,690,820][i],750,t]),
+     ...Array.from({length:24},(_,n)=>{
+       const k=Math.floor(n/2),payment=n%2===1;
+       const date=(payment?'16':'02')+'-'+String((k+3)%12+1).padStart(2,'0')+'-'+(k<9?'2024':'2025');
+       return [date,date,'TEST-'+n,payment?'4.00 Dr':'',payment?'':'10.00 Cr',(100+k*6+(payment?6:10))+'.00 Cr',(payment?'Payment ':'Receipt ')+String(k+1).padStart(2,'0')].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],710-n*27,t]]:[]);
+     }).flat()
+   ]:[
      [70,930,'Opening balance: 100.00 Cr'],[70,880,'Closing balance: 125.00 Cr'],
      [70,850,'Statement period: 01-02-2024 to 31-03-2024'],
      [70,825,'Total deposits: 50.00 Cr'],[70,800,'Total withdrawals: 25.00 Dr'],[70,775,'Transaction count: 2'],
@@ -1300,6 +1310,54 @@ try{
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),handoffHash);
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_BANK_SINGLE_SELECTION_PASS — PNG to matched scan review, original three-page PDF hash, no second upload and occupied draft protection');
+
+ // Full April–March conversion. The reviewer accepts only labelled evidence,
+ // without manually entering dates, balances, descriptions or movements.
+ const yearBytes=digitalBankPdf(false,true);
+ await bankUpload.setInputFiles({name:'annual-training.pdf',mimeType:'application/pdf',buffer:yearBytes});
+ await bank.getByText(/Digital PDF text extracted locally — 24 candidate transactions/).waitFor({timeout:60000});
+ assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),createHash('sha256').update(yearBytes).digest('hex'));
+ for(const [key,value] of [['depositPaise','120.00'],['withdrawalPaise','48.00'],['transactionCount','24']]){
+   await controlsPanel.getByTestId('hint-'+key).getByRole('button',{name:'Use '+value,exact:true}).click();
+ }
+ await review.check();
+ await annualBank.getByRole('button',{name:/Use printed period 2024-04-01.*Set reporting year start 2024-04/}).click();
+ assert.equal(await annualBank.getByLabel('Reporting year start (YYYY-01 or YYYY-04)',{exact:true}).inputValue(),'2024-04');
+ assert.equal(await confirmPrinted.isChecked(),false);
+ assert.equal(await annualScope.count(),0);
+ await confirmPrinted.check();
+ assert.match(await annualScope.textContent(),/Full 12 · Partial 0 · Uncovered 0.*24 \(Cr ₹120.00, Dr ₹48.00\)/);
+ const sheetIndex=annualBank.getByTestId('annual-sheet-range');
+ for(let k=0;k<12;k++){
+   const month=new Date(Date.UTC(2024,3+k,1)).toISOString().slice(0,7);
+   await monthPicker.selectOption(month);
+   assert.equal(await sheetIndex.textContent(),month+' · Annual PDF · register sheets '+(k*2+1)+'–'+(k*2+2)+' / 24');
+   const suffix=String(k+1).padStart(2,'0');
+   assert.ok((await previewTables.first().textContent()).includes('Receipt '+suffix));
+   assert.ok((await previewTables.last().textContent()).includes('Payment '+suffix));
+   const weeks=weeklyPanel.locator('li');
+   assert.equal(await weeks.count(),k===10?4:5);
+   assert.ok((await weeks.first().textContent()).includes('₹'+(100+6*k)+'.00 + ₹10.00 − ₹0.00 → ₹'+(110+6*k)+'.00'));
+   assert.ok((await weeks.nth(2).textContent()).includes('₹'+(110+6*k)+'.00 + ₹0.00 − ₹4.00 → ₹'+(106+6*k)+'.00'));
+ }
+ await sidePicker.selectOption('payment');
+ assert.match(await sheetIndex.textContent(),/12 \/ 12$/);
+ await sidePicker.selectOption('both');
+ await page.getByLabel('Field language').selectOption('as');
+ await numeralPicker.selectOption('as');
+ assert.match(await sheetIndex.textContent(),/২৩–২৪ \/ ২৪$/);
+ const annualOutput=page.waitForEvent('download',{timeout:120000});
+ await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
+ const yearFile=await annualOutput;
+ assert.equal(yearFile.suggestedFilename(),'bank-derived-annual-2024-04-draft.pdf');
+ const yearPages=await inspectRegisterPdf(await readFile(await yearFile.path()));
+ assert.equal(yearPages.length,24);
+ assert.ok(yearPages.every(p=>p.hasImage&&p.blue>20&&Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3));
+ await page.getByLabel('Field language').selectOption('en');
+ await confirmPrinted.uncheck();
+ assert.equal(await sheetIndex.count(),0);
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ console.log('ACCOUNTING_BANK_PRINTED_YEAR_PASS — one April–March PDF, 24 movements, 12 monthly pairs, weekly carry, 24 Assamese A4 pages with blue entries');
 
  // Linux CI-only sampled Chromium process RSS, not a true peak or unique
  // physical memory. CDP identifies this browser's process set; RSS can

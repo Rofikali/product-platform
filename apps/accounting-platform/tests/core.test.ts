@@ -1,4 +1,4 @@
-import {bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {printedReportingYear,annualSheetRange,bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
@@ -1546,6 +1546,9 @@ test('complete annual period and continuation pages preserve every movement with
  assert.equal(selectAnnualSheets(pages,null,'payment').length,12)
  assert.equal(selectAnnualSheets(pages,null,'receipt').length,11+receipt.length)
  assert.equal(selectAnnualSheets(pages,'2025-01','both').length,receipt.length+1)
+ assert.equal(annualSheetRange(pages,'2025-01','both','en','latin'),'2025-01 · Annual PDF · register sheets 1–'+(receipt.length+1)+' / '+pages.length)
+ assert.equal(annualSheetRange(pages,'2025-02','receipt','en','latin'),'2025-02 · Annual PDF · register sheets '+(receipt.length+1)+' / '+(receipt.length+11))
+ assert.match(annualSheetRange(pages,'2025-12','payment','as','as'),/১২ \/ ১২$/)
  assert.throws(()=>selectAnnualSheets(pages,'2026-01','receipt'),/EXPORT_SELECTION/)
  const body=receipt.flatMap(p=>p.rows)
  assert.equal(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).length,35)
@@ -2248,4 +2251,17 @@ test('bank progress counts real pages and separates cancellation from a retry',(
  for(const stage of ['retry','field'] as const)assert.equal(bankActivity(stage,1,1,'en').discardBatch,false)
  for(const bad of [0,-1,1.5,3,NaN])assert.throws(()=>bankActivity('scan',bad,2,'en'),/FINACLE_ACTIVITY_PAGE/)
  assert.throws(()=>bankActivity('pdf',1,9,'as'),/FINACLE_ACTIVITY_PAGE/)
+})
+
+test('align reporting year only to unambiguous complete printed coverage',()=>{
+ const hints={periods:[{start:'2024-04-01',end:'2025-03-31',page:1}],figures:[],incomplete:false}
+ const rows=[{ledgerDate:'2024-04-01'},{ledgerDate:'2025-03-31'}]
+ assert.equal(printedReportingYear(hints,rows),'2024-04')
+ assert.equal(printedReportingYear({...hints,periods:[{start:'2024-01-01',end:'2024-12-31',page:1}]},[{ledgerDate:'2024-02-29'}]),'2024-01')
+ assert.equal(printedReportingYear(hints,[]),null)
+ assert.equal(printedReportingYear(hints,[...rows,{ledgerDate:'2025-04-01'}]),null)
+ assert.equal(printedReportingYear({...hints,incomplete:true},rows),null)
+ assert.equal(printedReportingYear({...hints,periods:[...hints.periods,...hints.periods]},rows),null)
+ for(const [start,end] of [['2024-04-01','2025-03-30'],['2024-07-01','2025-06-30'],['2099-04-01','2100-03-31'],['2024-04-02','2025-03-31']] as const)
+   assert.equal(printedReportingYear({...hints,periods:[{start,end,page:1}]},[{ledgerDate:start}]),null)
 })

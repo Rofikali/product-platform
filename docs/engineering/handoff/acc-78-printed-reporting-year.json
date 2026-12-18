@@ -1,0 +1,44 @@
+{
+  "id": "acc-78-printed-reporting-year",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "SHG and VO full-year reporting and register navigation",
+  "baseline": "65777b896367e0aa4755a5ad5f8d146e63f31ac5",
+  "objective": "Reduce accidental exclusion of January through March from April-start reporting years.",
+  "changes": [
+    "Offer a complete labelled year with an explicit coverage action.",
+    "Indicate the logical sheet range of the selected month, respecting continuation pages and side selection.",
+    "Run a synthetic digital statement through all twelve monthly pairs and inspect the annual PDF."
+  ],
+  "decisions": [
+    {
+      "decision": "Require explicit acceptance of the printed period and separate confirmation.",
+      "reason": "Transaction dates cannot prove statement coverage or the intended reporting year."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior candidate",
+      "evidence": "PR #273 passed six workflows including accounting run 50345461523."
+    },
+    {
+      "status": "pending",
+      "claim": "Current change",
+      "evidence": "Check ACCOUNTING_BANK_PRINTED_YEAR_PASS, full April and January years, incomplete periods, continuations, single-side numbering, Assamese output and Docker."
+    }
+  ],
+  "risks": [
+    "Coverage is only as reliable as the confirmed source. Logical sheets need not match physical page numbers.",
+    "Representative accuracy, device and print acceptance and #236 remain open."
+  ],
+  "rollback": "Revert ACC-78 as a unit. No persistent data migration.",
+  "next": [
+    {
+      "task": "Fit the report to a complete printed year",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Check ACCOUNTING_BANK_PRINTED_YEAR_PASS, full April and January years, incomplete periods, continuations, single-side numbering, Assamese output and Docker."
+    }
+  ]
+}

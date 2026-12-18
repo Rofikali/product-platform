@@ -2626,3 +2626,27 @@ export function bankActivity(stage:BankStage,page:number,total:number,language:'
  const label=language==='as'?{pdf:'PDF পৃষ্ঠা প্ৰস্তুত কৰা হৈছে',scan:'পৃষ্ঠা পঢ়া হৈছে',retry:'পৃষ্ঠা পুনৰ পৰীক্ষা কৰা হৈছে',field:'ঘৰ পুনৰ পঢ়া হৈছে'}:{pdf:'Rendering PDF page',scan:'Reading scanned page',retry:'Checking page',field:'Rereading field on page'}
  return {stage,page,total,message:label[stage]+' · '+page+' / '+total,discardBatch:stage==='pdf'||stage==='scan'}
 }
+
+// Align only an explicitly printed, complete year containing every ledger date.
+// Neither activity endpoints nor an incomplete header establish coverage.
+export function printedReportingYear(hints:StatementHints,rows:readonly Pick<FinacleBankRow,'ledgerDate'>[]){
+ if(hints.incomplete||hints.periods.length!==1||!rows.length)return null
+ const {start,end}=hints.periods[0]!
+ if(!/^20\d\d-(01|04)-01$/.test(start))return null
+ const month=start.slice(0,7),year=Number(start.slice(0,4))
+ const closing=month.endsWith('-04')?(year+1)+'-03-31':year+'-12-31'
+ if(end!==closing||!end.startsWith('20')||rows.some(t=>t.ledgerDate<start||t.ledgerDate>end))return null
+ return month
+}
+
+// Count logical register sheets in exactly the selected download order.
+// A long sheet may span multiple physical PDF pages.
+export function annualSheetRange(pages:readonly FinacleAnnualPage[],month:string,side:AsrlmSide|'both',language:'en'|'as',numerals:'as'|'latin'){
+ const selected=selectAnnualSheets(pages,null,side)
+ const first=selected.findIndex(p=>p.month===month)
+ if(first<0)return ''
+ const count=selected.filter(p=>p.month===month).length
+ const range=count===1?String(first+1):(first+1)+'–'+(first+count)
+ const label=language==='as'?'বাৰ্ষিক PDF · বহীৰ পৃষ্ঠা':'Annual PDF · register sheets'
+ return registerDigits(month+' · '+label+' '+range+' / '+selected.length,numerals)
+}

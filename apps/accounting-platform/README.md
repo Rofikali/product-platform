@@ -444,3 +444,12 @@ The component retains immutable box coordinates for the current observation. A s
 4. An open bank draft disables further bank file selections. Use the link by the picker to reach **Remove bank draft** when finished. This discards the in-memory work. Keep needed exports first.
 
 The PDF reader reports only page index and total. On cancellation, abort the PDF task or image transform and invalidate the active operation so late results cannot recreate rows. The existing OCR startup continuation terminates late workers. Use GitHub Actions to stop the second page of a PDF and of a scan batch, cancel a field pass, check the original values and confirm a clean three-page import. No new storage or hosting.
+
+### ACC-78 · Fit the report to a complete printed year
+
+1. Upload the complete statement once. Check dates, amounts, order, printed totals and duplicates. Confirm your review before opening the annual report.
+2. If the statement contains one clear full calendar year or April–March period, **Use printed period** also displays **Set reporting year start** with the month it will use. Click only after checking the printed range. This selects both the reporting year and the coverage dates. Confirm the dates separately. With a partial or uncertain period, keep choosing the year manually. A cash supplement in progress disables automatic alignment so its accounting year remains a separate choice.
+3. Check the year summary for excluded transactions and coverage. Select the preview month and compare weekly balances and both sides. The register sheet range above the PDF buttons shows where that month falls within the current annual selection. Changing sides renumbers the range and includes all continuations. The numbers refer to logical sheets. Long content may require additional physical pages.
+4. Choose Assamese labels and numerals as needed, select both sides, then **Download annual draft PDF**. A full report normally has 24 sheets. A bank-only draft cannot establish unrecorded cash or certify that OCR captured every entry.
+
+The shortcut requires a complete labelled date range, all ledger dates inside that range, a unique period and complete header parsing. The sheet counter follows the same selection order as the annual renderer. GitHub Actions verifies a synthetic April–March statement with a deposit and a withdrawal in each month, printed totals, 12 monthly register pairs, weekly carry, and a reopened 24-page Assamese PDF. Confirm real examples, print alignment and physical devices separately.
