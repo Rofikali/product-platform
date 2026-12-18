@@ -1126,3 +1126,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-74-singl
 ### ACC-75 · Estimate page tilt and undo an OCR retry (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-75-automatic-tilt.json. Estimate signed tilt from edge alignment only. Require explicit processing and compare every field. Keep one undo until the next edit or reconciliation. Require ACCOUNTING_BANK_ESTIMATED_TILT_PASS and all original comparison checks. Keep #236 open.
+
+### ACC-76 · Compare a field with its source (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-76-source-detail.json. Bind each view to the original page and an immutable word box. Reread only an unchanged OCR projection. No automatic application. Require ACCOUNTING_BANK_SOURCE_DETAIL_PASS, tilt recovery, original and PDF checks. Keep #236 open.

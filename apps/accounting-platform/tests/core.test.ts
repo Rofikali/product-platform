@@ -1,4 +1,4 @@
-import {estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
@@ -2212,4 +2212,31 @@ test('bank tilt uses the signed source slope and abstains on weak or out-of-rang
    assert.equal(estimateBankTilt(page,w,h),null)
  }
  assert.throws(()=>estimateBankTilt(new Uint8ClampedArray(4),w,h),/FINACLE_PREPROCESS_LIMIT/)
+})
+
+test('source inspector retains original word coordinates and rejects stale or unsafe rereads',()=>{
+ const line=(text:string,x:number,w:number)=>[5,1,1,1,1,1,x,2,w,20,90,text].join('\t')
+ const tsv=[line('02-03-2024',4,100),line('TRAINING',850,140)].join('\n')
+ const layout={top:0,bottom:1000,edges:[0,150,280,400,530,660,800,1000]}
+ const result=extractFinaclePageLines(tsv,1000,900,1,layout)
+ const observed=bankObservations(result.fragments,result.minimumScores,result.regions)[0]!
+ assert.ok(Object.isFrozen(observed.regions)&&Object.isFrozen(observed.regions?.[0]))
+ assert.equal(bankFieldView(observed,0,1000,900)?.box,'0 0 130 35')
+ assert.equal(bankFieldView(observed,6,1000,900)?.box,'824 0 176 35')
+ assert.equal(bankFieldView(observed,6,1000,900,true)?.box,'0 0 1000 35')
+ assert.equal(bankFieldView(observed,1,1000,900),null)
+ assert.equal(bankFieldView(observed,6,850,900),null)
+ assert.throws(()=>bankObservations(result.fragments,null,[[null]]),/FINACLE_REGION_SHAPE/)
+ assert.deepEqual(originalBankRegion(tsv,1000,900,1,layout,result.fragments,0,6),{left:850,top:2,width:140,height:20})
+ assert.deepEqual(originalBankRegion(tsv,1000,900,1,layout,result.fragments,0,0),observed.regions?.[0])
+ const edited=[{page:1,cells:['02-03-2024','','','','','','CORRECTED']}]
+ assert.equal(originalBankRegion(tsv,1000,900,1,layout,edited,0,6),null)
+ assert.equal(observed.cells[6],'TRAINING')
+ assert.equal(bankFieldAlternative('0Z-03-2024','02-03-2024',0),'02-03-2024')
+ assert.equal(bankFieldAlternative('28-02-2024','২৯-০২-২০২৪',1),'২৯-০২-২০২৪')
+ for(const raw of ['31-02-2024','29-02-2025','02/03/2024','20-03-','2024','0 2-03-2024'])assert.equal(bankFieldAlternative('02-03-2024',raw,1),null)
+ assert.equal(bankFieldAlternative('SAVINGS','Savings collection',6),'Savings collection')
+ assert.equal(bankFieldAlternative('SYN-I','SYN-1',2),'SYN-1')
+ for(const raw of ['A\nB','A\u202eB','....','SAVINGS','x'.repeat(121)])assert.equal(bankFieldAlternative('SAVINGS',raw,6),null)
+ assert.equal(bankFieldAlternative('10.OO Dr','10.00 Cr',3),null)
 })

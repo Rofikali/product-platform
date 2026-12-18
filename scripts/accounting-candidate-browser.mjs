@@ -554,6 +554,42 @@ try{
  await numericRetry.click();await bank.getByText(/No safe original numeric region|Numeric reread failed|No distinct valid numeric alternative|Compare the source and enter manually if correct/).waitFor({timeout:120000});
  assert.deepEqual(await bank.locator('input[id^="bank-line-"]').evaluateAll(els=>els.map(e=>e.value)),initialBankFields);
  assert.equal(await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).getAttribute('src'),initialBankImage);
+ const inspectSource=n=>bank.getByRole('button',{name:'Inspect source line '+n,exact:true});
+ const sourceDetail=bank.getByTestId('bank-detail');
+ await inspectSource(1).click();
+ await sourceDetail.waitFor();
+ assert.equal(await sourceDetail.locator('svg image').getAttribute('href'),initialBankImage);
+ const lens=sourceDetail.locator('svg'),fieldPicker=sourceDetail.getByRole('combobox');
+ const cropBox=await lens.getAttribute('viewBox');
+ assert.ok(cropBox&&Number(cropBox.split(' ')[2])<1443);
+ const ink=await page.evaluate(async bytes=>{
+   const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}));
+   const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;
+   const ctx=c.getContext('2d');ctx.drawImage(bitmap,0,0);bitmap.close();
+   const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+   let count=0;for(let i=0;i<pixels.length;i+=4)if(Math.max(pixels[i],pixels[i+1],pixels[i+2])<100)count++;
+   return count;
+ },[...await lens.screenshot()]);
+ assert.ok(ink>20,'expected printed text in the original field view');
+ await sourceDetail.getByRole('checkbox').check();
+ assert.equal((await lens.getAttribute('viewBox')).split(' ')[2],'1443');
+ const fieldRead=sourceDetail.getByRole('button',{name:'Reread this field',exact:true});
+ for(const column of ['0','6']){
+   await fieldPicker.selectOption(column);
+   await fieldRead.click();
+   await sourceDetail.getByRole('status').filter({hasText:/No distinct valid field alternative|Compare the source and enter manually if correct/}).waitFor({timeout:90000});
+   assert.equal(await fieldRead.isEnabled(),true);
+ }
+ await sourceDetail.getByRole('button',{name:'Go to editable field'}).click();
+ const narrativeOne=bank.getByLabel('Bank line 1 Narrative',{exact:true});
+ assert.equal(await narrativeOne.evaluate(el=>document.activeElement===el),true);
+ assert.deepEqual(await bank.locator('input[id^="bank-line-"]').evaluateAll(els=>els.map(e=>e.value)),initialBankFields);
+ await narrativeOne.fill('Synthetic edit');
+ await inspectSource(1).click();await fieldPicker.selectOption('6');
+ assert.deepEqual(await sourceDetail.locator('dd').allTextContents(),[initialBankFields[6],'Synthetic edit']);
+ await fieldRead.click();
+ await sourceDetail.getByRole('status').filter({hasText:'No safe original field region'}).waitFor();
+ await page.keyboard.press('Escape');await sourceDetail.waitFor({state:'hidden'});
  // Check and correct all visible fragments from the independently known source.
  while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
  assert.equal(await originalList.textContent(),originalText);
@@ -1146,6 +1182,12 @@ try{
  await bank.getByText('Original PDF source evidence',{exact:true}).click();
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),digitalHash);
  assert.equal(await bank.getByTestId('bank-confidence').count(),0);
+ await inspectSource(1).click();
+ await sourceDetail.waitFor();
+ assert.equal(await fieldRead.count(),0);
+ assert.equal(await sourceDetail.locator('svg image').getAttribute('href'),await bank.getByRole('img',{name:'Bank statement source page 1',exact:true,includeHidden:true}).getAttribute('src'));
+ await sourceDetail.getByRole('button',{name:'Close',exact:true}).click();
+ console.log('ACCOUNTING_BANK_SOURCE_DETAIL_PASS — original OCR pixels, field and row view, date and narrative rereads, edit guard, keyboard return and PDF inspection');
  assert.match(await originalList.textContent(),/Synthetic receipt/);
  // A fully reconciled positioned PDF enters review without a second action.
  await reconciled.waitFor({timeout:10000});

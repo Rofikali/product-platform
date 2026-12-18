@@ -1294,8 +1294,10 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
 // Keep immutable observations separate from editable fragments. The digital
 // adapter uses a synthetic TSV sentinel, which must never become an OCR score.
 export type BankPage={initial?:readonly BankObservation[];name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;tiltSuggestion?:number|null;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
-export type BankObservation=Readonly<{page:number;line:number;cells:readonly string[];scores:readonly (number|null)[]|null}>
-export function bankObservations(fragments:readonly FinacleLine[],scores:readonly (readonly (number|null)[])[]|null){
+type PrintedCells=readonly (CellRegion|null)[]
+export type BankObservation=Readonly<{regions?:PrintedCells;page:number;line:number;cells:readonly string[];scores:readonly (number|null)[]|null}>
+export function bankObservations(fragments:readonly FinacleLine[],scores:readonly (readonly (number|null)[])[]|null,regions?:readonly PrintedCells[]){
+ if(regions&&regions.length!==fragments.length)throw Error('FINACLE_REGION_SHAPE')
  if(scores!==null&&scores.length!==fragments.length)throw Error('FINACLE_SCORE_SHAPE')
  return Object.freeze(fragments.map((fragment,i)=>{
    const values=scores?.[i]
@@ -1303,7 +1305,14 @@ export function bankObservations(fragments:readonly FinacleLine[],scores:readonl
      const score=values[j]
      return text.trim()?typeof score!=='number'||!Number.isFinite(score)||score<0||score>100:score!==null
    }))))throw Error('FINACLE_SCORE_SHAPE')
-   return Object.freeze({page:fragment.page,line:i+1,cells:Object.freeze([...fragment.cells]),scores:values?Object.freeze([...values]):null})
+   const rects=regions?.[i]
+   if(regions&&(!rects||rects.length!==7))throw Error('FINACLE_REGION_SHAPE')
+   const bounds=rects?.map((r,column)=>{
+     if(r===null)return null
+     if(!fragment.cells[column]||![r.left,r.top,r.width,r.height].every(Number.isSafeInteger)||r.left<0||r.top<0||r.width<1||r.height<1||r.left+r.width>4096||r.top+r.height>4096)throw Error('FINACLE_REGION_SHAPE')
+     return Object.freeze({...r})
+   })
+   return Object.freeze({...(bounds?{regions:Object.freeze(bounds)}:{}),page:fragment.page,line:i+1,cells:Object.freeze([...fragment.cells]),scores:values?Object.freeze([...values]):null})
  }))
 }
 // Bound the review shortlist independently of document size. Preserve page
@@ -1327,10 +1336,36 @@ export function bankReviewTargets(lines:readonly (FinacleLine&{observed?:BankObs
 // Only reread existing observed money cells on an unchanged original projection.
 // A blank or edited row has no trustworthy region; never infer its position.
 export function finacleNumericRegion(tsv:string,width:number,height:number,page:number,layout:FinacleLayout,lines:readonly FinacleLine[],row:number,column:number):CellRegion|null{
- if(![3,4,5].includes(column)||!Number.isSafeInteger(row)||row<0||row>=lines.length)return null
+ if(![3,4,5].includes(column))return null
+ return originalBankRegion(tsv,width,height,page,layout,lines,row,column)
+}
+export function originalBankRegion(tsv:string,width:number,height:number,page:number,layout:FinacleLayout,lines:readonly FinacleLine[],row:number,column:number):CellRegion|null{
+ if(!Number.isSafeInteger(column)||column<0||column>6||!Number.isSafeInteger(row)||row<0||row>=lines.length)return null
  const projected=extractFinaclePageLines(tsv,width,height,page,layout)
  if(projected.unplaced.length||JSON.stringify(projected.fragments)!==JSON.stringify(lines))return null
  return projected.regions[row]?.[column]??null
+}
+export function bankFieldAlternative(previous:string,raw:string,column:number){
+ if([3,4,5].includes(column))return finacleNumericAlternative(previous,raw,column)
+ if(![0,1,2,6].includes(column)||!previous.trim()||typeof raw!=='string'||raw.length>120)return null
+ const value=raw.trim().normalize('NFC')
+ if(!value||/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufffd]/u.test(value)||value===previous.trim().normalize('NFC'))return null
+ if(column<2){
+   if(!/^\d{2}[-/]\d{2}[-/]20\d{2}$/.test(digits(value)))return null
+   let date:string
+   try{date=finacleDate(value)}catch{return null}
+   try{if(date===finacleDate(previous))return null}catch{/* A malformed date may have a valid alternative. */}
+ }else if(!/[\p{L}\p{N}]/u.test(value))return null
+ return value
+}
+// View only original coordinates. Padding is for comparison, never OCR.
+export function bankFieldView(observation:BankObservation,column:number,width:number,height:number,wholeLine=false){
+ const cell=observation.regions?.[column]
+ if(!cell||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width>4096||height>4096||cell.left+cell.width>width||cell.top+cell.height>height)return null
+ const margin=Math.max(6,Math.ceil(cell.height*.65))
+ const left=wholeLine?0:Math.max(0,cell.left-2*margin),top=Math.max(0,cell.top-margin)
+ const right=wholeLine?width:Math.min(width,cell.left+cell.width+2*margin),bottom=Math.min(height,cell.top+cell.height+margin)
+ return {cell,box:[left,top,right-left,bottom-top].join(' ')}
 }
 export function finacleNumericAlternative(previous:string,raw:string,column:number):string|null{
  if(![3,4,5].includes(column)||typeof raw!=='string'||raw.length>120)return null
@@ -2036,7 +2071,7 @@ export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  if(result.unplaced.length||!result.fragments.length)throw Error('FINACLE_DIGITAL_UNPLACED')
  const text=groups.slice(0,headerIndex).map(g=>g.words.map(w=>w.text.trim()).join(' ')).join('\n')
  const headers=[...extractFinacleHeaderCandidates(text,index),...extractFinacleSpatialHeaderCandidates(tsv,width,height,index,top)]
- return Object.freeze({tsv,text,layout,fragments:Object.freeze(result.fragments),headers:Object.freeze(headers),runCount:words.length})
+ return Object.freeze({tsv,text,layout,regions:result.regions,fragments:Object.freeze(result.fragments),headers:Object.freeze(headers),runCount:words.length})
 }
 export function finacleDigitalBatch(pages:readonly (FinacleDigitalPage|null)[],sourceSha256:string){
  if(!pages.length||pages.length>BANK_PDF_PAGE_LIMIT||pages.some(p=>p===null))return null

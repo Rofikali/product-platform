@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,shallowRef,watch} from 'vue'
-import {type BankPage,type FinaclePreprocessMode,type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
+import {bankFieldView,type BankPage,type FinaclePreprocessMode,type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
 type EditLine={page:number;cells:string[];observed?:BankObservation}
 const bankLines=defineModel<EditLine[]>("bankLines",{required:true})
 const props=defineProps<{
  hints:StatementHints
  bankProjection:ReturnType<typeof projectFinacleBankDraft>|null
  bankPages:readonly BankPage[]
+ readMessage:string
  undoIndex:number
  problem:StatementProblem|null
  bankErrorLine:number|null
@@ -74,6 +75,35 @@ function checkEndpoint(line:number|null,endpoint:'opening'|'closing'){
 }
 const endpointName=(line:number|null,start:boolean)=>line!==null?(assamese.value?'শাৰী ':'Line ')+line:
  start?(assamese.value?'আৰম্ভণিৰ বাকী':'Opening balance'):(assamese.value?'শেষৰ বাকী':'Closing balance')
+
+// Keep the source rectangle bound to the immutable observation, even after
+// a cell edit. Never guess the location of an empty or manually added field.
+const inspector=ref<HTMLDialogElement|null>(null),detailIndex=ref(-1),detailColumn=ref(0)
+const contextView=ref(false),requestedField=ref(false)
+const detail=computed(()=>{
+ const line=bankLines.value[detailIndex.value],original=line?.observed
+ if(!line||!original||original.page!==line.page)return null
+ const page=props.bankPages[line.page-1]
+ if(!page||page.retryNotice)return null
+ const view=bankFieldView(original,detailColumn.value,page.width,page.height,contextView.value)
+ return view?{line,original,page,...view}:null
+})
+function inspectLine(index:number){
+ const first=bankLines.value[index]?.observed?.regions?.findIndex(Boolean)??-1
+ if(first<0||busy.value)return
+ detailIndex.value=index;detailColumn.value=first;contextView.value=false;requestedField.value=false
+ if(detail.value)inspector.value?.showModal()
+}
+function inspectReread(){
+ if(!detail.value||busy.value)return
+ requestedField.value=true;emit('reread',detailIndex.value,detailColumn.value)
+}
+function editInspected(){
+ const line=detailIndex.value+1,column=detailColumn.value
+ inspector.value?.close()
+ void focusBankLine(line,column)
+}
+watch(bankLines,()=>{inspector.value?.close();detailIndex.value=-1},{flush:'sync'})
 
 // Editors retain all source rows. Only the displayed range changes.
 const bankTargets=computed(()=>bankReviewTargets(bankLines.value))
@@ -200,8 +230,39 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
             <button type="button" :disabled="sourceWindow.page===sourceWindow.count" @click="sourcePage=sourceWindow.page+1">{{assamese?'পিছৰ শাৰীসমূহ':'Next lines'}}</button>
           </div>
         </fieldset>
+        <dialog ref="inspector" class="field-detail" aria-labelledby="detail-title" data-testid="bank-detail" @close="detailIndex=-1">
+          <template v-if="detail">
+            <div class="detail-bar">
+              <h3 id="detail-title">{{assamese?'মূল পৃষ্ঠা':'Source page'}} {{detail.line.page}} · {{endpointName(detailIndex+1,false)}}</h3>
+              <button type="button" @click="inspector?.close()">{{assamese?'বন্ধ কৰক':'Close'}}</button>
+            </div>
+            <p>{{assamese?'চিহ্নিত অংশটো মূল পৃষ্ঠাৰ সৈতে মিলাওক।':'The outline marks the detected text. Check the full page for missing or misplaced words.'}}</p>
+            <div class="bank-tools">
+              <label>{{assamese?'ঘৰ':'Source field'}}
+                <select v-model="detailColumn" :disabled="busy" @change="requestedField=false">
+                  <template v-for="(bounds,i) in detail.original.regions" :key="i"><option v-if="bounds" :value="i">{{fieldName(i)}}</option></template>
+                </select>
+              </label>
+              <label><input v-model="contextView" type="checkbox"> {{assamese?'শাৰীৰ সম্পূৰ্ণ প্ৰস্থ':'Full row width'}}</label>
+            </div>
+            <svg class="source-lens" :viewBox="detail.box" role="img" :aria-label="fieldName(detailColumn)" preserveAspectRatio="xMidYMid meet" overflow="hidden">
+              <image :href="detail.page.preview" :width="detail.page.width" :height="detail.page.height"/>
+              <rect :x="detail.cell.left-1" :y="detail.cell.top-1" :width="detail.cell.width+2" :height="detail.cell.height+2" fill="none" stroke="#00747b" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <dl>
+              <dt>{{assamese?'প্ৰথমে পঢ়া মান':'Extracted'}}</dt><dd>{{detail.original.cells[detailColumn]}}</dd>
+              <dt>{{assamese?'বৰ্তমানৰ মান':'Current'}}</dt><dd>{{detail.line.cells[detailColumn]||'—'}}</dd>
+            </dl>
+            <div class="bank-tools">
+              <button v-if="detail.page.sourceBlob" type="button" :disabled="busy" @click="inspectReread">{{assamese?'এই ঘৰটো পুনৰ পঢ়ক':'Reread this field'}}</button>
+              <button type="button" :disabled="busy" @click="editInspected">{{assamese?'ঘৰটো সম্পাদনা কৰক':'Go to editable field'}}</button>
+            </div>
+            <p v-if="requestedField" role="status">{{readMessage}}</p>
+          </template>
+        </dialog>
         <div class="table-scroll" data-testid="source-editor"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>
-          <tr v-for="{line,index} in sourceWindow.items" :key="index"><td>{{line.page}} · {{index+1}}<small v-if="!line.observed"> Manual</small><small v-else> · Page line {{line.observed.line}}</small></td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="busy" @input="emit('invalidate')">
+          <tr v-for="{line,index} in sourceWindow.items" :key="index"><td>{{line.page}} · {{index+1}}<small v-if="!line.observed"> Manual</small><small v-else> · Page line {{line.observed.line}}</small>
+            <button v-if="line.observed?.regions?.some(Boolean)&&!bankPages[line.page-1]?.retryNotice" type="button" :disabled="busy" @click="inspectLine(index)">{{assamese?'মূল শাৰী চাওক':'Inspect source line'}} {{index+1}}</button></td><td v-for="(column,j) in bankColumns" :key="column"><input :id="'bank-line-'+(index+1)+'-'+j" v-model="line.cells[j]" :aria-label="'Bank line '+(index+1)+' '+column" maxlength="500" :disabled="busy" @input="emit('invalidate')">
             <template v-if="line.observed">
               <small v-if="line.cells[j]!==line.observed.cells[j]" data-testid="bank-edited">Edited · was {{line.observed.cells[j]||'blank'}}
                 <button type="button" :disabled="uploadBusy||imageExportBusy" @click="restoreBankCell(line,j)">Restore line {{index+1}} {{column}}</button>
@@ -359,6 +420,15 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
  </div>
 </template>
 <style scoped>
+.field-detail{width:min(92vw,46rem);max-height:90vh;overflow:auto;box-sizing:border-box;border:1px solid #bed2d5;border-radius:12px;padding:1rem;color:#152c34;background:white}
+.field-detail::backdrop{background:#122d39a8}
+.detail-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.detail-bar h3{margin:0}
+.field-detail dt{font-weight:bold}
+.field-detail dd{margin:0 0 .5rem;overflow-wrap:anywhere}
+.field-detail p{overflow-wrap:anywhere}
+.source-lens{display:block;width:100%;height:auto;max-height:34vh;outline:1px solid #bed2d5;background:white;margin:.85rem auto}
+@media print{.field-detail{display:none}}
 .problem{background:#fff7ed;border-left:4px solid #ac450c;padding:12px;margin-block:12px}
 .problem p:first-child{margin-top:0;font-weight:600}
 .bank-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
