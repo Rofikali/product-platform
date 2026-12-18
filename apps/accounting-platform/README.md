@@ -314,7 +314,15 @@ No new dependencies, redistribution rights, API keys or subscription costs. Exis
 
 The extra score pass is linear in placed words and bounded by the existing geometry limits. The shortlist retains five candidates in source order on ties. Page coverage takes one pass over the transactions plus the supplied page count. Net movement is cross-checked as closing less opening against total credits less total debits using safe integer paise. All numeric rereads still require unchanged original cells and geometry. No new storage, dependencies, paid services or remote processing.
 
-### ACC-67A · Weekly balance review and meeting calendar (candidate, 2026-12-18)
+## ACC-67A · Read the ruled register (2026-12-18)
+
+The annual bank draft and the isolated practice book now use the same ruled A4 layout for PDF, PNG and JPEG. The output keeps a centered title, grouped Cash and Bank headings, separate rupee and paise cells, and a total column. Amounts align to the right. Dates and entries use dark blue. Browser tables retain nine explicit column headings for reading each cell. Practice pages always carry a sample warning and never read the bank draft.
+
+Unused slots precede the totals at the bottom of the final part. The annual receipt sheet distinguishes observed receipts from total available. The payment sheet ends with payments, closing balances and the grand total. The practice book keeps its own one-row receipt and three-row payment summaries. Verify both sides and all continuation parts. A blank amount is never an inferred zero. The presentation follows the supplied handwritten example's structure, with additional draft, coverage and evidence text. It does not reproduce signatures or certify the form.
+
+Select **Open isolated practice generator**, choose SHG or VO and the language, then generate the sample. Check the configured week labels, month name, reference heading and bottom totals. The practice month download now includes `month-` in its filename. Compare the annual download, selected month and PNG at actual print size. The renderer measures text and distributes remaining space among 19 rows on single-page forms. Long text retains natural height on continuation pages. A final summary block that cannot fit even on a fresh page stops export. Original page, byte and text bounds apply. No added dependencies or changes to storage, licensing or operating costs.
+
+### ACC-67B · Weekly balance review and meeting calendar (candidate, 2026-12-18)
 
 1. Select SHG or VO, upload the statement once, compare all pages to the source and reconcile. Confirm the printed coverage dates and choose a reporting year starting in January or April.
 2. Select **Annual preview month** and open **Check weekly balances**. Each row covers 1–7, 8–14, 15–21, 22–28 or the remaining days of that month. The coverage label refers to the bank statement. A dash means unknown. A recorded zero is distinct from missing activity.
@@ -323,5 +331,3 @@ The extra score pass is linear in placed words and bounded by the existing geome
 5. The linked numeral selectors in the monthly and annual panels change generated visual dates and money in preview, print and PDF/PNG/JPEG. ISO month keys, narrative digits, evidence, references and CSV retain source values. Recheck reviewed records after any edit. Weekly comparisons appear on screen only.
 
 The projection uses safe integer paise, UTC calendar arithmetic and existing reconciled rows. With 12 months and at most five date groups per month, work is linear in the number of transactions and meetings. Extra storage is linear for grouped references and meeting dates. No new assets, dependency obligations or service costs. Existing notice checks apply. Local power, hardware and connectivity still have costs. Use the [verified Docker preview](../../docs/architecture/ACCOUNTING-PLATFORM-DOCKER-PREVIEW.md) only after successful main CI. Review Assamese shaping and print against approved samples locally. Do not put financial documents in Git or CI.
-
-The annual bank draft and the separate practice generator reserve the final rows of each 19-row side for the complete summary, with blank slots above it. PDF and image rendering measures that block together before drawing it. A physical continuation can still be required. Practice sheets use the configured weekly labels, Assamese register headings, month and side-specific reference names. Every practice page retains the simulation notice. No printed signature, sample transaction or approval is copied from owner material.

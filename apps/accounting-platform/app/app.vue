@@ -222,8 +222,8 @@ async function printBankAnnual(){
  finally{bankAnnualPrint.value=false;bankPrint.value=false}
 }
 function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
- return {title:asrlmOrganisationLabel.value+' · '+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+monthLabel(page.month)+(bankNameLabel.value?' · '+bankNameLabel.value:''),
-   layout:'annual',...(page.part===page.parts?{summaryRows:page.side==='receipt'?2 as const:3 as const}:{}),headings:bankHeadings(page.headings,page.side),widths:physicalColumns.map(c=>c.width),rows:annualRows(page),datedEntryInk:'blue',
+ return {title:asrlmOrganisationLabel.value+'\n'+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+monthLabel(page.month)+(bankNameLabel.value?' · '+bankNameLabel.value:''),
+   layout:'annual',footerRows:page.part===page.parts?(page.side==='receipt'?2:3):0,headings:bankHeadings(page.headings,page.side),widths:physicalColumns.map(c=>c.width),rows:annualRows(page),datedEntryInk:'blue',
    notes:[bankAnnualResult.value.report?.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+(bankAnnualResult.value.report?.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
    'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(bankAnnualResult.value.report?.cash?[...(page.month===bankAnnualResult.value.report.draft.months[0]!.month?['Opening cash evidence: '+bankAnnualResult.value.report.cash.openingEvidence]:[]),...(page.month===bankAnnualResult.value.report.draft.months.at(-1)!.month?['Closing cash evidence: '+bankAnnualResult.value.report.cash.closingEvidence]:[])]:[])]}
 }

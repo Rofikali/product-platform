@@ -1,0 +1,29 @@
+{
+  "id": "acc-67a-ruled-register",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Reviewed bank and simulated register rendering",
+  "baseline": "029257de33de38563bf752ba7aae62b0f6979166",
+  "objective": "Align the form more closely with the handwritten reference without dropping provenance or simulation labels.",
+  "changes": [
+    "Move unused slots above final totals, keeping the full summary on the last part.",
+    "Use grouped monetary headers, centered titles, right-aligned amounts and measured row spacing in A4 image exports.",
+    "Reuse week, month and reference label configuration for the isolated practice book."
+  ],
+  "decisions": [
+    {"decision": "Keep covered and unknown amounts distinct and every review notice visible", "reason": "The owner example informs layout only. It cannot establish accounting activity or authority."},
+    {"decision": "Preserve nine explicit browser headers", "reason": "Every rupee and paise field remains identifiable in the editable and accessible tables."}
+  ],
+  "verification": [
+    {"status": "passed", "claim": "Earlier annual and side-specific renderer baseline", "evidence": "PR #258 at e6272f77 passed six workflows including accounting job 154927606715."},
+    {"status": "pending", "claim": "New ruled form regression", "evidence": "Require ACCOUNTING_RULED_REGISTER_PASS for actual PNG, existing annual A4 and sample PDF checks and exact head CI."}
+  ],
+  "risks": [
+    "Long fields can create more than 24 physical pages. Oversize rows or summary blocks reject.",
+    "Synthetic geometry checks cannot establish physical printer accuracy or official acceptance."
+  ],
+  "rollback": "Revert this change as a unit. No data migration or dependency rollback is needed.",
+  "next": [
+    {"task": "Inspect printed and exported forms", "status": "pending", "owner": "Engineering agent and owner", "acceptance": "Compare both languages, headings, subdivisions, coverage, hashes, totals, practice warnings and long-text continuations. Keep private source documents off CI."}
+  ]
+}

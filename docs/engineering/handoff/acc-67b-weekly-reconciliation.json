@@ -1,32 +1,35 @@
 {
-  "id": "acc-67a-weekly-reconciliation",
+  "id": "acc-67b-weekly-reconciliation",
   "date": "2026-12-18",
   "status": "proposed",
   "scope": "Accounting Platform weekly review and visual digit controls",
-  "baseline": "029257de33de38563bf752ba7aae62b0f6979166",
+  "baseline": "9f4d95e706c85d0c6aa5191ff55a3104133489b7",
   "objective": "Show weekly bank coverage, cash movements, actual meetings and optional planned dates independently.",
   "changes": [
     "Check weekly paise balances and carry reviewed cash through each month.",
     "Show an optional UTC weekday without creating records.",
-    "Apply the shared visual numeral selection to monthly bank registers.",
-    "Anchor monthly closing blocks on the final register rows and keep summaries together in bounded image and PDF output. Use configured weekly and side labels in practice mode."
+    "Apply the shared visual numeral selection to monthly bank registers."
   ],
   "decisions": [
     {
       "decision": "Keep the schedule and weekly comparison out of the exported register",
       "reason": "A plan cannot establish attendance or financial activity. Preserve the 19-row form and all existing evidence."
+    },
+    {
+      "decision": "Use the common ruled renderer from #261",
+      "reason": "Keep the original 19 slots, grouped headers and final summary block without a second competing implementation."
     }
   ],
   "verification": [
     {
-      "status": "pending",
-      "claim": "Candidate checks",
-      "evidence": "Verify ACCOUNTING_WEEKLY_REGISTER_PASS, register selection, source scanner and Docker smoke on this commit in GitHub Actions."
+      "status": "passed",
+      "claim": "Weekly review on the earlier #259 base",
+      "evidence": "PR #260 head f8a66157 passed all six workflows including run 50234189928. Fresh checks required for the combined forms."
     },
     {
       "status": "pending",
-      "claim": "Final summary alignment",
-      "evidence": "Inspect the last receipt and payment rows, continuation cases, practice isolation and 24-page browser PDFs on the final commit."
+      "claim": "Candidate checks",
+      "evidence": "Verify ACCOUNTING_WEEKLY_REGISTER_PASS, register selection, source scanner and Docker smoke on this commit in GitHub Actions."
     }
   ],
   "risks": [

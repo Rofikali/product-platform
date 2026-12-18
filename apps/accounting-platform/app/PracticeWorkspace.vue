@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed,ref,shallowRef,watch,onBeforeUnmount} from 'vue'
 import {generatePracticeBook,PRACTICE_NOTICE,parseRupees,type PracticePage} from '../src/core'
-import {registerHeadings,registerMonthLabel,type BookConfig,asrlmPhysicalColumns,type AsrlmFormat,type ProfileId} from '../src/config'
+import {registerMonthLabel,registerHeadings,type BookConfig,asrlmPhysicalColumns,type AsrlmFormat,type ProfileId} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const practiceError=ref(''),practiceStatus=ref('')
@@ -29,13 +29,12 @@ function createPractice(){
 const practicePages=computed(()=>practiceResult.value?.pages.filter(p=>p.month===practiceMonth.value)??[])
 const practiceMonths=computed(()=>[...new Set(practiceResult.value?.pages.map(p=>p.month)??[])])
 watch(practiceMonth,()=>{practiceEpoch++;practiceImages.value=[];practiceStatus.value=''},{flush:'sync'})
-const sampleMonthLabel=(month:string)=>registerMonthLabel(props.format,month,practiceForm.value.language)
-const sampleHeadings=(page:PracticePage)=>registerHeadings(props.book,practiceResult.value!.headings,page.side,practiceForm.value.language)
+const practiceMonthLabel=(key:string)=>registerMonthLabel(props.format,key,practiceForm.value.language)
 function practiceSheet(p:PracticePage):DocumentImageSheet{
  const result=practiceResult.value!
- return {title:PRACTICE_NOTICE,layout:'annual',datedEntryInk:'blue',
-   ...(p.part===p.parts?{summaryRows:p.side==='receipt'?1 as const:3 as const}:{}),
-   headings:sampleHeadings(p),widths:physicalColumns.value.map(c=>c.width),rows:p.rows,notes:[props.format.organisationTitle+' · '+props.format.bookTitle,result.settings.profile+' · '+sampleMonthLabel(p.month)+' · '+(p.side==='receipt'?'জমা / Receipts':'খৰচ / Payments')+' · Part '+p.part+'/'+p.parts,'Fictitious scenario — no bank statement or actual financial evidence. Not posted.']}
+ return {title:PRACTICE_NOTICE+'\n'+props.format.organisationTitle+' · '+props.format.bookTitle,
+   layout:'annual',datedEntryInk:'blue',footerRows:p.part===p.parts?props.format.sides[p.side].summary.length:0,
+   headings:registerHeadings(props.book,result.headings,p.side,practiceForm.value.language),widths:physicalColumns.value.map(c=>c.width),rows:p.rows,notes:[result.settings.profile+' · '+practiceMonthLabel(p.month)+' · '+(p.side==='receipt'?'জমা / Receipts':'খৰচ / Payments')+' · Part '+p.part+'/'+p.parts,'Fictitious scenario — no bank statement or actual financial evidence. Not posted.']}
 }
 async function exportPracticePdf(monthOnly:boolean){
  const result=practiceResult.value;if(!result||practiceBusy.value)return
@@ -44,7 +43,7 @@ async function exportPracticePdf(monthOnly:boolean){
  try{
    const selected=monthOnly?practicePages.value:result.pages
    const pdf=await renderDocumentPdf(selected.map(practiceSheet),current)
-   if(current()){downloadReport(pdf.blob,'SAMPLE-practice-'+result.settings.profile+'-'+(monthOnly?month:result.start.slice(0,7))+'.pdf');practiceStatus.value='Prepared '+pdf.pageCount+' sample PDF pages.'}
+   if(current()){downloadReport(pdf.blob,'SAMPLE-practice-'+result.settings.profile+'-'+(monthOnly?'month-'+month:result.start.slice(0,7))+'.pdf');practiceStatus.value='Prepared '+pdf.pageCount+' sample PDF pages.'}
  }catch(e){if(current()){practiceError.value=e instanceof Error?e.message:'PRACTICE_PDF';practiceStatus.value=''}}
  finally{practiceBusy.value=false}
 }
@@ -87,10 +86,10 @@ function downloadReport(blob:Blob,filename:string){
         <p><strong>{{practiceResult.notice}}</strong> · {{practiceResult.start}} to {{practiceResult.end}} · {{practiceResult.meetings.length}} scheduled meetings · {{practiceResult.pages.length}} register pages.</p>
         <div class="summary" aria-label="Practice totals"><div>Simulated savings <strong>₹{{money(practiceResult.totals.savings)}}</strong></div><div>Closing cash <strong>₹{{money(practiceResult.totals.cash)}}</strong></div><div>Closing bank <strong>₹{{money(practiceResult.totals.bank)}}</strong></div><div>Outstanding loan <strong>₹{{money(practiceResult.totals.loans)}}</strong></div><div>Interest <strong>₹{{money(practiceResult.totals.interest)}}</strong></div><div>Expenses <strong>₹{{money(practiceResult.totals.expenses)}}</strong></div></div>
         <details><summary>Sample participant balances</summary><div class="table-scroll"><table><thead><tr><th>Fictitious participant</th><th>Savings (₹)</th><th>Loan (₹)</th></tr></thead><tbody><tr v-for="p in practiceResult.participantBalances" :key="p.party"><td>{{p.party}}</td><td>{{money(p.savings)}}</td><td>{{money(p.loan)}}</td></tr></tbody></table></div></details>
-        <label>Practice preview month <select aria-label="Practice preview month" v-model="practiceMonth" :disabled="practiceBusy"><option v-for="m in practiceMonths" :key="m" :value="m">{{sampleMonthLabel(m)}}</option></select></label>
+        <label>Practice preview month <select aria-label="Practice preview month" v-model="practiceMonth" :disabled="practiceBusy"><option v-for="m in practiceMonths" :key="m" :value="m">{{practiceMonthLabel(m)}}</option></select></label>
         <div v-for="p in practicePages" :key="p.side+'-'+p.part" class="bank-register-preview">
-          <p><strong>{{PRACTICE_NOTICE}}</strong> · {{format.organisationTitle}} · {{format.bookTitle}} · {{sampleMonthLabel(p.month)}} · {{p.side==='receipt'?'জমা / Receipts':'খৰচ / Payments'}} · {{p.part}}/{{p.parts}}</p>
-          <div class="table-scroll"><table><caption>{{p.side==='receipt'?'Sample receipts':'Sample payments'}}</caption><thead><tr><th v-for="(h,i) in sampleHeadings(p)" :key="i">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in p.rows" :key="i" :class="{'bank-filled-entry':!!row[0]}"><td v-for="(v,j) in row" :key="j">{{v}}</td></tr></tbody></table></div>
+          <p><strong>{{PRACTICE_NOTICE}}</strong> · {{practiceMonthLabel(p.month)}} · {{p.side==='receipt'?'জমা / Receipts':'খৰচ / Payments'}} · {{p.part}}/{{p.parts}}</p>
+          <div class="table-scroll"><table><caption>{{p.side==='receipt'?'Sample receipts':'Sample payments'}}</caption><thead><tr><th v-for="(h,i) in registerHeadings(book,practiceResult.headings,p.side,practiceForm.language)" :key="i">{{h}}</th></tr></thead><tbody><tr v-for="(row,i) in p.rows" :key="i" :class="{'bank-filled-entry':!!row[0]}"><td v-for="(v,j) in row" :key="j">{{v}}</td></tr></tbody></table></div>
           <button type="button" :disabled="practiceBusy" @click="preparePracticeImage(p,'png')">Prepare sample PNG</button><button type="button" :disabled="practiceBusy" @click="preparePracticeImage(p,'jpeg')">Prepare sample JPG</button>
         </div>
         <button type="button" :disabled="practiceBusy" @click="exportPracticePdf(false)">Download sample annual PDF</button><button type="button" :disabled="practiceBusy" @click="exportPracticePdf(true)">Download sample month PDF</button>

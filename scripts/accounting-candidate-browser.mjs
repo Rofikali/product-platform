@@ -2619,10 +2619,10 @@ try{
  assert.equal(await sampleTables.count(),2);
  assert.equal(await sampleTables.first().locator('tbody tr').count(),19);
  assert.equal(await sampleTables.first().locator('thead th').count(),9);
- assert.match(await sampleTables.first().textContent(),/সাপ্তাহিক জমা/);
- assert.equal(await sampleTables.last().locator('thead th').nth(3).textContent(),'ভাউচাৰ নম্বৰ');
+ assert.match(await sampleTables.first().textContent(),/প্ৰথম সাপ্তাহিক জমা/);
+ assert.equal(await sampleTables.first().locator('tbody tr').last().locator('td').nth(1).textContent(),'মুঠ জমা');
  assert.equal(await sampleTables.last().locator('tbody tr').last().locator('td').nth(1).textContent(),'সৰ্বমুঠ');
- assert.match(await practice.textContent(),/এপ্ৰিল · 2025-04/);
+ assert.equal(await sampleTables.last().locator('thead th').nth(3).textContent(),'ভাউচাৰ নম্বৰ');
  const month=practice.getByLabel('Practice preview month',{exact:true});
  assert.equal(await month.locator('option').count(),12);
  await month.selectOption('2025-05');
@@ -2645,6 +2645,40 @@ try{
  await imageButton.click();
  const imageFile=await practiceImageDownload;
  const png=await readFile(await imageFile.path());assert.equal(png.subarray(1,4).toString(),'PNG');
+ // Check the downloaded PNG itself. A full-width top border, header
+ // baseline and 19 ruled rows should enclose the two money subdivisions.
+ const ruledForm=await page.evaluate(async base64=>{
+   const png=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+   const bitmap=await createImageBitmap(new Blob([png],{type:'image/png'}));
+   const canvas=document.createElement('canvas'),w=canvas.width=bitmap.width,h=canvas.height=bitmap.height;
+   try{
+     const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);
+     const pixels=ctx.getImageData(0,0,w,h).data;
+     const black=(x,y)=>pixels[(y*w+x)*4]<60;
+     const edges=[];let last=-5;
+     for(let y=0;y<h;y++){
+       let hits=0;
+       for(let x=105;x<2375;x+=5)if(black(x,y))hits++;
+       if(hits>=440){if(y-last>2)edges.push(y);last=y;}
+     }
+     const split=[652,829].map(offset=>{
+       const x=Math.round(100+2280*offset/1000);
+       let upper=0,lower=0;
+       for(let y=edges[0]+5;y<edges[1]-5;y++){
+         if(black(x-1,y)||black(x,y)){
+           if(y<edges[0]+50)upper++;
+           else lower++;
+         }
+       }
+       return {upper,lower};
+     });
+     return {w,h,borders:edges.length,bottom:edges.at(-1),split};
+   }finally{bitmap.close();canvas.width=canvas.height=0;}
+ },png.toString('base64'));
+ assert.equal(ruledForm.w,2480);assert.equal(ruledForm.h,3508);
+ assert.equal(ruledForm.borders,21);assert.ok(ruledForm.bottom>3280&&ruledForm.bottom<=3328);
+ assert.ok(ruledForm.split.every(s=>s.upper<25&&s.lower>=40));
+ console.log('ACCOUNTING_RULED_REGISTER_PASS '+JSON.stringify(ruledForm));
  await practice.getByLabel('Weekly savings per participant (₹)',{exact:true}).fill('40');
  assert.equal(await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).count(),0);
  await page.getByRole('button',{name:'Return to bookkeeping',exact:true}).click();
