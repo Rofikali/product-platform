@@ -294,3 +294,7 @@ Based on ACC-64A #256 at b06551b3 with six successful workflows. See apps/accoun
 ### ACC-66A · Bank OCR review and missing page activity (candidate, 2026-12-18)
 
 On ACC-65A #258, see apps/accounting-platform/README.md and docs/engineering/handoff/acc-66a-bank-observations.json. Preserve the initial placed fragments in memory. Show minimum Tesseract scores only on unchanged OCR cells. Never expose digital TSV sentinel scores as confidence. Shortcuts navigate to the five lowest date and money scores. Restore explicitly resets review. Independently verify statement net movement in paise and require a separate source check for pages with no represented transaction. Keep existing full review and all source limits. Require ACCOUNTING_BANK_OBSERVATIONS_PASS and all applicable GitHub workflows. No persistence, production release, model, dependency or hosting changes. Physical acceptance and #236 remain open.
+
+### ACC-67A · Weekly balance review and meeting calendar (candidate, 2026-12-18)
+
+Based on #259 at 029257de. See apps/accounting-platform/README.md and docs/engineering/handoff/acc-67a-weekly-reconciliation.json. Preserve partial coverage and unknowns, separate bank and reviewed cash balances, and distinguish optional weekday plans from evidenced meetings. Monthly visual registers now share annual digit selection. Require ACCOUNTING_WEEKLY_REGISTER_PASS and all applicable CI on the candidate. No posting, persistence, dependencies or deployment. Integration and rights review under #236 and physical acceptance remain open.

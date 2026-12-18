@@ -1590,11 +1590,14 @@ export function registerHeadings(config:BookConfig,headers:readonly string[],sid
 }
 // Only generated dates and amount cells change script. Descriptions (including
 // source narratives), references, folios and all source evidence stay verbatim.
+export function registerDigits(text:string,numerals:'latin'|'as'){
+ return numerals==='as'?text.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]!):text
+}
 export function registerRows(rows:readonly (readonly string[])[],numerals:'latin'|'as'){
  if(numerals!=='latin'&&numerals!=='as')throw Error('FINACLE_REGISTER_NUMERALS')
  if(rows.some(row=>row.length!==9))throw Error('FINACLE_REGISTER_COLUMNS')
  if(numerals==='latin')return rows
- return Object.freeze(rows.map(row=>Object.freeze(row.map((s,i)=>i===0||i>=4?s.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]!):s))))
+ return Object.freeze(rows.map(row=>Object.freeze(row.map((s,i)=>i===0||i>=4?registerDigits(s,numerals):s))))
 }
 export type FinacleAnnualPeriod=Readonly<{startMonth:string;coverageStart:string;coverageEnd:string;coverageConfirmed:boolean}>
 export type FinacleCoverage='covered'|'partial'|'uncovered'
@@ -1605,8 +1608,21 @@ function annualDate(s:string){
  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)throw Error('FINACLE_ANNUAL_DATE')
  return s
 }
+function statementCoverage(start:string,end:string,first:string,last:string):FinacleCoverage{
+ return end<first||start>last?'uncovered':start<=first&&end>=last?'covered':'partial'
+}
 function annualSum(a:number,b:number){
  const n=a+b;if(!Number.isSafeInteger(n)||n<0)throw Error('FINACLE_ANNUAL_TOTAL_BOUNDS');return n
+}
+// Optional weekday comparison only. Never create, shift or infer a meeting.
+export function plannedMeeting(begin:string,finish:string,weekday:number|null){
+ if(weekday===null)return null
+ if(!Number.isInteger(weekday)||weekday<0||weekday>6)throw Error('FINACLE_MEETING_WEEKDAY')
+ const first=new Date(annualDate(begin)+'T00:00:00Z')
+ const last=new Date(annualDate(finish)+'T00:00:00Z')
+ if(finish<begin||last.getTime()-first.getTime()>6*86400000||begin.slice(0,7)!==finish.slice(0,7))throw Error('FINACLE_MEETING_RANGE')
+ first.setUTCDate(first.getUTCDate()+(weekday-first.getUTCDay()+7)%7)
+ return first<=last?first.toISOString().slice(0,10):null
 }
 export function finacleAnnualDraft(statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean){
  if(reviewed!==true||period.coverageConfirmed!==true)throw Error('FINACLE_ANNUAL_REVIEW_REQUIRED')
@@ -1623,7 +1639,7 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    const first=new Date(Date.UTC(year,offset+index,1)).toISOString().slice(0,10)
    const last=new Date(Date.UTC(year,offset+index+1,0)).toISOString().slice(0,10)
    const month=first.slice(0,7),days=Number(last.slice(8))
-   const coverage:FinacleCoverage=end<first||start>last?'uncovered':start<=first&&end>=last?'covered':'partial'
+   const coverage=statementCoverage(start,end,first,last)
    const rows=transactions.filter(t=>t.ledgerDate>=first&&t.ledgerDate<=last)
    let credits=0,debits=0
    for(const t of rows){credits=annualSum(credits,t.depositPaise);debits=annualSum(debits,t.withdrawalPaise)}
@@ -1634,10 +1650,23 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    // total is not a complete-month total. No value is inferred for cash.
    const observed=coverage==='uncovered'?null:rows.at(-1)?.balancePaise??balanceBefore(first)
    if(opening!==null&&closing!==null&&annualSum(opening,credits)!==annualSum(closing,debits))throw Error('FINACLE_ANNUAL_MONTH_BALANCE')
+   let carry=balanceBefore(first)
    const weeks=FINACLE_ANNUAL_POLICY.weekEnds.flatMap((limit,i)=>{
      const from=i*7+1;if(from>days)return []
      const to=Math.min(limit,days)
-     return [Object.freeze({week:i+1,from,to,transactions:Object.freeze(rows.filter(t=>Number(t.ledgerDate.slice(8))>=from&&Number(t.ledgerDate.slice(8))<=to))})]
+     const begin=month+'-'+String(from).padStart(2,'0'),finish=month+'-'+String(to).padStart(2,'0')
+     const status=statementCoverage(start,end,begin,finish)
+     const weekly=rows.filter(t=>t.ledgerDate>=begin&&t.ledgerDate<=finish)
+     const deposits=weekly.reduce((n,t)=>annualSum(n,t.depositPaise),0)
+     const withdrawals=weekly.reduce((n,t)=>annualSum(n,t.withdrawalPaise),0)
+     const before=carry
+     carry=weekly.at(-1)?.balancePaise??before
+     if(annualSum(before,deposits)!==annualSum(carry,withdrawals))throw Error('FINACLE_WEEK_BALANCE')
+     // A partial interval may establish just one of its two boundary balances.
+     return [Object.freeze({week:i+1,from,to,begin,finish,coverage:status,transactions:Object.freeze(weekly),
+       openingBankPaise:status!=='uncovered'&&start<=begin?before:null,
+       closingBankPaise:status!=='uncovered'&&end>=finish?carry:null,
+       depositPaise:status==='uncovered'?null:deposits,withdrawalPaise:status==='uncovered'?null:withdrawals})]
    })
    return Object.freeze({month,first,last,coverage,openingBankPaise:opening,closingBankPaise:closing,lastObservedBankPaise:observed,
      depositPaise:coverage==='uncovered'?null:credits,withdrawalPaise:coverage==='uncovered'?null:debits,
@@ -1723,7 +1752,27 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
      pages.push(Object.freeze({month:m.month,side,part:i+1,parts:chunks.length,coverage:m.coverage,headings,rows:Object.freeze(rows)}))
    }
  }
- return Object.freeze({draft,cash,pages:Object.freeze(pages)})
+ // Keep cash and bank movement totals separate. A confirmed transfer moves
+ // both balances and cannot be summed as external income or expenditure.
+ const weeklyReview=draft.months.map((m,index)=>{
+   const cm=cash?.months[index]
+   let carry=cm?.openingCashPaise??null
+   const weeks=m.weeks.map(w=>{
+     const openingCashPaise:number|null=carry
+     const movements=cm?.movements.filter(t=>t.date>=w.begin&&t.date<=w.finish)
+     const total=(side:AsrlmSide)=>movements?.reduce((n,t)=>t.side===side?annualSum(n,t.amountPaise):n,0)??null
+     const receipts=total('receipt'),payments=total('payment')
+     if(carry!==null&&receipts!==null&&payments!==null){
+       carry=annualSum(carry,receipts)-payments
+       if(carry<0)throw Error('FINACLE_WEEK_CASH')
+     }
+     const meetings=cash?.meetings.filter(t=>t.date>=w.begin&&t.date<=w.finish).map(t=>t.date)??[]
+     return Object.freeze({...w,openingCashPaise,closingCashPaise:carry,receiptCashPaise:receipts,paymentCashPaise:payments,meetings:Object.freeze(meetings)})
+   })
+   if(cm&&carry!==cm.closingCashPaise)throw Error('FINACLE_WEEK_CASH')
+   return Object.freeze({month:m.month,weeks:Object.freeze(weeks)})
+ })
+ return Object.freeze({draft,cash,pages:Object.freeze(pages),weeklyReview:Object.freeze(weeklyReview)})
 }
 
 

@@ -1,0 +1,38 @@
+{
+  "id": "acc-67a-weekly-reconciliation",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Accounting Platform weekly review and visual digit controls",
+  "baseline": "029257de33de38563bf752ba7aae62b0f6979166",
+  "objective": "Show weekly bank coverage, cash movements, actual meetings and optional planned dates independently.",
+  "changes": [
+    "Check weekly paise balances and carry reviewed cash through each month.",
+    "Show an optional UTC weekday without creating records.",
+    "Apply the shared visual numeral selection to monthly bank registers."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the schedule and weekly comparison out of the exported register",
+      "reason": "A plan cannot establish attendance or financial activity. Preserve the 19-row form and all existing evidence."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Candidate checks",
+      "evidence": "Verify ACCOUNTING_WEEKLY_REGISTER_PASS, register selection, source scanner and Docker smoke on this commit in GitHub Actions."
+    }
+  ],
+  "risks": [
+    "Partial statements do not establish full balances. Physical print, representative OCR and integration review remain open."
+  ],
+  "rollback": "Revert this change as a unit. No stored data migration is needed.",
+  "next": [
+    {
+      "task": "Check candidate CI, compare printed Assamese registers and validate original evidence privately.",
+      "status": "pending",
+      "owner": "Engineering agent and owner",
+      "acceptance": "Preserve unknowns, weekday isolation, no automatic posting and full source provenance."
+    }
+  ]
+}

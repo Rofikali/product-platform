@@ -723,6 +723,17 @@ try{
  assert.equal(await previewTables.first().locator('tbody tr').count(),19);
  assert.equal(await previewTables.first().locator('thead th').count(),9);
  assert.match(await previewTables.first().textContent(),/Fifth weekly receipts/);
+ const weeklyPanel=annualBank.locator('details[aria-label="Weekly reconciliation"]');
+ await weeklyPanel.locator('summary').click();
+ assert.equal(await weeklyPanel.locator('li').count(),5);
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/₹100.00 \+ ₹25.00 − ₹0.00 → ₹125.00/);
+ const weekdayPicker=weeklyPanel.getByLabel('Planned meeting weekday',{exact:true});
+ await weekdayPicker.selectOption({label:'Thursday'});
+ assert.ok((await weeklyPanel.locator('li').last().textContent()).includes('Planned meeting · 29/02/24'));
+ assert.doesNotMatch(await weeklyPanel.textContent(),/Recorded meetings/);
+ await weekdayPicker.selectOption({label:'Friday'});
+ assert.doesNotMatch(await weeklyPanel.locator('li').last().textContent(),/Planned meeting/);
+ assert.doesNotMatch(await previewTables.first().textContent(),/Planned meeting/);
  const annualDownload=page.waitForEvent('download',{timeout:120000});
  await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
  const annualFile=await annualDownload;
@@ -756,6 +767,9 @@ try{
  assert.deepEqual(cancelledDownloads,[]);
  await page.getByLabel('Field language').selectOption('as');
  await numeralPicker.selectOption('as');
+ assert.ok((await weeklyPanel.locator('li').first().textContent()).includes('₹১০০.০০ + ₹২৫.০০ − ₹০.০০ → ₹১২৫.০০'));
+ assert.match(await register.textContent(),/ফেব্ৰুৱাৰী|মাৰ্চ/);
+ assert.match(await register.textContent(),/২৫\.০০|১০\.০০/);
  assert.match(await monthPicker.locator('option[value="2024-02"]').textContent(),/ফেব্ৰুৱাৰী/);
  assert.equal(await previewTables.first().locator('thead th').nth(3).textContent(),'ৰচিদ নম্বৰ');
  assert.equal(await previewTables.last().locator('thead th').nth(3).textContent(),'ভাউচাৰ নম্বৰ');
@@ -782,6 +796,7 @@ try{
  await monthPicker.selectOption('2024-02');
  assert.equal(await asDeposit.locator('td').last().textContent(),'25.00');
  await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-30');
+ assert.equal(await weeklyPanel.count(),0);
  assert.equal(await sidePicker.count(),0);
  console.log('ACCOUNTING_REGISTER_SELECTION_PASS '+JSON.stringify({annualPages:annualPdfPages.count,sideInk,cancelledDownloads:cancelledDownloads.length,reviewRevoked:true,publicationAuthorized:false}));
  assert.equal(await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).count(),0);
@@ -831,6 +846,10 @@ try{
  await meetings.getByLabel('Meeting attendance 1',{exact:true}).fill('12');
  await cashReview.check();
  await monthPicker.selectOption('2024-01');
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/Recorded meetings · 01\/01\/24/);
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/Cash · ₹100.00 \+ ₹20.00 − ₹0.00 → ₹120.00/);
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/Outside coverage/);
+ console.log('ACCOUNTING_WEEKLY_REGISTER_PASS '+JSON.stringify({leapWeeks:5,actualMeeting:true,plannedOnly:true,assameseDigits:true,reviewRevoked:true,publicationAuthorized:false}));
  assert.ok((await previewTables.allTextContents()).some(t=>t.includes('M01')));
  console.log('ACCOUNTING_VERIFIED_MEETINGS_PASS — explicit meeting evidence and linked participant activity, review revocation and no inferred collection');
  await monthPicker.selectOption('2024-02');
