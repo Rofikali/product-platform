@@ -1010,3 +1010,7 @@ ACC-69B accompanies the above candidate. Preserve partial coverage, flag movemen
 ### ACC-70 · Statement header suggestions and row order (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-70-statement-extraction.json. A validated positioned PDF opens in review on upload. Retain explicit review of the source, printed controls and date range. Use only original header words for summary suggestions. Offer the opposite ledger order only after validating every row both ways. Require ACCOUNTING_BANK_HEADER_REVIEW_PASS and ACCOUNTING_BANK_ORDER_ASSIST_PASS alongside annual, OCR and Docker checks. No new service, model, persistence or deployment. Keep #236 open.
+
+### ACC-71 · Monthly and weekly reconciliation PDFs (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-71-reconciliation-pdf.json. Preserve the annual registers. Separate A4 summaries show bank activity and optional verified cash. Exclude confirmed internal transfers from both sides of the combined view. Never fill in uncovered activity. Require ACCOUNTING_RECONCILIATION_PDF_PASS, source and browser regression tests, and Docker acceptance. No extra dependencies, storage, paid processing or deployment. Review #236 separately.

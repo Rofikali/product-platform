@@ -807,6 +807,16 @@ try{
  await numeralPicker.selectOption('as');
  assert.match(await annualScope.textContent(),/সম্পূৰ্ণ ২ · আংশিক ০ · তথ্য নাই ১০/);
  console.log('ACCOUNTING_ANNUAL_SCOPE_PASS — disjoint year blocked, partial overlap, excluded movements, selected year and Assamese digits');
+ const getBalancePdf=async(name,filename,expected)=>{
+   const ready=page.waitForEvent('download',{timeout:120000});
+   await annualBank.getByRole('button',{name,exact:true}).click();
+   const file=await ready;
+   assert.equal(file.suggestedFilename(),filename);
+   const pages=await inspectRegisterPdf(await readFile(await file.path()));
+   assert.equal(pages.length,expected);
+   assert.ok(pages.every(p=>p.hasImage&&Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3));
+ };
+ await getBalancePdf('মাহিলী হিচাপৰ PDF','reconciliation-annual-2024-01.pdf',1);
  assert.ok((await weeklyPanel.locator('li').first().textContent()).includes('₹১০০.০০ + ₹২৫.০০ − ₹০.০০ → ₹১২৫.০০'));
  assert.match(await register.textContent(),/ফেব্ৰুৱাৰী|মাৰ্চ/);
  assert.match(await register.textContent(),/২৫\.০০|১০\.০০/);
@@ -911,8 +921,12 @@ try{
    try{return (await task.promise).numPages}finally{await task.destroy()}
  },cashPdf.toString('base64'));
  assert.equal(cashPageCount,2);
+ await getBalancePdf('Download selected month weekly reconciliation PDF','reconciliation-2024-03.pdf',3);
+ await getBalancePdf('Download monthly reconciliation PDF','reconciliation-annual-2024-01.pdf',3);
  await cashPanel.getByLabel('Verified closing cash (₹)',{exact:true}).fill('106');
  assert.equal(await cashReview.isChecked(),false);
+ assert.equal(await annualBank.getByRole('button',{name:/reconciliation PDF/}).count(),0);
+ console.log('ACCOUNTING_RECONCILIATION_PDF_PASS — Assamese bank only, monthly and weekly cash with transfers, independent A4 image checks and revocation');
  assert.equal(await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).count(),0);
  await cashReview.check();
  assert.match(await annualBank.getByRole('alert').textContent(),/CASH_CLOSING_BALANCE/);

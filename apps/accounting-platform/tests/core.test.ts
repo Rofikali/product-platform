@@ -1,4 +1,4 @@
-import {checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1611,6 +1611,32 @@ test('reviewed cash supplement links contra once, preserves bank facts and recon
  assert.deepEqual(feb.rows[0]!.slice(4),['22','00','','',''])
  const bankOnly=finacleAnnualPages(f,statement,period,true)
  assert.equal(bankOnly.cash,null);assert.ok(bankOnly.pages.every(p=>p.rows.every(r=>r[4]===''&&r[5]==='')))
+ const combinedReport=finacleAnnualPages(f,statement,period,true,'en',{},supplement)
+ const summary=balanceSheets(combinedReport,null,'en','latin','Test SHG 1')
+ assert.equal(summary.length,3)
+ assert.ok(summary.every(sheet=>sheet.rows.length===13&&sheet.title.includes('Test SHG 1')&&sheet.notes.some(n=>n.includes(statement.sourceSha256))))
+ assert.deepEqual(summary[0]!.rows[0],['2025-01','Full','100.00','10.00','20.00','90.00'])
+ assert.deepEqual(summary[1]!.rows[0],['2025-01','Full','10.00','25.00','13.00','22.00'])
+ assert.deepEqual(summary[2]!.rows[0],['2025-01','Full','110.00','5.00','3.00','112.00'])
+ assert.deepEqual(summary[2]!.rows.at(-1),['Period','Full','110.00','5.00','3.00','112.00'])
+ assert.ok(summary[2]!.notes.some(n=>n.includes('Synthetic opening')))
+ const weekly=balanceSheets(combinedReport,'2025-01','en','latin','')
+ assert.deepEqual(weekly[2]!.rows[0],['1–7','Full','110.00','5.00','0.00','115.00'])
+ assert.deepEqual(weekly[2]!.rows[1],['8–14','Full','115.00','0.00','3.00','112.00'])
+ assert.deepEqual(weekly[2]!.rows.at(-1),summary[2]!.rows.at(-1))
+ const incompleteSheets=balanceSheets(incomplete,null,'en','latin','')
+ assert.deepEqual(incompleteSheets.map(sheet=>sheet.rows.length),[12,13,12])
+ assert.deepEqual(incompleteSheets[2]!.rows[1],['2025-02','None','—','—','—','—'])
+ const partialWeek=balanceSheets(finacleAnnualPages(f,statement,{...period,coverageStart:'2025-01-03'},true,'en',{},supplement),'2025-01','en','latin','')
+ assert.deepEqual(partialWeek[0]!.rows[0],['1–7','Partial','—','0.00','20.00','80.00'])
+ assert.deepEqual(partialWeek[2]!.rows[0],['1–7','Partial','—','—','—','—'])
+ assert.deepEqual(partialWeek[2]!.rows[1],weekly[2]!.rows[1])
+ const bankSheets=balanceSheets(bankOnly,'2025-02','as','as','Test SHG 1')
+ assert.equal(bankSheets.length,1);assert.equal(bankSheets[0]!.rows.length,5)
+ assert.equal(bankSheets[0]!.rows[0]![2],'৯০.০০')
+ assert.ok(bankSheets[0]!.title.includes('Test SHG 1'))
+ assert.throws(()=>balanceSheets(bankOnly,'2026-01','en','latin',''),/EXPORT_SELECTION/)
+ assert.equal(JSON.stringify([statement,supplement]),before)
 })
 
 

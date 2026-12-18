@@ -9,7 +9,7 @@ import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
 import BankReviewPanel from './BankReviewPanel.vue'
-import {annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankReviewTargets,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {annualRegisterNotes,balanceSheets,annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankReviewTargets,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,statementHints,checkFinacleSource,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -227,8 +227,7 @@ async function printBankAnnual(){
 function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
  return {title:asrlmOrganisationLabel.value+'\n'+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+monthLabel(page.month)+(bankNameLabel.value?' · '+bankNameLabel.value:''),
    layout:'annual',footerRows:page.part===page.parts?(page.side==='receipt'?2:3):0,headings:bankHeadings(page.headings,page.side),widths:physicalColumns.map(c=>c.width),rows:annualRows(page),datedEntryInk:'blue',
-   notes:[bankAnnualResult.value.report?.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+(bankAnnualResult.value.report?.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
-   'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(bankAnnualResult.value.report?.cash?[...(page.month===bankAnnualResult.value.report.draft.months[0]!.month?['Opening cash evidence: '+bankAnnualResult.value.report.cash.openingEvidence]:[]),...(page.month===bankAnnualResult.value.report.draft.months.at(-1)!.month?['Closing cash evidence: '+bankAnnualResult.value.report.cash.closingEvidence]:[])]:[])]}
+   notes:annualRegisterNotes(bankAnnualResult.value.report!,page,annualCoverageLabel(page))}
 }
 const partyReportId=ref(''),partyReportStatus=ref('')
 watch(bankAnnualResult,()=>{partyReportId.value='';partyReportStatus.value=''},{flush:'sync'})
@@ -263,7 +262,7 @@ function cancelAnnualPdf(){
  clearDocumentImages()
  bankAnnualExportStatus.value='PDF cancelled. No file downloaded.'
 }
-async function downloadBankAnnualPdf(monthOnly:boolean){
+async function downloadBankAnnualPdf(monthOnly:boolean,summary=false){
  const result=bankAnnualResult.value.report
  if(!result||uploadBusy.value||imageExportBusy.value)return
  const month=bankAnnualMonth.value,side=annualPdfSide.value
@@ -271,12 +270,12 @@ async function downloadBankAnnualPdf(monthOnly:boolean){
  imageExportBusy.value=true;annualPdfRunning.value=true;bankError.value=''
  const current=()=>bankAnnualResult.value.report===result&&imageExportEpoch===epoch&&annualPdfSide.value===side&&(!monthOnly||bankAnnualMonth.value===month)
  try{
-   const selected=selectAnnualSheets(result.pages,monthOnly?month:null,side)
-   const progress=(done:number,total:number)=>{if(current())bankAnnualExportStatus.value='Preparing PDF · '+done+' / '+total+' register sheets'}
+   const selected=summary?balanceSheets(result,monthOnly?month:null,language.value,annualNumerals.value,bankNameLabel.value):selectAnnualSheets(result.pages,monthOnly?month:null,side).map(bankAnnualSheet)
+   const progress=(done:number,total:number)=>{if(current())bankAnnualExportStatus.value='Preparing PDF · '+done+' / '+total+(summary?' summary sheets':' register sheets')}
    progress(0,selected.length)
-   const pdf=await renderDocumentPdf(selected.map(bankAnnualSheet),current,progress)
+   const pdf=await renderDocumentPdf(selected,current,progress)
    if(!current())return
-   downloadReport(pdf.blob,(result.cash?'cash-supplemented-':'bank-derived-')+(monthOnly?month:'annual-'+bankAnnualStart.value)+(side==='both'?'':'-'+side)+'-draft.pdf')
+   downloadReport(pdf.blob,summary?'reconciliation-'+(monthOnly?month:'annual-'+bankAnnualStart.value)+'.pdf':(result.cash?'cash-supplemented-':'bank-derived-')+(monthOnly?month:'annual-'+bankAnnualStart.value)+(side==='both'?'':'-'+side)+'-draft.pdf')
    bankAnnualExportStatus.value='Prepared '+pdf.pageCount+' A4 PDF pages.'
  }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_PDF';bankAnnualExportStatus.value=''}}
  finally{annualPdfRunning.value=false;imageExportBusy.value=false}
@@ -1940,6 +1939,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
                 <button type="button" :disabled="imageExportBusy||uploadBusy" @click="prepareBankAnnualImage(page,'png')">Prepare annual page PNG</button>
                 <button type="button" :disabled="imageExportBusy||uploadBusy" @click="prepareBankAnnualImage(page,'jpeg')">Prepare annual page JPG</button>
               </div>
+              <button type="button" :disabled="imageExportBusy||uploadBusy" @click="downloadBankAnnualPdf(false,true)">{{language==='as'?'মাহিলী হিচাপৰ PDF':'Download monthly reconciliation PDF'}}</button>
+              <button type="button" :disabled="imageExportBusy||uploadBusy" @click="downloadBankAnnualPdf(true,true)">{{language==='as'?'সাপ্তাহিক হিচাপৰ PDF':'Download selected month weekly reconciliation PDF'}}</button>
               <label>PDF sides <select aria-label="PDF sides" v-model="annualPdfSide" :disabled="imageExportBusy">
                 <option value="both">Both · জমা আৰু খৰচ</option>
                 <option v-for="side in sides" :key="side" :value="side">{{asrlm.sides[side].english}} · {{asrlm.sides[side].title}}</option>
@@ -1949,7 +1950,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
               <button v-if="annualPdfRunning" type="button" @click="cancelAnnualPdf">Cancel PDF</button>
               <p v-if="bankAnnualExportStatus" role="status">{{bankAnnualExportStatus}}</p>
               <button type="button" :disabled="imageExportBusy||uploadBusy" @click="printBankAnnual">Print annual draft / Save as PDF</button>
-              <p>The PDF side selection applies to downloads only. Preview and print include both sides. Direct PDFs contain local page images without selectable text. Long entries may require additional pages. Physical print acceptance is separate.</p>
+              <p>Reconciliation PDFs include both sides. The side selector applies only to register PDFs. Preview and print include both sides. Direct PDFs contain local page images without selectable text. Long entries may require additional pages. Physical print acceptance is separate.</p>
             </template>
           </section>
         </div>

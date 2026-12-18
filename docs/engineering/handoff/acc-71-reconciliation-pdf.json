@@ -1,0 +1,14 @@
+{
+ "id":"acc-71-reconciliation-pdf",
+ "date":"2026-12-18",
+ "status":"proposed",
+ "scope":"Separate monthly and weekly SHG and VO reconciliation summaries",
+ "baseline":"5823a7d40a5e96199df3271339e8546ae34e21ea",
+ "objective":"Enable independent verification of balances without adding sheets to the annual cash book.",
+ "changes":["Export 12 monthly periods or one month of weekly balances.","Show verified cash and gross bank movement separately. Eliminate linked transfers once per side from the combined summary.","Withhold combined amounts and period totals when coverage is insufficient."],
+ "decisions":[{"decision":"Retain the original register as a separate download.","reason":"A balance summary and the 24 logical form sheets serve different review needs."}],
+ "verification":[{"status":"pending","claim":"Combined candidate","evidence":"Require ACCOUNTING_RECONCILIATION_PDF_PASS plus existing register and cancellation checks, browser OCR, domain tests and Docker loopback."}],
+ "risks":["Unclassified movements may remain. Transfer removal depends on verified links.","No real document, print or deployment acceptance. Review #236 remains open."],
+ "rollback":"Revert the reconciliation download changes as a unit. No stored data changes.",
+ "next":[{"task":"Verify synthetic reports and approved physical print","status":"pending","owner":"Engineering agent and owner","acceptance":"No doubled transfers, no partial period assumed complete, summaries and registers download separately."}]
+}

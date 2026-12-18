@@ -1750,7 +1750,7 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
  const partial=months.filter(m=>m.coverage==='partial').length
  const coverage=Object.freeze({covered,partial,uncovered:12-covered-partial,
    excludedCount:draft.transactionCount-count,excludedDeposits:draft.depositPaise-deposits,excludedWithdrawals:draft.withdrawalPaise-withdrawals})
- return Object.freeze({period:Object.freeze({...period}),sourceSha256:draft.sourceSha256,months:Object.freeze(months),coverage,
+ return Object.freeze({period:Object.freeze({...period}),sourceSha256:draft.sourceSha256,pdfPages:draft.pdfPages,months:Object.freeze(months),coverage,
    depositPaise:deposits,withdrawalPaise:withdrawals,transactionCount:count,postingAuthorized:false as const,completeCashBook:false as const})
 }
 export function annualScopeLabel(draft:ReturnType<typeof finacleAnnualDraft>,language:'as'|'en',numerals:'latin'|'as'){
@@ -2342,4 +2342,76 @@ export function checkFinacleSource(input:BankCheckInput){
    }
    return {ok:false as const,error,target:target&&target<=lines.length?target:null,alternative}
  }
+}
+
+type AnnualReview=ReturnType<typeof finacleAnnualPages>
+export function annualRegisterNotes(report:AnnualReview,page:FinacleAnnualPage,coverage:string){
+ return [report.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',coverage,'Part '+page.part+'/'+page.parts+(report.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
+   'Source SHA-256: '+report.draft.sourceSha256,...(report.draft.pdfPages??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(report.cash?[...(page.month===report.draft.months[0]!.month?['Opening cash evidence: '+report.cash.openingEvidence]:[]),...(page.month===report.draft.months.at(-1)!.month?['Closing cash evidence: '+report.cash.closingEvidence]:[])]:[])]
+}
+
+// These are separate reconciliation sheets. Never change the register rows.
+// An internal transfer contributes equal amounts to the two gross sides.
+// Subtract its value once on each side, only for verified linked records.
+type BalanceLine=Readonly<{label:string;coverage:FinacleCoverage;opening:number|null;incoming:number|null;outgoing:number|null;closing:number|null}>
+export function balanceSheets(report:AnnualReview,month:string|null,language:'en'|'as',numerals:'latin'|'as',organisation:string){
+ const {draft,cash}=report
+ const tr=(en:string,as:string)=>language==='as'?as:en
+ const display=(s:string)=>registerDigits(s,numerals)
+ const money=(n:number|null)=>n===null?'—':display(Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0'))
+ const coverage={covered:tr('Full','সম্পূৰ্ণ'),partial:tr('Partial','আংশিক'),uncovered:tr('None','তথ্য নাই')}
+ const byMonth=month===null
+ const selected=byMonth?null:report.weeklyReview.find(m=>m.month===month)
+ if(!byMonth&&!selected)throw Error('FINACLE_EXPORT_SELECTION')
+ const bank:BalanceLine[]=[],physical:BalanceLine[]=[],combined:BalanceLine[]=[]
+ const periods=selected?selected.weeks.map(w=>({
+   label:w.from+'–'+w.to,from:w.begin,to:w.finish,b:w,
+   c:cash?{openingCashPaise:w.openingCashPaise!,receiptPaise:w.receiptCashPaise!,paymentPaise:w.paymentCashPaise!,closingCashPaise:w.closingCashPaise!}:null
+ })):draft.months.map((m,i)=>({label:m.month,from:m.first,to:m.last,b:m,c:cash?.months[i]??null}))
+ const linked=cash?.movements.filter(t=>t.kind==='contra')??[]
+ for(const {label,from,to,b,c} of periods){
+   bank.push({label,coverage:b.coverage,opening:b.openingBankPaise,incoming:b.depositPaise,outgoing:b.withdrawalPaise,closing:b.closingBankPaise})
+   if(!c)continue
+   physical.push({label,coverage:'covered',opening:c.openingCashPaise,incoming:c.receiptPaise,outgoing:c.paymentPaise,closing:c.closingCashPaise})
+   if(b.coverage!=='covered'){
+     combined.push({label,coverage:b.coverage,opening:null,incoming:null,outgoing:null,closing:null})
+     continue
+   }
+   const transfers=linked.reduce((n,t)=>t.date>=from&&t.date<=to?annualSum(n,t.amountPaise):n,0)
+   const opening=annualSum(b.openingBankPaise!,c.openingCashPaise)
+   const closing=annualSum(b.closingBankPaise!,c.closingCashPaise)
+   const incoming=annualSum(b.depositPaise!,c.receiptPaise)-transfers
+   const outgoing=annualSum(b.withdrawalPaise!,c.paymentPaise)-transfers
+   if(incoming<0||outgoing<0||closing-opening!==incoming-outgoing)throw Error('FINACLE_COMBINED_BALANCE')
+   combined.push({label,coverage:'covered',opening,incoming,outgoing,closing})
+ }
+ const range=periods[0]!.from+' – '+periods.at(-1)!.to
+ const sheet=(title:string,lines:BalanceLine[],note:string,includeCash=false)=>{
+   const full=lines.every(r=>r.coverage==='covered')
+   const totals=(key:'incoming'|'outgoing')=>lines.reduce((n,r)=>annualSum(n,r[key]!),0)
+   const rows=lines.map(r=>[display(r.label),coverage[r.coverage],money(r.opening),money(r.incoming),money(r.outgoing),money(r.closing)])
+   if(full){
+     const opening=lines[0]!.opening!,closing=lines.at(-1)!.closing!,incoming=totals('incoming'),outgoing=totals('outgoing')
+     if(closing-opening!==incoming-outgoing||lines.some((r,i)=>i>0&&lines[i-1]!.closing!==r.opening))throw Error('FINACLE_SUMMARY_BALANCE')
+     rows.push([tr('Period','সময়ছোৱা'),coverage.covered,money(opening),money(incoming),money(outgoing),money(closing)])
+   }
+   return {
+     title:title+' · '+display(range)+(organisation?'\n'+organisation:''),
+     headings:[byMonth?tr('Month','মাহ'):tr('Days','দিন'),tr('Coverage','তথ্য'),tr('Opening','আৰম্ভণি'),tr('Receipts','জমা'),tr('Payments','খৰচ'),tr('Closing','শেষৰ বাকী')],
+     widths:[15,13,18,18,18,18],rows,
+     notes:[
+       tr('Draft · INR · — unknown. Period totals require full coverage.','খচৰা · টকা · — অজ্ঞাত। সম্পূৰ্ণ তথ্য থাকিলেহে সময়ছোৱাৰ মুঠ দেখুওৱা হয়।'),
+       note+' · '+tr('Bank dates','বেংকৰ তাৰিখ')+' '+display(draft.period.coverageStart+' – '+draft.period.coverageEnd),
+       'Source SHA-256: '+draft.sourceSha256,
+       ...(draft.pdfPages??[]).map(p=>'PDF '+p.pageIndex+'/'+p.pageCount+' · PNG SHA-256: '+p.pngSha256),
+       ...(cash&&includeCash?[tr('Annual opening cash evidence','বছৰৰ আৰম্ভণিৰ নগদৰ প্ৰমাণ')+' · '+cash.openingEvidence,tr('Annual closing cash evidence','বছৰৰ শেষৰ নগদৰ প্ৰমাণ')+' · '+cash.closingEvidence]:[])
+     ]
+   }
+ }
+ const sheets=[sheet(tr('Bank','বেংক'),bank,tr('Gross bank activity. Partial rows show recorded movements only.','বেংকৰ মুঠ লেনদেন। আংশিক শাৰীত কেৱল নথিভুক্ত লেনদেন দেখুওৱা হৈছে।'))]
+ if(cash){
+   sheets.push(sheet(tr('Cash','নগদ'),physical,tr('Reviewed cash including transfers.','স্থানান্তৰসহ পৰীক্ষিত নগদ লেনদেন।'),true))
+   sheets.push(sheet(tr('Cash and bank','নগদ আৰু বেংক'),combined,tr('Excludes confirmed internal transfers. Unclassified movements remain.','নিশ্চিত আভ্যন্তৰীণ স্থানান্তৰ বাদ দিয়া হৈছে। শ্ৰেণী নিৰ্ধাৰণ নকৰা লেনদেন আছে।'),true))
+ }
+ return sheets
 }
