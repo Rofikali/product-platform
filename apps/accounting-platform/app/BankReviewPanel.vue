@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,shallowRef,watch} from 'vue'
-import {type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
+import {type BankPage,type FinaclePreprocessMode,type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
 type EditLine={page:number;cells:string[];observed?:BankObservation}
 const bankLines=defineModel<EditLine[]>("bankLines",{required:true})
 const props=defineProps<{
  hints:StatementHints
  bankProjection:ReturnType<typeof projectFinacleBankDraft>|null
- bankPages:readonly {sourceBlob?:Blob;retryNotice?:string;recognition?:string}[]
+ bankPages:readonly BankPage[]
  problem:StatementProblem|null
  bankErrorLine:number|null
  bankReviewSpans:readonly {firstLine:number;lastLine:number}[]
@@ -17,7 +17,13 @@ const props=defineProps<{
  uploadBusy:boolean
  imageExportBusy:boolean
 }>()
-const emit=defineEmits<{invalidate:[];reread:[index:number,column:number];particulars:[index:number,value:string];review:[value:boolean]}>()
+const emit=defineEmits<{
+ layout:[index:number,kind:'first'|'continuation']
+ suggest:[index:number]
+ project:[index:number]
+ retry:[index:number,mode:FinaclePreprocessMode]
+ restore:[index:number]
+ invalidate:[];reread:[index:number,column:number];particulars:[index:number,value:string];review:[value:boolean]}>()
 const labelLanguages=computed(()=>props.language==='as'?['as','en'] as const:['en','as'] as const)
 const dismissed=ref(new Set<number>())
 watch(()=>props.bankProjection,()=>dismissed.value.clear(),{flush:'sync'})
@@ -135,6 +141,25 @@ function resetSearch(){
 watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
 </script>
 <template>
+      <div v-for="(page,index) in bankPages" :key="page.digest">
+        <h3>Source page {{index+1}} — {{page.name}}</h3><p>Recognition: {{page.recognition==='pdf-text'?'PDF text layer (not OCR confidence)':'Local OCR'}}</p>
+        <img :src="page.preview" :alt="'Bank statement source page '+(index+1)" class="document-preview">
+        <details><summary>Adjust transaction-table boundaries</summary><p>Coordinates are thousandths of the normalized image. Adjust only after comparing the source. Applying replaces this page's editable fragments, without rerunning recognition.</p><p v-if="page.headerTop!==null">Candidate table header boundary: {{page.headerTop}} / 1000. Compare against the first transaction; this is not verified.</p><button type="button" :disabled="uploadBusy" @click="emit('layout',index,'first')">Use scanned first-page layout</button><button type="button" :disabled="uploadBusy" @click="emit('layout',index,'continuation')">Use scanned continuation layout</button><button v-if="page.recognition==='ocr'" type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('suggest',index)">Suggest header column boundaries</button>
+          <label>Top <input v-model.number="page.top" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
+          <label>Bottom <input v-model.number="page.bottom" type="number" min="0" max="1000" :disabled="uploadBusy"></label>
+          <label>Eight column edges <input v-model="page.edges" :disabled="uploadBusy"></label>
+          <label v-if="page.recognition!=='pdf-text'">Row tilt (degrees) <input v-model.number="page.rowTiltDegrees" type="number" min="-3" max="3" step="0.1" :disabled="uploadBusy"></label><p v-if="page.recognition!=='pdf-text'">Optional: use the visible row angle, positive when text descends to the right. Changes grouping only, not text or columns. Reproject and compare every cell; prior edits on this page are replaced.</p>
+          <button type="button" :disabled="uploadBusy" @click="emit('project',index)">Reproject page {{index+1}}</button>
+        </details>
+        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('retry',index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('retry',index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy||!page.rowTiltDegrees" @click="emit('retry',index,'deskew-contrast')">Retry deskew and contrast OCR</button><p>Deskew uses the entered row angle, fits the whole image and resets row tilt to zero on success. Check column boundaries again; original preview stays unchanged.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('restore',index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
+        <details v-if="page.initial?.length">
+          <summary>Initial extraction · page {{index+1}} · {{page.initial.length}} lines</summary>
+          <p>Before edits, retries or boundary changes. Compare with the source image. Column order follows the review table.</p>
+          <ol :data-testid="'bank-initial-'+index"><li v-for="item in page.initial" :key="item.line">{{item.cells.map(v=>v||'—').join(' | ')}}</li></ol>
+        </details>
+        <p v-if="page.unplaced.length">Unplaced words: {{page.unplaced.join(' · ')}}. Compare and restore any missing source fields below.</p>
+      </div>
+   <slot name="headers"/>
         <p v-if="bankPages.some(p=>p.recognition==='ocr')">OCR scores show the lowest word confidence in each cell (0–100). Check every value against the image, including high scores. Edits are compared with the latest projection.</p>
         <div v-if="bankTargets.length" role="region" aria-label="OCR review shortcuts">
           <p>Lowest scores for unchanged dates and amounts (up to five)</p>

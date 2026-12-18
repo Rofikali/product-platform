@@ -1293,6 +1293,7 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
 
 // Keep immutable observations separate from editable fragments. The digital
 // adapter uses a synthetic TSV sentinel, which must never become an OCR score.
+export type BankPage={initial?:readonly BankObservation[];name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
 export type BankObservation=Readonly<{page:number;line:number;cells:readonly string[];scores:readonly (number|null)[]|null}>
 export function bankObservations(fragments:readonly FinacleLine[],scores:readonly (readonly (number|null)[])[]|null){
  if(scores!==null&&scores.length!==fragments.length)throw Error('FINACLE_SCORE_SHAPE')
@@ -2043,19 +2044,33 @@ export function finacleDigitalBatch(pages:readonly (FinacleDigitalPage|null)[],s
  try{
    const candidates=pages.map((p,i)=>finacleDigitalPage(p!,i+1))
    const headers=candidates.flatMap(p=>p.headers)
+   const match=matchedBankDraft(sourceSha256,candidates,headers)
+   return match?Object.freeze({pages:Object.freeze(candidates),...match}):null
+ }catch{return null}
+}
+
+// Both extraction paths must account for every page and agree with the
+// labelled header amounts. A match is a shortcut to review, never approval.
+export function matchedBankDraft(sourceSha256:string,pages:readonly {fragments:readonly FinacleLine[];unplaced?:readonly string[]}[],headers:readonly FinacleHeaderCandidate[]){
+ if(!pages.length||pages.length>BANK_PDF_PAGE_LIMIT||pages.some((p,i)=>p.unplaced?.length||!p.fragments.length||p.fragments.some(line=>line.page!==i+1)))return null
+ try{
+   if(headers.some(c=>!Number.isInteger(c.page)||c.page<1||c.page>pages.length||finacleCreditAmount(c.raw,'Cr')!==c.paise))return null
    const balance=(kind:'opening'|'closing')=>{
      const values=headers.filter(c=>c.kind===kind)
-     if(!values.length||new Set(values.map(c=>c.paise)).size!==1)throw Error('FINACLE_DIGITAL_BALANCE_LABEL')
+     if(!values.length||new Set(values.map(c=>c.paise)).size!==1)throw Error('FINACLE_BALANCE_LABEL')
      return values[0]!
    }
    const opening=balance('opening'),closing=balance('closing')
-   const fragments=candidates.flatMap(c=>c.fragments),assembled=assembleFinacleLineReview(fragments,pages.length)
-   if(!assembled.rows.length||new Set(assembled.rows.map(r=>JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise]))).size!==assembled.rows.length)throw Error('FINACLE_DIGITAL_DUPLICATE')
+   const {rows}=assembleFinacleLineReview(pages.flatMap(p=>p.fragments),pages.length)
+   if(!rows.length)return null
    const orders=(['newest-first','oldest-first'] as const).filter(order=>{
-     try{projectFinacleBankDraft({sourceSha256,pageCount:pages.length,order,openingBankPaise:opening.paise,closingBankPaise:closing.paise,rows:assembled.rows});return true}catch{return false}
+     try{
+       const draft=projectFinacleBankDraft({sourceSha256,pageCount:pages.length,order,openingBankPaise:opening.paise,closingBankPaise:closing.paise,rows})
+       return !draft.duplicateCandidates.length&&!draft.pagesWithoutRows.length
+     }catch{return false}
    })
-   if(!orders.length||(orders.length>1&&assembled.rows.length>1))throw Error('FINACLE_DIGITAL_RECONCILIATION')
-   return Object.freeze({pages:Object.freeze(candidates),opening,closing,order:orders[0]!,transactionCount:assembled.rows.length,reviewRequired:true as const})
+   if(!orders.length||(orders.length>1&&rows.length>1))return null
+   return Object.freeze({opening,closing,order:orders[0]!,transactionCount:rows.length,reviewRequired:true as const})
  }catch{return null}
 }
 

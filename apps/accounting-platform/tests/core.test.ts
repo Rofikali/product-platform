@@ -1,7 +1,7 @@
 import {reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
-import {finacleDigitalBatch} from '../src/config.ts'
+import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
 import test from 'node:test'
 import {plannedMeeting,bankReviewTargets,bankObservations,registerMonthLabel,registerRows,registerHeadings,selectAnnualSheets,finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
@@ -2165,4 +2165,25 @@ test('diagnostics compare consecutive balances in ledger order without changing 
  assert.equal(gaps.length,51)
  assert.deepEqual(reviewWindow(gaps,2).items[0]?.line,{previous:50,line:51,variance:-100})
  assert.equal(JSON.stringify(input),before)
+})
+
+test('match only explicit balances with a complete unambiguous review path',()=>{
+ const source='b'.repeat(64)
+ const first={page:1,cells:['01-02-2024','01-02-2024','','','50.00 Cr','150.00 Cr','Credit']}
+ const second={page:2,cells:['02-02-2024','02-02-2024','','25.00 Dr','','125.00 Cr','Debit']}
+ const pages=[{fragments:[first]},{fragments:[second]}]
+ const opening={kind:'opening' as const,page:1,raw:'100.00 Cr',paise:10000}
+ const closing={kind:'closing' as const,page:2,raw:'125.00 Cr',paise:12500}
+ const headers=[opening,closing]
+ const before=JSON.stringify({pages,headers})
+ assert.deepEqual(matchedBankDraft(source,pages,headers),{opening,closing,order:'oldest-first',transactionCount:2,reviewRequired:true})
+ assert.equal(matchedBankDraft(source,[{fragments:[{...second,page:1}]},{fragments:[{...first,page:2}]}],headers)?.order,'newest-first')
+ for(const bad of [[],[opening],[closing],[opening,{...closing,raw:'125.01 Cr'}],[opening,{...closing,page:3}],[...headers,{...opening,raw:'1.00 Cr',paise:100}],[opening,{...closing,paise:12501,raw:'125.01 Cr'}]]){
+   assert.equal(matchedBankDraft(source,pages,bad),null)
+ }
+ assert.equal(matchedBankDraft(source,[...pages,{fragments:[]}],headers),null)
+ assert.equal(matchedBankDraft(source,pages.slice().reverse(),headers),null)
+ assert.equal(matchedBankDraft(source,[{fragments:[first],unplaced:['extra']},pages[1]!],headers),null)
+ assert.equal(matchedBankDraft(source,[{fragments:[first]}, {fragments:[{...second,cells:['02-02-2024','02-02-2024','','24.99 Dr','','125.00 Cr','Debit']}]}],headers),null)
+ assert.equal(JSON.stringify({pages,headers}),before)
 })

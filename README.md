@@ -1014,3 +1014,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-72-bank-
 ### ACC-73 · Find bank statement differences (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-73-bank-diagnostics.json. Compare adjacent observed balances in ledger order. Keep source line numbers across page breaks and link directly to the fields for review. Never correct an amount automatically. Require ACCOUNTING_BANK_BALANCE_GAPS_PASS, long statement, PDF, OCR and Docker checks. Keep #236 open.
+
+### ACC-74 · Reuse the original upload and check scanned balances (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-74-single-selection.json. Keep the original selection in memory for an explicit switch to bank processing. Preserve PDF identity and existing bank work. Require ACCOUNTING_BANK_SINGLE_SELECTION_PASS and the existing review gates. Keep #236 open.

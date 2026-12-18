@@ -508,8 +508,19 @@ try{
  const switchBank=page.getByRole('button',{name:'Use Finacle bank statement instead',exact:true});await switchBank.waitFor({timeout:120000});
  await switchBank.click();assert.equal(await sourceDocument.inputValue(),'bank');
  console.log('ACCOUNTING_BANK_SOURCE_GUIDANCE_PASS — wrong document warning and explicit one-click route');
- await bank.getByLabel('Upload bank statement PDF or images',{exact:true}).setInputFiles({name:'training-bank.png',mimeType:'image/png',buffer:bankImage});
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
+ await bank.getByRole('heading',{name:'Source page 1 — training-bank-wrong-source.png',exact:true}).waitFor();
+ const useScan=bank.getByTestId('bank-scan-match').getByRole('button');
+ await useScan.click();
+ const scanRegion=bank.getByRole('region',{name:'Reconciled bank statement',exact:true});
+ await scanRegion.waitFor();
+ assert.equal(await scanRegion.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
+ assert.equal(await bank.locator('#bank-opening').inputValue(),'100.00 Cr');
+ assert.equal(await bank.locator('#bank-closing').inputValue(),'115.00 Cr');
+ await bank.locator('#bank-opening').fill('');
+ await bank.locator('#bank-closing').fill('');
+ assert.equal(await scanRegion.count(),0);
+ assert.equal(await useScan.count(),0);
  await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
  assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count());
  const originalList=bank.getByTestId('bank-initial-0');
@@ -1222,6 +1233,26 @@ try{
  await bankUpload.setInputFiles({name:'synthetic-nine-pages.pdf',mimeType:'application/pdf',buffer:multiDigitalBankPdf(9)});
  await bank.getByRole('alert').filter({hasText:'PDF_PAGE_LIMIT'}).waitFor();
  assert.equal(await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).count(),0);
+ const handoffFile=multiDigitalBankPdf(3),handoffHash=createHash('sha256').update(handoffFile).digest('hex');
+ const offerTransfer=async()=>{
+   await sourceDocument.selectOption('cashbook');
+   await page.getByLabel('Upload ASRLM page and extract',{exact:true}).setInputFiles({name:'three-original-pages.pdf',mimeType:'application/pdf',buffer:handoffFile});
+   await switchBank.waitFor();
+ };
+ await offerTransfer();
+ await switchBank.click();
+ await bank.getByText(/Digital PDF text extracted locally — 3 candidate transactions/).waitFor({timeout:90000});
+ assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),handoffHash);
+ assert.equal(await bank.getByRole('img',{name:/Bank statement source page/}).count(),3);
+ assert.equal(await review.isChecked(),false);
+ await offerTransfer();
+ assert.equal(await switchBank.isDisabled(),true);
+ await page.getByTestId('bank-transfer').getByRole('button',{name:'Dismiss transfer'}).click();
+ assert.equal(await switchBank.count(),0);
+ await sourceDocument.selectOption('bank');
+ assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),handoffHash);
+ await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ console.log('ACCOUNTING_BANK_SINGLE_SELECTION_PASS — PNG to matched scan review, original three-page PDF hash, no second upload and occupied draft protection');
 
  // Linux CI-only sampled Chromium process RSS, not a true peak or unique
  // physical memory. CDP identifies this browser's process set; RSS can
