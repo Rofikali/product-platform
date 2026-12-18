@@ -1,4 +1,4 @@
-import {annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -2016,4 +2016,61 @@ test('blank controls are unknown, printed zero counts, malformed or unsafe value
  for(const depositCount of ['1.0','-1','1e1','1,000','0x12','9007199254740992'])assert.equal(checkStatementControls(zero,{depositCount}).fields[2]?.status,'invalid')
  const max=checkStatementControls({...zero,depositPaise:Number.MAX_SAFE_INTEGER},{depositPaise:'90071992547409.91'})
  assert.equal(max.matched,1)
+})
+
+test('printed controls use exact versioned labels and original header geometry only',()=>{
+ const raw=read('../config/bank-adapter.json'),legacy=structuredClone(raw)
+ delete legacy.statementSummary
+ assert.deepEqual(Object.keys(compileFinacleAdapter(legacy).summary),[])
+ assert.ok(Object.isFrozen(FINACLE_ADAPTER.summary))
+ for(const mutate of [(x:any)=>x.version=2,(x:any)=>x.labels.period=[],(x:any)=>x.labels.transactionCount=['total DEPOSITS'],(x:any)=>x.labels.credit=['unknown'],(x:any)=>x.labels.withdrawalCount=['x.*']]){
+   const bad=structuredClone(raw);mutate(bad.statementSummary)
+   assert.throws(()=>compileFinacleAdapter(bad),/FINACLE_ADAPTER_CONFIG/)
+ }
+ const token=(x:number,y:number,text:string,score=95)=>[5,1,1,1,1,1,x,y,85,12,score,text].join('\t')
+ const tsv=[
+   token(10,10,'Total'),token(100,10,'deposits:'),token(200,10,'১,২০,০০০.০০'),token(300,10,'Cr'),
+   token(10,30,'TOTAL  DEBITS = 0.00 Dr'),token(10,50,'Credit count: ১'),token(10,70,'উলিওৱাৰ সংখ্যা: ০'),
+   token(10,90,'Total transactions: ১'),token(10,110,'Statement period: ০১/০২/২০২৪ to ২৯/০২/২০২৪'),
+   token(10,140,'Total deposits: 250.00',49),token(10,160,'Total deposits: 400.00'),token(20,160,'Hidden'),
+   token(10,180,'Page total deposits: 600.00'),token(10,210,'Total credits: 900.00')
+ ].join('\n')
+ const page={recognition:'ocr' as const,width:1000,height:1000,headerTop:200,originalTsv:tsv,tsv:token(10,10,'Total credits: 30.00')}
+ const a=statementHints([page])
+ assert.equal(a.incomplete,false)
+ assert.deepEqual(a.figures.map(f=>[f.key,f.value]),[['depositPaise',12000000],['withdrawalPaise',0],['depositCount',1],['withdrawalCount',0],['transactionCount',1]])
+ assert.deepEqual(a.periods,[{start:'2024-02-01',end:'2024-02-29',page:1}])
+ assert.equal(statementHints([{...page,headerTop:null}]).figures.length,0)
+ assert.equal(statementHints([{...page,recognition:'pdf-text'}]).figures[0]?.value,3000)
+ assert.equal(statementHints([{...page,headerTop:15}]).figures.length,0)
+ const b=statementHints([page,page,{...page,recognition:'pdf-text'}])
+ assert.equal(b.figures.length,6)
+ assert.equal(b.figures.at(-1)?.page,3)
+ assert.equal(b.periods.length,1)
+ assert.ok(Object.isFrozen(b.figures)&&Object.isFrozen(b.periods[0]))
+ for(const bad of ['Total deposits: 25.00 Dr','Total withdrawals: 4.00 Cr','Transaction count: 1.5','Total credits: 1,00.00','Statement period: 01-01-2024 to 29-02-2023','Statement period: 03-01-2024 to 01-01-2024']){
+   const c=statementHints([{...page,originalTsv:token(10,10,bad)}])
+   assert.ok(c.incomplete,bad);assert.equal(c.figures.length+c.periods.length,0)
+ }
+ const large=Array.from({length:21},(_,i)=>token(10,10+i*20,'Total credits: '+i+'.00')).join('\n')
+ assert.deepEqual(statementHints([{...page,originalTsv:large,headerTop:600}]),{figures:[],periods:[],incomplete:true})
+ assert.equal(statementHints([{...page,originalTsv:'x'.repeat(1000001)}]).incomplete,true)
+})
+
+test('opposite row order is proposed only after every balance and date validate',()=>{
+ const a={page:1,cells:['01-02-2024','01-02-2024','','','50.00 Cr','150.00 Cr','Synthetic credit']}
+ const b={page:1,cells:['02-02-2024','02-02-2024','','25.00 Dr','','125.00 Cr','Synthetic debit']}
+ const input={sourceSha256:'a'.repeat(64),pageCount:1,order:'newest-first' as const,opening:'100.00 Cr',closing:'125.00 Cr',lines:[a,b]}
+ const before=JSON.stringify(input)
+ const wrong=checkFinacleSource(input)
+ assert.ok(!wrong.ok);assert.equal(wrong.alternative,'oldest-first');assert.equal(wrong.target,2)
+ const reverse=checkFinacleSource({...input,order:'oldest-first',lines:[b,a]})
+ assert.ok(!reverse.ok);assert.equal(reverse.alternative,'newest-first')
+ const fixed=checkFinacleSource({...input,order:'oldest-first'})
+ assert.ok(fixed.ok);assert.equal(fixed.month,'2024-02');assert.equal(fixed.spans.length,2)
+ assert.equal(JSON.stringify(input),before)
+ for(const change of [{closing:'126.00 Cr'},{opening:'0.01 Cr'},{lines:[a]},{lines:[b]},{lines:[]},{sourceSha256:'bad'}]){
+   const rejected=checkFinacleSource({...input,...change})
+   assert.ok(!rejected.ok);assert.equal(rejected.alternative,null)
+ }
 })

@@ -962,3 +962,7 @@ This candidate preserves the accounting source from #262 and the historical depe
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-69a-statement-controls.json. Compare whole-statement printed debit and credit totals and counts plus transaction count when available. Keep blank figures unknown. Require a separate source confirmation per exact repeat group. Preserve entries and printed figures across row correction, reset review and clear figures on removal. Verify ACCOUNTING_BANK_CONTROLS_PASS, existing annual exports and all applicable checks. No new dependency, remote transfer, posting, persistence or deployment. Keep #236 open.
 
 ACC-69B accompanies the above candidate. Preserve partial coverage, flag movements outside the year and reject bank-only reports for a disjoint period. Verify ACCOUNTING_ANNUAL_SCOPE_PASS and both January and April boundaries.
+
+### ACC-70 · Statement header suggestions and row order (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-70-statement-extraction.json. A validated positioned PDF opens in review on upload. Retain explicit review of the source, printed controls and date range. Use only original header words for summary suggestions. Offer the opposite ledger order only after validating every row both ways. Require ACCOUNTING_BANK_HEADER_REVIEW_PASS and ACCOUNTING_BANK_ORDER_ASSIST_PASS alongside annual, OCR and Docker checks. No new service, model, persistence or deployment. Keep #236 open.

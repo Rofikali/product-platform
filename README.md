@@ -998,3 +998,7 @@ A missing credit and debit of the same amount can leave the bank balance unchang
 ### ACC-69B · Reporting year boundaries
 
 The annual preview shows how many months are fully, partly or never covered by the statement and separates recorded activity from movements outside the selected year. A bank-only draft requires at least one overlapping day. Check ACCOUNTING_ANNUAL_SCOPE_PASS in addition to the statement checks above.
+
+### ACC-70 · Statement header suggestions and row order (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-70-statement-extraction.json. A validated positioned PDF opens in review on upload. Retain explicit review of the source, printed controls and date range. Use only original header words for summary suggestions. Offer the opposite ledger order only after validating every row both ways. Require ACCOUNTING_BANK_HEADER_REVIEW_PASS and ACCOUNTING_BANK_ORDER_ASSIST_PASS alongside annual, OCR and Docker checks. No new service, model, persistence or deployment. Keep #236 open.

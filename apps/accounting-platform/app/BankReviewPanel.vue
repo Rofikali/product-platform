@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
-import {checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type projectFinacleBankDraft} from '../src/config'
+import {checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
 const props=defineProps<{
+ hints:StatementHints
  bankProjection:ReturnType<typeof projectFinacleBankDraft>
  bankReviewSpans:readonly {firstLine:number;lastLine:number}[]
  language:'en'|'as'
@@ -21,12 +22,25 @@ watch(()=>props.bankProjection,()=>{gapsReviewed.value=false;repeated.value.clea
 const busy=computed(()=>props.uploadBusy||props.imageExportBusy)
 const controls=defineModel<StatementControls>('controls',{required:true})
 const comparison=computed(()=>checkStatementControls(props.bankProjection,controls.value))
-const canReview=computed(()=>!busy.value&&!props.bankParticularsError&&!comparison.value.blocked&&
+const skipped=ref(new Set<keyof StatementControls>())
+watch(()=>props.bankProjection,()=>skipped.value.clear(),{flush:'sync'})
+const figures=computed(()=>comparison.value.fields.map(field=>{
+ const hints=props.hints.figures.filter(f=>f.key===field.key)
+ return {...field,hints,pending:hints.length>0&&field.status==='absent'&&!skipped.value.has(field.key)}
+}))
+const pending=computed(()=>figures.value.some(f=>f.pending))
+const canReview=computed(()=>!busy.value&&!props.bankParticularsError&&!comparison.value.blocked&&!pending.value&&
  (!props.bankProjection.pagesWithoutRows.length||gapsReviewed.value)&&
  props.bankProjection.duplicateCandidates.every(group=>repeated.value.has(group[0]!)))
 function setFigure(key:keyof StatementControls,value:string){
  emit('review',false)
+ skipped.value.delete(key)
  controls.value={...controls.value,[key]:value}
+}
+function toggleSkip(key:keyof StatementControls){
+ emit('review',false)
+ if(skipped.value.has(key))skipped.value.delete(key)
+ else skipped.value.add(key)
 }
 const money=(n:number)=>Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
 const figure=(n:number,amount:boolean)=>amount?'₹'+money(n):String(n)
@@ -43,8 +57,9 @@ const assamese=computed(()=>props.language==='as')
   <fieldset data-testid="bank-controls" :disabled="busy">
     <legend>{{assamese?'বেংক বিবৃতিৰ মুঠ অংক মিলাওক':'Compare printed statement totals'}}</legend>
     <p>{{assamese?'গোটেই বিবৃতিৰ মুঠ অংক আৰু সংখ্যা লিখক। নথকা ঘৰ খালী ৰাখক। টকাৰ অংক ১২৩.৪৫ ৰূপত লিখক।':'Enter only figures printed for the whole statement. Leave unavailable fields blank. Use two decimal places for amounts, for example 1,250.00.'}}</p>
+    <p v-if="hints.incomplete">{{assamese?'কিছুমান তথ্য পঢ়িব পৰা নগ’ল। মূল নথি চাই নিজে লিখক।':'Some header values could not be read safely. Check the original and enter them manually.'}}</p>
     <div class="opening-grid">
-      <div v-for="field in comparison.fields" :key="field.key">
+      <div v-for="field in figures" :key="field.key">
         <label :for="'printed-'+field.key">{{labels[language][field.key]}}</label>
         <input :id="'printed-'+field.key" :inputmode="field.amount?'decimal':'numeric'" maxlength="24" autocomplete="off"
           :aria-describedby="'result-'+field.key" :aria-invalid="field.status==='invalid'||field.status==='different'"
@@ -56,9 +71,19 @@ const assamese=computed(()=>props.language==='as')
           <strong v-else-if="field.status==='invalid'">{{assamese?'অংক পৰীক্ষা কৰক':field.amount?'Use 0.00 format':'Use whole digits'}}</strong>
           <strong v-else-if="field.difference!==null">{{figure(Math.abs(field.difference),field.amount)}} {{field.difference>0?(assamese?'বেছি':'over'):(assamese?'কম':'short')}}</strong>
         </small>
+        <div v-if="field.hints.length" :data-testid="'hint-'+field.key" class="summary-hint">
+          <small v-for="hint in field.hints" :key="hint.value">
+            {{assamese?'পৃষ্ঠা':'Page'}} {{hint.page}} · {{hint.label}} — {{hint.raw}}
+            <strong v-if="hint.value!==field.actual">{{assamese?'গণনাৰ সৈতে মিল নাই':'Differs from calculation'}}</strong>
+          </small>
+          <strong v-if="field.hints.length>1">{{assamese?'অংক মিল নাই। নিজে লিখক।':'Conflicting figures. Verify and type the value.'}}</strong>
+          <button v-if="field.pending&&field.hints.length===1" type="button" @click="setFigure(field.key,field.hints[0]!.raw)">{{assamese?'বাছক':'Use'}} {{field.hints[0]!.raw}}</button>
+          <button v-if="field.status==='absent'" type="button" @click="toggleSkip(field.key)">{{field.pending?(assamese?'এই তথ্য বাদ দিয়ক':'Dismiss figure'):(assamese?'আকৌ পৰীক্ষা কৰক':'Recheck figure')}}</button>
+        </div>
       </div>
     </div>
     <p v-if="comparison.blocked" role="alert">{{assamese?'অংক বা সংখ্যা মিলা নাই। মূল নথি আৰু সকলো শাৰী পৰীক্ষা কৰক।':'Review blocked. Check the printed figures and every source row, including missing or repeated transactions.'}}</p>
+    <p v-else-if="pending" role="status">{{assamese?'মূল নথি চাই প্ৰতিটো অংক বাছক, নিজে লিখক বা বাদ দিয়ক।':'Compare each suggested figure with the original. Use it, type a correction or dismiss it before review.'}}</p>
     <p v-else aria-live="polite">{{assamese?'মিলা ঘৰৰ সংখ্যা':'Printed figures matched'}} {{comparison.matched}} / {{comparison.fields.length}}</p>
   </fieldset>
   <div v-if="bankProjection.duplicateCandidates.length" role="region" aria-label="Possible repeated bank transactions">
@@ -110,6 +135,8 @@ const assamese=computed(()=>props.language==='as')
 <style scoped>
 .opening-grid{align-items:start}
 .opening-grid input{width:100%;min-width:0}
+.summary-hint{border-left:3px solid #387978;padding-left:8px;margin-top:8px}
+.summary-hint button{max-width:100%;overflow-wrap:anywhere;white-space:normal;margin-top:4px}
 input[aria-invalid=true]{border-color:#ac450c;background:#fff7ed}
 small{display:block;overflow-wrap:anywhere}
 strong,[role=alert]{color:#8a330c}

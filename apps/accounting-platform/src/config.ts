@@ -1108,6 +1108,11 @@ function compileBankPurposes(input:unknown){
  }
  return Object.freeze(byText)
 }
+export const statementFields=Object.freeze(['depositPaise','withdrawalPaise','depositCount','withdrawalCount','transactionCount'] as const)
+type StatementField=typeof statementFields[number]
+const summaryKeys=[...statementFields,'period'] as const
+type SummaryKey=typeof summaryKeys[number]
+const summaryText=(value:string)=>value.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ')
 export function compileFinacleAdapter(raw:unknown){
  const fail=()=>{throw Error('FINACLE_ADAPTER_CONFIG')}
  const object=(value:unknown,keys:readonly string[])=>{
@@ -1115,7 +1120,24 @@ export function compileFinacleAdapter(raw:unknown){
    return value as Record<string,unknown>
  }
  const configured=!!raw&&typeof raw==='object'&&Object.hasOwn(raw,'particulars')
- const root=object(raw,['version','id','columns','scanned',...(configured?['particulars']:[])])
+ const hasSummary=!!raw&&typeof raw==='object'&&Object.hasOwn(raw,'statementSummary')
+ const root=object(raw,['version','id','columns','scanned',...(configured?['particulars']:[]),...(hasSummary?['statementSummary']:[])])
+ const summary=Object.create(null) as Record<string,SummaryKey>
+ if(hasSummary){
+   const data=object(root.statementSummary,['version','labels'])
+   if(data.version!==1)fail()
+   const labels=object(data.labels,summaryKeys)
+   for(const key of summaryKeys){
+     const entries=labels[key]
+     if(!Array.isArray(entries)||!entries.length||entries.length>12)throw Error('FINACLE_ADAPTER_CONFIG')
+     for(const entry of entries){
+       if(typeof entry!=='string'||entry.length>64||!/^\p{L}[\p{L}\p{M} ]*$/u.test(entry))fail()
+       const normal=summaryText(entry)
+       if(Object.hasOwn(summary,normal))fail()
+       summary[normal]=key
+     }
+   }
+ }
  const purposes=configured?compileBankPurposes(root.particulars):Object.freeze(Object.create(null) as Record<string,BankPurpose>)
  if(root.version!==1||root.id!=='finacle-seven-column-v1'||!Array.isArray(root.columns)||root.columns.length!==7)fail()
  const aliases=new Set<string>()
@@ -1138,7 +1160,7 @@ export function compileFinacleAdapter(raw:unknown){
    if(edges[0]!==0||edges[7]!==1000||edges.some((e,i)=>!Number.isSafeInteger(e)||e<0||e>1000||(i>0&&e<=edges[i-1]!)))fail()
    return [id,Object.freeze({top,bottom,edges:Object.freeze([...edges])})] as const
  })) as Record<BankPresetId,FinacleLayout>
- return Object.freeze({id:'finacle-seven-column-v1' as const,purposes,columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
+ return Object.freeze({id:'finacle-seven-column-v1' as const,purposes,summary:Object.freeze(summary),columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
 }
 export const FINACLE_ADAPTER=compileFinacleAdapter(bankAdapterSource)
 export function finacleScannedLayout(kind:BankPresetId):FinacleLayout{
@@ -2185,8 +2207,6 @@ export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,hei
 // Optional whole-statement checks. Never derive the printed side of this
 // comparison from the extracted rows. Empty means unavailable, including
 // when the corresponding count or amount happens to be zero.
-export const statementFields=Object.freeze(['depositPaise','withdrawalPaise','depositCount','withdrawalCount','transactionCount'] as const)
-type StatementField=typeof statementFields[number]
 export type StatementControls=Partial<Record<StatementField,string>>
 function printedFigure(raw:string,amount:boolean){
  if(raw.length>24||/[\u0000-\u001f\u007f]/u.test(raw))return null
@@ -2209,4 +2229,117 @@ export function checkStatementControls(draft:Pick<ReturnType<typeof projectFinac
  const matched=fields.filter(field=>field.status==='matched').length
  const blocked=fields.some(field=>field.status==='invalid'||field.status==='different')
  return Object.freeze({fields:Object.freeze(fields),matched,blocked})
+}
+
+type SummaryPage=Readonly<{tsv:string;originalTsv?:string;width:number;height:number;headerTop:number|null;recognition?:'ocr'|'pdf-text'}>
+type PrintedHint=Readonly<{key:StatementField;page:number;label:string;raw:string;value:number}>
+type PeriodHint=Readonly<{start:string;end:string;page:number}>
+export type StatementHints=Readonly<{figures:readonly PrintedHint[];periods:readonly PeriodHint[];incomplete:boolean}>
+
+// Use only original words above an explicitly located table. Never turn
+// transaction narratives, editable boundaries or manual entries into hints.
+function summaryLines(page:SummaryPage){
+ const {width,height,headerTop}=page
+ const tsv=page.recognition==='pdf-text'?page.tsv:page.originalTsv
+ if(!tsv||headerTop===null)return []
+ if(tsv.length>1_000_000||![width,height,headerTop].every(Number.isSafeInteger)||width<1||height<1||width>4096||height>4096||headerTop<1||headerTop>1000)throw Error('FINACLE_SUMMARY_LIMIT')
+ const rows=tsv.split(/\r?\n/)
+ if(rows.length>5001)throw Error('FINACLE_SUMMARY_LIMIT')
+ type Word={x:number;y:number;right:number;h:number;text:string;trusted:boolean}
+ const words:Word[]=[]
+ for(const row of rows){
+   const parts=row.split('\t')
+   if(parts[0]!=='5')continue
+   if(parts.length!==12||parts[1]!=='1')throw Error('FINACLE_SUMMARY_WORD')
+   const [x,y,w,h,score]=parts.slice(6,11).map(Number) as [number,number,number,number,number]
+   const text=parts[11]!.trim()
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||text.length>120||!text)throw Error('FINACLE_SUMMARY_WORD')
+   if(y*1000>=headerTop*height)continue
+   const trusted=score>=50&&score<=100&&(y+h)*1000<=headerTop*height
+   words.push({x,y:y+h/2,right:x+w,h,text,trusted})
+   if(words.length>2000)throw Error('FINACLE_SUMMARY_LIMIT')
+ }
+ words.sort((a,b)=>a.y-b.y||a.x-b.x)
+ const groups:Word[][]=[]
+ for(const w of words){
+   const last=groups.at(-1),anchor=last?.[0]
+   if(last&&anchor&&w.y-anchor.y<=Math.min(anchor.h,w.h)*.55)last.push(w)
+   else groups.push([w])
+ }
+ const lines:string[]=[]
+ for(const group of groups){
+   group.sort((a,b)=>a.x-b.x)
+   // A weak or overlapping token makes the whole line unsuitable, even
+   // when dropping just that token would produce a plausible amount.
+   if(group.length>18||group.some((w,i)=>!w.trusted||i>0&&w.x<group[i-1]!.right-1))continue
+   lines.push(group.map(w=>w.text).join(' '))
+ }
+ return lines
+}
+
+export function statementHints(pages:readonly SummaryPage[]):StatementHints{
+ const figures:PrintedHint[]=[],periods:PeriodHint[]=[]
+ let incomplete=false
+ if(pages.length>20)throw Error('FINACLE_SUMMARY_LIMIT')
+ for(const [index,source] of pages.entries()){
+   const page=index+1
+   let lines:string[]
+   try{lines=summaryLines(source)}catch{incomplete=true;continue}
+   for(const line of lines){
+     if(line.length>160)continue
+     const parts=/^([^:=]{1,64})[:=]([^:=]+)$/.exec(line)
+     if(!parts)continue
+     const label=parts[1]!.trim(),key=FINACLE_ADAPTER.summary[summaryText(label)]
+     if(!key)continue
+     const value=parts[2]!.trim()
+     if(key==='period'){
+       const dates=/^(\d{2}([/-])\d{2}\2\d{4})\s+(?:to|–|-|পৰা)\s+(\d{2}([/-])\d{2}\4\d{4})$/i.exec(digits(value))
+       if(!dates){incomplete=true;continue}
+       try{
+         const start=finacleDate(dates[1]!),end=finacleDate(dates[3]!)
+         if(start>end){incomplete=true;continue}
+         if(!periods.some(p=>p.start===start&&p.end===end))periods.push(Object.freeze({start,end,page}))
+       }catch{incomplete=true}
+     }else{
+       const money=key==='depositPaise'||key==='withdrawalPaise'
+       const raw=key==='depositPaise'?value.replace(/\s+Cr$/i,''):key==='withdrawalPaise'?value.replace(/\s+Dr$/i,''):value
+       const number=printedFigure(raw,money)
+       if(number==null){incomplete=true;continue}
+       if(!figures.some(f=>f.key===key&&f.value===number))figures.push(Object.freeze({key,page,label,raw,value:number}))
+     }
+     // Never silently discard a conflicting observation to meet the bound.
+     if(figures.length>20||periods.length>4)return Object.freeze({figures:[],periods:[],incomplete:true})
+   }
+ }
+ return Object.freeze({figures:Object.freeze(figures),periods:Object.freeze(periods),incomplete})
+}
+
+type BankCheckInput=Readonly<{
+ sourceSha256:string;pageCount:number;pdfPages?:readonly AccountingPdfPage[]|undefined
+ order:FinacleBankStatement['order'];opening:string;closing:string;lines:readonly FinacleLine[]
+}>
+export function checkFinacleSource(input:BankCheckInput){
+ const {sourceSha256,pageCount,pdfPages,order,opening,closing,lines}=input
+ let spans:readonly {firstLine:number;lastLine:number}[]=[]
+ let statement:FinacleBankStatement|undefined
+ try{
+   if(!sourceSha256||!pageCount)throw Error('Upload the statement PDF or page images first.')
+   const assembled=assembleFinacleLineReview(lines,pageCount)
+   spans=assembled.spans
+   statement={sourceSha256,pageCount,...(pdfPages?{pdfPages}:{}),order,openingBankPaise:finacleCreditAmount(opening,'Cr'),closingBankPaise:finacleCreditAmount(closing,'Cr'),rows:assembled.rows}
+   const draft=projectFinacleBankDraft(statement)
+   return {ok:true as const,statement,spans,month:draft.months[0]?.month??''}
+ }catch(e){
+   const error=e instanceof Error?e.message:'FINACLE_RECONCILIATION'
+   const line=/lines (\d+)–\d+/.exec(error)||/FINACLE_(?:ORPHAN_LINE|AMBIGUOUS_CONTINUATION|CONFLICTING_CONTINUATION|LINE)_(\d+)/.exec(error)
+   const transaction=/FINACLE_RUNNING_BALANCE_(\d+)/.exec(error)
+   const target=line?Number(line[1]):transaction?spans[Number(transaction[1])-1]?.firstLine:undefined
+   let alternative:FinacleBankStatement['order']|null=null
+   // Check the other interpretation without changing original source order.
+   if(statement&&statement.rows.length>1&&(transaction||error==='FINACLE_DATE_ORDER')){
+     const opposite=order==='newest-first'?'oldest-first':'newest-first'
+     try{projectFinacleBankDraft({...statement,order:opposite});alternative=opposite}catch{/* Neither direction reconciles. */}
+   }
+   return {ok:false as const,error,target:target&&target<=lines.length?target:null,alternative}
+ }
 }

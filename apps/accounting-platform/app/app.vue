@@ -11,7 +11,7 @@ import PracticeWorkspace from './PracticeWorkspace.vue'
 import BankReviewPanel from './BankReviewPanel.vue'
 import {annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankReviewTargets,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
-import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
+import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,statementHints,checkFinacleSource,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
 import { BANK_TIMING_ITEM_LIMIT, bankTimingReconciliation, bankTimingCandidates, JOURNAL_ENTRY_LIMIT, OPENING_PARTY_ROW_LIMIT, openingPartyMaps, YEAR_END_PACKAGE_BYTES, balances, carryForward, closePeriod, correctPosting, createProject, csvReport, financialYear, financialSnapshotAsOf, generalLedger, journalLines, kinds, ledgerAccounts, parseRupees, partyLedger, periodMovement, post, postBatch, possibleDuplicates, projectViews, reconcile, reconcileAsOf, restoreBackup, restoreYearEndPackage, reverse, serializeBackup, serializeYearEndPackage, type Kind, type Account, type RegisterRow, type SourceEvidence, type Input, type CsvCell } from '../src/core'
 const config=compileBookConfig(source)
@@ -99,6 +99,8 @@ const sourceMode=ref<'cashbook'|'bank'>('cashbook')
 type BankPage={initial?:readonly BankObservation[];name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
 type BankEditLine={page:number;cells:string[];observed?:BankObservation}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<BankEditLine[]>([])
+const hints=computed(()=>statementHints(bankPages.value))
+const otherOrder=ref<FinacleBankStatement['order']|null>(null)
 const bankTargets=computed(()=>bankReviewTargets(bankLines.value))
 function editableLines(observations:readonly BankObservation[]):BankEditLine[]{
  return observations.map(observed=>({page:observed.page,cells:[...observed.cells],observed}))
@@ -288,7 +290,7 @@ async function prepareBankAnnualImage(page:FinacleAnnualPage,format:DocumentImag
      format,(result.cash?'cash-supplemented-':'bank-annual-')+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_IMAGE'}
 }
-function invalidateBankReview(){clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
+function invalidateBankReview(){otherOrder.value=null;clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
 function changeBankParticulars(index:number,value:string){
  if(uploadBusy.value||imageExportBusy.value||!bankStatement.value?.rows[index])return
  bankReviewed.value=false;clearDocumentImages();bankParticularsError.value=''
@@ -430,6 +432,7 @@ async function selectBankImages(event:Event){
        }
        bankBatch.value=pdfSource.parentSha256;bankPdfPages.value=pdfSource.pages;bankPdfTiming.value=pdfSource.performance
        bankOpening.value=candidate.opening.raw;bankClosing.value=candidate.closing.raw;bankOrder.value=candidate.order
+       checkBankStatement()
        bankStatus.value='Digital PDF text extracted locally — '+candidate.transactionCount+' candidate transactions reconcile. OCR skipped; compare every field and all source pages before reviewing.'
        return
      }
@@ -478,20 +481,9 @@ async function selectBankImages(event:Event){
 }
 function checkBankStatement(){
  invalidateBankReview()
- let spans:readonly {firstLine:number;lastLine:number}[]=[]
- try{
-   if(!bankBatch.value||!bankPages.value.length)throw Error('Upload the statement PDF or page images first.')
-   const assembled=assembleFinacleLineReview(bankLines.value,bankPages.value.length);spans=assembled.spans
-   const statement:FinacleBankStatement={sourceSha256:bankBatch.value,pageCount:bankPages.value.length,...(bankPdfPages.value?{pdfPages:bankPdfPages.value}:{}),order:bankOrder.value,openingBankPaise:finacleCreditAmount(bankOpening.value,'Cr'),closingBankPaise:finacleCreditAmount(bankClosing.value,'Cr'),rows:assembled.rows}
-   const draft=projectFinacleBankDraft(statement)
-   bankReviewSpans.value=spans;bankStatement.value=statement;bankMonth.value=draft.months[0]?.month??''
- }catch(e){
-   bankError.value=e instanceof Error?e.message:'FINACLE_RECONCILIATION'
-   const line=/lines (\d+)–\d+/.exec(bankError.value)||/FINACLE_(?:ORPHAN_LINE|AMBIGUOUS_CONTINUATION|CONFLICTING_CONTINUATION|LINE)_(\d+)/.exec(bankError.value)
-   const transaction=/FINACLE_RUNNING_BALANCE_(\d+)/.exec(bankError.value)
-   const target=line?Number(line[1]):transaction?spans[Number(transaction[1])-1]?.firstLine:undefined
-   if(target&&target<=bankLines.value.length)bankErrorLine.value=target
- }
+ const r=checkFinacleSource({sourceSha256:bankBatch.value,pageCount:bankPages.value.length,pdfPages:bankPdfPages.value,order:bankOrder.value,opening:bankOpening.value,closing:bankClosing.value,lines:bankLines.value})
+ if(!r.ok){bankError.value=r.error;bankErrorLine.value=r.target;otherOrder.value=r.alternative;return}
+ bankReviewSpans.value=r.spans;bankStatement.value=r.statement;bankMonth.value=r.month
 }
 function bankMonthlySheet(report:NonNullable<typeof bankReport.value>,side:AsrlmSide):DocumentImageSheet{
  const rows=registerRows(side==='receipt'?report.physical.receipts:report.physical.payments,annualNumerals.value)
@@ -1801,9 +1793,10 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         </tbody></table></div>
         <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="uploadBusy" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>
+        <button v-if="otherOrder" type="button" :disabled="uploadBusy||imageExportBusy" @click="bankOrder=otherOrder!;checkBankStatement()">{{language==='as'?'এই ক্ৰমত হিচাপ মিলিছে':'Balances reconcile in the opposite order. Check the source and use'}} {{otherOrder}}</button>
         <p v-if="bankErrorLine">Check source line {{bankErrorLine}} and neighboring fragments against the original page. No amount or date was inferred. <button type="button" @click="focusBankLine(bankErrorLine)">Go to source line {{bankErrorLine}}</button></p>
         <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
-          <BankReviewPanel v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" @focus-line="focusBankLine" @particulars="changeBankParticulars" @review="bankReviewed=$event"/>
+          <BankReviewPanel :hints="hints" v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" @focus-line="focusBankLine" @particulars="changeBankParticulars" @review="bankReviewed=$event"/>
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <label>Monthly and annual register digits <select v-model="annualNumerals" :disabled="imageExportBusy||uploadBusy"><option value="latin">0123456789</option><option value="as">০১২৩৪৫৬৭৮৯</option></select></label>
           <label>{{language==='as'?'সংগঠনৰ নাম (ঐচ্ছিক)':'Organisation name (optional)'}} <input v-model="bankOrganisationName" aria-label="Organisation name (optional)" maxlength="120" :aria-invalid="bankName===null" :disabled="uploadBusy||imageExportBusy" autocomplete="off"></label>
@@ -1829,6 +1822,8 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             <h2>4. Annual cash-book draft · 12 months</h2>
             <p>Confirm the printed statement coverage dates, not just the first and last transaction dates. Cash, savings and loan records are not inferred. Weeks are date groups. Actual meetings may be supplied separately with evidence.</p>
             <label>Reporting year start (YYYY-01 or YYYY-04) <input v-model="bankAnnualStart" type="month" :disabled="!bankReviewed||imageExportBusy"></label>
+            <button v-for="p in hints.periods" :key="p.start+p.end" type="button" :disabled="!bankReviewed||imageExportBusy||uploadBusy||hints.periods.length>1" @click="bankCoverageConfirmed=false;bankCoverageStart=p.start;bankCoverageEnd=p.end">{{language==='as'?'বিবৃতিৰ সময়সীমা':'Use printed period'}} {{p.start}} – {{p.end}} ({{p.page}})</button>
+            <p v-if="hints.periods.length>1">{{language==='as'?'তাৰিখ মিল নাই। নিজে লিখক।':'Conflicting periods. Check the statement and enter dates manually.'}}</p>
             <label>Statement coverage start <input v-model="bankCoverageStart" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
             <label>Statement coverage end <input v-model="bankCoverageEnd" type="date" :disabled="!bankReviewed||imageExportBusy"></label>
             <label class="check"><input v-model="bankCoverageConfirmed" type="checkbox" :disabled="!bankReviewed||!bankAnnualStart||!bankCoverageStart||!bankCoverageEnd||imageExportBusy"> I confirmed these dates against the complete supplied statement.</label>

@@ -1075,6 +1075,8 @@ try{
  function digitalBankPdf(bad=false){
    const cells=[
      [70,930,'Opening balance: 100.00 Cr'],[70,880,'Closing balance: 125.00 Cr'],
+     [70,850,'Statement period: 01-02-2024 to 31-03-2024'],
+     [70,825,'Total deposits: 50.00 Cr'],[70,800,'Total withdrawals: 25.00 Dr'],[70,775,'Transaction count: 2'],
      ...['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative'].map((t,i)=>[[40,180,320,430,560,690,820][i],750,t]),
      ...['01-02-2024','01-02-2024','SYN-1','','50.00 Cr','150.00 Cr','Synthetic receipt'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],680,t]]:[]),
      ...['02-03-2024','02-03-2024','SYN-2','25.00 Dr','',bad?'126.00 Cr':'125.00 Cr','Synthetic payment'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],630,t]]:[])
@@ -1097,8 +1099,54 @@ try{
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),digitalHash);
  assert.equal(await bank.getByTestId('bank-confidence').count(),0);
  assert.match(await originalList.textContent(),/Synthetic receipt/);
+ // A fully reconciled positioned PDF enters review without a second action.
+ await reconciled.waitFor({timeout:10000});
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await review.isDisabled(),true);
+ assert.equal(await printedInput('depositPaise').inputValue(),'');
+ const headerCredit=controlsPanel.getByTestId('hint-depositPaise');
+ assert.match(await headerCredit.textContent(),/Page 1 · Total deposits/);
+ await headerCredit.getByRole('button',{name:'Use 50.00',exact:true}).click();
+ assert.equal(await printedInput('depositPaise').inputValue(),'50.00');
+ await controlsPanel.getByTestId('hint-withdrawalPaise').getByRole('button',{name:'Use 25.00'}).click();
+ const countHint=controlsPanel.getByTestId('hint-transactionCount');
+ await countHint.getByRole('button',{name:'Dismiss figure'}).click();
+ await review.check();
+ await countHint.getByRole('button',{name:'Recheck figure'}).click();
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await review.isDisabled(),true);
+ await countHint.getByRole('button',{name:'Use 2',exact:true}).click();
+ await review.check();
+ await annualBank.getByRole('button',{name:/Use printed period 2024-02-01/}).click();
+ assert.equal(await annualBank.getByLabel('Statement coverage start',{exact:true}).inputValue(),'2024-02-01');
+ assert.equal(await annualBank.getByLabel('Statement coverage end',{exact:true}).inputValue(),'2024-03-31');
+ const confirmPrinted=annualBank.getByLabel('I confirmed these dates against the complete supplied statement.',{exact:true});
+ assert.equal(await confirmPrinted.isChecked(),false);
+ await confirmPrinted.check();
+ assert.match(await annualScope.textContent(),/Full 2 · Partial 0 · Uncovered 10/);
+ await annualBank.getByRole('button',{name:/Use printed period 2024-02-01/}).click();
+ assert.equal(await annualScope.count(),0);
+ console.log('ACCOUNTING_BANK_HEADER_REVIEW_PASS — automatic digital review, original printed figures, dismissal, revocation, independent period confirmation');
+ const orderChoice=bank.getByLabel('Statement row order',{exact:true});
+ await orderChoice.selectOption('newest-first');
+ assert.equal(await reconciled.count(),0);
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ const orderHint=bank.getByRole('button',{name:/Balances reconcile in the opposite order/});
+ await orderHint.waitFor();
+ assert.equal(await orderChoice.inputValue(),'newest-first');
+ await closingHeader.fill('126.00 Cr');
+ assert.equal(await orderHint.count(),0);
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ assert.equal(await orderHint.count(),0);
+ await closingHeader.fill('125.00 Cr');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ await orderHint.click();
  await reconciled.waitFor();
+ assert.equal(await orderChoice.inputValue(),'oldest-first');
+ assert.equal(await printedInput('transactionCount').inputValue(),'2');
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await orderHint.count(),0);
+ console.log('ACCOUNTING_BANK_ORDER_ASSIST_PASS — fully checked alternative only, source edit invalidation and explicit correction');
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  const digitalDownload=page.waitForEvent('download');

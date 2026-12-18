@@ -1,6 +1,17 @@
 {
   "version": 1,
   "id": "finacle-seven-column-v1",
+  "statementSummary": {
+    "version": 1,
+    "labels": {
+      "depositPaise": ["total deposits", "total credits", "মুঠ জমা"],
+      "withdrawalPaise": ["total withdrawals", "total debits", "মুঠ উলিওৱা ধন"],
+      "depositCount": ["deposit count", "credit count", "number of deposits", "জমাৰ সংখ্যা"],
+      "withdrawalCount": ["withdrawal count", "debit count", "number of withdrawals", "উলিওৱাৰ সংখ্যা"],
+      "transactionCount": ["transaction count", "total transactions", "লেনদেনৰ সংখ্যা"],
+      "period": ["statement period", "statement date range", "বেংক বিবৃতিৰ সময়সীমা"]
+    }
+  },
   "columns": [
     {
       "id": "ledgerDate",
