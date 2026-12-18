@@ -4,7 +4,30 @@ import {createHash} from 'node:crypto';
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay} from './product-workspace.mjs';
+import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
+test('historical browser report and static assets stay separate from build-time bindings',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'pp-browser-notices-'));
+ try{
+  const inspect=()=>inspectHistoricalImgengineOutput(dir);
+  const report=join(dir,'_nuxt','third-party-licenses.txt');
+  mkdirSync(join(dir,'_nuxt'));
+  writeFileSync(join(dir,'index.html'),'synthetic');
+  assert.throws(inspect,/missing client dependency report/);
+  const base='# Licenses\n\n## vue - 3.5.0 (MIT)\n\nExample notice\n';
+  for(const invalid of ['','# Licenses\n',base+'## invalid\n',base+'## vue - 3.5.0\n',
+   base+'## @napi-rs/wasm-runtime - 1.2.6 (MIT)\n',base+'## semver - 7.8.6 (ISC)\n']){
+   writeFileSync(report,invalid);assert.throws(inspect);
+  }
+  writeFileSync(report,base);
+  assert.deepEqual(inspect(),{summary:inventory(dir),packages:['vue@3.5.0'],
+   licenseSha256:createHash('sha256').update(base).digest('hex'),publicationAuthorized:false});
+  for(const [name,bytes] of [['module.node','dummy'],['renamed.txt',Buffer.from('7f454c46','hex')],
+   ['example.dat',Buffer.from('0061736d01000000','hex')],['loader.js','@rolldown/binding-wasm32-wasi'],
+   ['other.js','data:application/wasm;base64,AGFzbQEAAAA='],['a.gz','123']]){
+    const asset=join(dir,name);writeFileSync(asset,bytes);assert.throws(inspect);rmSync(asset);
+  }
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test('explicit product and action allowlist, no deploy/native/unknown arguments',()=>{
  assert.deepEqual(parseArgs(['list']),{action:'list'});
  assert.equal(parseArgs(['build','language-platform']).id,'language-platform');

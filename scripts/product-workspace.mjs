@@ -24,7 +24,7 @@ export function parseArgs(args){
  assert.ok(!install||id!=='language-platform');
  return {action,id,install,browser,exportCandidate};
 }
-export function inventory(directory){
+export function inventory(directory,inspect){
  const rows=[];let bytes=0,entries=0;
  const denied=/^(?:server|functions|node_modules|api|backend|secrets|private|_worker\.js|_routes\.json|wrangler\.[^/]+|package(?:-lock)?\.json|pnpm-lock\.yaml)$/i;
  function walk(dir,prefix='',depth=0){
@@ -39,12 +39,45 @@ export function inventory(directory){
     assert.ok((bytes+=st.size)<=128*1024*1024,'candidate aggregate limit');
     assert.ok(extname(n).toLowerCase()!=='.map','source maps require review');
     assert.ok(!/^(?:server|functions|node_modules|api)(?:\/|$)|(?:^|\/)(?:_worker\.js|wrangler\.[^/]+|pnpm-lock\.yaml)$/.test(r));
-    rows.push({path:r,bytes:st.size,sha256:digest(p)});
+    const content=readFileSync(p);
+    assert.equal(content.length,st.size,'candidate size drift');
+    if(inspect)inspect(r,content);
+    rows.push({path:r,bytes:st.size,sha256:createHash('sha256').update(content).digest('hex')});
    }
   }
  }
  walk(directory);assert.ok(rows.length>0&&rows.length<=20000&&rows.some(r=>r.path==='index.html'));
  return {files:rows.length,bytes:rows.reduce((n,r)=>n+r.bytes,0),sha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex')};
+}
+// Only the disposable historical IMGENGINE build uses the Vite overlay.
+// Compare the actual client report with the toolchain and inspect copied assets
+// separately. License generation cannot see arbitrary files copied into public.
+export function inspectHistoricalImgengineOutput(directory){
+ const report='_nuxt/third-party-licenses.txt';
+ const tools=/^(?:@rolldown\/binding-.+|@napi-rs\/wasm-runtime|@emnapi\/(?:core|runtime|wasi-threads)|@tybys\/wasm-util|rolldown|vite|semver|tslib)$/i;
+ const binding=/@rolldown\/binding-|@napi-rs\/wasm-runtime|@emnapi\/(?:core|runtime|wasi-threads)|@tybys\/wasm-util|rolldown-binding-|AGFzbQEAAAA/i;
+ const signatures=/^(?:7f454c46|0061736d|4d5a|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|504b0304|1f8b)/;
+ let licenseSha256,packages;
+ const summary=inventory(directory,(path,content)=>{
+  assert.ok(!/\.(?:node|wasm|dll|so(?:\.\d+)*|dylib|exe|tar|zip|tgz|gz|br)$/i.test(path)
+   &&!signatures.test(content.subarray(0,4).toString('hex')),'unexpected executable or archive in static preview');
+  assert.ok(!binding.test(path)&&!binding.test(content.toString('latin1')),'binding marker in static preview');
+  if(path!==report)return;
+  assert.ok(content.length>0&&content.length<=256*1024,'unexpected license report size');
+  const lines=new TextDecoder('utf-8',{fatal:true}).decode(content).split(/\r?\n/);
+  assert.equal(lines[0],'# Licenses','missing Vite license report header');
+  packages=lines.filter(line=>line.startsWith('## ')).map(line=>{
+   const m=/^## ((?:@[\w.-]+\/)?[\w.-]+) - (\d+\.\d+\.\d+[\w.+-]*)(?: \(.+\))?$/.exec(line);
+   assert.ok(m,'unknown license heading format');
+   assert.ok(!tools.test(m[1]),'overlay package in client report requires review');
+   return m[1]+'@'+m[2];
+  });
+  assert.ok(packages.length<=256&&new Set(packages).size===packages.length
+   &&packages.some(p=>/^(?:vue|@vue\/runtime-core)@/.test(p)),'unexpected client dependency list');
+  licenseSha256=createHash('sha256').update(content).digest('hex');
+ });
+ assert.ok(licenseSha256,'missing client dependency report');
+ return {summary,licenseSha256,packages,publicationAuthorized:false};
 }
 // Integrity of an exported local candidate; the receipt is not signed approval.
 export function verifyCandidate(directory,id){
@@ -66,7 +99,8 @@ export function verifyCandidate(directory,id){
   assert.ok(h.isFile()&&!h.isSymbolicLink()&&h.size>0&&h.size<=8192);
   assert.equal(digest(p),receipt.detachedHeadersSha256,'detached headers changed');
  }else assert.equal(receipt.detachedHeadersSha256,null);
- const summary=inventory(join(directory,'public'));
+ const pub=join(directory,'public');
+ const summary=id==='imgengine-free'?inspectHistoricalImgengineOutput(pub).summary:inventory(pub);
  assert.deepEqual(summary,{files:receipt.files,bytes:receipt.bytes,sha256:receipt.sha256},'candidate digest mismatch');
  return receipt;
 }
@@ -182,7 +216,10 @@ function build(args){
   }
   if(p.pnpm)assert.equal(digest(join(cwd,'pnpm-lock.yaml')),p.lockSha256,'lock drift');
   if(id==='imgengine-free')assert.equal(digest(join(cwd,'package.json')),p.securityOverlay.manifestSha256,'manifest drift');
-  const output=join(cwd,p.output),summary=inventory(output);
+  const output=join(cwd,p.output);
+  const inspection=id==='imgengine-free'?inspectHistoricalImgengineOutput(output):null;
+  const summary=inspection?.summary??inventory(output);
+  if(inspection)console.log('HISTORICAL_IMGENGINE_CLIENT_NOTICE_CHECK '+JSON.stringify(inspection));
   if(action==='build'||exportCandidate){
    const dist=join(root,'dist');if(!existsSync(dist))mkdirSync(dist,{mode:0o755});
    const ds=lstatSync(dist);assert.ok(ds.isDirectory()&&!ds.isSymbolicLink(),'unsafe output root');

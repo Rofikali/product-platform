@@ -37,7 +37,7 @@ export function addedOverlayPackages(original,effective){
  return keys.map(key=>{
    const pos=key.lastIndexOf('@'),name=key.slice(0,pos),version=key.slice(pos+1),integrity=b.get(key);
    assert.ok(integrity&&/^(?:@[a-z0-9-]+\/)?[a-z0-9-]+$/.test(name)&&/^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/.test(version));
-   return {name,version,integrity,inspectArchive:!name.startsWith('@rolldown/binding-')||['@rolldown/binding-linux-x64-gnu','@rolldown/binding-wasm32-wasi'].includes(name)};
+   return {name,version,integrity,inspectArchive:true};
  });
 }
 export function registryTarball(url){
@@ -60,7 +60,7 @@ export function checkRegistryMetadata(spec,metadata){
 }
 async function fetchBounded(url,limit){
  const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{accept:'application/json, application/octet-stream'}});
- assert.equal(response.status,200,'registry HTTP failure');
+ assert.equal(response.status,200,'evidence HTTP failure');
  const declared=response.headers.get('content-length');if(declared!==null)assert.ok(Number(declared)<=limit,'declared body too large');
  assert.ok(response.body,'registry body missing');
  const reader=response.body.getReader(),chunks=[];let size=0;
@@ -73,6 +73,75 @@ function tar(archive,args,maxBuffer){
  if(result.error)throw result.error;assert.equal(result.status,0,'archive inspection failed');return result.stdout;
 }
 const decode=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
+// Fixed release references only. No URLs are derived from package metadata.
+const sourceFiles=Object.freeze([
+  {
+    "repo": "napi-rs/napi-rs",
+    "commit": "4fff029f67693d08be0ff16818eb9ead2637a99e",
+    "path": "wasm-runtime/package.json",
+    "sha256": "d6f1c4646138b02b4127e6990b3bb9a71db177e5144937fc8094da3c93ba545c"
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "commit": "4fff029f67693d08be0ff16818eb9ead2637a99e",
+    "path": "LICENSE",
+    "sha256": "3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215"
+  },
+  {
+    "repo": "rolldown/rolldown",
+    "commit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
+    "path": "packages/rolldown/package.json",
+    "sha256": "5ddde2429ead92121f3a6297b41bf3b600acc19bde341a0fd381ac54dc258194"
+  },
+  {
+    "repo": "rolldown/rolldown",
+    "commit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
+    "path": "LICENSE",
+    "sha256": "23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734"
+  },
+  {
+    "repo": "rolldown/rolldown",
+    "commit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
+    "path": "THIRD-PARTY-LICENSE",
+    "sha256": "a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c"
+  }
+]);
+export function sourceIdentity(name,version,gitHead){
+ const napi=name==='@napi-rs/wasm-runtime';
+ const binding=name.startsWith('@rolldown/binding-');
+ if(!napi&&!binding)return null;
+ assert.ok(expected.includes(name+'@'+version),'unexpected source package');
+ const repo=napi?'napi-rs/napi-rs':'rolldown/rolldown';
+ const commit=sourceFiles.find(s=>s.repo===repo).commit;
+ const head=typeof gitHead==='string'&&/^[a-f0-9]{40}$/.test(gitHead)?gitHead:null;
+ return {repo,commit,registryGitHead:head,comparison:head===null?'unavailable':head===commit?'matches':'differs'};
+}
+export function verifySourceFile(index,bytes){
+ assert.ok(Number.isInteger(index)&&index>=0&&index<sourceFiles.length,'invalid source index');
+ const source=sourceFiles[index];
+ assert.equal(hash('sha256',bytes),source.sha256,'upstream bytes differ from reviewed revision');
+ const text=decode(bytes);
+ if(!source.path.endsWith('package.json'))return {...source,text};
+ const manifest=JSON.parse(text);
+ const napi=source.repo==='napi-rs/napi-rs';
+ assert.equal(manifest.name,napi?'@napi-rs/wasm-runtime':'rolldown');
+ assert.equal(manifest.version,napi?'1.2.6':'1.2.19');
+ assert.equal(manifest.license,'MIT');
+ if(!napi){
+   assert.equal(manifest.napi.packageName,'@rolldown/binding');
+   assert.ok(manifest.napi.targets.includes('x86_64-unknown-linux-gnu'));
+   assert.ok(manifest.napi.targets.includes('wasm32-wasip1-threads'));
+ }
+ return {...source,name:manifest.name,version:manifest.version,declaredLicense:manifest.license};
+}
+async function upstreamNotices(){
+ const files=[];
+ for(const [index,s] of sourceFiles.entries()){
+   const bytes=await fetchBounded('https://raw.githubusercontent.com/'+s.repo+'/'+s.commit+'/'+s.path,NOTICE_LIMIT);
+   files.push(verifySourceFile(index,bytes));
+ }
+ return files;
+}
 async function inspect(output){
  const original=readFileSync(join(root,'migration/original-workspace/apps/imgengine-free/pnpm-lock.yaml'));
  const effective=applyHistoricalImgengineSecurityOverlay(original),specs=addedOverlayPackages(original,effective);
@@ -80,8 +149,8 @@ async function inspect(output){
  try{
    for(const spec of specs){
      const meta=JSON.parse(decode(await fetchBounded(registry+'/'+encodeURIComponent(spec.name)+'/'+encodeURIComponent(spec.version),2*1024*1024)));
-     const verified=checkRegistryMetadata(spec,meta),record={...spec,registryLicense:verified.license,archiveStatus:'metadata-only-other-platform',archiveLicense:null,archiveSha256:null,notices:[]};
-     if(spec.inspectArchive){
+     const verified=checkRegistryMetadata(spec,meta),record={...spec,registryLicense:verified.license,upstream:sourceIdentity(spec.name,spec.version,meta.gitHead),archiveStatus:'pending',archiveLicense:null,archiveSha256:null,notices:[]};
+     {
        const bytes=await fetchBounded(verified.tarball,Math.min(MAX_ARCHIVE,MAX_TOTAL-total));total+=bytes.length;assert.ok(total<=MAX_TOTAL);
        assert.equal('sha512-'+hash('sha512',bytes,'base64'),spec.integrity,'archive integrity mismatch');
        const archive=join(work,'package.tgz');writeFileSync(archive,bytes,{flag:'wx'});
@@ -101,9 +170,14 @@ async function inspect(output){
      }
      records.push(record);
    }
-   const packet={schema:1,status:'review-leads-not-redistribution-clearance',lockSha256:hash('sha256',effective),packages:records,archiveBytes:total,publicationAuthorized:false,limitations:['Metadata only for other-platform native bindings; Linux x64 GNU, WASM binding and non-binding additions inspected.','Conventional root notice discovery is not a full bundled-code attribution or legal review.','Missing or nonstandard declarations remain review leads.']};
+   assert.equal(records.length,25);
+   assert.ok(records.every(x=>x.archiveStatus==='integrity-verified'));
+   const upstream=await upstreamNotices();
+   const sourceComparison=Object.fromEntries(['matches','differs','unavailable'].map(key=>[key,records.filter(r=>r.upstream?.comparison===key).length]));
+   assert.equal(Object.values(sourceComparison).reduce((a,b)=>a+b,0),17);
+   const packet={schema:2,upstream,sourceComparison,status:'review-leads-not-redistribution-clearance',lockSha256:hash('sha256',effective),packages:records,archiveBytes:total,publicationAuthorized:false,limitations:['Release notices are independent leads. Registry commit metadata may differ or be missing. Source files do not replace absent archive notices or prove binary composition.','Conventional root notice discovery is not a full bundled-code attribution or legal review.','Missing or nonstandard declarations remain review leads.']};
    const data=JSON.stringify(packet,null,2)+'\n';assert.ok(Buffer.byteLength(data)<=4*1024*1024,'notice evidence limit');writeFileSync(output,data,{flag:'wx'});
-   console.log('IMGENGINE_OVERLAY_NOTICE_EVIDENCE '+JSON.stringify({packages:records.length,archives:records.filter(x=>x.archiveStatus==='integrity-verified').length,missingLicense:records.filter(x=>!x.registryLicense).map(x=>x.name),missingRootNotices:records.filter(x=>x.archiveStatus==='integrity-verified'&&!x.notices.length).map(x=>x.name),packetSha256:hash('sha256',data),publicationAuthorized:false}));
+   console.log('IMGENGINE_OVERLAY_NOTICE_EVIDENCE '+JSON.stringify({upstreamFiles:upstream.length,sourceComparison,archiveBytes:total,packages:records.length,archives:records.filter(x=>x.archiveStatus==='integrity-verified').length,missingLicense:records.filter(x=>!x.registryLicense).map(x=>x.name),missingRootNotices:records.filter(x=>x.archiveStatus==='integrity-verified'&&!x.notices.length).map(x=>x.name),packetSha256:hash('sha256',data),publicationAuthorized:false}));
  }finally{rmSync(work,{recursive:true,force:true});}
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){

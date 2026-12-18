@@ -1,0 +1,44 @@
+{
+  "id": "imgengine-overlay-release-evidence",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Technical notice evidence for the existing historical overlay on the Accounting Platform integration candidate",
+  "baseline": "9ec331bd434371a55318195cab68a053a25a470d",
+  "objective": "Check all 25 pinned additions, including 14 previously metadata-only bindings, and compare upstream notice leads to registry revisions.",
+  "changes": [
+    "Require exact SHA-512 checks and conventional notice inspection for all 25 package archives within the existing limits.",
+    "Validate five upstream files from two fixed release commits by SHA-256. Keep project notices separate from actual package contents.",
+    "Distinguish matching, different and unavailable registry revisions without inferring binary or licensing equivalence."
+  ],
+  "decisions": [
+    {
+      "decision": "Separate evidence-only PR on the integration candidate",
+      "reason": "This change does not modify product code, deploy anything, execute downloaded code or replace the actual package notices."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Earlier partial archive coverage",
+      "evidence": "Run 50285256426 checked 11 archives. Three lacked conventional root notices."
+    },
+    {
+      "status": "pending",
+      "claim": "Extended archive and release evidence",
+      "evidence": "Inspect IMGENGINE_OVERLAY_NOTICE_EVIDENCE and the schema 2 packet for 25 archive checks and five verified upstream files."
+    }
+  ],
+  "risks": [
+    "Source commits and package metadata alone cannot establish bundled third-party attributions or binary provenance.",
+    "Notice gaps and review under #236 remain open."
+  ],
+  "rollback": "Revert this evidence-only change without modifying the pinned product overlay.",
+  "next": [
+    {
+      "task": "Review evidence against the actual distribution inventory",
+      "status": "pending",
+      "owner": "Engineering agent and rights reviewer",
+      "acceptance": "Inspect missing notices, revision mismatches and bundled dependencies before drawing any rights conclusion."
+    }
+  ]
+}

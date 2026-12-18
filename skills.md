@@ -998,3 +998,11 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-77-cance
 ### ACC-78 · Fit the report to a complete printed year (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-78-printed-reporting-year.json. Align the year only after explicit selection of a complete labelled January or April year. Retain independent review of coverage. Require ACCOUNTING_BANK_PRINTED_YEAR_PASS, previous continuation checks and Docker preview. Keep #236 open.
+
+### Historical overlay notice evidence for #236 (2026-12-18)
+
+The separate schema 2 evidence candidate checks all 25 archives with the existing registry, integrity and size restrictions. Five SHA-256 pinned release files cover the NAPI-RS 1.2.6 runtime manifest and project notice plus the Rolldown 1.2.19 manifest, project and third-party notices. Preserve archive gaps, registry revision comparisons and upstream source texts separately. No binary attribution or rights clearance follows automatically. See docs/engineering/handoff/imgengine-overlay-release-evidence.json. No product, dependency, lock or deployment changes.
+
+### ACC-79 · Accounting integration and browser dependency review (2026-12-18)
+
+See docs/engineering/handoff/acc-79-client-notice-review.json. Combine #274 with #264. Require all 25 archive checks, the historical IMGENGINE production audit and HISTORICAL_IMGENGINE_CLIENT_NOTICE_CHECK on each browser lane. Compare the client report and actual static inventory. Review public source and preview separately from permissions to distribute build tools or release any product. Keep the accounting app local and retain the existing scope classifier, deadlines and release controls.

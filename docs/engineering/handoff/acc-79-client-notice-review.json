@@ -1,0 +1,45 @@
+{
+  "id": "acc-79-client-notice-review",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Accounting through ACC-78 and technical distribution review of the pinned historical security overlay for #236",
+  "baseline": "28b71eef873addc23c8ddb669a8c51305615c271",
+  "objective": "Test both histories together and distinguish historical build packages from the client output before integration.",
+  "changes": [
+    "Retain the two heads of #274 and #264. Apply the complete 25-package archive review and preserve all four documentation histories.",
+    "Inspect the Vite module report and static bytes of every historical IMGENGINE build and exported preview. Reject unexpected package headings, toolchain entries, obvious executable or archive signatures, and loader markers.",
+    "Add regressions for missing, duplicate and malformed reports, binding strings, renamed binaries and compressed files."
+  ],
+  "decisions": [
+    {
+      "decision": "Use the browser report and inspect copied assets in the existing disposable historical acceptance build.",
+      "reason": "A lock delta alone cannot identify what the client receives. The security overlay changes install inputs only for this historical build."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Previous evidence",
+      "evidence": "Runs 50285701579 (#264, 25 archive inspections), 50285256391 (#263, all historical lanes) and 50346274714 (#274, 134 tests and the 24-page annual draft)."
+    },
+    {
+      "status": "pending",
+      "claim": "Check this revision on GitHub Actions",
+      "evidence": "Verify all combined workflows, the 25-package packet, four matching historical client notice inventories, production audit, rolling weekly balances, full-year synthetic PDF, restored-lock parity and Docker. Repeat applicable CI on main after merge."
+    }
+  ],
+  "risks": [
+    "Seventeen package archives lack conventional root notices. Registry commit evidence for 16 platform-specific Rolldown bindings was absent. Do not distribute binaries or treat module reports as forensic attribution.",
+    "Browser reports omit virtual modules and copied assets. File indicators cannot exclude arbitrary embedded or transformed code. Review #88 separately before distribution.",
+    "Hardware, print, handwritten references and real bank scans still need private review."
+  ],
+  "rollback": "Revert the integration by reviewed PR if combined checks regress. Keep the affected historical gate blocked until a safe replacement is verified. Never suppress the audit.",
+  "next": [
+    {
+      "task": "Verify the exact combined revision and the separate main run. Record the bounded decision in #236.",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Verify all combined workflows, the 25-package packet, four matching historical client notice inventories, production audit, rolling weekly balances, full-year synthetic PDF, restored-lock parity and Docker. Repeat applicable CI on main after merge."
+    }
+  ]
+}
