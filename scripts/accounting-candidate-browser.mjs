@@ -723,6 +723,8 @@ try{
  assert.equal(await previewTables.first().locator('tbody tr').count(),19);
  assert.equal(await previewTables.first().locator('thead th').count(),9);
  assert.match(await previewTables.first().textContent(),/Fifth weekly receipts/);
+ assert.equal(await previewTables.first().locator('tbody tr').last().locator('td').nth(1).textContent(),'Total bank available');
+ assert.equal(await previewTables.last().locator('tbody tr').last().locator('td').nth(1).textContent(),'Grand bank total');
  const weeklyPanel=annualBank.locator('details[aria-label="Weekly reconciliation"]');
  await weeklyPanel.locator('summary').click();
  assert.equal(await weeklyPanel.locator('li').count(),5);
@@ -2618,6 +2620,9 @@ try{
  assert.equal(await sampleTables.first().locator('tbody tr').count(),19);
  assert.equal(await sampleTables.first().locator('thead th').count(),9);
  assert.match(await sampleTables.first().textContent(),/সাপ্তাহিক জমা/);
+ assert.equal(await sampleTables.last().locator('thead th').nth(3).textContent(),'ভাউচাৰ নম্বৰ');
+ assert.equal(await sampleTables.last().locator('tbody tr').last().locator('td').nth(1).textContent(),'সৰ্বমুঠ');
+ assert.match(await practice.textContent(),/এপ্ৰিল · 2025-04/);
  const month=practice.getByLabel('Practice preview month',{exact:true});
  assert.equal(await month.locator('option').count(),12);
  await month.selectOption('2025-05');

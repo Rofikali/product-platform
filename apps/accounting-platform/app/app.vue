@@ -223,7 +223,7 @@ async function printBankAnnual(){
 }
 function bankAnnualSheet(page:FinacleAnnualPage):DocumentImageSheet{
  return {title:asrlmOrganisationLabel.value+' · '+asrlmBookLabel.value+' · '+asrlmSideLabel(page.side)+' · '+monthLabel(page.month)+(bankNameLabel.value?' · '+bankNameLabel.value:''),
-   layout:'annual',headings:bankHeadings(page.headings,page.side),widths:physicalColumns.map(c=>c.width),rows:annualRows(page),datedEntryInk:'blue',
+   layout:'annual',...(page.part===page.parts?{summaryRows:page.side==='receipt'?2 as const:3 as const}:{}),headings:bankHeadings(page.headings,page.side),widths:physicalColumns.map(c=>c.width),rows:annualRows(page),datedEntryInk:'blue',
    notes:[bankAnnualResult.value.report?.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',annualCoverageLabel(page),'Part '+page.part+'/'+page.parts+(bankAnnualResult.value.report?.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
    'Source SHA-256: '+bankBatch.value,...(bankPdfPages.value??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(bankAnnualResult.value.report?.cash?[...(page.month===bankAnnualResult.value.report.draft.months[0]!.month?['Opening cash evidence: '+bankAnnualResult.value.report.cash.openingEvidence]:[]),...(page.month===bankAnnualResult.value.report.draft.months.at(-1)!.month?['Closing cash evidence: '+bankAnnualResult.value.report.cash.closingEvidence]:[])]:[])]}
 }
@@ -1713,7 +1713,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
 <template>
   <main :class="{'asrlm-source-print':asrlmPrint,'simple-asrlm':!advancedTools,'bank-draft-print':bankPrint}">
     <header><p>PRODUCT PLATFORM / DEVELOPMENT CANDIDATE</p><h1>Accounting Platform</h1><p>SHG and VO manual bookkeeping — training only. Local image preparation and experimental OCR; no server upload. Unsaved records are discarded on reload. Optional device storage is manual.</p><button type="button" :disabled="uploadBusy||imageBusy||ocrBusy||mappingBusy||imageExportBusy||practiceBusy" @click="togglePractice">{{practiceOpen?'Return to bookkeeping':'Open isolated practice generator'}}</button></header>
-    <PracticeWorkspace :open="practiceOpen" v-model:busy="practiceBusy" :format="asrlm"/>
+    <PracticeWorkspace :open="practiceOpen" v-model:busy="practiceBusy" :format="asrlm" :book="config"/>
     <template v-if="!practiceOpen">
     <section aria-label="Project settings" class="settings">
       <label>Organisation type <select v-model="profile" :disabled="uploadBusy" @change="changeProfile"><option v-for="p in config.profiles" :key="p.id" :value="p.id">{{p[language]}}</option></select></label>

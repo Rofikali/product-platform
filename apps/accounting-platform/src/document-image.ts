@@ -1,6 +1,6 @@
 // Local document images, generated from reviewed typed rows, not screenshots.
 export type DocumentImageFormat='png'|'jpeg'
-export type DocumentImageSheet=Readonly<{title:string;headings:readonly string[];widths:readonly number[];rows:readonly (readonly string[])[];notes:readonly string[];datedEntryInk?:'blue';layout?:'annual'}>
+export type DocumentImageSheet=Readonly<{title:string;headings:readonly string[];widths:readonly number[];rows:readonly (readonly string[])[];notes:readonly string[];datedEntryInk?:'blue';layout?:'annual';summaryRows?:1|2|3}>
 export const A4_IMAGE_WIDTH=2480,A4_IMAGE_HEIGHT=3508
 const MARGIN=100,FONT='Accounting Assamese, sans-serif'
 // Annual bank draft: 3 status notes + parent hash + 8 raster hashes + one cash boundary evidence note.
@@ -31,6 +31,8 @@ function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){
 export async function renderDocumentImages(sheet:DocumentImageSheet,format:DocumentImageFormat,current:()=>boolean=()=>true){
  if((sheet.layout!==undefined&&sheet.layout!=='annual')||(sheet.datedEntryInk!==undefined&&sheet.datedEntryInk!=='blue')||!['png','jpeg'].includes(format)||sheet.headings.length<1||sheet.headings.length>12||sheet.widths.length!==sheet.headings.length||sheet.rows.length>300||sheet.notes.length>MAX_DOCUMENT_NOTES||sheet.widths.some(x=>!Number.isFinite(x)||x<=0)||sheet.rows.some(row=>row.length!==sheet.headings.length))throw Error('DOCUMENT_IMAGE_SHAPE')
  if([sheet.title,...sheet.headings,...sheet.notes,...sheet.rows.flat()].some(s=>typeof s!=='string'||s.length>1000))throw Error('DOCUMENT_IMAGE_TEXT_LIMIT')
+ const summaryRows=sheet.summaryRows??0
+ if(sheet.summaryRows!==undefined&&(sheet.layout!=='annual'||![1,2,3].includes(summaryRows)||summaryRows>sheet.rows.length))throw Error('DOCUMENT_IMAGE_SUMMARY')
  await loadAssameseFont()
  const canvas=document.createElement('canvas');canvas.width=A4_IMAGE_WIDTH;canvas.height=A4_IMAGE_HEIGHT
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('DOCUMENT_IMAGE_CANVAS')
@@ -75,6 +77,14 @@ export async function renderDocumentImages(sheet:DocumentImageSheet,format:Docum
      gridRow(sheet.headings,true,true)
      const start=cursor
      while(cursor<sheet.rows.length){
+       // Never strand a closing figure on a separate physical continuation.
+       if(summaryRows&&cursor===sheet.rows.length-summaryRows){
+         const block=sheet.rows.slice(cursor).reduce((n,row)=>n+gridRow(row,false,false),0)
+         if(y+block>canvas.height-MARGIN-80){
+           if(cursor===start)throw Error('DOCUMENT_IMAGE_SUMMARY_TOO_TALL')
+           break
+         }
+       }
        const row=sheet.rows[cursor]!,height=gridRow(row,false,false)
        if(y+height>canvas.height-MARGIN-80)break
        gridRow(row,false,true);cursor++

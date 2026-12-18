@@ -8,7 +8,8 @@
   "changes": [
     "Check weekly paise balances and carry reviewed cash through each month.",
     "Show an optional UTC weekday without creating records.",
-    "Apply the shared visual numeral selection to monthly bank registers."
+    "Apply the shared visual numeral selection to monthly bank registers.",
+    "Anchor monthly closing blocks on the final register rows and keep summaries together in bounded image and PDF output. Use configured weekly and side labels in practice mode."
   ],
   "decisions": [
     {
@@ -21,6 +22,11 @@
       "status": "pending",
       "claim": "Candidate checks",
       "evidence": "Verify ACCOUNTING_WEEKLY_REGISTER_PASS, register selection, source scanner and Docker smoke on this commit in GitHub Actions."
+    },
+    {
+      "status": "pending",
+      "claim": "Final summary alignment",
+      "evidence": "Inspect the last receipt and payment rows, continuation cases, practice isolation and 24-page browser PDFs on the final commit."
     }
   ],
   "risks": [

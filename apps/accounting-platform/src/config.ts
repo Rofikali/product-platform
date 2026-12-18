@@ -1735,6 +1735,8 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
    // blank lines on the previous page. Every summary is still emitted once.
    const summaryRows=side==='receipt'?2:3
    if(chunks.at(-1)!.length+summaryRows>format.rowsPerPage)chunks.push([])
+   // Reserve the last slots for closing figures, as on the paper register.
+   while(chunks.at(-1)!.length<format.rowsPerPage-summaryRows)add(row('','',null))
    if(side==='receipt'){
      const bankAvailable=m.coverage==='covered'&&m.openingBankPaise!==null&&m.depositPaise!==null?annualSum(m.openingBankPaise,m.depositPaise):null
      const cashAvailable=cm?annualSum(cm.openingCashPaise,cm.receiptPaise):null
