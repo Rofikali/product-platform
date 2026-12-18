@@ -936,3 +936,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-67a-rule
 ### ACC-67B · Weekly balance review and meeting calendar (candidate, 2026-12-18)
 
 Based on #261 at 9f4d95e7. See apps/accounting-platform/README.md and docs/engineering/handoff/acc-67b-weekly-reconciliation.json. Preserve partial coverage and unknowns, separate bank and reviewed cash balances, and distinguish optional weekday plans from evidenced meetings. Monthly visual registers now share annual digit selection. Require ACCOUNTING_WEEKLY_REGISTER_PASS and all applicable CI on the candidate. No posting, persistence, dependencies or deployment. Integration and rights review under #236 and physical acceptance remain open.
+
+### ACC-68B · Bilingual statement suggestions (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-68b-bank-purposes.json. Match the entire normalized narrative and correct bank direction. Unknown purposes retain neutral movement labels. Keep original text, cash, ledger mappings and source hashes unchanged. Check ACCOUNTING_BANK_PURPOSE_PASS and all applicable workflows on this commit. No dependencies, persistence, posting or deployment. Review #236 separately.

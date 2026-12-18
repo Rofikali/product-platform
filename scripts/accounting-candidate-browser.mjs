@@ -594,6 +594,14 @@ try{
  assert.equal(await particulars.evaluate(el=>el.open),true);
  assert.equal(await bank.getByTestId('bank-review-panel').count(),1);
  const particular=particulars.getByLabel('Particulars for source transaction 2',{exact:true});
+ const neutralPurpose=particulars.getByTestId('purpose-1');
+ assert.match(await neutralPurpose.textContent(),/Purpose unknown/);
+ await neutralPurpose.getByRole('button',{name:'Dismiss suggestion'}).click();
+ assert.equal(await particular.inputValue(),'');
+ await neutralPurpose.getByRole('button',{name:'Show suggestion'}).click();
+ await neutralPurpose.getByRole('button',{name:'বাছক বেংকত জমা'}).click();
+ assert.equal(await particular.inputValue(),'বেংকত জমা');
+ assert.equal(await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).isDisabled(),true);
  await particular.fill('বেংকত জমা');await particular.press('Tab');
  assert.equal(await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
@@ -686,6 +694,18 @@ try{
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
  console.log('ACCOUNTING_FINACLE_HEADER_EXPORT_PASS — explicit OCR header candidates, reviewed CSV and print handoff, review reset');
+ // Use an explicit debit description, then remove it before the next fixture.
+ await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('SMS CHARGES');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ const matchedPurpose=particulars.getByTestId('purpose-0');
+ assert.match(await matchedPurpose.textContent(),/Matched statement wording and direction/);
+ await matchedPurpose.getByRole('button',{name:'বাছক বেংকৰ মাচুল'}).click();
+ const feeLabel=particulars.getByLabel('Particulars for source transaction 1',{exact:true});
+ assert.equal(await feeLabel.inputValue(),'বেংকৰ মাচুল');
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ assert.ok((await register.textContent()).includes('বেংকৰ মাচুল — SMS CHARGES'));
+ await feeLabel.fill('Reviewed fee');
+ assert.equal(await register.count(),0);
  await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
  assert.equal(await reconciled.count(),0);
  // Move the older synthetic deposit to a prior ledger month while
@@ -693,6 +713,9 @@ try{
  await bank.getByLabel('Bank line 2 Ledger date',{exact:true}).fill('02-02-2024');
  await bank.getByLabel('Bank line 2 Value date',{exact:true}).fill('02-02-2024');
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.equal(await feeLabel.inputValue(),'');
+ assert.match(await matchedPurpose.textContent(),/Purpose unknown/);
+ console.log('ACCOUNTING_BANK_PURPOSE_PASS — bilingual suggestions, explicit use, dismissal, editing, source reset and review revocation');
  const monthly=bank.getByRole('region',{name:'Monthly bank reconciliation summary'});
  const monthlyRows=await monthly.locator('tbody tr').evaluateAll(rows=>rows.map(row=>Array.from(row.cells,c=>c.textContent)));
  assert.deepEqual(monthlyRows,[['2024-02','1','100.00','25.00','0.00','125.00'],['2024-03','1','125.00','0.00','10.00','115.00']]);

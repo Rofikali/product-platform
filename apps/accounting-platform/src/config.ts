@@ -1064,13 +1064,58 @@ export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly numb
 const bankColumnIds=['ledgerDate','valueDate','instrument','withdrawal','deposit','balance','narrative'] as const
 const bankPresetIds=['first','continuation','portraitContinuation'] as const
 export type BankPresetId=typeof bankPresetIds[number]
+// Use the same bilingual vocabulary and directions as reviewed cash records.
+// These are report labels only. A label never creates a cash or bank entry.
+export const FINACLE_CASH_CATEGORIES=Object.freeze({
+ savings:{side:'receipt',en:'Weekly savings',as:'সাপ্তাহিক জমা'},
+ 'member-savings':{side:'receipt',en:'Member savings',as:'সদস্যৰ সঞ্চয়'},
+ principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
+ instalment:{side:'receipt',en:'Loan instalment recovery',as:'ঋণৰ কিস্তি আদায়'},
+ interest:{side:'receipt',en:'Loan interest collection',as:'ঋণৰ সুদ আদায়'},
+ grant:{side:'receipt',en:'Grant receipt',as:'অনুদান'},
+ 'other-receipt':{side:'receipt',en:'Other receipts',as:'অন্যান্য জমা'},
+ loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
+ expense:{side:'payment',en:'General expenses',as:'সাধাৰণ খৰচ'},
+ 'savings-refund':{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'},
+ 'loan-repayment':{side:'payment',en:'Loan repayment',as:'ঋণ পৰিশোধ'},
+ 'other-payment':{side:'payment',en:'Other payments',as:'অন্যান্য খৰচ'}
+} as const)
+
+const bankPurposeLabels=Object.freeze({
+ ...FINACLE_CASH_CATEGORIES,
+ 'bank-interest':{side:'receipt',en:'Bank interest (as narrated)',as:'বেংকৰ সুত (বিৱৰণ অনুসৰি)'},
+ 'bank-charges':{side:'payment',en:'Bank charges',as:'বেংকৰ মাচুল'}
+} as const)
+type BankPurpose=keyof typeof bankPurposeLabels
+const narrativeKey=(value:string)=>aliasKey(value).replace(/\s+/gu,' ')
+function compileBankPurposes(input:unknown){
+ const invalid=():never=>{throw Error('FINACLE_ADAPTER_CONFIG')}
+ if(!input||typeof input!=='object'||Array.isArray(input))return invalid()
+ const policy=input as Record<string,unknown>
+ if(Object.keys(policy).length!==2||!Object.hasOwn(policy,'version')||policy.version!==1||!Object.hasOwn(policy,'labels'))return invalid()
+ const labels=policy.labels
+ if(!labels||typeof labels!=='object'||Array.isArray(labels)||!Object.keys(labels).length)return invalid()
+ const byText:Record<string,BankPurpose>=Object.create(null)
+ for(const [id,phrases] of Object.entries(labels)){
+   if(!Object.hasOwn(bankPurposeLabels,id)||!Array.isArray(phrases)||phrases.length<1||phrases.length>16)return invalid()
+   for(const phrase of phrases){
+     if(typeof phrase!=='string'||phrase.length>80||phrase.trim()!==phrase||!/^\p{L}[\p{L}\p{M} .:-]*$/u.test(phrase))return invalid()
+     const key=narrativeKey(phrase)
+     if(key.length<3||Object.hasOwn(byText,key))return invalid()
+     byText[key]=id as BankPurpose
+   }
+ }
+ return Object.freeze(byText)
+}
 export function compileFinacleAdapter(raw:unknown){
  const fail=()=>{throw Error('FINACLE_ADAPTER_CONFIG')}
  const object=(value:unknown,keys:readonly string[])=>{
    if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||!keys.every(k=>Object.hasOwn(value,k)))return fail() as never
    return value as Record<string,unknown>
  }
- const root=object(raw,['version','id','columns','scanned'])
+ const configured=!!raw&&typeof raw==='object'&&Object.hasOwn(raw,'particulars')
+ const root=object(raw,['version','id','columns','scanned',...(configured?['particulars']:[])])
+ const purposes=configured?compileBankPurposes(root.particulars):Object.freeze(Object.create(null) as Record<string,BankPurpose>)
  if(root.version!==1||root.id!=='finacle-seven-column-v1'||!Array.isArray(root.columns)||root.columns.length!==7)fail()
  const aliases=new Set<string>()
  const columns=(root.columns as unknown[]).map((value,i)=>{
@@ -1092,7 +1137,7 @@ export function compileFinacleAdapter(raw:unknown){
    if(edges[0]!==0||edges[7]!==1000||edges.some((e,i)=>!Number.isSafeInteger(e)||e<0||e>1000||(i>0&&e<=edges[i-1]!)))fail()
    return [id,Object.freeze({top,bottom,edges:Object.freeze([...edges])})] as const
  })) as Record<BankPresetId,FinacleLayout>
- return Object.freeze({id:'finacle-seven-column-v1' as const,columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
+ return Object.freeze({id:'finacle-seven-column-v1' as const,purposes,columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
 }
 export const FINACLE_ADAPTER=compileFinacleAdapter(bankAdapterSource)
 export function finacleScannedLayout(kind:BankPresetId):FinacleLayout{
@@ -1380,14 +1425,20 @@ export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount
 export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:number){return assembleFinacleLineReview(lines,pageCount).rows}
 
 
-// Descriptive labels only: no inference of savings, loans, income or expense.
+// Match the complete normalized narrative and require the bank direction.
+// Unknown, reversed and mixed descriptions retain a neutral movement label.
+export function finaclePurpose(row:FinacleBankRow){
+ if(!Number.isSafeInteger(row.depositPaise)||!Number.isSafeInteger(row.withdrawalPaise))throw Error('FINACLE_ROW_AMOUNT')
+ const side=row.depositPaise>0&&row.withdrawalPaise===0?'receipt':row.withdrawalPaise>0&&row.depositPaise===0?'payment':null
+ if(!side)throw Error('FINACLE_ROW_AMOUNT')
+ const id=FINACLE_ADAPTER.purposes[narrativeKey(row.narrative)]
+ return id&&bankPurposeLabels[id].side===side?id:null
+}
 export function finacleParticularsSuggestion(row:FinacleBankRow,language:'en'|'as'){
- if(row.depositPaise>0&&row.withdrawalPaise===0){
-   if(/(?:\binterest\b|\bint\s*\.\s*pd\s*:)/i.test(row.narrative))return language==='as'?'বেংকৰ সুত (বিৱৰণ অনুসৰি)':'Bank interest (as narrated)'
-   return language==='as'?'বেংকত জমা':'Bank deposit'
- }
- if(row.withdrawalPaise>0&&row.depositPaise===0)return language==='as'?'বেংকৰ পৰা উলিওৱা':'Bank withdrawal'
- throw Error('FINACLE_ROW_AMOUNT')
+ const id=finaclePurpose(row)
+ if(id)return bankPurposeLabels[id][language]
+ if(row.depositPaise>0)return language==='as'?'বেংকত জমা':'Bank deposit'
+ return language==='as'?'বেংকৰ পৰা উলিওৱা':'Bank withdrawal'
 }
 export type FinacleParticulars=Readonly<Record<number,string>>
 export function validateFinacleParticulars(value:string){
@@ -1780,20 +1831,6 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
 
 // Separate, non-posting user-verified cash supplement. A bank row can be
 // linked as contra only by an explicit, evidenced selection, never by OCR.
-export const FINACLE_CASH_CATEGORIES=Object.freeze({
- savings:{side:'receipt',en:'Weekly savings',as:'সাপ্তাহিক জমা'},
- 'member-savings':{side:'receipt',en:'Member savings',as:'সদস্যৰ সঞ্চয়'},
- principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
- instalment:{side:'receipt',en:'Loan instalment recovery',as:'ঋণৰ কিস্তি আদায়'},
- interest:{side:'receipt',en:'Loan interest collection',as:'ঋণৰ সুদ আদায়'},
- grant:{side:'receipt',en:'Grant receipt',as:'অনুদান'},
- 'other-receipt':{side:'receipt',en:'Other receipts',as:'অন্যান্য জমা'},
- loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
- expense:{side:'payment',en:'General expenses',as:'সাধাৰণ খৰচ'},
- 'savings-refund':{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'},
- 'loan-repayment':{side:'payment',en:'Loan repayment',as:'ঋণ পৰিশোধ'},
- 'other-payment':{side:'payment',en:'Other payments',as:'অন্যান্য খৰচ'}
-} as const)
 export type FinacleCashCategory=keyof typeof FINACLE_CASH_CATEGORIES
 type CashRecordBase=Readonly<{id:string;date:string;reference:string;ledgerFolio:string;particulars:string;verified:true}>
 export type FinacleMeeting=Readonly<{date:string;reference:string;attendance:number;verified:true}>

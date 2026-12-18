@@ -1,4 +1,4 @@
-import {sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1399,7 +1399,23 @@ test('Finacle reviewed particulars retain source narrative and exact bank-only m
  const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
  const row={ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING interest',withdrawalPaise:0,depositPaise:2505,balancePaise:12505,sourcePageStart:1,sourcePageEnd:1}
  const statement:FinacleBankStatement={sourceSha256:'c'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:12505,rows:[row]}
- assert.equal(finacleParticularsSuggestion(row,'as'),'বেংকৰ সুত (বিৱৰণ অনুসৰি)')
+ assert.equal(finacleParticularsSuggestion({...row,narrative:'Bank interest'},'as'),'বেংকৰ সুত (বিৱৰণ অনুসৰি)')
+ assert.equal(finacleParticularsSuggestion(row,'as'),'বেংকত জমা')
+ const debit={...row,depositPaise:0,withdrawalPaise:2505}
+ for(const [text,category] of [['bank interest','bank-interest'],['loan  interest collection','interest'],['ঋণৰ সুদ আদায়','interest'],['WEEKLY SAVINGS','savings'],['member savings','member-savings'],['grant received','grant'],['loan principal recovery','principal'],['loan installment recovery','instalment']] as const){
+   assert.equal(finaclePurpose({...row,narrative:text}),category)
+   assert.equal(finaclePurpose({...debit,narrative:text}),null)
+ }
+ for(const [text,category] of [['sms charges','bank-charges'],['বেংকৰ মাচুল','bank-charges'],['loan disbursed','loan'],['general expenses','expense'],['savings refund','savings-refund'],['loan repayment','loan-repayment']] as const){
+   assert.equal(finaclePurpose({...debit,narrative:text}),category)
+   assert.equal(finaclePurpose({...row,narrative:text}),null)
+ }
+ for(const narrative of ['interest','LOAN INTEREST REVERSAL','not bank interest','bank interest / grant receipt','CASH','UPI','withdrawal','transfer','constructor','__proto__','savings refund cancelled']){
+   assert.equal(finaclePurpose({...row,narrative}),null)
+   assert.equal(finaclePurpose({...debit,narrative}),null)
+ }
+ assert.equal(finacleParticularsSuggestion({...row,narrative:'Loan interest collection'},'as'),'ঋণৰ সুদ আদায়')
+ for(const invalid of [{depositPaise:0},{withdrawalPaise:1},{depositPaise:0.01},{depositPaise:Infinity}])assert.throws(()=>finaclePurpose({...row,...invalid}),/ROW_AMOUNT/)
  assert.equal(finacleParticularsSuggestion({...row,narrative:'TRANSFER'},'en'),'Bank deposit')
  assert.equal(finacleParticularsSuggestion({...row,depositPaise:0,withdrawalPaise:2505},'en'),'Bank withdrawal')
  assert.equal(validateFinacleParticulars('  বেংকত জমা  '),'বেংকত জমা')
@@ -1905,6 +1921,12 @@ test('Finacle candidate comparison is positional only with unique anchors and ne
 test('configured Finacle adapter preserves semantic order, immutable presets and exact labels',()=>{
  const raw=read('../config/bank-adapter.json'),compiled=compileFinacleAdapter(raw)
  assert.deepEqual(compiled,FINACLE_ADAPTER)
+ assert.ok(Object.isFrozen(compiled.purposes))
+ const legacy=structuredClone(raw);delete legacy.particulars
+ assert.deepEqual(Object.keys(compileFinacleAdapter(legacy).purposes),[])
+ for(const labels of [{bad:['unknown']},{savings:['.*']},{loan:['']},{interest:['BANK INTEREST'],'bank-interest':['bank  interest']},{expense:Array(17).fill('charges')},{constructor:['bad']}]){
+   assert.throws(()=>compileFinacleAdapter({...raw,particulars:{version:1,labels}}),/FINACLE_ADAPTER_CONFIG/)
+ }
  assert.deepEqual(finacleInitialScannedLayout(0,1000,1000),finacleScannedLayout('first'))
  assert.deepEqual(finacleInitialScannedLayout(1,1200,1000),finacleScannedLayout('continuation'))
  assert.deepEqual(finacleInitialScannedLayout(1,1000,1200),{top:75,bottom:490,edges:[0,100,170,245,350,455,540,1000]})
