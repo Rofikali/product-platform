@@ -353,3 +353,11 @@ Run the existing GitHub accounting workflow and inspect the synthetic browser ev
 The comparison uses integer paise, the two movement counts accumulated during projection and the assembled transaction count. It takes constant extra space for the five fields. Repeated groups use the existing source indices. Checking group confirmations takes time proportional to the number of groups. Blank controls are optional because some statements omit printed totals. Equal totals cannot detect every error, including a substitution with the same amount. Check dates, narratives, parties and source coverage independently.
 
 Run the accounting workflow in GitHub Actions. Check the synthetic equal-amount omission, malformed counts, Assamese digits, repeated row navigation, review withdrawal and replacement reset. Use the [Docker preview guide](../../docs/architecture/ACCOUNTING-PLATFORM-DOCKER-PREVIEW.md) after successful main CI. Keep real bank data out of Git and CI.
+
+## ACC-69B · Confirm which movements belong to the year
+
+After confirming the statement dates, inspect the reporting year above **Annual preview month**. The date range is inclusive. Counts of full, partial and uncovered months use the confirmed statement range. The bank totals include only recorded activity by ledger date. When transactions fall outside the selected year, a separate line of text gives their count and both gross amounts. Changing the year or dates requires confirming the period again.
+
+For instance, a 31 March deposit belongs to the year ending that day. Choosing the next April excludes it even if the value date is later. An entirely unrelated year cannot produce a bank-only report. A one-day overlap is allowed and appears as partial coverage. A verified full-year cash supplement may still support a cash report with unknown bank activity. Blank periods never prove that no activity occurred.
+
+The summary counts the twelve existing months and subtracts the included counts and integer paise from the reconciled statement. It adds no register rows or PDF sheets. Test both sides of the year boundary, the single-day overlap and Assamese display in the accounting browser workflow.

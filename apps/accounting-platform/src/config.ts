@@ -1724,8 +1724,25 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
      depositPaise:coverage==='uncovered'?null:credits,withdrawalPaise:coverage==='uncovered'?null:debits,
      cashOpeningPaise:null,cashClosingPaise:null,weeks:Object.freeze(weeks),transactionCount:rows.length})
  })
- return Object.freeze({period:Object.freeze({...period}),sourceSha256:draft.sourceSha256,months:Object.freeze(months),
+ const covered=months.filter(m=>m.coverage==='covered').length
+ const partial=months.filter(m=>m.coverage==='partial').length
+ const coverage=Object.freeze({covered,partial,uncovered:12-covered-partial,
+   excludedCount:draft.transactionCount-count,excludedDeposits:draft.depositPaise-deposits,excludedWithdrawals:draft.withdrawalPaise-withdrawals})
+ return Object.freeze({period:Object.freeze({...period}),sourceSha256:draft.sourceSha256,months:Object.freeze(months),coverage,
    depositPaise:deposits,withdrawalPaise:withdrawals,transactionCount:count,postingAuthorized:false as const,completeCashBook:false as const})
+}
+export function annualScopeLabel(draft:ReturnType<typeof finacleAnnualDraft>,language:'as'|'en',numerals:'latin'|'as'){
+ const c=draft.coverage
+ const amount=(n:number)=>'₹'+Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
+ const range=draft.months[0]!.first+' – '+draft.months[11]!.last
+ const coverage=language==='as'
+   ?'বেংক বিবৃতিৰ মাহ · সম্পূৰ্ণ '+c.covered+' · আংশিক '+c.partial+' · তথ্য নাই '+c.uncovered
+   :'Bank statement months · Full '+c.covered+' · Partial '+c.partial+' · Uncovered '+c.uncovered
+ const included=language==='as'?'বছৰটোৰ নথিভুক্ত লেনদেন ':'Recorded transactions in year '
+ const excluded=language==='as'?'বছৰটোৰ বাহিৰৰ লেনদেন ':'Transactions outside this year '
+ const totals=(count:number,credit:number,debit:number)=>count+' (Cr '+amount(credit)+', Dr '+amount(debit)+')'
+ return registerDigits(range+' · '+coverage+'. '+included+totals(draft.transactionCount,draft.depositPaise,draft.withdrawalPaise)+'.'+
+   (c.excludedCount?' '+excluded+totals(c.excludedCount,c.excludedDeposits,c.excludedWithdrawals)+'.':''),numerals)
 }
 export type FinacleAnnualPage=Readonly<{month:string;side:AsrlmSide;part:number;parts:number;coverage:FinacleCoverage;headings:readonly string[];rows:readonly (readonly string[])[]}>
 // Select complete logical sheets, including every continuation of a side.
@@ -1737,6 +1754,7 @@ export function selectAnnualSheets(pages:readonly FinacleAnnualPage[],month:stri
 }
 export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,language:'en'|'as'='en',particulars:FinacleParticulars={},supplement?:FinacleCashSupplement){
  const draft=finacleAnnualDraft(statement,period,reviewed),cash=supplement?projectFinacleCashSupplement(statement,period,reviewed,supplement):null
+ if(!cash&&draft.coverage.uncovered===12)throw Error(language==='as'?'বেংক বিবৃতিৰ তাৰিখৰ সৈতে মিলা প্ৰতিবেদন বৰ্ষ বাছক।':'Choose a reporting year that overlaps the statement dates.')
  const contra=new Map(cash?.movements.filter(m=>m.kind==='contra').map(m=>[m.sourceIndex,m])??[])
  const classified=new Map(cash?.partyLedger?.bankClassifications.map(t=>[t.sourceIndex,t])??[])
  const entries=Object.entries(particulars)

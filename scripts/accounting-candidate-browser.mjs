@@ -730,11 +730,24 @@ try{
  assert.ok(allPages.slice(0,2).every(p=>p.text.includes('2024-02'))&&allPages.slice(2).every(p=>p.text.includes('2024-03')));
 
  const annualBank=reconciled.getByRole('region',{name:'Annual bank-only cash-book draft',exact:true});
+ const yearStart=annualBank.getByLabel('Reporting year start (YYYY-01 or YYYY-04)',{exact:true});
+ await yearStart.fill('2024-04');
+ await annualBank.getByLabel('Statement coverage start',{exact:true}).fill('2024-02-01');
+ await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-31');
+ await annualBank.getByLabel('I confirmed these dates against the complete supplied statement.',{exact:true}).check();
+ await annualBank.getByText('Choose a reporting year that overlaps the statement dates.',{exact:true}).waitFor();
+ assert.equal(await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).count(),0);
+ await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-04-01');
+ await annualBank.getByLabel('I confirmed these dates against the complete supplied statement.',{exact:true}).check();
+ const annualScope=annualBank.getByTestId('annual-scope');
+ assert.match(await annualScope.textContent(),/Transactions outside this year 2 \(Cr ₹25.00, Dr ₹10.00\)/);
  await annualBank.getByLabel('Reporting year start (YYYY-01 or YYYY-04)',{exact:true}).fill('2024-01');
  await annualBank.getByLabel('Statement coverage start',{exact:true}).fill('2024-02-01');
  await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-31');
  await annualBank.getByLabel('I confirmed these dates against the complete supplied statement.',{exact:true}).check();
  assert.ok((await annualBank.textContent()).includes('24 register pages'));
+ assert.match(await annualScope.textContent(),/Full 2 · Partial 0 · Uncovered 10/);
+ assert.doesNotMatch(await annualScope.textContent(),/outside this year/);
  const monthPicker=annualBank.getByLabel('Annual preview month',{exact:true});
  assert.equal(await monthPicker.locator('option').count(),12);
  assert.match(await monthPicker.locator('option[value="2024-01"]').textContent(),/uncovered/);
@@ -792,6 +805,8 @@ try{
  assert.deepEqual(cancelledDownloads,[]);
  await page.getByLabel('Field language').selectOption('as');
  await numeralPicker.selectOption('as');
+ assert.match(await annualScope.textContent(),/সম্পূৰ্ণ ২ · আংশিক ০ · তথ্য নাই ১০/);
+ console.log('ACCOUNTING_ANNUAL_SCOPE_PASS — disjoint year blocked, partial overlap, excluded movements, selected year and Assamese digits');
  assert.ok((await weeklyPanel.locator('li').first().textContent()).includes('₹১০০.০০ + ₹২৫.০০ − ₹০.০০ → ₹১২৫.০০'));
  assert.match(await register.textContent(),/ফেব্ৰুৱাৰী|মাৰ্চ/);
  assert.match(await register.textContent(),/২৫\.০০|১০\.০০/);

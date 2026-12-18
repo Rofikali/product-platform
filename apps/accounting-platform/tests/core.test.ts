@@ -1,4 +1,4 @@
-import {checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1512,6 +1512,18 @@ test('annual bank draft retains coverage, weekly groups, exact movements and unk
  assert.throws(()=>finacleAnnualDraft(statement,{...period,startMonth:'2024-02'},true),/ANNUAL_PERIOD/)
  const fy=finacleAnnualDraft(statement,{...period,startMonth:'2024-04'},true)
  assert.equal(fy.months[11]!.month,'2025-03');assert.equal(fy.transactionCount,1)
+ assert.deepEqual(fy.coverage,{covered:0,partial:1,uncovered:11,excludedCount:1,excludedDeposits:500,excludedWithdrawals:0})
+ assert.match(annualScopeLabel(fy,'en','latin'),/Transactions outside this year 1 \(Cr ₹5.00, Dr ₹0.00\)/)
+ assert.match(annualScopeLabel(fy,'as','as'),/২০২৪-০৪-০১ – ২০২৫-০৩-৩১/)
+ const prior=finacleAnnualDraft(statement,{...period,startMonth:'2023-04'},true)
+ assert.deepEqual(prior.coverage,{covered:1,partial:1,uncovered:10,excludedCount:1,excludedDeposits:0,excludedWithdrawals:300})
+ assert.deepEqual(draft.coverage,{covered:1,partial:2,uncovered:9,excludedCount:0,excludedDeposits:0,excludedWithdrawals:0})
+ assert.doesNotMatch(annualScopeLabel(draft,'en','latin'),/outside this year/)
+ for(const startMonth of ['2023-01','2025-04'])assert.throws(()=>finacleAnnualPages(f,statement,{...period,startMonth},true),/overlaps the statement/)
+ const yearEnd=finacleAnnualPages(f,statement,{...period,startMonth:'2023-01',coverageStart:'2023-12-31'},true)
+ assert.equal(yearEnd.draft.coverage.partial,1)
+ assert.equal(yearEnd.draft.coverage.excludedCount,2)
+ assert.equal(yearEnd.pages.length,24)
  assert.equal(fy.months[10]!.weeks.length,4)
  const reversed={...statement,order:'newest-first' as const,rows:[...statement.rows].reverse()}
  assert.equal(finacleAnnualDraft(reversed,period,true).months[1]!.closingBankPaise,10500)

@@ -6,6 +6,7 @@
   "baseline": "9ec331bd434371a55318195cab68a053a25a470d",
   "objective": "Detect discrepancies even when a missing equal credit and debit leave the closing balance unchanged.",
   "changes": [
+    "Summarize full, partial and uncovered months and excluded movements. Reject disjoint bank-only reporting years.",
     "Compare printed debit and credit totals and counts and total movements in memory.",
     "Block review for malformed or mismatched printed figures and unconfirmed groups of exact repeats."
   ],
@@ -15,7 +16,7 @@
   ],
   "verification": [
     {"status":"passed","claim":"Base integration","evidence":"PR #263 passed seven workflows including accounting run 50285256394 with 24 synthetic annual pages and Docker loopback."},
-    {"status":"pending","claim":"Current candidate","evidence":"Require ACCOUNTING_BANK_CONTROLS_PASS, domain tests, annual register regression, static build and Docker loopback."}
+    {"status":"pending","claim":"Current candidate","evidence":"Require ACCOUNTING_BANK_CONTROLS_PASS, ACCOUNTING_ANNUAL_SCOPE_PASS, domain tests, annual register regression, static build and Docker loopback."}
   ],
   "risks": [
     "Missing controls and equal-value substitutions still require source inspection.",
