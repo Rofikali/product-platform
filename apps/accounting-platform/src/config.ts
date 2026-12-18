@@ -1293,7 +1293,7 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
 
 // Keep immutable observations separate from editable fragments. The digital
 // adapter uses a synthetic TSV sentinel, which must never become an OCR score.
-export type BankPage={initial?:readonly BankObservation[];name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
+export type BankPage={initial?:readonly BankObservation[];name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;tiltSuggestion?:number|null;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
 export type BankObservation=Readonly<{page:number;line:number;cells:readonly string[];scores:readonly (number|null)[]|null}>
 export function bankObservations(fragments:readonly FinacleLine[],scores:readonly (readonly (number|null)[])[]|null){
  if(scores!==null&&scores.length!==fragments.length)throw Error('FINACLE_SCORE_SHAPE')
@@ -2520,4 +2520,67 @@ export function findBankMovements(projection:ReturnType<typeof projectFinacleBan
  // Each subtotal is a subset of its validated nonnegative statement total.
  return {rows,invalidAmount:value===null,filtered:!!term||side!=='all'||!!month||value!==undefined,
    credits:rows.reduce((n,r)=>n+r.depositPaise,0),debits:rows.reduce((n,r)=>n+r.withdrawalPaise,0)}
+}
+
+// Estimate the observed clockwise tilt, not the rotation to apply. Unlike
+// grid detection, this uses the alignment of ink edges across printed text.
+// Sample at most 768 columns, then score a fixed number of projections.
+export function estimateBankTilt(input:Uint8ClampedArray,width:number,height:number){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||!(input instanceof Uint8ClampedArray)||input.length!==4*width*height)throw Error('FINACLE_PREPROCESS_LIMIT')
+ if(width<480||height<240)return null
+ const step=Math.ceil(width/768),pad=Math.ceil(width*.065)+4,rows=height+2*pad
+ const xPos=new Int16Array(96000),yPos=new Int16Array(96000),weight=new Int16Array(96000)
+ const bands=new Uint32Array(8)
+ let size=0,total=0
+ const gray=(i:number)=>{
+   const luminance=(77*input[i]!+150*input[i+1]!+29*input[i+2]!+128)>>8
+   return 255-Math.round((255-luminance)*input[i+3]!/255)
+ }
+ // Strong vertical transitions with adjacent ink suppress isolated specks.
+ // Separate light-to-dark and dark-to-light edges in the profile.
+ for(let x=Math.ceil(width*.02);x<width*.98;x+=step){
+   let a=255,b=255
+   for(let y=Math.ceil(height*.02);y<height*.98;y++){
+     const i=(y*width+x)*4,c=gray(i)
+     const strength=Math.abs(c-a)
+     if(strength>=48&&Math.min(a,c)<200&&Math.min(gray(i-4),gray(i+4),gray(i-8*width-4),gray(i-8*width+4))<200){
+       if(size>=xPos.length)return null
+       xPos[size]=x;yPos[size]=y;weight[size]=c-a;size++
+       const band=Math.floor(x*8/width)
+       bands[band]=bands[band]!+strength
+       total+=strength
+     }
+     a=b;b=c
+   }
+ }
+ if(size<240||bands.filter(n=>n>total*.025).length<4)return null
+ const profile=new Float64Array(rows*2)
+ function score(tenth:number){
+   profile.fill(0)
+   const slope=Math.tan(tenth*Math.PI/1800)
+   for(let i=0;i<size;i++){
+     const w=weight[i]!,y=yPos[i]!+pad-(xPos[i]!-width/2)*slope
+     const lo=Math.floor(y),t=y-lo,j=lo+(w>0?rows:0)
+     profile[j]=profile[j]!+Math.abs(w)*(1-t)
+     profile[j+1]=profile[j+1]!+Math.abs(w)*t
+   }
+   let energy=0
+   for(let i=0;i<profile.length;i++)energy+=profile[i]!*profile[i]!
+   return energy
+ }
+ const scores=Array.from({length:69},(_,n)=>score(n-34))
+ const best=Math.max(...scores),index=scores.indexOf(best),angle=index-34
+ if(Math.abs(angle)<3||Math.abs(angle)>30||best<scores[34]!*1.10)return null
+ if(scores.some((value,i)=>Math.abs(i-index)>=5&&value>=best*.96))return null
+ // Require more than one horizontal band. A single border is insufficient.
+ score(angle)
+ let peak=0,at=0
+ for(let i=pad;i<rows-pad;i++){
+   const n=profile[i]!+profile[rows+i]!
+   if(n>peak){peak=n;at=i}
+ }
+ let other=0
+ for(let i=pad;i<rows-pad;i++)if(Math.abs(i-at)>Math.max(24,height*.07))other=Math.max(other,profile[i]!+profile[rows+i]!)
+ if(peak<=0||other<peak*.16)return null
+ return angle/10
 }

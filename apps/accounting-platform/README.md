@@ -415,3 +415,14 @@ Engineering checks cover both row orders, a one-paise closing difference, two-pa
 4. Compare all fields, page order, dates, header totals and coverage before approval. Agreement can miss equal-value omissions. No bank values are posted. All temporary selections and OCR remain browser-local.
 
 The transfer calls the existing bank reader. PDF inputs retain the original hash and use the bank page limits and text-layer check. An unsuccessful transfer keeps the original cash-book drafts. The shared match check assembles once and tests both directions in linear time and space. GitHub Actions exercises the switch without a second file selection, scan approval lock, three-page parent hash and overwrite guard. Confirm reading and keyboard navigation in the Docker preview after main passes.
+
+### ACC-75 · Estimate page tilt and undo an OCR retry
+
+1. For a tilted scan, open **Retry OCR with contrast / noise reduction** on the relevant page. Choose **Estimate page tilt**. It reads the original prepared page locally. It cannot access the reference amounts. A positive angle means that rows slope down towards the right.
+2. Compare the suggested angle with the page. If plausible, select **Retry OCR with estimated tilt** to rerun recognition on a fitted, rotated and contrast-adjusted copy. The original preview stays unchanged. For weak evidence, use manual adjustments or leave the image alone. A retry starts a new review and resets any custom particulars.
+3. Check the comparison and every field against the original. **Undo OCR retry** restores the preceding transcription, including manual source edits and its recognition settings. Undo is available for one successful retry. Use it before another retry, restoration, reprojecting, editing or reconciling. It does not restore review approval or custom particulars. **Restore original OCR words** instead uses initial recognition with the current boundaries.
+4. Reconcile again, check printed amounts and review the entire statement. A numerically balanced result can still misread names or dates.
+
+The local estimator samples at most 768 columns and retains at most 96,000 vertical intensity changes. For each of 69 angles, it measures how tightly the signed edges align in rows. It abstains on ambiguous, weak, nearly level or out-of-range pages. Only magnitudes from 0.3° through 3° are suggested. Input limits and the existing fitted renderer still apply. Analysis runs on request on one page. This does not correct perspective or support arbitrary rotation.
+
+Use GitHub Actions to compare the fixed, noisy synthetic JPEG against its known transactions, retain the manual deskew benchmark, and verify undo and abstention. This covers a controlled two-row sample. Actual print, phone camera input and representative accuracy require independent checks on the verified Docker preview.

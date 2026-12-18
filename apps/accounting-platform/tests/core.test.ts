@@ -1,4 +1,4 @@
-import {reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
@@ -2186,4 +2186,30 @@ test('match only explicit balances with a complete unambiguous review path',()=>
  assert.equal(matchedBankDraft(source,[{fragments:[first],unplaced:['extra']},pages[1]!],headers),null)
  assert.equal(matchedBankDraft(source,[{fragments:[first]}, {fragments:[{...second,cells:['02-02-2024','02-02-2024','','24.99 Dr','','125.00 Cr','Debit']}]}],headers),null)
  assert.equal(JSON.stringify({pages,headers}),before)
+})
+
+test('bank tilt uses the signed source slope and abstains on weak or out-of-range evidence',()=>{
+ const w=1200,h=520
+ const sample=(degrees:number,count=5)=>{
+   const a=new Uint8ClampedArray(w*h*4).fill(255)
+   const slope=Math.tan(degrees*Math.PI/180)
+   for(let line=0;line<count;line++)for(let x=50;x<w-50;x++){
+     if(x%160>112||x%17>=12)continue
+     const top=70+line*90+Math.round((x-w/2)*slope)
+     for(let y=top;y<top+15;y++){
+       const j=(w*y+x)*4
+       a[j]=a[j+1]=a[j+2]=45
+     }
+   }
+   return a
+ }
+ for(const angle of [-2.1,-1.2,1.2,2.1]){
+   const page=sample(angle),copy=page.slice(),found=estimateBankTilt(page,w,h)
+   assert.ok(found!==null&&Math.abs(found-angle)<=.11)
+   assert.deepEqual(page,copy)
+ }
+ for(const page of [sample(0),sample(1,0),sample(1,1),sample(4),new Uint8ClampedArray(w*h*4)]){
+   assert.equal(estimateBankTilt(page,w,h),null)
+ }
+ assert.throws(()=>estimateBankTilt(new Uint8ClampedArray(4),w,h),/FINACLE_PREPROCESS_LIMIT/)
 })

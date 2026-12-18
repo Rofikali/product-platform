@@ -1,0 +1,44 @@
+{
+  "id": "acc-75-automatic-tilt",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Optional local preprocessing for SHG and VO bank scans",
+  "baseline": "f355dc9d28e3147bb51e37470936b9b8ef58d40f",
+  "objective": "Recover a tilted printed statement without asking the reviewer to guess a numeric angle.",
+  "changes": [
+    "Use signed pixel edges to suggest tilt with bounded working memory.",
+    "Reuse the existing fitted deskew pipeline after explicit selection.",
+    "Keep the previous page transcription and settings available for one undo."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep estimation and retry separate and retain the existing manual benchmark.",
+      "reason": "A high alignment score cannot establish financial accuracy."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior candidate",
+      "evidence": "PR #270 passed six workflows including accounting run 50342923393."
+    },
+    {
+      "status": "pending",
+      "claim": "Current change",
+      "evidence": "Require ACCOUNTING_BANK_ESTIMATED_TILT_PASS, signed-angle tests, blank and ambiguous input checks, full reference fields, undo and existing browser and Docker checks."
+    }
+  ],
+  "risks": [
+    "The estimator can abstain or misread distorted images. A retry invalidates review and optional particulars.",
+    "Representative accuracy, device and print acceptance and #236 remain open."
+  ],
+  "rollback": "Revert ACC-75 as a unit. No persistent data migration.",
+  "next": [
+    {
+      "task": "Estimate page tilt and undo an OCR retry",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Require ACCOUNTING_BANK_ESTIMATED_TILT_PASS, signed-angle tests, blank and ambiguous input checks, full reference fields, undo and existing browser and Docker checks."
+    }
+  ]
+}

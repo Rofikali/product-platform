@@ -7,6 +7,7 @@ const props=defineProps<{
  hints:StatementHints
  bankProjection:ReturnType<typeof projectFinacleBankDraft>|null
  bankPages:readonly BankPage[]
+ undoIndex:number
  problem:StatementProblem|null
  bankErrorLine:number|null
  bankReviewSpans:readonly {firstLine:number;lastLine:number}[]
@@ -21,7 +22,8 @@ const emit=defineEmits<{
  layout:[index:number,kind:'first'|'continuation']
  suggest:[index:number]
  project:[index:number]
- retry:[index:number,mode:FinaclePreprocessMode]
+ retry:[index:number,mode:FinaclePreprocessMode|'estimate'|'suggested']
+ undo:[]
  restore:[index:number]
  invalidate:[];reread:[index:number,column:number];particulars:[index:number,value:string];review:[value:boolean]}>()
 const labelLanguages=computed(()=>props.language==='as'?['as','en'] as const:['en','as'] as const)
@@ -151,7 +153,20 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
           <label v-if="page.recognition!=='pdf-text'">Row tilt (degrees) <input v-model.number="page.rowTiltDegrees" type="number" min="-3" max="3" step="0.1" :disabled="uploadBusy"></label><p v-if="page.recognition!=='pdf-text'">Optional: use the visible row angle, positive when text descends to the right. Changes grouping only, not text or columns. Reproject and compare every cell; prior edits on this page are replaced.</p>
           <button type="button" :disabled="uploadBusy" @click="emit('project',index)">Reproject page {{index+1}}</button>
         </details>
-        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('retry',index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('retry',index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy||!page.rowTiltDegrees" @click="emit('retry',index,'deskew-contrast')">Retry deskew and contrast OCR</button><p>Deskew uses the entered row angle, fits the whole image and resets row tilt to zero on success. Check column boundaries again; original preview stays unchanged.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('restore',index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
+        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p>
+          <div class="bank-tools">
+            <button type="button" :disabled="busy" @click="emit('retry',index,'estimate')">{{assamese?'পৃষ্ঠাৰ হেলন জোখক':'Estimate page tilt'}}</button>
+            <span v-if="page.tiltSuggestion===null" role="status" data-testid="bank-no-angle">{{assamese?'স্পষ্ট হেলন পোৱা নগ’ল।':'No clear tilt detected. Leave unchanged or adjust manually.'}}</span>
+            <template v-else-if="page.tiltSuggestion!=null">
+              <span data-testid="bank-tilt">{{page.tiltSuggestion}}°</span>
+              <button type="button" :disabled="busy" @click="emit('retry',index,'suggested')">{{assamese?'এই কোণত পুনৰ পঢ়ক':'Retry OCR with estimated tilt'}}</button>
+            </template>
+          </div>
+          <p v-if="undoIndex===index">
+            <button type="button" :disabled="busy" @click="emit('undo')">{{assamese?'আগৰ লিখনি ঘূৰাই আনক':'Undo OCR retry'}}</button>
+            {{assamese?'সম্পাদনা বা হিচাপ মিলোৱাৰ আগতে ঘূৰাই আনক।':'Restore the previous transcription and edits before changing fields, retrying or reconciling.'}}
+          </p>
+          <button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('retry',index,'contrast')">Retry contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('retry',index,'median-contrast')">Retry noise and contrast OCR</button><button type="button" :disabled="uploadBusy||imageExportBusy||!page.rowTiltDegrees" @click="emit('retry',index,'deskew-contrast')">Retry deskew and contrast OCR</button><p>Deskew uses the entered row angle, fits the whole image and resets row tilt to zero on success. Check column boundaries again; original preview stays unchanged.</p><button type="button" :disabled="uploadBusy||imageExportBusy" @click="emit('restore',index)">Restore original OCR words</button><p v-if="page.retryNotice" data-testid="bank-retry-digest">{{page.retryNotice}}</p></details>
         <details v-if="page.initial?.length">
           <summary>Initial extraction · page {{index+1}} · {{page.initial.length}} lines</summary>
           <p>Before edits, retries or boundary changes. Compare with the source image. Column order follows the review table.</p>
