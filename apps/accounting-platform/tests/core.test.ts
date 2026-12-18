@@ -1573,6 +1573,11 @@ test('isolated practice year reconciles every participant, loan and contra witho
  assert.equal(a.totals.assets,2324000);assert.equal(a.totals.entries,661)
  assert.equal(a.participantBalances.length,12);assert.ok(a.participantBalances.every(p=>p.savings===156000&&p.loan===0))
  assert.equal(a.pages.length,24);assert.equal(a.headings.length,9)
+ for(const page of a.pages){
+   const labels=page.side==='receipt'?['মুঠ জমা']:['মুঠ খৰচ','হাতত থকা জমা','সৰ্বমুঠ']
+   assert.deepEqual(page.rows.slice(-labels.length).map(row=>row[1]),labels)
+   assert.ok(page.rows.some(row=>row[1]!.startsWith('প্ৰথম '+format.annual.weekSuffix.as[page.side])))
+ }
  assert.ok(a.pages.every(p=>p.rows.length===19&&p.rows.every(r=>r.length===9)))
  assert.equal(a.pages.flatMap(p=>p.rows).filter(r=>r[1]!.startsWith('সাপ্তাহিক জমা (')).length,52)
  const contra=a.pages.flatMap(p=>p.rows).filter(r=>r[1]!.startsWith('C —'))
@@ -1769,6 +1774,7 @@ test('annual register continuations repeat nonfinancial week context and keep su
        assert.ok(!p.rows[0]![1]!.startsWith('SYNTHETIC ACC53 '))
      }
      const summary=credit?(language==='as'?['নথিভুক্ত বেংক জমা','মুঠ বেংক জমা']:['Recorded bank receipts','Total bank available']):(language==='as'?['নথিভুক্ত বেংক খৰচ','শেষৰ বেংক বাকী','সৰ্বমুঠ বেংক']:['Recorded bank payments','Closing bank balance','Grand bank total'])
+     assert.deepEqual(month.at(-1)!.rows.slice(-summary.length).map(row=>row[1]),summary)
      for(const label of summary){
        assert.equal(body.filter(r=>r[1]===label).length,1)
        assert.ok(month.at(-1)!.rows.some(r=>r[1]===label))
