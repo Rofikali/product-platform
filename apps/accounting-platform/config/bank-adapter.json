@@ -107,5 +107,73 @@
       ]
     },
     "landscapeRatio": 1.15
+  },
+  "particulars": {
+    "version": 1,
+    "labels": {
+      "bank-interest": [
+        "bank interest",
+        "sb interest",
+        "savings account interest",
+        "int.pd:",
+        "বেংকৰ সুদ",
+        "বেংকৰ সুত"
+      ],
+      "bank-charges": [
+        "bank charges",
+        "bank charge",
+        "account maintenance charges",
+        "sms charges",
+        "বেংকৰ মাচুল"
+      ],
+      "savings": [
+        "weekly savings",
+        "weekly savings collection",
+        "সাপ্তাহিক জমা"
+      ],
+      "member-savings": [
+        "member savings",
+        "member savings deposit",
+        "সদস্যৰ সঞ্চয়"
+      ],
+      "principal": [
+        "loan principal recovery",
+        "loan principal recovered",
+        "ঋণৰ মূলধন আদায়"
+      ],
+      "instalment": [
+        "loan instalment recovery",
+        "loan installment recovery",
+        "ঋণৰ কিস্তি আদায়"
+      ],
+      "interest": [
+        "loan interest collection",
+        "loan interest recovery",
+        "ঋণৰ সুদ আদায়"
+      ],
+      "grant": [
+        "grant receipt",
+        "grant received",
+        "অনুদান"
+      ],
+      "loan": [
+        "loan disbursement",
+        "loan disbursed",
+        "ঋণ প্ৰদান"
+      ],
+      "expense": [
+        "general expenses",
+        "general expense",
+        "সাধাৰণ খৰচ"
+      ],
+      "savings-refund": [
+        "savings refund",
+        "সঞ্চয় ঘূৰাই দিয়া"
+      ],
+      "loan-repayment": [
+        "loan repayment",
+        "ঋণ পৰিশোধ"
+      ]
+    }
   }
 }

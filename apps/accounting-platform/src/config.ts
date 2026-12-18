@@ -1008,11 +1008,13 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  // Exact repeated observations can be legitimate after intervening opposite
  // movements. Surface source indices for human review; never delete them.
  const observations=new Map<string,number[]>()
+ const representedPages=new Set<number>()
  let previousPage=1,previousEnd=1
  for(const [i,r] of statement.rows.entries()){
    if(!date(r.ledgerDate)||!date(r.valueDate)||!bounded(r.narrative,500)||(r.instrument!==null&&!bounded(r.instrument,80)))fail('ROW_FIELDS_'+(i+1))
    if(!amount(r.depositPaise)||!amount(r.withdrawalPaise)||!amount(r.balancePaise)||((r.depositPaise>0)===(r.withdrawalPaise>0)))fail('ROW_AMOUNT_'+(i+1))
    if(!Number.isInteger(r.sourcePageStart)||!Number.isInteger(r.sourcePageEnd)||r.sourcePageStart<previousPage||r.sourcePageStart<previousEnd||r.sourcePageEnd<r.sourcePageStart||r.sourcePageEnd-r.sourcePageStart>1||r.sourcePageEnd>statement.pageCount)fail('ROW_SOURCE_'+(i+1))
+   representedPages.add(r.sourcePageStart);representedPages.add(r.sourcePageEnd)
    previousPage=r.sourcePageStart;previousEnd=r.sourcePageEnd
    const key=JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise])
    const group=observations.get(key)
@@ -1039,11 +1041,14 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
    balance=next;previousDate=r.ledgerDate;m.closingBankPaise=balance
    m.transactions.push(movement(r,sourceIndex))
  }
- if(balance!==statement.closingBankPaise)fail('CLOSING_BALANCE')
+ // Independently cross-check aggregate totals without an unsafe intermediate
+ // when opening plus gross deposits exceeds the safe integer range.
+ if(balance!==statement.closingBankPaise||statement.closingBankPaise-statement.openingBankPaise!==deposits-withdrawals)fail('CLOSING_BALANCE')
+ const pagesWithoutRows=Object.freeze(Array.from({length:statement.pageCount},(_,i)=>i+1).filter(page=>!representedPages.has(page)))
  return Object.freeze({
    scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,...(pdfPages?{pdfPages}:{}),
    openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
-   transactionCount:indexed.length,duplicateCandidates,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
+   transactionCount:indexed.length,duplicateCandidates,pagesWithoutRows,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
  })
 }
@@ -1059,13 +1064,58 @@ export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly numb
 const bankColumnIds=['ledgerDate','valueDate','instrument','withdrawal','deposit','balance','narrative'] as const
 const bankPresetIds=['first','continuation','portraitContinuation'] as const
 export type BankPresetId=typeof bankPresetIds[number]
+// Use the same bilingual vocabulary and directions as reviewed cash records.
+// These are report labels only. A label never creates a cash or bank entry.
+export const FINACLE_CASH_CATEGORIES=Object.freeze({
+ savings:{side:'receipt',en:'Weekly savings',as:'সাপ্তাহিক জমা'},
+ 'member-savings':{side:'receipt',en:'Member savings',as:'সদস্যৰ সঞ্চয়'},
+ principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
+ instalment:{side:'receipt',en:'Loan instalment recovery',as:'ঋণৰ কিস্তি আদায়'},
+ interest:{side:'receipt',en:'Loan interest collection',as:'ঋণৰ সুদ আদায়'},
+ grant:{side:'receipt',en:'Grant receipt',as:'অনুদান'},
+ 'other-receipt':{side:'receipt',en:'Other receipts',as:'অন্যান্য জমা'},
+ loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
+ expense:{side:'payment',en:'General expenses',as:'সাধাৰণ খৰচ'},
+ 'savings-refund':{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'},
+ 'loan-repayment':{side:'payment',en:'Loan repayment',as:'ঋণ পৰিশোধ'},
+ 'other-payment':{side:'payment',en:'Other payments',as:'অন্যান্য খৰচ'}
+} as const)
+
+const bankPurposeLabels=Object.freeze({
+ ...FINACLE_CASH_CATEGORIES,
+ 'bank-interest':{side:'receipt',en:'Bank interest (as narrated)',as:'বেংকৰ সুত (বিৱৰণ অনুসৰি)'},
+ 'bank-charges':{side:'payment',en:'Bank charges',as:'বেংকৰ মাচুল'}
+} as const)
+type BankPurpose=keyof typeof bankPurposeLabels
+const narrativeKey=(value:string)=>aliasKey(value).replace(/\s+/gu,' ')
+function compileBankPurposes(input:unknown){
+ const invalid=():never=>{throw Error('FINACLE_ADAPTER_CONFIG')}
+ if(!input||typeof input!=='object'||Array.isArray(input))return invalid()
+ const policy=input as Record<string,unknown>
+ if(Object.keys(policy).length!==2||!Object.hasOwn(policy,'version')||policy.version!==1||!Object.hasOwn(policy,'labels'))return invalid()
+ const labels=policy.labels
+ if(!labels||typeof labels!=='object'||Array.isArray(labels)||!Object.keys(labels).length)return invalid()
+ const byText:Record<string,BankPurpose>=Object.create(null)
+ for(const [id,phrases] of Object.entries(labels)){
+   if(!Object.hasOwn(bankPurposeLabels,id)||!Array.isArray(phrases)||phrases.length<1||phrases.length>16)return invalid()
+   for(const phrase of phrases){
+     if(typeof phrase!=='string'||phrase.length>80||phrase.trim()!==phrase||!/^\p{L}[\p{L}\p{M} .:-]*$/u.test(phrase))return invalid()
+     const key=narrativeKey(phrase)
+     if(key.length<3||Object.hasOwn(byText,key))return invalid()
+     byText[key]=id as BankPurpose
+   }
+ }
+ return Object.freeze(byText)
+}
 export function compileFinacleAdapter(raw:unknown){
  const fail=()=>{throw Error('FINACLE_ADAPTER_CONFIG')}
  const object=(value:unknown,keys:readonly string[])=>{
    if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||!keys.every(k=>Object.hasOwn(value,k)))return fail() as never
    return value as Record<string,unknown>
  }
- const root=object(raw,['version','id','columns','scanned'])
+ const configured=!!raw&&typeof raw==='object'&&Object.hasOwn(raw,'particulars')
+ const root=object(raw,['version','id','columns','scanned',...(configured?['particulars']:[])])
+ const purposes=configured?compileBankPurposes(root.particulars):Object.freeze(Object.create(null) as Record<string,BankPurpose>)
  if(root.version!==1||root.id!=='finacle-seven-column-v1'||!Array.isArray(root.columns)||root.columns.length!==7)fail()
  const aliases=new Set<string>()
  const columns=(root.columns as unknown[]).map((value,i)=>{
@@ -1087,7 +1137,7 @@ export function compileFinacleAdapter(raw:unknown){
    if(edges[0]!==0||edges[7]!==1000||edges.some((e,i)=>!Number.isSafeInteger(e)||e<0||e>1000||(i>0&&e<=edges[i-1]!)))fail()
    return [id,Object.freeze({top,bottom,edges:Object.freeze([...edges])})] as const
  })) as Record<BankPresetId,FinacleLayout>
- return Object.freeze({id:'finacle-seven-column-v1' as const,columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
+ return Object.freeze({id:'finacle-seven-column-v1' as const,purposes,columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
 }
 export const FINACLE_ADAPTER=compileFinacleAdapter(bankAdapterSource)
 export function finacleScannedLayout(kind:BankPresetId):FinacleLayout{
@@ -1176,7 +1226,7 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
  if(lines.length>5000)throw Error('FINACLE_GEOMETRY_LIMIT')
- type Word={x:number;y:number;h:number;top:number;w:number;text:string;column:number}
+ type Word={x:number;y:number;h:number;top:number;w:number;text:string;column:number;confidence:number}
  const words:Word[]=[],unplaced:string[]=[]
  for(const line of lines){
    const p=line.split('\t')
@@ -1184,12 +1234,12 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    if(p[0]!=='5')continue
    const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
    const value=p[11]!.trim()
-   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_GEOMETRY_WORD')
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!/^\d+(?:\.\d+)?$/.test(p[10]!)||!Number.isFinite(confidence)||confidence<0||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_GEOMETRY_WORD')
    if((y+h)*1000<=top*height||y*1000>=bottom*height)continue
    const column=edges.slice(1).findIndex((end,i)=>x*1000>=edges[i]!*width&&(x+w)*1000<=end*width)
    if(column<0||y*1000<top*height||(y+h)*1000>bottom*height){unplaced.push(value);continue}
    // Adjust row grouping only; original word bounds, column and text remain unchanged.
-   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,top:y,w,text:value,column})
+   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,top:y,w,text:value,column,confidence})
    if(words.length>2000)throw Error('FINACLE_GEOMETRY_LIMIT')
  }
  words.sort((a,b)=>a.y-b.y||a.x-b.x)
@@ -1201,6 +1251,11 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    else groups.push({anchor:word,words:[word]})
  }
  const fragments:FinacleLine[]=groups.map(g=>({page,cells:Array.from({length:7},(_,i)=>g.words.filter(w=>w.column===i).sort((a,b)=>a.x-b.x).map(w=>w.text).join(' '))}))
+ const minimumScores=groups.map(g=>{
+   const scores=Array<number|null>(7).fill(null)
+   for(const word of g.words)scores[word.column]=Math.min(scores[word.column]??100,word.confidence)
+   return Object.freeze(scores)
+ })
  const regions=groups.map(g=>Array.from({length:7},(_,column)=>{
    const cell=g.words.filter(w=>w.column===column)
    if(!cell.length)return null
@@ -1210,7 +1265,40 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    const overlaps=words.some(w=>!cell.includes(w)&&w.x<right&&w.x+w.w>left&&w.top<bottom&&w.top+w.h>top)
    return overlaps?null:Object.freeze(rectangle)
  }))
- return {fragments,unplaced,regions}
+ return {fragments,unplaced,regions,minimumScores:Object.freeze(minimumScores)}
+}
+
+// Keep immutable observations separate from editable fragments. The digital
+// adapter uses a synthetic TSV sentinel, which must never become an OCR score.
+export type BankObservation=Readonly<{page:number;line:number;cells:readonly string[];scores:readonly (number|null)[]|null}>
+export function bankObservations(fragments:readonly FinacleLine[],scores:readonly (readonly (number|null)[])[]|null){
+ if(scores!==null&&scores.length!==fragments.length)throw Error('FINACLE_SCORE_SHAPE')
+ return Object.freeze(fragments.map((fragment,i)=>{
+   const values=scores?.[i]
+   if(fragment.cells.length!==7||(scores!==null&&(!values||values.length!==7||fragment.cells.some((text,j)=>{
+     const score=values[j]
+     return text.trim()?typeof score!=='number'||!Number.isFinite(score)||score<0||score>100:score!==null
+   }))))throw Error('FINACLE_SCORE_SHAPE')
+   return Object.freeze({page:fragment.page,line:i+1,cells:Object.freeze([...fragment.cells]),scores:values?Object.freeze([...values]):null})
+ }))
+}
+// Bound the review shortlist independently of document size. Preserve page
+// order on ties. A low score suggests inspection and never changes a value.
+export function bankReviewTargets(lines:readonly (FinacleLine&{observed?:BankObservation})[]){
+ const targets:{line:number;column:number;score:number}[]=[]
+ for(const [index,line] of lines.entries()){
+   const original=line.observed
+   if(!original?.scores||original.page!==line.page)continue
+   for(const column of [0,1,3,4,5]){
+     const score=original.scores[column]
+     if(score==null||original.cells[column]!==line.cells[column])continue
+     const position=targets.findIndex(t=>t.score>score)
+     if(position<0&&targets.length===5)continue
+     targets.splice(position<0?targets.length:position,0,{line:index+1,column,score})
+     if(targets.length>5)targets.pop()
+   }
+ }
+ return targets
 }
 // Only reread existing observed money cells on an unchanged original projection.
 // A blank or edited row has no trustworthy region; never infer its position.
@@ -1337,14 +1425,20 @@ export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount
 export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:number){return assembleFinacleLineReview(lines,pageCount).rows}
 
 
-// Descriptive labels only: no inference of savings, loans, income or expense.
+// Match the complete normalized narrative and require the bank direction.
+// Unknown, reversed and mixed descriptions retain a neutral movement label.
+export function finaclePurpose(row:FinacleBankRow){
+ if(!Number.isSafeInteger(row.depositPaise)||!Number.isSafeInteger(row.withdrawalPaise))throw Error('FINACLE_ROW_AMOUNT')
+ const side=row.depositPaise>0&&row.withdrawalPaise===0?'receipt':row.withdrawalPaise>0&&row.depositPaise===0?'payment':null
+ if(!side)throw Error('FINACLE_ROW_AMOUNT')
+ const id=FINACLE_ADAPTER.purposes[narrativeKey(row.narrative)]
+ return id&&bankPurposeLabels[id].side===side?id:null
+}
 export function finacleParticularsSuggestion(row:FinacleBankRow,language:'en'|'as'){
- if(row.depositPaise>0&&row.withdrawalPaise===0){
-   if(/(?:\binterest\b|\bint\s*\.\s*pd\s*:)/i.test(row.narrative))return language==='as'?'বেংকৰ সুত (বিৱৰণ অনুসৰি)':'Bank interest (as narrated)'
-   return language==='as'?'বেংকত জমা':'Bank deposit'
- }
- if(row.withdrawalPaise>0&&row.depositPaise===0)return language==='as'?'বেংকৰ পৰা উলিওৱা':'Bank withdrawal'
- throw Error('FINACLE_ROW_AMOUNT')
+ const id=finaclePurpose(row)
+ if(id)return bankPurposeLabels[id][language]
+ if(row.depositPaise>0)return language==='as'?'বেংকত জমা':'Bank deposit'
+ return language==='as'?'বেংকৰ পৰা উলিওৱা':'Bank withdrawal'
 }
 export type FinacleParticulars=Readonly<Record<number,string>>
 export function validateFinacleParticulars(value:string){
@@ -1510,28 +1604,51 @@ export function looksLikeFinacleStatement(tsv:string){
 
 // Annual bank-only report policy v1. Reporting boundaries and source coverage
 // are independent: neither transaction dates nor a balanced ledger prove coverage.
-export type FinacleAnnualPolicy=Readonly<{version:1;weekEnds:readonly number[];weekNames:Readonly<Record<'en'|'as',readonly string[]>>;weekSuffix:Readonly<Record<'en'|'as',Readonly<Record<AsrlmSide,string>>>>}>
+export type FinacleAnnualPolicy=Readonly<{version:1;monthNames?:Readonly<Record<'en'|'as',readonly string[]>>;weekEnds:readonly number[];weekNames:Readonly<Record<'en'|'as',readonly string[]>>;weekSuffix:Readonly<Record<'en'|'as',Readonly<Record<AsrlmSide,string>>>>}>
 export const FINACLE_ANNUAL_POLICY:FinacleAnnualPolicy=Object.freeze({
  version:1,weekEnds:Object.freeze([7,14,21,28,31]),
  weekNames:Object.freeze({en:Object.freeze(['First','Second','Third','Fourth','Fifth']),as:Object.freeze(['প্ৰথম','দ্বিতীয়','তৃতীয়','চতুৰ্থ','পঞ্চম'])}),
  weekSuffix:Object.freeze({en:Object.freeze({receipt:' weekly receipts',payment:' weekly payments'}),as:Object.freeze({receipt:' সাপ্তাহিক জমা',payment:' সাপ্তাহিক খৰচ'})})
 })
 export function compileFinacleAnnualPolicy(input:unknown):FinacleAnnualPolicy{
- const r=obj(input,['version','weekEnds','weekNames','weekSuffix'])
+ const hasMonths=!!input&&typeof input==='object'&&Object.hasOwn(input,'monthNames')
+ const r=obj(input,['version','weekEnds','weekNames','weekSuffix',...(hasMonths?['monthNames']:[])])
  // Weekly intervals are fixed in this revision; configuration changes labels,
  // not accounting dates or the established 1–7, 8–14, ... grouping contract.
  const ends=r.weekEnds
  if(r.version!==1||!Array.isArray(ends)||ends.length!==5||[7,14,21,28,31].some((v,i)=>ends[i]!==v))return fail()
  const names=obj(r.weekNames,['en','as']),suffixes=obj(r.weekSuffix,['en','as'])
- const compileNames=(lang:'en'|'as')=>{
-   const values=names[lang]
-   if(!Array.isArray(values)||values.length!==5)return fail()
+ const compileNames=(values:unknown,count:number)=>{
+   if(!Array.isArray(values)||values.length!==count)return fail()
    const out=Array.from(values,v=>label(v))
-   if(new Set(out.map(aliasKey)).size!==5)return fail()
+   if(new Set(out.map(aliasKey)).size!==count)return fail()
    return Object.freeze(out)
  }
+ const months=hasMonths?obj(r.monthNames,['en','as']):null
+ const monthNames=months?Object.freeze({en:compileNames(months.en,12),as:compileNames(months.as,12)}):undefined
  const compileSuffix=(lang:'en'|'as')=>{const v=obj(suffixes[lang],['receipt','payment']);return Object.freeze({receipt:label(v.receipt),payment:label(v.payment)})}
- return Object.freeze({version:1,weekEnds:FINACLE_ANNUAL_POLICY.weekEnds,weekNames:Object.freeze({en:compileNames('en'),as:compileNames('as')}),weekSuffix:Object.freeze({en:compileSuffix('en'),as:compileSuffix('as')})})
+ return Object.freeze({version:1,...(monthNames?{monthNames}:{}),weekEnds:FINACLE_ANNUAL_POLICY.weekEnds,weekNames:Object.freeze({en:compileNames(names.en,5),as:compileNames(names.as,5)}),weekSuffix:Object.freeze({en:compileSuffix('en'),as:compileSuffix('as')})})
+}
+// Month keys remain the stable identifiers, even when labels are customized.
+export function registerMonthLabel(format:AsrlmFormat,month:string,language:'en'|'as'){
+ if(!/^20\d\d-(0[1-9]|1[012])$/.test(month))throw Error('FINACLE_ANNUAL_PERIOD')
+ const name=format.annual.monthNames?.[language][Number(month.slice(5))-1]
+ return name?name+' · '+month:month
+}
+export function registerHeadings(config:BookConfig,headers:readonly string[],side:AsrlmSide,language:'en'|'as'){
+ if(headers.length!==9)throw Error('FINACLE_REGISTER_COLUMNS')
+ return Object.freeze(headers.map((h,i)=>i===3?config.register.sides[side].reference[language]:h))
+}
+// Only generated dates and amount cells change script. Descriptions (including
+// source narratives), references, folios and all source evidence stay verbatim.
+export function registerDigits(text:string,numerals:'latin'|'as'){
+ return numerals==='as'?text.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]!):text
+}
+export function registerRows(rows:readonly (readonly string[])[],numerals:'latin'|'as'){
+ if(numerals!=='latin'&&numerals!=='as')throw Error('FINACLE_REGISTER_NUMERALS')
+ if(rows.some(row=>row.length!==9))throw Error('FINACLE_REGISTER_COLUMNS')
+ if(numerals==='latin')return rows
+ return Object.freeze(rows.map(row=>Object.freeze(row.map((s,i)=>i===0||i>=4?registerDigits(s,numerals):s))))
 }
 export type FinacleAnnualPeriod=Readonly<{startMonth:string;coverageStart:string;coverageEnd:string;coverageConfirmed:boolean}>
 export type FinacleCoverage='covered'|'partial'|'uncovered'
@@ -1542,8 +1659,21 @@ function annualDate(s:string){
  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)throw Error('FINACLE_ANNUAL_DATE')
  return s
 }
+function statementCoverage(start:string,end:string,first:string,last:string):FinacleCoverage{
+ return end<first||start>last?'uncovered':start<=first&&end>=last?'covered':'partial'
+}
 function annualSum(a:number,b:number){
  const n=a+b;if(!Number.isSafeInteger(n)||n<0)throw Error('FINACLE_ANNUAL_TOTAL_BOUNDS');return n
+}
+// Optional weekday comparison only. Never create, shift or infer a meeting.
+export function plannedMeeting(begin:string,finish:string,weekday:number|null){
+ if(weekday===null)return null
+ if(!Number.isInteger(weekday)||weekday<0||weekday>6)throw Error('FINACLE_MEETING_WEEKDAY')
+ const first=new Date(annualDate(begin)+'T00:00:00Z')
+ const last=new Date(annualDate(finish)+'T00:00:00Z')
+ if(finish<begin||last.getTime()-first.getTime()>6*86400000||begin.slice(0,7)!==finish.slice(0,7))throw Error('FINACLE_MEETING_RANGE')
+ first.setUTCDate(first.getUTCDate()+(weekday-first.getUTCDay()+7)%7)
+ return first<=last?first.toISOString().slice(0,10):null
 }
 export function finacleAnnualDraft(statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean){
  if(reviewed!==true||period.coverageConfirmed!==true)throw Error('FINACLE_ANNUAL_REVIEW_REQUIRED')
@@ -1560,7 +1690,7 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    const first=new Date(Date.UTC(year,offset+index,1)).toISOString().slice(0,10)
    const last=new Date(Date.UTC(year,offset+index+1,0)).toISOString().slice(0,10)
    const month=first.slice(0,7),days=Number(last.slice(8))
-   const coverage:FinacleCoverage=end<first||start>last?'uncovered':start<=first&&end>=last?'covered':'partial'
+   const coverage=statementCoverage(start,end,first,last)
    const rows=transactions.filter(t=>t.ledgerDate>=first&&t.ledgerDate<=last)
    let credits=0,debits=0
    for(const t of rows){credits=annualSum(credits,t.depositPaise);debits=annualSum(debits,t.withdrawalPaise)}
@@ -1571,10 +1701,23 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    // total is not a complete-month total. No value is inferred for cash.
    const observed=coverage==='uncovered'?null:rows.at(-1)?.balancePaise??balanceBefore(first)
    if(opening!==null&&closing!==null&&annualSum(opening,credits)!==annualSum(closing,debits))throw Error('FINACLE_ANNUAL_MONTH_BALANCE')
+   let carry=balanceBefore(first)
    const weeks=FINACLE_ANNUAL_POLICY.weekEnds.flatMap((limit,i)=>{
      const from=i*7+1;if(from>days)return []
      const to=Math.min(limit,days)
-     return [Object.freeze({week:i+1,from,to,transactions:Object.freeze(rows.filter(t=>Number(t.ledgerDate.slice(8))>=from&&Number(t.ledgerDate.slice(8))<=to))})]
+     const begin=month+'-'+String(from).padStart(2,'0'),finish=month+'-'+String(to).padStart(2,'0')
+     const status=statementCoverage(start,end,begin,finish)
+     const weekly=rows.filter(t=>t.ledgerDate>=begin&&t.ledgerDate<=finish)
+     const deposits=weekly.reduce((n,t)=>annualSum(n,t.depositPaise),0)
+     const withdrawals=weekly.reduce((n,t)=>annualSum(n,t.withdrawalPaise),0)
+     const before=carry
+     carry=weekly.at(-1)?.balancePaise??before
+     if(annualSum(before,deposits)!==annualSum(carry,withdrawals))throw Error('FINACLE_WEEK_BALANCE')
+     // A partial interval may establish just one of its two boundary balances.
+     return [Object.freeze({week:i+1,from,to,begin,finish,coverage:status,transactions:Object.freeze(weekly),
+       openingBankPaise:status!=='uncovered'&&start<=begin?before:null,
+       closingBankPaise:status!=='uncovered'&&end>=finish?carry:null,
+       depositPaise:status==='uncovered'?null:deposits,withdrawalPaise:status==='uncovered'?null:withdrawals})]
    })
    return Object.freeze({month,first,last,coverage,openingBankPaise:opening,closingBankPaise:closing,lastObservedBankPaise:observed,
      depositPaise:coverage==='uncovered'?null:credits,withdrawalPaise:coverage==='uncovered'?null:debits,
@@ -1584,6 +1727,13 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    depositPaise:deposits,withdrawalPaise:withdrawals,transactionCount:count,postingAuthorized:false as const,completeCashBook:false as const})
 }
 export type FinacleAnnualPage=Readonly<{month:string;side:AsrlmSide;part:number;parts:number;coverage:FinacleCoverage;headings:readonly string[];rows:readonly (readonly string[])[]}>
+// Select complete logical sheets, including every continuation of a side.
+export function selectAnnualSheets(pages:readonly FinacleAnnualPage[],month:string|null,side:AsrlmSide|'both'){
+ if(side!=='both'&&side!=='receipt'&&side!=='payment')throw Error('FINACLE_EXPORT_SIDE')
+ const selected=pages.filter(p=>(month===null||month===p.month)&&(side==='both'||side===p.side))
+ if(!selected.length)throw Error('FINACLE_EXPORT_SELECTION')
+ return selected
+}
 export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,language:'en'|'as'='en',particulars:FinacleParticulars={},supplement?:FinacleCashSupplement){
  const draft=finacleAnnualDraft(statement,period,reviewed),cash=supplement?projectFinacleCashSupplement(statement,period,reviewed,supplement):null
  const contra=new Map(cash?.movements.filter(m=>m.kind==='contra').map(m=>[m.sourceIndex,m])??[])
@@ -1636,6 +1786,8 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
    // blank lines on the previous page. Every summary is still emitted once.
    const summaryRows=side==='receipt'?2:3
    if(chunks.at(-1)!.length+summaryRows>format.rowsPerPage)chunks.push([])
+   // Leave unused body slots above the final ruled totals, as in the register.
+   while(chunks.at(-1)!.length<format.rowsPerPage-summaryRows)add(row('','',null))
    if(side==='receipt'){
      const bankAvailable=m.coverage==='covered'&&m.openingBankPaise!==null&&m.depositPaise!==null?annualSum(m.openingBankPaise,m.depositPaise):null
      const cashAvailable=cm?annualSum(cm.openingCashPaise,cm.receiptPaise):null
@@ -1653,26 +1805,32 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
      pages.push(Object.freeze({month:m.month,side,part:i+1,parts:chunks.length,coverage:m.coverage,headings,rows:Object.freeze(rows)}))
    }
  }
- return Object.freeze({draft,cash,pages:Object.freeze(pages)})
+ // Keep cash and bank movement totals separate. A confirmed transfer moves
+ // both balances and cannot be summed as external income or expenditure.
+ const weeklyReview=draft.months.map((m,index)=>{
+   const cm=cash?.months[index]
+   let carry=cm?.openingCashPaise??null
+   const weeks=m.weeks.map(w=>{
+     const openingCashPaise:number|null=carry
+     const movements=cm?.movements.filter(t=>t.date>=w.begin&&t.date<=w.finish)
+     const total=(side:AsrlmSide)=>movements?.reduce((n,t)=>t.side===side?annualSum(n,t.amountPaise):n,0)??null
+     const receipts=total('receipt'),payments=total('payment')
+     if(carry!==null&&receipts!==null&&payments!==null){
+       carry=annualSum(carry,receipts)-payments
+       if(carry<0)throw Error('FINACLE_WEEK_CASH')
+     }
+     const meetings=cash?.meetings.filter(t=>t.date>=w.begin&&t.date<=w.finish).map(t=>t.date)??[]
+     return Object.freeze({...w,openingCashPaise,closingCashPaise:carry,receiptCashPaise:receipts,paymentCashPaise:payments,meetings:Object.freeze(meetings)})
+   })
+   if(cm&&carry!==cm.closingCashPaise)throw Error('FINACLE_WEEK_CASH')
+   return Object.freeze({month:m.month,weeks:Object.freeze(weeks)})
+ })
+ return Object.freeze({draft,cash,pages:Object.freeze(pages),weeklyReview:Object.freeze(weeklyReview)})
 }
 
 
 // Separate, non-posting user-verified cash supplement. A bank row can be
 // linked as contra only by an explicit, evidenced selection, never by OCR.
-export const FINACLE_CASH_CATEGORIES=Object.freeze({
- savings:{side:'receipt',en:'Weekly savings',as:'সাপ্তাহিক জমা'},
- 'member-savings':{side:'receipt',en:'Member savings',as:'সদস্যৰ সঞ্চয়'},
- principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
- instalment:{side:'receipt',en:'Loan instalment recovery',as:'ঋণৰ কিস্তি আদায়'},
- interest:{side:'receipt',en:'Loan interest collection',as:'ঋণৰ সুদ আদায়'},
- grant:{side:'receipt',en:'Grant receipt',as:'অনুদান'},
- 'other-receipt':{side:'receipt',en:'Other receipts',as:'অন্যান্য জমা'},
- loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
- expense:{side:'payment',en:'General expenses',as:'সাধাৰণ খৰচ'},
- 'savings-refund':{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'},
- 'loan-repayment':{side:'payment',en:'Loan repayment',as:'ঋণ পৰিশোধ'},
- 'other-payment':{side:'payment',en:'Other payments',as:'অন্যান্য খৰচ'}
-} as const)
 export type FinacleCashCategory=keyof typeof FINACLE_CASH_CATEGORIES
 type CashRecordBase=Readonly<{id:string;date:string;reference:string;ledgerFolio:string;particulars:string;verified:true}>
 export type FinacleMeeting=Readonly<{date:string;reference:string;attendance:number;verified:true}>

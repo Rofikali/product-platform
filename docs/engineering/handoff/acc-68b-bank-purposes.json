@@ -1,0 +1,43 @@
+{
+  "id": "acc-68b-bank-purposes",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Reviewed SHG and VO bank particulars",
+  "baseline": "7b888bb4bcff36a99667643d4850601325feef1f",
+  "objective": "Prevent ambiguous descriptions from being presented as bank interest and make both label languages directly selectable.",
+  "changes": [
+    "Exact configured phrases and movement direction for twelve categories.",
+    "Accept, edit, clear, dismiss or restore descriptions while retaining original source evidence."
+  ],
+  "decisions": [
+    {
+      "decision": "Require explicit whole-phrase matches and use existing reviewed descriptions.",
+      "reason": "A bank narrative cannot establish a journal classification or a cash transfer."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor checks",
+      "evidence": "PR #260 on 7b888bb4 passed six workflows including run 50234801238."
+    },
+    {
+      "status": "pending",
+      "claim": "Current candidate CI",
+      "evidence": "Require ACCOUNTING_BANK_PURPOSE_PASS, source tests, static build, browser checks and Docker acceptance."
+    }
+  ],
+  "risks": [
+    "Strict matching intentionally misses variations. A matching phrase is not independent evidence of purpose.",
+    "Source rights, external integration and physical acceptance remain open."
+  ],
+  "rollback": "Revert the purpose review change as a unit. No data migration.",
+  "next": [
+    {
+      "task": "Review evidence and synthetic mismatches",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Unrecognized and opposite-direction entries stay neutral. Labels preserve the source and edits revoke review."
+    }
+  ]
+}

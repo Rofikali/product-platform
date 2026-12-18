@@ -512,6 +512,26 @@ try{
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:120000});
  await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).waitFor();
  assert.ok(await bank.getByLabel('Bank line 1 Ledger date',{exact:true}).count());
+ const originalList=bank.getByTestId('bank-initial-0');
+ const originalText=await originalList.textContent();
+ assert.ok(originalText.trim().length>0);
+ const shortcuts=bank.getByRole('region',{name:'OCR review shortcuts'}).getByRole('button');
+ assert.ok(await shortcuts.count()>=1&&await shortcuts.count()<=5);
+ await shortcuts.first().click();
+ assert.match(await page.evaluate(()=>document.activeElement.id),/^bank-line-\d+-[01345]$/);
+ const scoredCell=bank.getByTestId('bank-confidence').first().locator('..');
+ const scoreText=await scoredCell.getByTestId('bank-confidence').textContent();
+ assert.match(scoreText,/^OCR \d{1,3}\.\d \/ 100$/);
+ const cellId=await scoredCell.locator('input').getAttribute('id');
+ const savedCell=bank.locator('#'+cellId).locator('..');
+ const observedText=await savedCell.locator('input').inputValue();
+ await savedCell.locator('input').fill('SYNTHETIC correction');
+ assert.equal(await savedCell.getByTestId('bank-confidence').count(),0);
+ assert.ok((await savedCell.getByTestId('bank-edited').textContent()).includes(observedText));
+ assert.equal(await originalList.textContent(),originalText);
+ await savedCell.getByRole('button',{name:/^Restore line/}).click();
+ assert.equal(await savedCell.locator('input').inputValue(),observedText);
+ assert.equal(await savedCell.getByTestId('bank-confidence').textContent(),scoreText);
  const boundaryDetails=bank.getByText('Adjust transaction-table boundaries',{exact:true});await boundaryDetails.click();
  const boundaryPanel=boundaryDetails.locator('..'),beforeEdges=await boundaryPanel.getByLabel('Eight column edges',{exact:true}).inputValue();
  await boundaryPanel.getByRole('button',{name:'Suggest header column boundaries',exact:true}).click();
@@ -525,6 +545,8 @@ try{
  assert.equal(await bank.getByRole('img',{name:'Bank statement source page 1',exact:true}).getAttribute('src'),initialBankImage);
  // Check and correct all visible fragments from the independently known source.
  while(await bank.getByRole('button',{name:'Remove line 1',exact:true}).count())await bank.getByRole('button',{name:'Remove line 1',exact:true}).click();
+ assert.equal(await originalList.textContent(),originalText);
+ assert.equal(await bank.getByTestId('bank-confidence').count(),0);
  const bankTruth=[['20-03-2024','20-03-2024','','10.00 Dr','','115.00 Cr','TRAINING cheque'],['02-03-2024','02-03-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']];
  const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative'];
  for(const [i,row] of bankTruth.entries()){
@@ -562,11 +584,24 @@ try{
  assert.equal(await register.locator('table').first().locator('thead th').count(),9);
  const depositRow=register.locator('table').first().locator('tbody tr').nth(1);
  assert.deepEqual(await depositRow.locator('td').allTextContents(),['02/03/24','TRAINING deposit','','','','','25','00','25.00']);
+ const bankNameField=reconciled.getByLabel('Organisation name (optional)',{exact:true});
+ await bankNameField.fill('SYNTHETIC SHG');
+ assert.ok((await register.textContent()).includes('Organisation (SHG): SYNTHETIC SHG'));
+ assert.equal(await depositRow.locator('td').nth(1).evaluate(el=>getComputedStyle(el).color),'rgb(21, 58, 131)');
+ assert.notEqual(await register.locator('table').first().locator('tbody tr').first().locator('td').nth(1).evaluate(el=>getComputedStyle(el).color),'rgb(21, 58, 131)');
  console.log('ACCOUNTING_BANK_PHYSICAL_REGISTER_PASS — reviewed nine-column receipt/payment preview, unknown cash/folio/voucher blank');
  const particulars=reconciled.locator('details[aria-label="Optional cash-book particulars"]');
  assert.equal(await particulars.evaluate(el=>el.open),true);
  assert.equal(await bank.getByTestId('bank-review-panel').count(),1);
  const particular=particulars.getByLabel('Particulars for source transaction 2',{exact:true});
+ const neutralPurpose=particulars.getByTestId('purpose-1');
+ assert.match(await neutralPurpose.textContent(),/Purpose unknown/);
+ await neutralPurpose.getByRole('button',{name:'Dismiss suggestion'}).click();
+ assert.equal(await particular.inputValue(),'');
+ await neutralPurpose.getByRole('button',{name:'Show suggestion'}).click();
+ await neutralPurpose.getByRole('button',{name:'বাছক বেংকত জমা'}).click();
+ assert.equal(await particular.inputValue(),'বেংকত জমা');
+ assert.equal(await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).isDisabled(),true);
  await particular.fill('বেংকত জমা');await particular.press('Tab');
  assert.equal(await reconciled.getByRole('button',{name:'Print bank draft / PDF',exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
@@ -615,6 +650,7 @@ try{
  assert.ok(bankPdfInspection.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3),'A4 portrait pages required');
  assert.ok(bankPdfInspection[0].text.includes('TRAINING deposit')&&bankPdfInspection[1].text.includes('TRAINING cheque'));
  assert.ok(bankPdfInspection[0].text.includes('125.00')&&bankPdfInspection[1].text.includes('115.00'));
+ assert.ok(bankPdfInspection.every(p=>p.text.includes('SYNTHETIC SHG')),'user-supplied organisation must appear on both print pages');
  console.log('ACCOUNTING_BANK_ACTUAL_PDF_PASS — generated Chromium PDF, parsed two A4 portrait pages, reviewed narrative and balances');
 
  const monthlyDirectDownload=page.waitForEvent('download',{timeout:120000});
@@ -623,7 +659,7 @@ try{
  assert.equal(monthlyDirectFile.suggestedFilename(),'training-bank-draft-2024-03.pdf');
  const monthlyDirectBytes=await readFile(await monthlyDirectFile.path());
  assert.equal(monthlyDirectBytes.subarray(0,4).toString(),'%PDF');
- const monthlyDirectPages=await page.evaluate(async base64=>{
+ const inspectRegisterPdf=async bytes=>page.evaluate(async base64=>{
    const data=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
    const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
    const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
@@ -632,13 +668,22 @@ try{
      for(let i=1;i<=doc.numPages;i++){
        const p=await doc.getPage(i),v=p.getViewport({scale:1});
        const ops=await p.getOperatorList();
-       pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject)});
+       const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+       await p.render({canvas,viewport:v}).promise;
+       const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+       let blue=0;
+       for(let n=0;n<pixels.length;n+=4)if(pixels[n+2]>pixels[n]+35&&pixels[n+2]>pixels[n+1]+25)blue++;
+       canvas.width=canvas.height=0;p.cleanup();
+       pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject),blue});
      }
      return pages;
    }finally{await task.destroy();}
- },monthlyDirectBytes.toString('base64'));
+ },bytes.toString('base64'));
+ const monthlyDirectPages=await inspectRegisterPdf(monthlyDirectBytes);
  assert.equal(monthlyDirectPages.length,2);
  assert.ok(monthlyDirectPages.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3&&p.hasImage));
+ assert.ok(monthlyDirectPages.every(p=>p.blue>20),'both receipt and payment PDF pages must contain blue entry pixels');
+ console.log('ACCOUNTING_NAMED_BLUE_REGISTER_PASS '+JSON.stringify({pages:monthlyDirectPages.length,bluePixels:monthlyDirectPages.map(p=>p.blue),nameOnPrintPages:true,publicationAuthorized:false}));
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).uncheck();
  assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
@@ -649,6 +694,18 @@ try{
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
  console.log('ACCOUNTING_FINACLE_HEADER_EXPORT_PASS — explicit OCR header candidates, reviewed CSV and print handoff, review reset');
+ // Use an explicit debit description, then remove it before the next fixture.
+ await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('SMS CHARGES');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ const matchedPurpose=particulars.getByTestId('purpose-0');
+ assert.match(await matchedPurpose.textContent(),/Matched statement wording and direction/);
+ await matchedPurpose.getByRole('button',{name:'বাছক বেংকৰ মাচুল'}).click();
+ const feeLabel=particulars.getByLabel('Particulars for source transaction 1',{exact:true});
+ assert.equal(await feeLabel.inputValue(),'বেংকৰ মাচুল');
+ await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
+ assert.ok((await register.textContent()).includes('বেংকৰ মাচুল — SMS CHARGES'));
+ await feeLabel.fill('Reviewed fee');
+ assert.equal(await register.count(),0);
  await bank.getByLabel('Bank line 1 Narrative',{exact:true}).fill('TRAINING corrected');
  assert.equal(await reconciled.count(),0);
  // Move the older synthetic deposit to a prior ledger month while
@@ -656,6 +713,9 @@ try{
  await bank.getByLabel('Bank line 2 Ledger date',{exact:true}).fill('02-02-2024');
  await bank.getByLabel('Bank line 2 Value date',{exact:true}).fill('02-02-2024');
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.equal(await feeLabel.inputValue(),'');
+ assert.match(await matchedPurpose.textContent(),/Purpose unknown/);
+ console.log('ACCOUNTING_BANK_PURPOSE_PASS — bilingual suggestions, explicit use, dismissal, editing, source reset and review revocation');
  const monthly=bank.getByRole('region',{name:'Monthly bank reconciliation summary'});
  const monthlyRows=await monthly.locator('tbody tr').evaluateAll(rows=>rows.map(row=>Array.from(row.cells,c=>c.textContent)));
  assert.deepEqual(monthlyRows,[['2024-02','1','100.00','25.00','0.00','125.00'],['2024-03','1','125.00','0.00','10.00','115.00']]);
@@ -682,13 +742,27 @@ try{
  await monthPicker.selectOption('2024-02');
  const previewTables=annualBank.locator('table');
  assert.equal(await previewTables.count(),2);
+ assert.ok((await annualBank.textContent()).includes('Organisation (SHG): SYNTHETIC SHG'));
  assert.equal(await previewTables.first().locator('tbody tr').count(),19);
  assert.equal(await previewTables.first().locator('thead th').count(),9);
  assert.match(await previewTables.first().textContent(),/Fifth weekly receipts/);
+ assert.equal(await previewTables.first().locator('tbody tr').last().locator('td').nth(1).textContent(),'Total bank available');
+ assert.equal(await previewTables.last().locator('tbody tr').last().locator('td').nth(1).textContent(),'Grand bank total');
+ const weeklyPanel=annualBank.locator('details[aria-label="Weekly reconciliation"]');
+ await weeklyPanel.locator('summary').click();
+ assert.equal(await weeklyPanel.locator('li').count(),5);
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/₹100.00 \+ ₹25.00 − ₹0.00 → ₹125.00/);
+ const weekdayPicker=weeklyPanel.getByLabel('Planned meeting weekday',{exact:true});
+ await weekdayPicker.selectOption({label:'Thursday'});
+ assert.ok((await weeklyPanel.locator('li').last().textContent()).includes('Planned meeting · 29/02/24'));
+ assert.doesNotMatch(await weeklyPanel.textContent(),/Recorded meetings/);
+ await weekdayPicker.selectOption({label:'Friday'});
+ assert.doesNotMatch(await weeklyPanel.locator('li').last().textContent(),/Planned meeting/);
+ assert.doesNotMatch(await previewTables.first().textContent(),/Planned meeting/);
  const annualDownload=page.waitForEvent('download',{timeout:120000});
  await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
  const annualFile=await annualDownload;
- assert.equal(annualFile.suggestedFilename(),'bank-derived-2024-01-draft.pdf');
+ assert.equal(annualFile.suggestedFilename(),'bank-derived-annual-2024-01-draft.pdf');
  const annualPdf=await readFile(await annualFile.path());
  assert.equal(annualPdf.subarray(0,4).toString(),'%PDF');
  const annualPdfPages=await page.evaluate(async base64=>{
@@ -702,7 +776,54 @@ try{
  },annualPdf.toString('base64'));
  assert.equal(annualPdfPages.count,24);
  assert.ok(annualPdfPages.sizes.every(([w,h])=>Math.abs(w-595.28)<3&&Math.abs(h-841.89)<3));
+ // Observe cancellation at the first progress update. The next successful
+ // downloads also prove the busy state was released and review was retained.
+ const sidePicker=annualBank.getByLabel('PDF sides',{exact:true});
+ const numeralPicker=annualBank.getByLabel('Register dates and amounts',{exact:true});
+ const cancelledDownloads=[];
+ const collectDownload=file=>cancelledDownloads.push(file.suggestedFilename());
+ page.on('download',collectDownload);
+ await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
+ await annualBank.getByText(/Preparing PDF · \d+ \/ 24 register sheets/).waitFor();
+ await annualBank.getByRole('button',{name:'Cancel PDF',exact:true}).click();
+ await annualBank.getByRole('button',{name:'Cancel PDF',exact:true}).waitFor({state:'detached'});
+ await annualBank.getByText('PDF cancelled. No file downloaded.',{exact:true}).waitFor();
+ page.off('download',collectDownload);
+ assert.deepEqual(cancelledDownloads,[]);
+ await page.getByLabel('Field language').selectOption('as');
+ await numeralPicker.selectOption('as');
+ assert.ok((await weeklyPanel.locator('li').first().textContent()).includes('₹১০০.০০ + ₹২৫.০০ − ₹০.০০ → ₹১২৫.০০'));
+ assert.match(await register.textContent(),/ফেব্ৰুৱাৰী|মাৰ্চ/);
+ assert.match(await register.textContent(),/২৫\.০০|১০\.০০/);
+ assert.match(await monthPicker.locator('option[value="2024-02"]').textContent(),/ফেব্ৰুৱাৰী/);
+ assert.equal(await previewTables.first().locator('thead th').nth(3).textContent(),'ৰচিদ নম্বৰ');
+ assert.equal(await previewTables.last().locator('thead th').nth(3).textContent(),'ভাউচাৰ নম্বৰ');
+ const asDeposit=previewTables.first().locator('tbody tr').filter({hasText:'TRAINING deposit'});
+ assert.equal(await asDeposit.locator('td').first().textContent(),'০২/০২/২৪');
+ assert.equal(await asDeposit.locator('td').last().textContent(),'২৫.০০');
+ const sideInk=[];
+ for(const [value,name,key] of [['receipt','জমা','2024-02'],['payment','খৰচ','2024-03']]){
+   await monthPicker.selectOption(key);
+   await sidePicker.selectOption(value);
+   const waiting=page.waitForEvent('download',{timeout:120000});
+   await annualBank.getByRole('button',{name:'Download selected month PDF · '+name,exact:true}).click();
+   const file=await waiting;
+   assert.equal(file.suggestedFilename(),'bank-derived-'+key+'-'+value+'-draft.pdf');
+   const pages=await inspectRegisterPdf(await readFile(await file.path()));
+   assert.equal(pages.length,1);
+   assert.ok(pages[0].hasImage&&pages[0].blue>20&&Math.abs(pages[0].width-595.28)<3&&Math.abs(pages[0].height-841.89)<3);
+   sideInk.push(pages[0].blue);
+ }
+ await sidePicker.selectOption('both');
+ await numeralPicker.selectOption('latin');
+ await page.getByLabel('Field language').selectOption('en');
+ assert.equal(await previewTables.last().locator('thead th').nth(3).textContent(),'Voucher number');
+ await monthPicker.selectOption('2024-02');
+ assert.equal(await asDeposit.locator('td').last().textContent(),'25.00');
  await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-30');
+ assert.equal(await weeklyPanel.count(),0);
+ assert.equal(await sidePicker.count(),0);
+ console.log('ACCOUNTING_REGISTER_SELECTION_PASS '+JSON.stringify({annualPages:annualPdfPages.count,sideInk,cancelledDownloads:cancelledDownloads.length,reviewRevoked:true,publicationAuthorized:false}));
  assert.equal(await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).count(),0);
  console.log('ACCOUNTING_BANK_ANNUAL_PASS — synthetic coverage, 12 months, 19 slots, actual 24-page local raster PDF and confirmation revocation');
  await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-31');
@@ -750,6 +871,10 @@ try{
  await meetings.getByLabel('Meeting attendance 1',{exact:true}).fill('12');
  await cashReview.check();
  await monthPicker.selectOption('2024-01');
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/Recorded meetings · 01\/01\/24/);
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/Cash · ₹100.00 \+ ₹20.00 − ₹0.00 → ₹120.00/);
+ assert.match(await weeklyPanel.locator('li').first().textContent(),/Outside coverage/);
+ console.log('ACCOUNTING_WEEKLY_REGISTER_PASS '+JSON.stringify({leapWeeks:5,actualMeeting:true,plannedOnly:true,assameseDigits:true,reviewRevoked:true,publicationAuthorized:false}));
  assert.ok((await previewTables.allTextContents()).some(t=>t.includes('M01')));
  console.log('ACCOUNTING_VERIFIED_MEETINGS_PASS — explicit meeting evidence and linked participant activity, review revocation and no inferred collection');
  await monthPicker.selectOption('2024-02');
@@ -913,6 +1038,8 @@ try{
  assert.equal(await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).inputValue(),'125.00 Cr');
  await bank.getByText('Original PDF source evidence',{exact:true}).click();
  assert.equal(await bank.getByTestId('bank-pdf-parent').textContent(),digitalHash);
+ assert.equal(await bank.getByTestId('bank-confidence').count(),0);
+ assert.match(await originalList.textContent(),/Synthetic receipt/);
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
  await reconciled.waitFor();
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
@@ -1056,6 +1183,7 @@ try{
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  // The bank draft CSV is scoped to the selected activity month, not the whole statement.
  // Verify every month independently, preserving the full parent/raster lineage in each export.
+ assert.equal(await reconciled.getByLabel('Organisation name (optional)',{exact:true}).inputValue(),'','new bank source must not retain the previous organisation');
  const eightMonthPicker=reconciled.getByRole('combobox',{name:'Activity month',exact:true});
  await eightMonthPicker.waitFor();
  assert.equal(await eightMonthPicker.isEnabled(),true);
@@ -1071,6 +1199,76 @@ try{
    for(const [index,hash] of eightRasterHashes.entries())assert.ok(eightCsv.includes(hash),'missing source page '+(index+1)+' digest in month '+i);
    for(let j=1;j<=8;j++)assert.equal(eightCsv.includes('Synthetic receipt '+j),j===i,'unexpected monthly narrative membership: month '+i+', receipt '+j);
  }
+ // Eight-page PDF + reviewed opening/closing cash evidence previously exceeded the
+ // renderer's 12-note cap. Keep the full lineage and boundary evidence.
+ const eightAnnual=reconciled.getByRole('region',{name:'Annual bank-only cash-book draft',exact:true});
+ await eightAnnual.getByLabel('Reporting year start (YYYY-01 or YYYY-04)',{exact:true}).fill('2024-01');
+ await eightAnnual.getByLabel('Statement coverage start',{exact:true}).fill('2024-01-01');
+ await eightAnnual.getByLabel('Statement coverage end',{exact:true}).fill('2024-12-31');
+ await eightAnnual.getByLabel('I confirmed these dates against the complete supplied statement.',{exact:true}).check();
+ const eightCash=eightAnnual.locator('details[aria-label="Verified cash supplements"]');
+ await eightCash.locator('summary').click();
+ await eightCash.getByLabel('Include verified cash records in annual draft',{exact:true}).check();
+ await eightCash.getByLabel('Verified opening cash (₹)',{exact:true}).fill('100');
+ await eightCash.getByLabel('Opening cash evidence',{exact:true}).fill('SYN eight page opening');
+ await eightCash.getByLabel('Verified closing cash (₹)',{exact:true}).fill('100');
+ await eightCash.getByLabel('Closing cash evidence',{exact:true}).fill('SYN eight page closing');
+ const eightCashReview=eightCash.getByLabel('I verified the opening and closing cash, every cash record, transfer purpose and full-year cash coverage.',{exact:true});
+ await eightCashReview.check();
+ const eightAnnualMonth=eightAnnual.getByRole('combobox',{name:'Annual preview month',exact:true});
+ await eightAnnualMonth.waitFor();
+ assert.match(await eightAnnual.textContent(),/24 register pages/);
+ await page.evaluate(()=>{window.__eightOriginalPrint=window.print;window.print=()=>{window.__eightPrint=Array.from(document.querySelectorAll('.annual-bank-page')).map(el=>el.textContent)};});
+ await eightAnnual.getByRole('button',{name:'Print annual draft / Save as PDF',exact:true}).click();
+ const eightPrint=await page.evaluate(()=>{const v=window.__eightPrint;window.print=window.__eightOriginalPrint;delete window.__eightOriginalPrint;delete window.__eightPrint;return v;});
+ assert.equal(eightPrint.length,24);
+ assert.ok(eightPrint.every(t=>t.includes(eightHash)&&eightRasterHashes.every(h=>t.includes(h))));
+ assert.ok(eightPrint.slice(0,2).every(t=>t.includes('Opening cash evidence: SYN eight page opening')));
+ assert.ok(eightPrint.slice(-2).every(t=>t.includes('Closing cash evidence: SYN eight page closing')));
+ assert.ok(eightPrint.slice(2,-2).every(t=>!t.includes('SYN eight page opening')&&!t.includes('SYN eight page closing')));
+ const eightBoundaryCounts=[];
+ for(const month of ['2024-01','2024-12']){
+   await eightAnnualMonth.selectOption(month);
+   const download=page.waitForEvent('download',{timeout:120000});
+   await eightAnnual.getByRole('button',{name:'Download selected month PDF',exact:true}).click();
+   const file=await download;
+   assert.equal(file.suggestedFilename(),'cash-supplemented-'+month+'-draft.pdf');
+   const bytes=await readFile(await file.path());
+   assert.equal(bytes.subarray(0,4).toString(),'%PDF');
+   const pages=await page.evaluate(async base64=>{
+     const data=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+     const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
+     const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
+     try{const doc=await task.promise,dimensions=[];for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),v=p.getViewport({scale:1});dimensions.push([v.width,v.height]);p.cleanup();}return dimensions;}
+     finally{await task.destroy();}
+   },bytes.toString('base64'));
+   assert.ok(pages.length>=2&&pages.length<=40&&pages.every(([w,h])=>Math.abs(w-595.28)<3&&Math.abs(h-841.89)<3));
+   assert.equal(pages.length,2,'ordinary eight-page fixture must retain a single A4 sheet per side');
+   eightBoundaryCounts.push(pages.length);
+ }
+ await eightCashReview.uncheck();
+ assert.equal(await eightAnnual.getByRole('button',{name:'Download selected month PDF',exact:true}).count(),0);
+ // Simulate a dropped final page and a correspondingly misread closing
+ // balance. Arithmetic alone must not let this draft through final review.
+ await bank.getByRole('button',{name:'Remove line 8',exact:true}).click();
+ await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('170.00 Cr');
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ const pageGap=reconciled.getByRole('region',{name:'Source pages without transactions'});
+ await pageGap.waitFor();
+ assert.match(await pageGap.textContent(),/page\(s\) 8\./);
+ assert.equal(await review.isDisabled(),true);
+ assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
+ await pageGap.getByRole('checkbox').check();
+ assert.equal(await review.isEnabled(),true);
+ assert.equal(await review.isChecked(),false);
+ await review.check();
+ await pageGap.getByRole('checkbox').uncheck();
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await review.isDisabled(),true);
+ assert.equal(await reconciled.getByRole('button',{name:'Download monthly bank draft PDF',exact:true}).isDisabled(),true);
+ assert.match(await bank.getByTestId('bank-initial-7').textContent(),/Synthetic receipt 8/);
+ console.log('ACCOUNTING_BANK_OBSERVATIONS_PASS — OCR scores, immutable observations, restore, PDF abstention and page-gap review revocation');
+ console.log('ACCOUNTING_EIGHT_CASH_EXPORT_PASS '+JSON.stringify({sourcePages:8,registerPages:eightPrint.length,boundaryPdfPages:eightBoundaryCounts,fullLineageOnPrint:true,reviewRevoked:true,publicationAuthorized:false}));
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  console.log('ACCOUNTING_BANK_EIGHT_PAGE_PASS '+JSON.stringify({pageCount:8,sourceSha256:eightHash,uniqueRasterHashes:eightRasterHashes.length,totalPixels:eightTiming.pages.reduce((n,p)=>n+p.pixels,0),totalPngBytes:eightTiming.pages.reduce((n,p)=>n+p.pngBytes,0),overBudgetRejected:true,nineRejected:true,publicationAuthorized:false}));
  console.log('ACCOUNTING_BANK_BOUNDED_PDF_PASS — six and eight digital pages, three actual scanned OCR pages, nine-page and aggregate raster rejection, complete reviewed source hashes');
@@ -2444,7 +2642,10 @@ try{
  assert.equal(await sampleTables.count(),2);
  assert.equal(await sampleTables.first().locator('tbody tr').count(),19);
  assert.equal(await sampleTables.first().locator('thead th').count(),9);
- assert.match(await sampleTables.first().textContent(),/সাপ্তাহিক জমা/);
+ assert.match(await sampleTables.first().textContent(),/প্ৰথম সাপ্তাহিক জমা/);
+ assert.equal(await sampleTables.first().locator('tbody tr').last().locator('td').nth(1).textContent(),'মুঠ জমা');
+ assert.equal(await sampleTables.last().locator('tbody tr').last().locator('td').nth(1).textContent(),'সৰ্বমুঠ');
+ assert.equal(await sampleTables.last().locator('thead th').nth(3).textContent(),'ভাউচাৰ নম্বৰ');
  const month=practice.getByLabel('Practice preview month',{exact:true});
  assert.equal(await month.locator('option').count(),12);
  await month.selectOption('2025-05');
@@ -2467,6 +2668,40 @@ try{
  await imageButton.click();
  const imageFile=await practiceImageDownload;
  const png=await readFile(await imageFile.path());assert.equal(png.subarray(1,4).toString(),'PNG');
+ // Check the downloaded PNG itself. A full-width top border, header
+ // baseline and 19 ruled rows should enclose the two money subdivisions.
+ const ruledForm=await page.evaluate(async base64=>{
+   const png=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+   const bitmap=await createImageBitmap(new Blob([png],{type:'image/png'}));
+   const canvas=document.createElement('canvas'),w=canvas.width=bitmap.width,h=canvas.height=bitmap.height;
+   try{
+     const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);
+     const pixels=ctx.getImageData(0,0,w,h).data;
+     const black=(x,y)=>pixels[(y*w+x)*4]<60;
+     const edges=[];let last=-5;
+     for(let y=0;y<h;y++){
+       let hits=0;
+       for(let x=105;x<2375;x+=5)if(black(x,y))hits++;
+       if(hits>=440){if(y-last>2)edges.push(y);last=y;}
+     }
+     const split=[652,829].map(offset=>{
+       const x=Math.round(100+2280*offset/1000);
+       let upper=0,lower=0;
+       for(let y=edges[0]+5;y<edges[1]-5;y++){
+         if(black(x-1,y)||black(x,y)){
+           if(y<edges[0]+50)upper++;
+           else lower++;
+         }
+       }
+       return {upper,lower};
+     });
+     return {w,h,borders:edges.length,bottom:edges.at(-1),split};
+   }finally{bitmap.close();canvas.width=canvas.height=0;}
+ },png.toString('base64'));
+ assert.equal(ruledForm.w,2480);assert.equal(ruledForm.h,3508);
+ assert.equal(ruledForm.borders,21);assert.ok(ruledForm.bottom>3280&&ruledForm.bottom<=3328);
+ assert.ok(ruledForm.split.every(s=>s.upper<25&&s.lower>=40));
+ console.log('ACCOUNTING_RULED_REGISTER_PASS '+JSON.stringify(ruledForm));
  await practice.getByLabel('Weekly savings per participant (₹)',{exact:true}).fill('40');
  assert.equal(await practice.getByRole('button',{name:'Download sample annual PDF',exact:true}).count(),0);
  await page.getByRole('button',{name:'Return to bookkeeping',exact:true}).click();

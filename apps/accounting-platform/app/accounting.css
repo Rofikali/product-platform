@@ -23,9 +23,28 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
  main.bank-draft-print table{width:100%;min-width:0;white-space:normal;table-layout:fixed;font-size:8pt}
  main.bank-draft-print td,main.bank-draft-print th{overflow-wrap:anywhere;border:1px solid #333;padding:1.5mm}
  main.bank-draft-print th{font-size:7pt}
- main.bank-draft-print .annual-bank-page td{color:#153a83;min-height:5mm;height:5mm;padding:0.7mm}
+ main.bank-draft-print .annual-bank-page td{min-height:5mm;height:5mm;padding:0.7mm}
+ main.bank-draft-print .bank-filled-entry td{color:#153a83;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  main.bank-draft-print .annual-bank-page th{padding:0.7mm}
 }
 @media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt;overflow-wrap:anywhere}}
 @media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
 @media screen{.asrlm-draft input[aria-invalid="true"]{outline:2px solid #b45309;outline-offset:-2px;background:#fff7ed;color:#17212b}.asrlm-correction-panel{border:1px solid #b45309;padding:12px;margin:12px 0}.asrlm-correction-panel li{margin:8px 0}.asrlm-correction-panel select{max-width:100%}}
+
+@media screen{.bank-register-preview .bank-filled-entry td{color:#153a83}}
+
+/* Keep review evidence and both correction controls inside the table cell.
+   The base table keeps text on one line, which can obscure a neighboring button. */
+@media screen {
+  .bank-workspace td small,
+  .bank-workspace td small button,
+  .bank-workspace td small + button {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .bank-workspace td small { min-width: 7rem; line-height: 1.4; }
+}

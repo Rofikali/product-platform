@@ -1,0 +1,30 @@
+{
+  "id": "acc-65a-register-selection",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Local SHG and VO reviewed annual register downloads",
+  "baseline": "b06551b39b33f551b0e9c6bbb4785cb8efd68001",
+  "objective": "Export a whole year or selected month with all continuation parts for the selected sides.",
+  "changes": [
+    "Reuse configuration for reference headings, add optional bilingual month names and preserve ISO keys.",
+    "Offer Assamese date and amount cells without touching references, narratives or paise.",
+    "Compact annual canvas spacing, retain every source hash and distinguish annual filenames.",
+    "Show logical sheet progress and discard cancelled output."
+  ],
+  "decisions": [
+    {"decision": "Keep preview and print two-sided", "reason": "The side selector scopes direct downloads only. All accounting projections and coverage checks remain shared."}
+  ],
+  "verification": [
+    {"status": "passed", "claim": "Predecessor CI", "evidence": "PR #256 at b06551b3 passed six workflows including accounting run 50061643334."},
+    {"status": "pending", "claim": "Current candidate CI", "evidence": "Check ACCOUNTING_REGISTER_SELECTION_PASS, ACCOUNTING_EIGHT_CASH_EXPORT_PASS, annual PDF and Docker smoke on the new head."}
+  ],
+  "risks": [
+    "Long entries can expand onto physical continuation pages. No clipping or silent omission is permitted.",
+    "An in-flight canvas encode can finish before cancellation takes effect. No partial file should be offered.",
+    "Physical print, representative source and redistribution reviews remain open."
+  ],
+  "rollback": "Revert ACC-65A as a unit. No stored data migration is needed.",
+  "next": [
+    {"task": "Review CI and compare printed forms", "status": "pending", "owner": "Engineering agent and owner", "acceptance": "Both single-side PDFs and the full-year fixture parse as A4. Compare actual printed Assamese legibility and source evidence on the verified Windows preview."}
+  ]
+}

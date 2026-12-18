@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed} from 'vue'
-import {finacleParticularsSuggestion,type FinacleParticulars,type projectFinacleBankDraft} from '../src/config'
+import {computed,ref,watch} from 'vue'
+import {finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type projectFinacleBankDraft} from '../src/config'
 const props=defineProps<{
  bankProjection:ReturnType<typeof projectFinacleBankDraft>
  bankReviewSpans:readonly {firstLine:number;lastLine:number}[]
@@ -12,6 +12,11 @@ const props=defineProps<{
  imageExportBusy:boolean
 }>()
 const emit=defineEmits<{'focus-line':[line:number];particulars:[index:number,value:string];review:[value:boolean]}>()
+const labelLanguages=computed(()=>props.language==='as'?['as','en'] as const:['en','as'] as const)
+const dismissed=ref(new Set<number>())
+watch(()=>props.bankProjection,()=>dismissed.value.clear(),{flush:'sync'})
+const gapsReviewed=ref(false)
+watch(()=>props.bankProjection,()=>{gapsReviewed.value=false},{flush:'sync'})
 const busy=computed(()=>props.uploadBusy||props.imageExportBusy)
 const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 </script>
@@ -34,19 +39,31 @@ const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,
   </div>
   <details open aria-label="Optional cash-book particulars">
     <summary>Optional: Assamese / English cash-book particulars</summary>
-    <p>Choose a descriptive movement label or enter your own. The original bank narrative is always appended in every report; no income, expense, savings, loan or transfer classification is inferred. Labels apply only to this reviewed source and are cleared when source rows or balances change.</p>
+    <p>{{language==='as'?'বিৱৰণ আৰু প্ৰমাণ মিলাই পৰামৰ্শ বাছক বা নিজে লিখক। মূল বিৱৰণ অক্ষুণ্ণ থাকিব। ইয়াৰ দ্বাৰা হিচাপত কোনো লেনদেন যোগ নহয়।':'Check each label against the source and supporting records. A matching description is a suggestion only. Accept it, edit the text or dismiss it. The original narrative stays in the report. No entry is posted.'}}</p>
     <div v-for="month in bankProjection.months" :key="month.month">
       <h4>{{month.month}}</h4>
       <div v-for="row in month.transactions" :key="row.sourceIndex" class="bank-particulars-row">
         <p>{{row.ledgerDate}} · {{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}} · {{row.narrative}}</p>
         <label>Particulars for source transaction {{row.sourceIndex+1}} <input :value="bankParticulars[row.sourceIndex]??''" maxlength="120" :disabled="busy" @input="emit('particulars',row.sourceIndex,($event.target as HTMLInputElement).value)"></label>
-        <button type="button" :disabled="busy" @click="emit('particulars',row.sourceIndex,finacleParticularsSuggestion(row,language))">Use {{finacleParticularsSuggestion(row,language)}}</button>
-        <button type="button" :disabled="busy" @click="emit('particulars',row.sourceIndex,'')">Clear particulars</button>
+        <div v-if="!bankParticulars[row.sourceIndex]?.trim()" :data-testid="'purpose-'+row.sourceIndex">
+          <button v-if="dismissed.has(row.sourceIndex)" type="button" :disabled="busy" @click="dismissed.delete(row.sourceIndex)">{{language==='as'?'পৰামৰ্শ দেখুৱাওক':'Show suggestion'}}</button>
+          <template v-else>
+            <span v-if="finaclePurpose(row)">{{language==='as'?'বেংকৰ বিৱৰণৰ সৈতে মিলিছে':'Matched statement wording and direction'}}</span>
+            <span v-else>{{language==='as'?'উদ্দেশ্য অজ্ঞাত':'Purpose unknown'}}</span>
+            <button v-for="lang in labelLanguages" :key="lang" type="button" :lang="lang" :disabled="busy" @click="emit('particulars',row.sourceIndex,finacleParticularsSuggestion(row,lang))">{{lang==='as'?'বাছক':'Use'}} {{finacleParticularsSuggestion(row,lang)}}</button>
+            <button type="button" :disabled="busy" @click="dismissed.add(row.sourceIndex)">{{language==='as'?'বাদ দিয়ক':'Dismiss suggestion'}}</button>
+          </template>
+        </div>
+        <button type="button" :disabled="busy" @click="emit('particulars',row.sourceIndex,'')">{{language==='as'?'বিৱৰণ মচক':'Clear particulars'}}</button>
       </div>
     </div>
     <p v-if="bankParticularsError" role="alert">{{bankParticularsError}}</p>
   </details>
-  <label class="check"><input type="checkbox"  :checked="bankReviewed" @change="emit('review',($event.target as HTMLInputElement).checked)" :disabled="uploadBusy||!!bankParticularsError"> I compared every transaction, page, date, balance and narrative with the source.</label>
+  <div v-if="bankProjection.pagesWithoutRows.length" role="region" aria-label="Source pages without transactions">
+    <p>No transaction touches page(s) {{bankProjection.pagesWithoutRows.join(', ')}}. A balanced statement can still omit movements. Inspect these pages for missing lines and correct the draft if necessary.</p>
+    <label class="check"><input type="checkbox" v-model="gapsReviewed" :disabled="busy" @change="emit('review',false)"> I verified that these pages contain no missing transactions.</label>
+  </div>
+  <label class="check"><input type="checkbox"  :checked="bankReviewed" @change="emit('review',($event.target as HTMLInputElement).checked)" :disabled="uploadBusy||!!bankParticularsError||(bankProjection.pagesWithoutRows.length>0&&!gapsReviewed)"> I compared every transaction, page, date, balance and narrative with the source.</label>
   <p>Any chosen particulars must also be reviewed; they are descriptive labels, not accounting classifications.</p>
  </div>
 </template>

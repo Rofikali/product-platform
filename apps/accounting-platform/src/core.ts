@@ -660,7 +660,8 @@ export function generatePracticeBook(settings:PracticeSettings,format:AsrlmForma
      const maxDay=Number(iso(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0))).slice(8))
      for(let week=0;week<5;week++){
        const from=week*7+1,to=Math.min(maxDay,from+6);if(from>maxDay)break
-       rows.push(row('',label('Week '+(week+1),'সপ্তাহ '+(week+1))+' ('+from+'–'+to+')'))
+       const weekly=format.annual.weekNames[language][week]!+' '+format.annual.weekSuffix[language][side].trim()
+       rows.push(row('',weekly+' ('+from+'–'+to+')'))
        const items=movements.filter(r=>{const d=Number(r.entry.date.slice(8));return d>=from&&d<=to&&(side==='receipt'?r.receipt||r.bankReceipt:r.payment||r.bankPayment)})
        for(let i=0;i<items.length;i++){
          const r=items[i]!,e=r.entry
@@ -675,10 +676,14 @@ export function generatePracticeBook(settings:PracticeSettings,format:AsrlmForma
          }
        }
      }
+     // Use the last slots on the final sheet for the complete totals block.
+     const footers=format.sides[side].summary.length
+     const capacity=Math.ceil((rows.length+footers)/format.rowsPerPage)*format.rowsPerPage
+     while(rows.length<capacity-footers)rows.push(row('',''))
      if(side==='receipt')rows.push(row('',label('Total available','মুঠ জমা'),sum([cash,receipts]),sum([bank,bankReceipts])))
      else rows.push(row('',label('Total payments','মুঠ খৰচ'),payments,bankPayments),row('',label('Closing balance','হাতত থকা জমা'),endCash,endBank),row('',label('Grand total','সৰ্বমুঠ'),sum([payments,endCash]),sum([bankPayments,endBank])))
      const parts=Math.ceil(rows.length/format.rowsPerPage)
-     for(let i=0;i<parts;i++){const cells=rows.slice(i*format.rowsPerPage,(i+1)*format.rowsPerPage);while(cells.length<format.rowsPerPage)cells.push(row('',''));pages.push(Object.freeze({month,side,part:i+1,parts,rows:Object.freeze(cells)}))}
+     for(let i=0;i<parts;i++){const cells=rows.slice(i*format.rowsPerPage,(i+1)*format.rowsPerPage);pages.push(Object.freeze({month,side,part:i+1,parts,rows:Object.freeze(cells)}))}
    }
    cash=endCash;bank=endBank
  }

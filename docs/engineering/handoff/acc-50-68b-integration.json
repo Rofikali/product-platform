@@ -1,0 +1,44 @@
+{
+  "id": "acc-50-68b-integration",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Main-targeted accounting integration with the existing historical security remediation and notice evidence",
+  "baseline": "28b71eef873addc23c8ddb669a8c51305615c271",
+  "objective": "Evaluate the complete accounting branch against the actual product workspace and full security checks.",
+  "changes": [
+    "Preserve accounting revision e93c7876bcf20d83b21ece2dce8048854ba603ca from #262.",
+    "Preserve the exact security and notice files from #255 at 47a8afbc339c9beac99f02ec8ee264f4cca18336.",
+    "Combine the four shared root documents and retain both histories."
+  ],
+  "decisions": [
+    {
+      "decision": "Use an integration PR with both histories and unchanged workflow gates.",
+      "reason": "Accounting-only CI does not exercise all historical product and security checks. The parent branches contain independent changes since #252."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior weekly register workflow",
+      "evidence": "Run 50234801238 on 7b888bb4 verified the synthetic 24-page PDF, weekly balances and Docker loopback."
+    },
+    {
+      "status": "pending",
+      "claim": "Integrated accounting and security review",
+      "evidence": "Require exact-head full CI, compatibility review and separate investigation of the package notices in #236."
+    }
+  ],
+  "risks": [
+    "Three selected archives lack conventional notices. Fourteen other platform bindings have metadata-only evidence. Do not infer redistribution clearance.",
+    "Representative handwriting accuracy and physical Windows print checks remain unverified."
+  ],
+  "rollback": "Close this candidate without merging if integration fails. Preserve the source branches and original evidence.",
+  "next": [
+    {
+      "task": "Review full CI and dependency notices",
+      "status": "pending",
+      "owner": "Engineering agent and owner",
+      "acceptance": "Confirm all applicable jobs on the reviewed SHA, resolve #236 and retain independent product release controls. Run the documented Windows preview only after a verified main build."
+    }
+  ]
+}
