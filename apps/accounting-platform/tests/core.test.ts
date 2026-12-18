@@ -1,4 +1,4 @@
-import {finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {finacleDigitalBatch} from '../src/config.ts'
@@ -1963,4 +1963,45 @@ test('bounded PDF raster readback exactly preserves original sparse-check decisi
  assert.equal(sampleAccountingPdfRaster(64,128,(_top,rows)=>new Uint8ClampedArray(64*rows*4).fill(255)).hasContent,false)
  assert.throws(()=>sampleAccountingPdfRaster(64,128,()=>new Uint8ClampedArray(1)),/PDF_RASTER_SAMPLE/)
  assert.throws(()=>sampleAccountingPdfRaster(4096,4096,()=>new Uint8ClampedArray(0)),/PDF_RASTER_LIMIT/)
+})
+
+test('printed gross totals and counts expose offsetting omissions despite a reconciled closing balance',()=>{
+ const movement=(depositPaise:number,withdrawalPaise:number,balancePaise:number)=>({
+   ledgerDate:'2026-01-02',valueDate:'2026-01-02',sourcePageStart:1,sourcePageEnd:1,
+   narrative:'Training',instrument:null,depositPaise,withdrawalPaise,balancePaise
+ })
+ const rows=[movement(12345678,0,12345678),movement(0,199,12345479),movement(199,0,12345678)]
+ const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),order:'oldest-first',pageCount:1,openingBankPaise:0,closingBankPaise:12345678,rows}
+ const controls={depositPaise:'১,২৩,৪৫৮.৭৭',withdrawalPaise:'1.99',depositCount:'২',withdrawalCount:'1',transactionCount:'৩'}
+ for(const draft of [projectFinacleBankDraft(statement),projectFinacleBankDraft({...statement,order:'newest-first',rows:[...rows].reverse()})]){
+   const valid=checkStatementControls(draft,controls)
+   assert.equal(valid.matched,5)
+   assert.equal(valid.blocked,false)
+   assert.equal(checkStatementControls(draft,{depositPaise:'123,458.77'}).matched,1)
+   assert.equal(checkStatementControls(draft,{depositCount:'1'}).fields[2]?.difference,1)
+   assert.equal(checkStatementControls(draft,{withdrawalPaise:'1.98'}).fields[1]?.difference,1)
+ }
+ const short=projectFinacleBankDraft({...statement,rows:rows.slice(0,1)})
+ const result=checkStatementControls(short,controls)
+ assert.ok(result.blocked)
+ assert.deepEqual(result.fields.map(f=>f.difference),[-199,-199,-1,-1,-2])
+ assert.equal(short.closingBankPaise,statement.closingBankPaise)
+ assert.equal(short.postingAuthorized,false)
+})
+
+test('blank controls are unknown, printed zero counts, malformed or unsafe values block review',()=>{
+ const zero=projectFinacleBankDraft({sourceSha256:'a'.repeat(64),order:'oldest-first',pageCount:1,openingBankPaise:0,closingBankPaise:0,rows:[]})
+ const empty=checkStatementControls(zero,{depositCount:' '})
+ assert.ok(empty.fields.every(f=>f.status==='absent'&&f.difference===null))
+ assert.equal(empty.blocked,false)
+ assert.equal(empty.matched,0)
+ assert.equal(checkStatementControls(zero,{transactionCount:'০',depositPaise:'0.00'}).matched,2)
+ for(const depositPaise of ['-0.00','1,00.00','1,2,345.00','2e2','1.1','1','1.000','1.00 Dr','0.00\n','90071992547409.92','0'.repeat(25)+'.00']){
+   const result=checkStatementControls(zero,{depositPaise})
+   assert.equal(result.fields[0]?.status,'invalid',depositPaise)
+   assert.ok(result.blocked)
+ }
+ for(const depositCount of ['1.0','-1','1e1','1,000','0x12','9007199254740992'])assert.equal(checkStatementControls(zero,{depositCount}).fields[2]?.status,'invalid')
+ const max=checkStatementControls({...zero,depositPaise:Number.MAX_SAFE_INTEGER},{depositPaise:'90071992547409.91'})
+ assert.equal(max.matched,1)
 })

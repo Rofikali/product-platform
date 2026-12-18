@@ -9,7 +9,7 @@ import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
 import BankReviewPanel from './BankReviewPanel.vue'
-import {registerDigits,plannedMeeting,bankReviewTargets,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {type StatementControls,registerDigits,plannedMeeting,bankReviewTargets,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,assembleFinacleLineReview,finacleCreditAmount,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -119,6 +119,7 @@ let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
 const bankPdfTiming=shallowRef<Awaited<ReturnType<typeof renderAccountingPdf>>['performance']|null>(null)
 const bankColumns=['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative']
+const bankControls=ref<StatementControls>({})
 const bankProjection=computed(()=>bankStatement.value?projectFinacleBankDraft(bankStatement.value):null)
 const bankOrganisationName=ref('')
 // User-entered display metadata only; never infer an organisation from OCR.
@@ -298,6 +299,7 @@ function changeBankParticulars(index:number,value:string){
  }catch{bankParticularsError.value='Use at most 120 characters and no control characters. The previous valid label is retained.'}
 }
 function clearBankDraft(){
+ bankControls.value={}
  bankEpoch++;bankPdfAbort?.abort();bankPdfAbort=null;bankPdfPages.value=undefined;bankPdfTiming.value=null;for(const page of bankPages.value)URL.revokeObjectURL(page.preview)
  bankPages.value=[];bankLines.value=[];bankHeaderCandidates.value=[];bankHeaderNotice.value='';bankBatch.value='';bankOpening.value='';bankClosing.value='';bankOrder.value='newest-first';bankStatus.value='';bankOrganisationName.value='';invalidateBankReview()
 }
@@ -1801,7 +1803,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>
         <p v-if="bankErrorLine">Check source line {{bankErrorLine}} and neighboring fragments against the original page. No amount or date was inferred. <button type="button" @click="focusBankLine(bankErrorLine)">Go to source line {{bankErrorLine}}</button></p>
         <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
-          <BankReviewPanel :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" @focus-line="focusBankLine" @particulars="changeBankParticulars" @review="bankReviewed=$event"/>
+          <BankReviewPanel v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" @focus-line="focusBankLine" @particulars="changeBankParticulars" @review="bankReviewed=$event"/>
           <h2>3. Export monthly bank-only cash-book draft</h2>
           <label>Monthly and annual register digits <select v-model="annualNumerals" :disabled="imageExportBusy||uploadBusy"><option value="latin">0123456789</option><option value="as">০১২৩৪৫৬৭৮৯</option></select></label>
           <label>{{language==='as'?'সংগঠনৰ নাম (ঐচ্ছিক)':'Organisation name (optional)'}} <input v-model="bankOrganisationName" aria-label="Organisation name (optional)" maxlength="120" :aria-invalid="bankName===null" :disabled="uploadBusy||imageExportBusy" autocomplete="off"></label>

@@ -956,3 +956,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-68b-bank
 ### ACC-50 through ACC-68B · Combined accounting and security review (2026-12-18)
 
 This candidate preserves the accounting source from #262 and the historical dependency overlay and notice checks from #255. Run full GitHub Actions on the combined main-targeted PR. Inspect ACCOUNTING_BANK_PURPOSE_PASS, weekly balance checks, the ruled register, 24-page synthetic exports, Docker acceptance and all applicable product lanes. See docs/engineering/handoff/acc-50-68b-integration.json. Do not infer rights clearance or publication from CI. Missing package notice review remains open under #236. No deployment or automatic merge.
+
+### ACC-69A · Printed totals and repeated transactions (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-69a-statement-controls.json. Compare whole-statement printed debit and credit totals and counts plus transaction count when available. Keep blank figures unknown. Require a separate source confirmation per exact repeat group. Preserve entries and printed figures across row correction, reset review and clear figures on removal. Verify ACCOUNTING_BANK_CONTROLS_PASS, existing annual exports and all applicable checks. No new dependency, remote transfer, posting, persistence or deployment. Keep #236 open.

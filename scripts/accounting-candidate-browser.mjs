@@ -963,6 +963,46 @@ try{
  await review.uncheck();assert.equal(await allPrint.isDisabled(),true);
  assert.equal(await bank.locator('.bank-print-page').count(),0);
  console.log('ACCOUNTING_BANK_MONTH_BATCH_PASS — exact monthly balances, four nine-column print sections and revocation');
+ // A missing equal debit/credit pair is invisible in the ending balance.
+ const controlsPanel=reconciled.getByTestId('bank-controls');
+ const printedInput=key=>controlsPanel.locator('#printed-'+key);
+ await review.check();
+ assert.equal(await allPrint.isEnabled(),true);
+ for(const [key,value] of Object.entries({depositPaise:'৫০.০০',withdrawalPaise:'35.00',transactionCount:'4',depositCount:'২',withdrawalCount:'2'}))await printedInput(key).fill(value);
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await review.isDisabled(),true);
+ assert.equal(await allPrint.isDisabled(),true);
+ assert.equal(await controlsPanel.locator('input[aria-invalid="true"]').count(),5);
+ assert.match(await controlsPanel.locator('#result-depositPaise').textContent(),/₹25.00 short/);
+ await printedInput('transactionCount').fill('4.0');
+ assert.match(await controlsPanel.locator('#result-transactionCount').textContent(),/Use whole digits/);
+ await printedInput('transactionCount').fill('4');
+ const missingMovements=[['02-02-2024','02-02-2024','','25.00 Dr','','100.00 Cr','TRAINING debit'],['02-02-2024','02-02-2024','','','25.00 Cr','125.00 Cr','TRAINING deposit']];
+ for(const [i,row] of missingMovements.entries()){
+   await bank.getByRole('button',{name:'Add line to page 1',exact:true}).click();
+   for(const [j,value] of row.entries())await bank.getByLabel('Bank line '+(i+3)+' '+bankColumns[j],{exact:true}).fill(value);
+ }
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.equal(await printedInput('depositPaise').inputValue(),'৫০.০০');
+ assert.match(await controlsPanel.textContent(),/Printed figures matched 5 \/ 5/);
+ const repeatedGroups=reconciled.getByRole('region',{name:'Possible repeated bank transactions'});
+ assert.equal(await repeatedGroups.getByRole('button').count(),2);
+ const repeatedCheck=repeatedGroups.getByRole('checkbox');
+ assert.equal(await review.isDisabled(),true);
+ await repeatedCheck.check();
+ assert.equal(await review.isChecked(),false);
+ await review.check();
+ assert.equal(await allPrint.isEnabled(),true);
+ await repeatedCheck.uncheck();
+ assert.equal(await allPrint.isDisabled(),true);
+ assert.equal(await review.isChecked(),false);
+ await repeatedCheck.check();await review.check();
+ await printedInput('depositCount').fill('');
+ assert.equal(await review.isChecked(),false);
+ assert.equal(await allPrint.isDisabled(),true);
+ await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
+ assert.equal(await repeatedCheck.isChecked(),false);
+ assert.equal(await review.isDisabled(),true);
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
 
  // Build a synthetic raster-only PDF independently from the existing training
@@ -1006,6 +1046,8 @@ try{
  await bank.getByLabel('Opening bank balance (printed Cr amount)',{exact:true}).fill('100.00 Cr');
  await bank.getByLabel('Closing bank balance (printed Cr amount)',{exact:true}).fill('115.00 Cr');
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();await reconciled.waitFor();
+ assert.deepEqual(await controlsPanel.locator('input').evaluateAll(fields=>fields.map(field=>field.value)),['','','','','']);
+ console.log('ACCOUNTING_BANK_CONTROLS_PASS — gross totals, counts, balanced omissions, repeated row review, edit invalidation and replacement reset');
  assert.equal(await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).isDisabled(),true);
  await reconciled.getByLabel('I compared every transaction, page, date, balance and narrative with the source.',{exact:true}).check();
  const pdfDownload=page.waitForEvent('download');await reconciled.getByRole('button',{name:'Download bank draft CSV',exact:true}).click();

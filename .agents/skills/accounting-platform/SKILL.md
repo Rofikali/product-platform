@@ -306,3 +306,7 @@ Based on #261 at 9f4d95e7. See apps/accounting-platform/README.md and docs/engin
 ### ACC-68B · Bilingual statement suggestions (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-68b-bank-purposes.json. Match the entire normalized narrative and correct bank direction. Unknown purposes retain neutral movement labels. Keep original text, cash, ledger mappings and source hashes unchanged. Check ACCOUNTING_BANK_PURPOSE_PASS and all applicable workflows on this commit. No dependencies, persistence, posting or deployment. Review #236 separately.
+
+### ACC-69A · Printed totals and repeated transactions (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-69a-statement-controls.json. Compare whole-statement printed debit and credit totals and counts plus transaction count when available. Keep blank figures unknown. Require a separate source confirmation per exact repeat group. Preserve entries and printed figures across row correction, reset review and clear figures on removal. Verify ACCOUNTING_BANK_CONTROLS_PASS, existing annual exports and all applicable checks. No new dependency, remote transfer, posting, persistence or deployment. Keep #236 open.

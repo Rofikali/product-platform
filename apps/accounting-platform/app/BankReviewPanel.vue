@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
-import {finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type projectFinacleBankDraft} from '../src/config'
+import {checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type projectFinacleBankDraft} from '../src/config'
 const props=defineProps<{
  bankProjection:ReturnType<typeof projectFinacleBankDraft>
  bankReviewSpans:readonly {firstLine:number;lastLine:number}[]
@@ -16,19 +16,59 @@ const labelLanguages=computed(()=>props.language==='as'?['as','en'] as const:['e
 const dismissed=ref(new Set<number>())
 watch(()=>props.bankProjection,()=>dismissed.value.clear(),{flush:'sync'})
 const gapsReviewed=ref(false)
-watch(()=>props.bankProjection,()=>{gapsReviewed.value=false},{flush:'sync'})
+const repeated=ref(new Set<number>())
+watch(()=>props.bankProjection,()=>{gapsReviewed.value=false;repeated.value.clear()},{flush:'sync'})
 const busy=computed(()=>props.uploadBusy||props.imageExportBusy)
-const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
+const controls=defineModel<StatementControls>('controls',{required:true})
+const comparison=computed(()=>checkStatementControls(props.bankProjection,controls.value))
+const canReview=computed(()=>!busy.value&&!props.bankParticularsError&&!comparison.value.blocked&&
+ (!props.bankProjection.pagesWithoutRows.length||gapsReviewed.value)&&
+ props.bankProjection.duplicateCandidates.every(group=>repeated.value.has(group[0]!)))
+function setFigure(key:keyof StatementControls,value:string){
+ emit('review',false)
+ controls.value={...controls.value,[key]:value}
+}
+const money=(n:number)=>Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
+const figure=(n:number,amount:boolean)=>amount?'₹'+money(n):String(n)
+const labels={
+ en:{depositPaise:'Total deposits',withdrawalPaise:'Total withdrawals',depositCount:'Deposit count',withdrawalCount:'Withdrawal count',transactionCount:'Transaction count'},
+ as:{depositPaise:'মুঠ জমা',withdrawalPaise:'মুঠ উলিওৱা ধন',depositCount:'জমাৰ সংখ্যা',withdrawalCount:'উলিওৱাৰ সংখ্যা',transactionCount:'লেনদেনৰ সংখ্যা'}
+}
+const assamese=computed(()=>props.language==='as')
 </script>
 <template>
  <div data-testid="bank-review-panel">
   <p>Bank balances reconcile: {{bankProjection.transactionCount}} transactions · Opening ₹{{money(bankProjection.openingBankPaise)}} · Deposits ₹{{money(bankProjection.depositPaise)}} · Withdrawals ₹{{money(bankProjection.withdrawalPaise)}} · Closing ₹{{money(bankProjection.closingBankPaise)}}.</p>
   <div class="table-scroll"><table><thead><tr><th>Ledger date</th><th>Value date</th><th>Instrument</th><th>Narrative</th><th>Bank movement</th><th>Balance</th><th>Source pages</th><th>Source lines</th></tr></thead><tbody><template v-for="month in bankProjection.months" :key="month.month"><tr v-for="row in month.transactions" :key="row.sourceIndex"><td>{{row.ledgerDate}}</td><td>{{row.valueDate}}</td><td>{{row.instrument}}</td><td>{{row.narrative}}</td><td>{{row.side==='receipt'?'Cr':'Dr'}} {{money(row.bankPaise)}}</td><td>{{money(row.balancePaise)}}</td><td>{{row.sourcePageStart}}–{{row.sourcePageEnd}}</td><td><button v-if="bankReviewSpans[row.sourceIndex]" type="button" @click="emit('focus-line',bankReviewSpans[row.sourceIndex]!.firstLine)">Lines {{bankReviewSpans[row.sourceIndex]!.firstLine}}–{{bankReviewSpans[row.sourceIndex]!.lastLine}}</button></td></tr></template></tbody></table></div>
+  <fieldset data-testid="bank-controls" :disabled="busy">
+    <legend>{{assamese?'বেংক বিবৃতিৰ মুঠ অংক মিলাওক':'Compare printed statement totals'}}</legend>
+    <p>{{assamese?'গোটেই বিবৃতিৰ মুঠ অংক আৰু সংখ্যা লিখক। নথকা ঘৰ খালী ৰাখক। টকাৰ অংক ১২৩.৪৫ ৰূপত লিখক।':'Enter only figures printed for the whole statement. Leave unavailable fields blank. Use two decimal places for amounts, for example 1,250.00.'}}</p>
+    <div class="opening-grid">
+      <div v-for="field in comparison.fields" :key="field.key">
+        <label :for="'printed-'+field.key">{{labels[language][field.key]}}</label>
+        <input :id="'printed-'+field.key" :inputmode="field.amount?'decimal':'numeric'" maxlength="24" autocomplete="off"
+          :aria-describedby="'result-'+field.key" :aria-invalid="field.status==='invalid'||field.status==='different'"
+          :value="controls[field.key]??''" @input="setFigure(field.key,($event.target as HTMLInputElement).value)">
+        <small :id="'result-'+field.key">
+          {{assamese?'গণনা কৰা':'Calculated'}} {{figure(field.actual,field.amount)}} ·
+          <span v-if="field.status==='absent'">{{assamese?'মিলোৱা হোৱা নাই':'Unchecked'}}</span>
+          <span v-else-if="field.status==='matched'">{{assamese?'মিলিছে':'Matches'}}</span>
+          <strong v-else-if="field.status==='invalid'">{{assamese?'অংক পৰীক্ষা কৰক':field.amount?'Use 0.00 format':'Use whole digits'}}</strong>
+          <strong v-else-if="field.difference!==null">{{figure(Math.abs(field.difference),field.amount)}} {{field.difference>0?(assamese?'বেছি':'over'):(assamese?'কম':'short')}}</strong>
+        </small>
+      </div>
+    </div>
+    <p v-if="comparison.blocked" role="alert">{{assamese?'অংক বা সংখ্যা মিলা নাই। মূল নথি আৰু সকলো শাৰী পৰীক্ষা কৰক।':'Review blocked. Check the printed figures and every source row, including missing or repeated transactions.'}}</p>
+    <p v-else aria-live="polite">{{assamese?'মিলা ঘৰৰ সংখ্যা':'Printed figures matched'}} {{comparison.matched}} / {{comparison.fields.length}}</p>
+  </fieldset>
   <div v-if="bankProjection.duplicateCandidates.length" role="region" aria-label="Possible repeated bank transactions">
     <p>{{language==='as'?'সম্ভাৱ্য পুনৰাবৃত্ত লেনদেন। মূল নথিৰ সৈতে পৰীক্ষা কৰক; কোনো লেনদেন স্বয়ংক্ৰিয়ভাৱে আঁতৰোৱা হোৱা নাই।':'Possible repeated transactions. Compare every occurrence with the source; no transaction was automatically removed.'}}</p>
-    <p v-for="group in bankProjection.duplicateCandidates" :key="group[0]">{{language==='as'?'উৎস লাইন':'Source lines'}}:
+    <div v-for="group in bankProjection.duplicateCandidates" :key="group[0]">{{language==='as'?'উৎস লাইন':'Source lines'}}:
       <button v-for="index in group" :key="index" type="button" :disabled="!bankReviewSpans[index]" @click="emit('focus-line',bankReviewSpans[index]!.firstLine)">{{bankReviewSpans[index]?.firstLine}}–{{bankReviewSpans[index]?.lastLine}}</button>
-    </p>
+      <label class="check"><input type="checkbox" v-model="repeated" :value="group[0]" :disabled="busy" @change="emit('review',false)">
+        {{assamese?'এই গোটৰ প্ৰতিটো লেনদেন পৃথক বুলি মূল নথিত পৰীক্ষা কৰিলোঁ।':'I checked that each entry in this group is a separate transaction.'}}
+      </label>
+    </div>
   </div>
   <div role="region" aria-label="Monthly bank reconciliation summary">
     <h3>Monthly bank reconciliation</h3>
@@ -63,7 +103,14 @@ const money=(n:number)=>(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,
     <p>No transaction touches page(s) {{bankProjection.pagesWithoutRows.join(', ')}}. A balanced statement can still omit movements. Inspect these pages for missing lines and correct the draft if necessary.</p>
     <label class="check"><input type="checkbox" v-model="gapsReviewed" :disabled="busy" @change="emit('review',false)"> I verified that these pages contain no missing transactions.</label>
   </div>
-  <label class="check"><input type="checkbox"  :checked="bankReviewed" @change="emit('review',($event.target as HTMLInputElement).checked)" :disabled="uploadBusy||!!bankParticularsError||(bankProjection.pagesWithoutRows.length>0&&!gapsReviewed)"> I compared every transaction, page, date, balance and narrative with the source.</label>
+  <label class="check"><input type="checkbox" :checked="bankReviewed" @change="emit('review',canReview&&($event.target as HTMLInputElement).checked)" :disabled="!canReview"> I compared every transaction, page, date, balance and narrative with the source.</label>
   <p>Any chosen particulars must also be reviewed; they are descriptive labels, not accounting classifications.</p>
  </div>
 </template>
+<style scoped>
+.opening-grid{align-items:start}
+.opening-grid input{width:100%;min-width:0}
+input[aria-invalid=true]{border-color:#ac450c;background:#fff7ed}
+small{display:block;overflow-wrap:anywhere}
+strong,[role=alert]{color:#8a330c}
+</style>

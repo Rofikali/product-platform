@@ -1023,7 +1023,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  const duplicateCandidates=Object.freeze([...observations.values()].filter(g=>g.length>1).map(g=>Object.freeze(g)))
  const indexed=statement.rows.map((row,index)=>({row,sourceIndex:index}))
  if(statement.order==='newest-first')indexed.reverse()
- let balance=statement.openingBankPaise,deposits=0,withdrawals=0,previousDate=''
+ let balance=statement.openingBankPaise,deposits=0,withdrawals=0,depositCount=0,previousDate=''
  const months=new Map<string,{month:string;openingBankPaise:number;depositPaise:number;withdrawalPaise:number;closingBankPaise:number;transactions:ReturnType<typeof movement>[]}>()
  function movement(r:FinacleBankRow,sourceIndex:number){
    return Object.freeze({...r,sourceIndex,side:r.depositPaise>0?'receipt' as const:'payment' as const,bankPaise:r.depositPaise||r.withdrawalPaise,cashPaise:null,ledgerFolio:null,voucherReference:null,classification:null})
@@ -1035,6 +1035,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
    if(!m){m={month,openingBankPaise:balance,depositPaise:0,withdrawalPaise:0,closingBankPaise:balance,transactions:[]};months.set(month,m)}
    const next=balance+r.depositPaise-r.withdrawalPaise
    if(!amount(next)||next!==r.balancePaise)fail('RUNNING_BALANCE_'+(sourceIndex+1))
+   if(r.depositPaise>0)depositCount++
    deposits+=r.depositPaise;withdrawals+=r.withdrawalPaise
    m.depositPaise+=r.depositPaise;m.withdrawalPaise+=r.withdrawalPaise
    if(!amount(deposits)||!amount(withdrawals)||!amount(m.depositPaise)||!amount(m.withdrawalPaise))fail('TOTAL_BOUNDS')
@@ -1048,7 +1049,7 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  return Object.freeze({
    scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,...(pdfPages?{pdfPages}:{}),
    openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
-   transactionCount:indexed.length,duplicateCandidates,pagesWithoutRows,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
+   transactionCount:indexed.length,depositCount,withdrawalCount:indexed.length-depositCount,duplicateCandidates,pagesWithoutRows,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
  })
 }
@@ -2161,4 +2162,33 @@ export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,hei
  const output=new Uint8ClampedArray(input.length)
  for(let i=0;i<count;i++){const v=Math.max(0,Math.min(255,Math.round((filtered[i]!-low)*255/(high-low)))),j=i*4;output[j]=output[j+1]=output[j+2]=v;output[j+3]=255}
  return {pixels:output,low,high}
+}
+
+// Optional whole-statement checks. Never derive the printed side of this
+// comparison from the extracted rows. Empty means unavailable, including
+// when the corresponding count or amount happens to be zero.
+export const statementFields=Object.freeze(['depositPaise','withdrawalPaise','depositCount','withdrawalCount','transactionCount'] as const)
+type StatementField=typeof statementFields[number]
+export type StatementControls=Partial<Record<StatementField,string>>
+function printedFigure(raw:string,amount:boolean){
+ if(raw.length>24||/[\u0000-\u001f\u007f]/u.test(raw))return null
+ const text=digits(raw.trim())
+ if(!text)return undefined
+ // Gross turnover can exceed a single row's limit. Parse the complete
+ // integer string in paise, never a floating point rupee amount.
+ if(amount?!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})\.\d{2}$/.test(text):!/^\d+$/.test(text))return null
+ const value=Number(text.replace(/[,.]/g,''))
+ return Number.isSafeInteger(value)?value:null
+}
+export function checkStatementControls(draft:Pick<ReturnType<typeof projectFinacleBankDraft>,StatementField>,input:StatementControls){
+ const fields=statementFields.map(key=>{
+   const amount=key==='depositPaise'||key==='withdrawalPaise'
+   const expected=printedFigure(input[key]??'',amount)
+   const actual=draft[key]
+   const status=expected===undefined?'absent':expected===null?'invalid':expected===actual?'matched':'different'
+   return Object.freeze({key,amount,actual,status,difference:expected==null?null:actual-expected})
+ })
+ const matched=fields.filter(field=>field.status==='matched').length
+ const blocked=fields.some(field=>field.status==='invalid'||field.status==='different')
+ return Object.freeze({fields:Object.freeze(fields),matched,blocked})
 }
