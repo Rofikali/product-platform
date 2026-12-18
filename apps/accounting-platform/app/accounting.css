@@ -32,3 +32,19 @@ fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;wid
 @media screen{.asrlm-draft input[aria-invalid="true"]{outline:2px solid #b45309;outline-offset:-2px;background:#fff7ed;color:#17212b}.asrlm-correction-panel{border:1px solid #b45309;padding:12px;margin:12px 0}.asrlm-correction-panel li{margin:8px 0}.asrlm-correction-panel select{max-width:100%}}
 
 @media screen{.bank-register-preview .bank-filled-entry td{color:#153a83}}
+
+/* Keep review evidence and both correction controls inside the table cell.
+   The base table keeps text on one line, which can obscure a neighboring button. */
+@media screen {
+  .bank-workspace td small,
+  .bank-workspace td small button,
+  .bank-workspace td small + button {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .bank-workspace td small { min-width: 7rem; line-height: 1.4; }
+}
