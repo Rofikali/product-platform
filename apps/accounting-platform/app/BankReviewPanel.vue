@@ -7,6 +7,7 @@ const props=defineProps<{
  hints:StatementHints
  bankProjection:ReturnType<typeof projectFinacleBankDraft>|null
  bankPages:readonly BankPage[]
+ reading:boolean
  readMessage:string
  undoIndex:number
  problem:StatementProblem|null
@@ -24,6 +25,7 @@ const emit=defineEmits<{
  suggest:[index:number]
  project:[index:number]
  retry:[index:number,mode:FinaclePreprocessMode|'estimate'|'suggested']
+ cancel:[]
  undo:[]
  restore:[index:number]
  invalidate:[];reread:[index:number,column:number];particulars:[index:number,value:string];review:[value:boolean]}>()
@@ -258,6 +260,7 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
               <button type="button" :disabled="busy" @click="editInspected">{{assamese?'ঘৰটো সম্পাদনা কৰক':'Go to editable field'}}</button>
             </div>
             <p v-if="requestedField" role="status">{{readMessage}}</p>
+            <button type="button" v-if="reading" @click="emit('cancel')">{{assamese?'পুনৰ পঢ়া বাতিল কৰক':'Cancel field reread'}}</button>
           </template>
         </dialog>
         <div class="table-scroll" data-testid="source-editor"><table><thead><tr><th>Page · line</th><th v-for="column in bankColumns" :key="column">{{column}}</th><th>Action</th></tr></thead><tbody>

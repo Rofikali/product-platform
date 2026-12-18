@@ -1,4 +1,4 @@
-import {bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
@@ -2239,4 +2239,13 @@ test('source inspector retains original word coordinates and rejects stale or un
  assert.equal(bankFieldAlternative('SYN-I','SYN-1',2),'SYN-1')
  for(const raw of ['A\nB','A\u202eB','....','SAVINGS','x'.repeat(121)])assert.equal(bankFieldAlternative('SAVINGS',raw,6),null)
  assert.equal(bankFieldAlternative('10.OO Dr','10.00 Cr',3),null)
+})
+
+test('bank progress counts real pages and separates cancellation from a retry',()=>{
+ assert.deepEqual(bankActivity('scan',2,3,'en'),{stage:'scan',page:2,total:3,message:'Reading scanned page · 2 / 3',discardBatch:true})
+ assert.equal(bankActivity('pdf',8,8,'as').discardBatch,true)
+ assert.match(bankActivity('field',1,2,'as').message,/ঘৰ/)
+ for(const stage of ['retry','field'] as const)assert.equal(bankActivity(stage,1,1,'en').discardBatch,false)
+ for(const bad of [0,-1,1.5,3,NaN])assert.throws(()=>bankActivity('scan',bad,2,'en'),/FINACLE_ACTIVITY_PAGE/)
+ assert.throws(()=>bankActivity('pdf',1,9,'as'),/FINACLE_ACTIVITY_PAGE/)
 })

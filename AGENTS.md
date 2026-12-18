@@ -1034,3 +1034,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-75-autom
 ### ACC-76 · Compare a field with its source (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-76-source-detail.json. Bind each view to the original page and an immutable word box. Reread only an unchanged OCR projection. No automatic application. Require ACCOUNTING_BANK_SOURCE_DETAIL_PASS, tilt recovery, original and PDF checks. Keep #236 open.
+
+### ACC-77 · Track and cancel bank processing (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-77-cancel-import.json. Show real page counters, cancel a partial batch without keeping accounting rows, and preserve existing lines when a retry stops. Prevent silent replacement. Require ACCOUNTING_BANK_CANCEL_PASS and the existing full review checks. Keep #236 open.

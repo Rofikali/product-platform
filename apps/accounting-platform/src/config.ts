@@ -2619,3 +2619,10 @@ export function estimateBankTilt(input:Uint8ClampedArray,width:number,height:num
  if(peak<=0||other<peak*.16)return null
  return angle/10
 }
+
+export type BankStage='pdf'|'scan'|'retry'|'field'
+export function bankActivity(stage:BankStage,page:number,total:number,language:'en'|'as'){
+ if(!Number.isSafeInteger(total)||total<1||total>BANK_PDF_PAGE_LIMIT||!Number.isSafeInteger(page)||page<1||page>total)throw Error('FINACLE_ACTIVITY_PAGE')
+ const label=language==='as'?{pdf:'PDF পৃষ্ঠা প্ৰস্তুত কৰা হৈছে',scan:'পৃষ্ঠা পঢ়া হৈছে',retry:'পৃষ্ঠা পুনৰ পৰীক্ষা কৰা হৈছে',field:'ঘৰ পুনৰ পঢ়া হৈছে'}:{pdf:'Rendering PDF page',scan:'Reading scanned page',retry:'Checking page',field:'Rereading field on page'}
+ return {stage,page,total,message:label[stage]+' · '+page+' / '+total,discardBatch:stage==='pdf'||stage==='scan'}
+}

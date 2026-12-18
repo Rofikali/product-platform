@@ -12,13 +12,15 @@ export function isAccountingPdf(file:File){
 }
 // Only the exact pinned static renderer/worker are shipped. There is no PDF
 // viewer, URL loader, attachment, form, action, annotation or scripting UI.
-export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankText=false){
+export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankText=false,onPage?:(page:number,total:number)=>void){
  if(!isAccountingPdf(file)||file.size<8||file.size>maxBytes)throw Error('PDF_INPUT_LIMIT')
  if(signal.aborted)throw Error('PDF_CANCELLED')
  const started=performance.now(),timings:PdfPageTiming[]=[]
  const bytes=await file.arrayBuffer()
+ if(signal.aborted)throw Error('PDF_CANCELLED')
  if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('PDF_SIGNATURE')
  const parentSha256=await hex(bytes)
+ if(signal.aborted)throw Error('PDF_CANCELLED')
  const moduleUrl=new URL('/pdf/pdf.mjs',location.origin).href
  const pdf:typeof import('pdfjs-dist')=await import(/* @vite-ignore */ moduleUrl)
  if(pdf.version!=='6.5.438')throw Error('PDF_RENDERER_VERSION')
@@ -41,6 +43,8 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
    const files:File[]=[],pages:AccountingPdfPage[]=[],digital:(FinacleDigitalPage|null)[]=[]
    let totalPixels=0,totalPngBytes=0
    for(let index=1;index<=doc.numPages;index++){
+     if(signal.aborted)throw Error('PDF_CANCELLED')
+     onPage?.(index,doc.numPages)
      const page=await bounded(doc.getPage(index)),base=page.getViewport({scale:1})
      if(!Number.isFinite(base.width)||!Number.isFinite(base.height)||base.width<=0||base.height<=0)throw Error('PDF_RASTER_LIMIT')
      // Target OCR resolution without crossing existing image constraints.
@@ -71,6 +75,7 @@ export async function renderAccountingPdf(file:File,signal:AbortSignal,readBankT
          }
          if(runs.length>=8)candidate={width,height,runs}
        }catch(e){if(signal.aborted||(e instanceof Error&&e.message==='PDF_TIMEOUT'))throw e}
+       if(signal.aborted)throw Error('PDF_CANCELLED')
        digital.push(candidate)
      }
      const textMs=readBankText?elapsed(textStart):0,renderStart=performance.now()

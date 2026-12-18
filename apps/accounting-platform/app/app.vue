@@ -9,7 +9,7 @@ import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
 import BankReviewPanel from './BankReviewPanel.vue'
-import {estimateBankTilt,matchedBankDraft,type BankPage,type StatementProblem,annualRegisterNotes,balanceSheets,annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankColumns,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,originalBankRegion,bankFieldAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {bankActivity,estimateBankTilt,matchedBankDraft,type BankPage,type StatementProblem,annualRegisterNotes,balanceSheets,annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankColumns,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,originalBankRegion,bankFieldAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,statementHints,checkFinacleSource,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -97,6 +97,20 @@ function togglePractice(){
 }
 const sourceMode=ref<'cashbook'|'bank'>('cashbook')
 type BankEditLine={page:number;cells:string[];observed?:BankObservation}
+const activity=shallowRef<ReturnType<typeof bankActivity>|null>(null)
+function cancelBankWork(){
+ const job=activity.value
+ if(!job||!uploadBusy.value)return
+ activity.value=null
+ if(job.discardBatch)clearBankDraft()
+ else bankEpoch++
+ // During startup Tesseract has no public worker handle. Ignore the late
+ // result and let its continuation terminate before permitting another run.
+ if(ocrBusy.value&&!ocrWorker)ocrGeneration++
+ else clearImage()
+ bankStatus.value=language.value==='as'?(job.discardBatch?'পঢ়া বাতিল কৰা হ’ল। আংশিক তথ্য আঁতৰোৱা হ’ল।':'পুনৰ পঢ়া বাতিল কৰা হ’ল। আগৰ শাৰীসমূহ ৰখা হ’ল।'):
+   job.discardBatch?'Extraction cancelled. Partial pages cleared.':'Retry cancelled. Previous lines retained.'
+}
 const bankPages=ref<BankPage[]>([]),bankLines=ref<BankEditLine[]>([])
 const hints=computed(()=>statementHints(bankPages.value))
 const otherOrder=ref<FinacleBankStatement['order']|null>(null)
@@ -325,6 +339,7 @@ async function retryBankRecognition(index:number,mode:FinaclePreprocessMode|'est
  if(angle==null)return
  if(mode==='suggested')mode='deskew-contrast'
  const epoch=bankEpoch;uploadBusy.value=true
+ activity.value=bankActivity('retry',index+1,bankPages.value.length,language.value)
  if(mode!=='estimate')invalidateBankReview()
  const current=()=>epoch===bankEpoch&&bankPages.value[index]===page
  let bitmap:ImageBitmap|undefined,canvas:HTMLCanvasElement|undefined
@@ -361,7 +376,7 @@ async function retryBankRecognition(index:number,mode:FinaclePreprocessMode|'est
    bankLines.value=[...bankLines.value.filter(x=>x.page<index+1),...replacement,...bankLines.value.filter(x=>x.page>index+1)]
    bankStatus.value='OCR retry complete. Compare every candidate field against the unchanged source.'
  }catch(e){if(current()){bankError.value=e instanceof Error?e.message:'FINACLE_PREPROCESS_FAILED';bankStatus.value='OCR retry failed; previous fragments retained.'}}
- finally{bitmap?.close();if(canvas)canvas.width=canvas.height=0;uploadBusy.value=false;clearImage()}
+ finally{bitmap?.close();if(canvas)canvas.width=canvas.height=0;activity.value=null;uploadBusy.value=false;clearImage()}
 }
 function restoreBankRecognition(index:number){
  const page=bankPages.value[index];if(!page?.originalTsv||uploadBusy.value||imageExportBusy.value)return
@@ -378,6 +393,7 @@ async function rereadBankField(index:number,column:number){
    const rectangle=originalBankRegion(page.originalTsv,page.width,page.height,line.page,{top:Number(page.top),bottom:Number(page.bottom),edges:page.edges.split(',').map(Number),rowTiltDegrees:Number(page.rowTiltDegrees??0)},lines.map(({page,cells})=>({page,cells})),lines.indexOf(line),column)
    if(!rectangle){bankStatus.value='No safe original '+kind+' region. Restore original OCR words and reproject, or correct manually.';return}
    uploadBusy.value=true;invalidateBankReview()
+   activity.value=bankActivity('field',line.page,bankPages.value.length,language.value)
    bankStatus.value='Re-reading the selected field locally…'
    const digest=await sha256(page.sourceBlob)
    if(epoch!==bankEpoch)return
@@ -386,7 +402,7 @@ async function rereadBankField(index:number,column:number){
    const value=bankFieldAlternative(previous,retryRaw.value,column)
    bankStatus.value=ocrError.value?(money?'Numeric':'Field')+' reread failed; source and lines unchanged.':value?'Line '+(index+1)+' / '+bankColumns[column]+': original '+previous+' → candidate '+value+'. Compare the source and enter manually if correct.':'No distinct valid '+kind+' alternative. Source and lines unchanged.'
  }catch{if(epoch===bankEpoch)bankStatus.value=(money?'Numeric':'Field')+' reread unavailable; source and lines unchanged.'}
- finally{uploadBusy.value=false;clearImage()}
+ finally{activity.value=null;uploadBusy.value=false;clearImage()}
 }
 function suggestBankColumns(index:number){
  const page=bankPages.value[index];if(!page||page.recognition!=='ocr'||uploadBusy.value||imageExportBusy.value)return
@@ -412,7 +428,7 @@ async function selectBankImages(event:Event){
  await extractBankSelection(selected)
 }
 async function extractBankSelection(selected:File[]){
- if(uploadBusy.value||!selected.length)return
+ if(uploadBusy.value||imageExportBusy.value||bankBatch.value||!selected.length)return
  clearBankDraft()
  const pdfCount=selected.filter(isAccountingPdf).length
  if(selected.length>2||pdfCount>0&&(selected.length!==1||pdfCount!==1)){bankError.value='Select one bank PDF (up to eight pages) or one/two PNG/JPEG page images, never mixed.';return}
@@ -421,7 +437,9 @@ async function extractBankSelection(selected:File[]){
    let files=selected,pdfSource:Awaited<ReturnType<typeof renderAccountingPdf>>|undefined
    if(pdfCount){
      bankStatus.value='Rendering PDF locally…';const abort=new AbortController();bankPdfAbort=abort
-     pdfSource=await renderAccountingPdf(selected[0]!,abort.signal,true);if(epoch!==bankEpoch)return
+     pdfSource=await renderAccountingPdf(selected[0]!,abort.signal,true,(n,count)=>{
+       if(epoch===bankEpoch)activity.value=bankActivity('pdf',n,count,language.value)
+     });if(epoch!==bankEpoch)return
      files=pdfSource.files
      const candidate=finacleDigitalBatch(pdfSource.digital,pdfSource.parentSha256)
      if(candidate&&new Set(pdfSource.pages.map(p=>p.pngSha256)).size===pdfSource.pages.length){
@@ -442,6 +460,7 @@ async function extractBankSelection(selected:File[]){
    }
    const hashes:string[]=[];let retainedPreviewBytes=0
    for(const [index,file] of files.entries()){
+     activity.value=bankActivity('scan',index+1,files.length,language.value)
      bankStatus.value='Recognizing bank page '+(index+1)+'…'
      await prepareImage(file,true)
      if(epoch!==bankEpoch)return
@@ -480,7 +499,7 @@ async function extractBankSelection(selected:File[]){
    if(!bankHeaderNotice.value)matchedScan.value=matchedBankDraft(identity,bankPages.value.map(p=>({fragments:p.initial??[],unplaced:p.unplaced})),bankHeaderCandidates.value)
    bankStatus.value='Extraction complete. Compare page order, column alignment, all fragments and both header balances.'
  }catch(e){if(epoch===bankEpoch){const error=e instanceof Error?e.message:'FINACLE_EXTRACTION';clearBankDraft();bankError.value=error;bankStatus.value=''}}
- finally{bankPdfAbort=null;uploadBusy.value=false;clearImage()}
+ finally{bankPdfAbort=null;activity.value=null;uploadBusy.value=false;clearImage()}
 }
 function openScan(){
  const match=matchedScan.value
@@ -697,7 +716,7 @@ async function switchBankMismatch(){
  for(const draft of uploadDrafts.value)if(request.ids.includes(draft.id))removeUploadDraft(draft)
  if(!uploadDrafts.value.length)uploadStatus.value=''
  await nextTick()
- document.getElementById('bank-upload-input')?.focus()
+ document.getElementById('bank-ready')?.focus()
 }
 function draftSource(item:UploadDraft){return {originalSha256:item.original,...(item.split?{split:item.split}:{}),...(item.pdf?{pdf:item.pdf}:{})}}
 function duplicateUploadSource(item:UploadDraft){
@@ -1786,10 +1805,15 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
     <section v-if="sourceMode==='bank'" class="primary-asrlm bank-workspace" aria-label="Bank statement extraction">
       <h2>1. Upload Finacle bank statement pages</h2>
       <p>Training only. Select one bank PDF (up to eight pages, at most 12 MiB) or one/two PNG/JPEG pages in original statement order. Supported positioned digital PDF text is tried first; uncertain or inconsistent text falls back to local OCR. Raster previews are retained for source review. Encrypted or unsupported complex PDFs may be rejected. The table boundaries are initial estimates; compare all lines against the source. No customer header information is needed.</p>
-      <label>Upload bank statement PDF or images <input id="bank-upload-input" type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg" :disabled="uploadBusy||imageBusy||ocrBusy||imageExportBusy" @change="selectBankImages"></label>
+      <label>Upload bank statement PDF or images <input id="bank-upload-input" type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg" :disabled="!!bankBatch||uploadBusy||imageBusy||ocrBusy||imageExportBusy" @change="selectBankImages"></label>
+      <p v-if="bankBatch" id="bank-ready" tabindex="-1">{{language==='as'?'নতুন ফাইল পঢ়াৰ আগতে বৰ্তমানৰ খচৰাটো আঁতৰাওক।':'Finish this statement before starting another.'}} <a href="#remove-bank">Go to Remove bank draft</a></p>
       <p v-if="bankStatus" role="status">{{bankStatus}}</p>
+      <div v-if="activity" data-testid="bank-progress" :data-stage="activity.stage" :data-page="activity.page">
+        <span aria-live="polite">{{activity.message}}</span>
+        <button type="button" @click="cancelBankWork">{{language==='as'?'বাতিল কৰক':'Cancel processing'}}</button>
+      </div>
       <template v-if="bankPages.length">
-          <BankReviewPanel :read-message="bankStatus" :undo-index="retryBackup?.index??-1" @undo="undoBankRetry" @layout="useScannedBankLayout" @suggest="suggestBankColumns" @project="projectBankPage" @retry="retryBankRecognition" @restore="restoreBankRecognition" :problem="bankProblem" :hints="hints" v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" v-model:bank-lines="bankLines" :bank-pages="bankPages" :bank-error-line="bankErrorLine" @invalidate="invalidateBankReview" @reread="rereadBankField" @particulars="changeBankParticulars" @review="bankReviewed=$event">
+          <BankReviewPanel :reading="activity?.stage==='field'" @cancel="cancelBankWork" :read-message="bankStatus" :undo-index="retryBackup?.index??-1" @undo="undoBankRetry" @layout="useScannedBankLayout" @suggest="suggestBankColumns" @project="projectBankPage" @retry="retryBankRecognition" @restore="restoreBankRecognition" :problem="bankProblem" :hints="hints" v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" v-model:bank-lines="bankLines" :bank-pages="bankPages" :bank-error-line="bankErrorLine" @invalidate="invalidateBankReview" @reread="rereadBankField" @particulars="changeBankParticulars" @review="bankReviewed=$event">
           <template #headers>
         <h2>2. Review bank statement lines</h2>
         <details v-if="bankPdfTiming"><summary>Local PDF processing diagnostics</summary><p>Timing includes PDF processing, not subsequent OCR or review. Device-dependent; no accuracy guarantee.</p><pre data-testid="bank-pdf-timing">{{JSON.stringify(bankPdfTiming)}}</pre></details>
@@ -1975,7 +1999,7 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
             </template>
           </template>
         </BankReviewPanel>
-        <button type="button" :disabled="uploadBusy||imageExportBusy" @click="clearBankDraft">Remove bank draft</button>
+        <button id="remove-bank" type="button" :disabled="uploadBusy||imageExportBusy" @click="clearBankDraft">Remove bank draft</button>
       </template>
       <p v-if="bankError" role="alert">{{bankError}}</p>
       <div v-if="bankAnnualPrint&&bankAnnualResult.report" class="bank-print-content">

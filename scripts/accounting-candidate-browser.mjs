@@ -574,6 +574,11 @@ try{
  await sourceDetail.getByRole('checkbox').check();
  assert.equal((await lens.getAttribute('viewBox')).split(' ')[2],'1443');
  const fieldRead=sourceDetail.getByRole('button',{name:'Reread this field',exact:true});
+ await fieldRead.click();
+ await sourceDetail.getByRole('button',{name:'Cancel field reread',exact:true}).click();
+ await sourceDetail.getByRole('status').filter({hasText:'Retry cancelled. Previous lines retained.'}).waitFor();
+ await page.waitForFunction(()=>!document.querySelector('[data-testid="bank-detail"] select').disabled);
+ assert.deepEqual(await bank.locator('input[id^="bank-line-"]').evaluateAll(els=>els.map(e=>e.value)),initialBankFields);
  for(const column of ['0','6']){
    await fieldPicker.selectOption(column);
    await fieldRead.click();
@@ -1366,14 +1371,38 @@ try{
    return [...new Uint8Array(await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))).arrayBuffer())];
  },i)));
  const threePdf=rasterPdf(threeScans);
+ // Click the real cancel control as the second page starts. A page render
+ // may finish before Playwright can perform a round trip to the browser.
+ for(const stage of ['pdf','scan']){
+   await page.evaluate(stage=>{
+     const watcher=new MutationObserver(()=>{
+       const panel=document.querySelector('[data-testid="bank-progress"][data-stage="'+stage+'"][data-page="2"]');
+       if(panel&&panel.textContent.includes('2 / 3')){
+         watcher.disconnect();
+         panel.querySelector('button').click();
+       }
+     });
+     watcher.observe(document.body,{subtree:true,attributes:true,childList:true,characterData:true});
+   },stage);
+   await bankUpload.setInputFiles({name:'cancel-'+stage+'.pdf',mimeType:'application/pdf',buffer:threePdf});
+   await bank.getByText('Extraction cancelled. Partial pages cleared.',{exact:true}).waitFor({timeout:90000});
+   await page.waitForFunction(()=>!document.querySelector('#bank-upload-input').disabled);
+   assert.equal(await bank.getByTestId('bank-progress').count(),0);
+   assert.equal(await bank.getByRole('img',{name:/Bank statement source page/}).count(),0);
+   assert.equal(await bank.getByTestId('source-editor').count(),0);
+   assert.equal(await reconciled.count(),0);
+ }
  const scanMemory=await observeChromiumRss(async()=>{
  await bankUpload.setInputFiles({name:'synthetic-three-scans.pdf',mimeType:'application/pdf',buffer:threePdf});
  await bank.getByText('Extraction complete. Compare page order, column alignment, all fragments and both header balances.',{exact:true}).waitFor({timeout:180000});
  });
  const threeTiming=await readPdfTiming();assert.equal(threeTiming.inputBytes,threePdf.length);
  assert.equal(await bank.getByText('Recognition: Local OCR',{exact:true}).count(),3);
+ assert.equal(await bankUpload.isDisabled(),true);
  for(let i=1;i<=3;i++)await bank.getByRole('img',{name:'Bank statement source page '+i,exact:true}).waitFor();
+ console.log('ACCOUNTING_BANK_CANCEL_PASS — field retry preserved, PDF and OCR batch cancelled on page 2, no partial rows, clean three-page restart');
  await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
+ assert.equal(await bankUpload.isEnabled(),true);
  assert.equal(await bank.getByTestId('bank-pdf-timing').count(),0);
  console.log('ACCOUNTING_PDF_STAGE_TIMING '+JSON.stringify({sixDigital:sixTiming,threeScanned:threeTiming,publicationAuthorized:false}));
  const overBudget=multiDigitalBankPdf(8);
