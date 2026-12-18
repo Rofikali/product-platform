@@ -9,7 +9,7 @@ import asrlmSource from '../config/asrlm-basic.json'
 import {renderAccountingPdf,isAccountingPdf} from '../src/pdf'
 import PracticeWorkspace from './PracticeWorkspace.vue'
 import BankReviewPanel from './BankReviewPanel.vue'
-import {annualRegisterNotes,balanceSheets,annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankColumns,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
+import {type StatementProblem,annualRegisterNotes,balanceSheets,annualScopeLabel,type StatementControls,registerDigits,plannedMeeting,bankColumns,bankObservations,type BankObservation,registerMonthLabel,registerHeadings,registerRows,selectAnnualSheets,describeFinacleComparison,finacleNumericRegion,finacleNumericAlternative,suggestFinacleColumnLayout,finaclePreprocessPixels,type FinaclePreprocessMode,BANK_PDF_TOTAL_PNG_BYTES,finacleDigitalBatch,finacleAnnualPages,FINACLE_CASH_CATEGORIES,FINACLE_CASH_RECORD_LIMIT,FINACLE_MEETING_LIMIT,FINACLE_PARTY_LIMIT,FINACLE_PARTY_KINDS,finacleParticipantReport,finacleParticipantSheets,type FinaclePartyKind,type FinaclePartyBankInput,type FinaclePartyLedgerInput,type FinacleMeeting,type FinacleAnnualPage,type FinacleCashCategory,type FinacleCashRecord,type FinacleCashSupplement} from '../src/config'
 import {renderDocumentImages,renderDocumentPdf,type DocumentImageFormat,type DocumentImageSheet} from '../src/document-image'
 import {type AccountingPdfPage,looksLikeFinacleStatement,extractFinacleHeaderCandidates,extractFinacleSpatialHeaderCandidates,type FinacleHeaderCandidate,finacleScannedLayout,finacleInitialScannedLayout,suggestFinacleHeaderTop,extractFinaclePageLines,statementHints,checkFinacleSource,projectFinacleBankDraft,finacleMonthlyReport,validateFinacleParticulars,type FinacleParticulars,type FinacleBankStatement,planAsrlmSplit,asrlmSourceConflicts,type AsrlmSplitSource,measureAsrlmCellAccuracy,measureAsrlmReferenceJson,asrlmTextTargets,asrlmTextCandidate,asrlmNumericTargets,asrlmNumericCandidate,type AsrlmNumericCandidate,suppressAsrlmGridLines,suggestGridDeskew,asrlmSummaryProgress,asrlmReviewIssues,type AsrlmReviewIssue,ASRLM_AI_DRAFT_LIMIT,asrlmAiPrompt,parseAsrlmAiDraft,asrlmAiHasUnclear,compileAsrlmFormat,asrlmPhysicalColumns,asrlmPageCrop,projectAsrlmFullPage,asrlmDisplayDate,extractAsrlmBody,reviewAsrlmBody,captureAsrlmPage,reconcileAsrlmSourcePair,asrlmSourceCsvRows,type AsrlmSourcePage,type AsrlmSide,type AsrlmRole} from '../src/config'
 import { compileBookConfig, extractConfiguredTable, formatIsoDateCandidate, mapOcrDraft, mapOcrTable, measureOcrQuality, type ProfileId, type FieldId, type RegisterId } from '../src/config'
@@ -110,6 +110,7 @@ const bankBatch=ref(''),bankStatus=ref(''),bankError=ref(''),bankReviewed=ref(fa
 const bankStatement=shallowRef<FinacleBankStatement|null>(null),bankPrint=ref(false),bankPrintAll=ref(false)
 const bankParticulars=shallowRef<FinacleParticulars>({}),bankParticularsError=ref('')
 const bankReportParticulars=computed(()=>Object.fromEntries(Object.entries(bankParticulars.value).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value)))
+const bankProblem=shallowRef<StatementProblem|null>(null)
 const bankReviewSpans=shallowRef<readonly {firstLine:number;lastLine:number}[]>([]),bankErrorLine=ref<number|null>(null)
 let bankEpoch=0,bankPdfAbort:AbortController|null=null
 const bankPdfPages=shallowRef<readonly AccountingPdfPage[]|undefined>(undefined)
@@ -282,7 +283,7 @@ async function prepareBankAnnualImage(page:FinacleAnnualPage,format:DocumentImag
      format,(result.cash?'cash-supplemented-':'bank-annual-')+page.month+'-'+page.side+'-part-'+page.part,()=>bankAnnualResult.value.report===result)
  }catch(e){bankError.value=e instanceof Error?e.message:'FINACLE_ANNUAL_IMAGE'}
 }
-function invalidateBankReview(){otherOrder.value=null;clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
+function invalidateBankReview(){bankProblem.value=null;otherOrder.value=null;clearDocumentImages();bankStatement.value=null;bankReviewed.value=false;bankMonth.value='';bankError.value='';bankReviewSpans.value=[];bankErrorLine.value=null;bankParticulars.value={};bankParticularsError.value=''}
 function changeBankParticulars(index:number,value:string){
  if(uploadBusy.value||imageExportBusy.value||!bankStatement.value?.rows[index])return
  bankReviewed.value=false;clearDocumentImages();bankParticularsError.value=''
@@ -458,7 +459,7 @@ async function selectBankImages(event:Event){
 function checkBankStatement(){
  invalidateBankReview()
  const r=checkFinacleSource({sourceSha256:bankBatch.value,pageCount:bankPages.value.length,pdfPages:bankPdfPages.value,order:bankOrder.value,opening:bankOpening.value,closing:bankClosing.value,lines:bankLines.value})
- if(!r.ok){bankError.value=r.error;bankErrorLine.value=r.target;otherOrder.value=r.alternative;return}
+ if(!r.ok){bankProblem.value=r.problem;bankError.value=r.error;bankErrorLine.value=r.target;otherOrder.value=r.alternative;return}
  bankReviewSpans.value=r.spans;bankStatement.value=r.statement;bankMonth.value=r.month
 }
 function bankMonthlySheet(report:NonNullable<typeof bankReport.value>,side:AsrlmSide):DocumentImageSheet{
@@ -1749,10 +1750,10 @@ function cell(row:ReturnType<typeof balances>['rows'][number],id:FieldId):string
           <p v-if="!bankHeaderCandidates.length">No labelled credit balance suggestions found.</p>
           <button v-for="(candidate,i) in bankHeaderCandidates" :key="i" type="button" :disabled="uploadBusy||imageExportBusy" @click="applyBankHeader(candidate)">Use suggested {{candidate.kind}} balance {{candidate.raw}} (page {{candidate.page}})</button>
         </div>
-        <label>Opening bank balance (printed Cr amount) <input v-model="bankOpening" placeholder="100.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
-        <label>Closing bank balance (printed Cr amount) <input v-model="bankClosing" placeholder="150.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
+        <label>Opening bank balance (printed Cr amount) <input id="bank-opening" v-model="bankOpening" placeholder="100.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
+        <label>Closing bank balance (printed Cr amount) <input id="bank-closing" v-model="bankClosing" placeholder="150.00 Cr" :disabled="uploadBusy" @input="invalidateBankReview"></label>
         <label>Statement row order <select aria-label="Statement row order" v-model="bankOrder" :disabled="uploadBusy" @change="invalidateBankReview"><option value="newest-first">Newest first</option><option value="oldest-first">Oldest first</option></select></label>
-          <BankReviewPanel :hints="hints" v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" v-model:bank-lines="bankLines" :bank-pages="bankPages" :bank-error-line="bankErrorLine" @invalidate="invalidateBankReview" @reread="rereadBankNumber" @particulars="changeBankParticulars" @review="bankReviewed=$event">
+          <BankReviewPanel :problem="bankProblem" :hints="hints" v-model:controls="bankControls" :bank-projection="bankProjection" :bank-review-spans="bankReviewSpans" :language="language" :bank-particulars="bankParticulars" :bank-particulars-error="bankParticularsError" :bank-reviewed="bankReviewed" :upload-busy="uploadBusy" :image-export-busy="imageExportBusy" v-model:bank-lines="bankLines" :bank-pages="bankPages" :bank-error-line="bankErrorLine" @invalidate="invalidateBankReview" @reread="rereadBankNumber" @particulars="changeBankParticulars" @review="bankReviewed=$event">
           <template #actions>
         <button type="button" :disabled="uploadBusy||!bankBatch" @click="checkBankStatement">Reconcile bank statement</button>
         <button v-if="otherOrder" type="button" :disabled="uploadBusy||imageExportBusy" @click="bankOrder=otherOrder!;checkBankStatement()">{{language==='as'?'এই ক্ৰমত হিচাপ মিলিছে':'Balances reconcile in the opposite order. Check the source and use'}} {{otherOrder}}</button>

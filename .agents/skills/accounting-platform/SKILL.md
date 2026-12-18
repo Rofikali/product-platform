@@ -324,3 +324,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-71-recon
 ### ACC-72 · Search and review long bank statements (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-72-bank-review.json. Keep all original indices and reconcile the complete draft. Show 50 lines or transactions at a time, support bilingual search and one removal undo. Require ACCOUNTING_BANK_LARGE_REVIEW_PASS, full-month export under search, existing OCR review and Docker checks. No persistence, additional packages, journal or hosting changes. Review #236 remains open.
+
+### ACC-73 · Find bank statement differences (candidate, 2026-12-18)
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-73-bank-diagnostics.json. Compare adjacent observed balances in ledger order. Keep source line numbers across page breaks and link directly to the fields for review. Never correct an amount automatically. Require ACCOUNTING_BANK_BALANCE_GAPS_PASS, long statement, PDF, OCR and Docker checks. Keep #236 open.

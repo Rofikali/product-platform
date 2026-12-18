@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,shallowRef,watch} from 'vue'
-import {bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
+import {type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
 type EditLine={page:number;cells:string[];observed?:BankObservation}
 const bankLines=defineModel<EditLine[]>("bankLines",{required:true})
 const props=defineProps<{
  hints:StatementHints
  bankProjection:ReturnType<typeof projectFinacleBankDraft>|null
  bankPages:readonly {sourceBlob?:Blob;retryNotice?:string;recognition?:string}[]
+ problem:StatementProblem|null
  bankErrorLine:number|null
  bankReviewSpans:readonly {firstLine:number;lastLine:number}[]
  language:'en'|'as'
@@ -53,6 +54,18 @@ const labels={
  as:{depositPaise:'মুঠ জমা',withdrawalPaise:'মুঠ উলিওৱা ধন',depositCount:'জমাৰ সংখ্যা',withdrawalCount:'উলিওৱাৰ সংখ্যা',transactionCount:'লেনদেনৰ সংখ্যা'}
 }
 const assamese=computed(()=>props.language==='as')
+const gapPage=ref(1)
+const gapWindow=computed(()=>reviewWindow(props.problem?.gaps??[],gapPage.value))
+watch(()=>props.problem,()=>{gapPage.value=1},{flush:'sync'})
+const fieldName=(column:number)=>assamese.value?
+ ['খতিয়ানৰ তাৰিখ','মূল্য তাৰিখ','নম্বৰ','উলিওৱা ধন (Dr)','জমা (Cr)','বাকী (Cr)','বিৱৰণ'][column]:bankColumns[column]
+function checkEndpoint(line:number|null,endpoint:'opening'|'closing'){
+ if(busy.value)return
+ if(line!==null){void focusBankLine(line,5);return}
+ document.getElementById('bank-'+endpoint)?.focus()
+}
+const endpointName=(line:number|null,start:boolean)=>line!==null?(assamese.value?'শাৰী ':'Line ')+line:
+ start?(assamese.value?'আৰম্ভণিৰ বাকী':'Opening balance'):(assamese.value?'শেষৰ বাকী':'Closing balance')
 
 // Editors retain all source rows. Only the displayed range changes.
 const bankTargets=computed(()=>bankReviewTargets(bankLines.value))
@@ -159,6 +172,33 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
         </tbody></table></div>
         <button v-for="(_,index) in bankPages" :key="index" type="button" :disabled="busy||bankLines.length>=8000" @click="addBankLine(index+1)">Add line to page {{index+1}}</button>
    <slot name="actions"/>
+   <div v-if="problem&&(problem.cell||problem.header||problem.gaps.length)" class="problem" data-testid="bank-problem">
+     <template v-if="problem.cell">
+       <p>{{assamese?'মূল নথিৰ সৈতে চিহ্নিত ঘৰটো আৰু ওচৰৰ শাৰীসমূহ মিলাওক।':'Check the indicated field and any wrapped lines against the original.'}}</p>
+       <button type="button" :disabled="busy" @click="focusBankLine(problem.cell!.line,problem.cell!.column)">
+         {{endpointName(problem.cell.line,false)}} · {{fieldName(problem.cell.column)}}
+       </button>
+     </template>
+     <template v-else-if="problem.header">
+       <p>{{assamese?'দুটা দশমিক স্থান আৰু Cr ব্যৱহাৰ কৰক।':'Check the printed balance. Use two decimal places followed by Cr.'}}</p>
+       <button type="button" :disabled="busy" @click="checkEndpoint(null,problem.header!)">{{endpointName(null,problem.header==='opening')}}</button>
+     </template>
+     <template v-else>
+       <p>{{assamese?'বাকীৰ অমিল':'Balance differences'}} · {{problem.gaps.length}}</p>
+       <p>{{assamese?'দুয়োটা বাকী আৰু মাজৰ লেনদেন মূল নথিত পৰীক্ষা কৰক। এটা ভুলৰ বাবে দুটা অমিল হ’ব পাৰে।':'Each difference compares two consecutive balances and the movement between them. Check both endpoints and the movement. One incorrect balance may cause two differences.'}}</p>
+       <div v-for="{line:gap,index} in gapWindow.items" :key="index" class="bank-tools">
+         <button type="button" :disabled="busy" @click="checkEndpoint(gap.previous,'opening')">{{endpointName(gap.previous,true)}}</button>
+         <span>→</span>
+         <button type="button" :disabled="busy" @click="checkEndpoint(gap.line,'closing')">{{endpointName(gap.line,false)}}</button>
+         <strong>₹{{money(Math.abs(gap.variance))}} {{gap.variance>0?(assamese?'বেছি':'over'):(assamese?'কম':'short')}}</strong>
+       </div>
+       <div v-if="gapWindow.count>1" class="bank-tools">
+         <button type="button" :disabled="gapPage===1" @click="gapPage--">{{assamese?'আগৰ অমিল':'Previous differences'}}</button>
+         <span>{{gapPage}} / {{gapWindow.count}}</span>
+         <button type="button" :disabled="gapPage===gapWindow.count" @click="gapPage++">{{assamese?'পিছৰ অমিল':'Next differences'}}</button>
+       </div>
+     </template>
+   </div>
         <p v-if="bankErrorLine">Check source line {{bankErrorLine}} and neighboring fragments against the original page. No amount or date was inferred. <button type="button" @click="focusBankLine(bankErrorLine!)">Go to source line {{bankErrorLine}}</button></p>
  <div v-if="bankProjection" role="region" aria-label="Reconciled bank statement">
  <div data-testid="bank-review-panel">
@@ -279,6 +319,8 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
  </div>
 </template>
 <style scoped>
+.problem{background:#fff7ed;border-left:4px solid #ac450c;padding:12px;margin-block:12px}
+.problem p:first-child{margin-top:0;font-weight:600}
 .bank-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .bank-tools+.bank-tools{margin-top:12px}
 .bank-tools label,.bank-tools input,.opening-grid select{max-width:100%;min-width:0}

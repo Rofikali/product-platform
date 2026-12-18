@@ -1392,6 +1392,16 @@ export function finacleCreditAmount(raw:string,side:'Cr'|'Dr',blank=false){
  if(!m||m[2]!.toLowerCase()!==side.toLowerCase()||!/\.\d{2}$/.test(m[1]!))throw Error('FINACLE_AMOUNT')
  return asrlmTotal(m[1]!)
 }
+type SourceSpan=Readonly<{firstLine:number;lastLine:number}>
+type SourceCell=Readonly<{line:number;column:number}>
+class BankFieldError extends Error{
+ readonly cell:SourceCell
+ constructor(message:string,cell:SourceCell){super(message);this.cell=cell}
+}
+function observationCell(lines:readonly FinacleLine[],span:SourceSpan,column:number):SourceCell{
+ for(let n=span.firstLine;n<=span.lastLine;n++)if(lines[n-1]?.cells[column]?.trim())return {line:n,column}
+ return {line:span.firstLine,column}
+}
 // Only a new day/month prefix begins a new row. Year-only continuations
 // may extend a pending date; amount fields may never be concatenated.
 export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount:number){
@@ -1401,13 +1411,29 @@ export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount
  function finish(){
    if(!pending)return
    const {cells,start,end}=pending
+   let column=0
    try{
      const [ledger,value,instrument,withdrawal,deposit,balance,narrative]=cells as [string,string,string,string,string,string,string]
-     const row={ledgerDate:finacleDate(ledger),valueDate:finacleDate(value),instrument:instrument||null,narrative,withdrawalPaise:finacleCreditAmount(withdrawal,'Dr',true),depositPaise:finacleCreditAmount(deposit,'Cr',true),balancePaise:finacleCreditAmount(balance,'Cr'),sourcePageStart:start,sourcePageEnd:end}
+     const ledgerDate=finacleDate(ledger)
+     column=1
+     const valueDate=finacleDate(value)
+     column=3
+     const withdrawalPaise=finacleCreditAmount(withdrawal,'Dr',true)
+     column=4
+     const depositPaise=finacleCreditAmount(deposit,'Cr',true)
+     column=5
+     const balancePaise=finacleCreditAmount(balance,'Cr')
+     const row={ledgerDate,valueDate,instrument:instrument||null,narrative,withdrawalPaise,depositPaise,balancePaise,sourcePageStart:start,sourcePageEnd:end}
+     column=!narrative.trim()?6:3
      if(!narrative.trim()||((row.withdrawalPaise>0)===(row.depositPaise>0)))throw Error('FINACLE_ROW_FIELDS')
+     column=-1
      rows.push(Object.freeze(row));spans.push(Object.freeze({firstLine:pending.firstLine,lastLine:pending.lastLine}))
      if(rows.length>FINACLE_BANK_ROW_LIMIT)throw Error('FINACLE_LINE_LIMIT')
-   }catch(e){throw Error('Source pages '+start+'–'+end+', lines '+pending.firstLine+'–'+pending.lastLine+', transaction '+(rows.length+1)+': '+(e instanceof Error?e.message:'FINACLE_ROW'))}
+   }catch(e){
+     const message='Source pages '+start+'–'+end+', lines '+pending.firstLine+'–'+pending.lastLine+', transaction '+(rows.length+1)+': '+(e instanceof Error?e.message:'FINACLE_ROW')
+     if(column<0)throw Error(message)
+     throw new BankFieldError(message,observationCell(lines,pending,column))
+   }
    pending=null
  }
  for(const [index,line] of lines.entries()){
@@ -2318,15 +2344,42 @@ type BankCheckInput=Readonly<{
  sourceSha256:string;pageCount:number;pdfPages?:readonly AccountingPdfPage[]|undefined
  order:FinacleBankStatement['order'];opening:string;closing:string;lines:readonly FinacleLine[]
 }>
+type BalanceGap=Readonly<{previous:number|null;line:number|null;variance:number}>
+export type StatementProblem=Readonly<{cell:SourceCell|null;header:'opening'|'closing'|null;gaps:readonly BalanceGap[]}>
+// Compare each adjacent pair of entered balances. Restart from the observed
+// balance after each comparison so one gap does not propagate down the page.
+function balanceGaps(statement:FinacleBankStatement,lines:readonly FinacleLine[],spans:readonly SourceSpan[]){
+ const gaps:BalanceGap[]=[]
+ let balance=statement.openingBankPaise,previous:number|null=null
+ const count=statement.rows.length
+ for(let n=0;n<count;n++){
+   const i=statement.order==='oldest-first'?n:count-n-1
+   const row=statement.rows[i]!,line=observationCell(lines,spans[i]!,5).line
+   const variance=(row.balancePaise-balance)-(row.depositPaise-row.withdrawalPaise)
+   if(!Number.isSafeInteger(variance))throw Error('FINACLE_TOTAL_BOUNDS')
+   if(variance)gaps.push({previous,line,variance})
+   balance=row.balancePaise
+   previous=line
+ }
+ const variance=statement.closingBankPaise-balance
+ if(variance)gaps.push({previous,line:null,variance})
+ return Object.freeze(gaps)
+}
 export function checkFinacleSource(input:BankCheckInput){
  const {sourceSha256,pageCount,pdfPages,order,opening,closing,lines}=input
  let spans:readonly {firstLine:number;lastLine:number}[]=[]
  let statement:FinacleBankStatement|undefined
+ let header:StatementProblem['header']=null
  try{
    if(!sourceSha256||!pageCount)throw Error('Upload the statement PDF or page images first.')
    const assembled=assembleFinacleLineReview(lines,pageCount)
    spans=assembled.spans
-   statement={sourceSha256,pageCount,...(pdfPages?{pdfPages}:{}),order,openingBankPaise:finacleCreditAmount(opening,'Cr'),closingBankPaise:finacleCreditAmount(closing,'Cr'),rows:assembled.rows}
+   header='opening'
+   const openingBankPaise=finacleCreditAmount(opening,'Cr')
+   header='closing'
+   const closingBankPaise=finacleCreditAmount(closing,'Cr')
+   header=null
+   statement={sourceSha256,pageCount,...(pdfPages?{pdfPages}:{}),order,openingBankPaise,closingBankPaise,rows:assembled.rows}
    const draft=projectFinacleBankDraft(statement)
    return {ok:true as const,statement,spans,month:draft.months[0]?.month??''}
  }catch(e){
@@ -2340,7 +2393,11 @@ export function checkFinacleSource(input:BankCheckInput){
      const opposite=order==='newest-first'?'oldest-first':'newest-first'
      try{projectFinacleBankDraft({...statement,order:opposite});alternative=opposite}catch{/* Neither direction reconciles. */}
    }
-   return {ok:false as const,error,target:target&&target<=lines.length?target:null,alternative}
+   const conflict=/FINACLE_CONFLICTING_CONTINUATION_(\d+)_(\d+)/.exec(error)
+   const cell=e instanceof BankFieldError?e.cell:conflict?{line:Number(conflict[1]),column:Number(conflict[2])-1}:null
+   const gaps=statement&&!alternative&&(transaction||error==='FINACLE_CLOSING_BALANCE')?balanceGaps(statement,lines,spans):[]
+   const problem:StatementProblem={cell,header,gaps}
+   return {ok:false as const,error,target:target&&target<=lines.length?target:null,alternative,problem}
  }
 }
 

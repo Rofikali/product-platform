@@ -396,3 +396,13 @@ Implementation uses reviewed projections, checked integer paise and the existing
 5. The transaction list and optional particulars share 50 results per page. **Show all transactions** clears filtering before new confirmation. Compare every page and entry, including those outside the current view. A previously confirmed statement remains reviewed while browsing. Editing source data or a label still withdraws approval. Downloads include the complete selected reporting period regardless of search.
 
 Search and undo remain temporary. Source scanning is linear in the text searched, with one position per matching source line. The projection uses the original source indices. Only the editor and transaction and particulars lists use windows. This does not reduce the original extraction size or change the limits of 8,000 fragments and 2,000 transactions. Verify the 52-entry synthetic two-page PDF in GitHub Actions and the [main Docker preview](../../docs/architecture/ACCOUNTING-PLATFORM-DOCKER-PREVIEW.md) on the owner's device. Real documents stay outside Git and CI.
+
+### ACC-73 · Find a difference before confirming the statement
+
+Choose **Reconcile bank statement**. If a date, amount or header cannot be read, use the field button to inspect the original entry. For a wrapped transaction, also inspect neighboring lines on both pages. When only the opposite row order reconciles, check that order first.
+
+For an arithmetic mismatch, each row compares the next printed balance with the previous printed balance plus the deposit minus the withdrawal, in chronological order. The last comparison checks the closing header. For example, with ₹100.00 opening and ₹50.00 deposited, a printed ₹151.00 is ₹1.00 over. If the following balance is correct it may then appear ₹1.00 short. One incorrect amount can produce both warnings. Check both highlighted balances and the movement against the source before editing. The tool cannot identify which one is wrong.
+
+The list shows 50 differences at a time. Each button opens the relevant source window or header. Editing clears the previous result. Reconcile again and verify every transaction before confirming. Source values remain local and no correction is posted. Agreement alone cannot prove completeness.
+
+Engineering checks cover both row orders, a one-paise closing difference, two-page fragments, conflicting fields, the 51st difference, keyboard focus and clearing stale results. Require ACCOUNTING_BANK_BALANCE_GAPS_PASS in GitHub Actions. Revert the ACC-73 change as a unit if needed. No migration.

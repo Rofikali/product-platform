@@ -1,0 +1,12 @@
+{
+ "id":"acc-73-bank-diagnostics","date":"2026-12-18","status":"proposed",
+ "scope":"Browser-local SHG and VO statement review",
+ "baseline":"c0d0faebae79c5b74e1b1a9e3cdc35b2ef7c3ad4",
+ "objective":"Locate invalid fields and explain running balance differences without guessing corrections.",
+ "changes":["Link to printed headers, individual fields and wrapped balance cells.","Compare adjacent source balances in chronological order.","Display 50 differences per window and withdraw results on edit."],
+ "decisions":[{"decision":"Restart each comparison at the previous printed balance.","reason":"Avoid carrying a single error through every later comparison. One incorrect balance can affect both neighbors."}],
+ "verification":[{"status":"passed","claim":"Prior accounting candidate","evidence":"PR #268 passed all six workflows including accounting run 50296218586."},{"status":"pending","claim":"Current change","evidence":"Require ACCOUNTING_BANK_BALANCE_GAPS_PASS, both directions, continuation conflicts, a one-paise mismatch, long statements, OCR, annual and reconciliation PDFs and Docker preview."}],
+ "risks":["The difference does not identify which source figure is wrong. Require manual comparison.","Physical acceptance, representative source accuracy and #236 remain open."],
+ "rollback":"Revert ACC-73 together. No schema or storage change.",
+ "next":[{"task":"Verify diagnostic navigation and invalidation","status":"pending","owner":"Engineering agent","acceptance":"Focus the original field, withdraw results on edit and reconcile again before confirmation."}]
+}

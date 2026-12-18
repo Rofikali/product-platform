@@ -2135,3 +2135,34 @@ test('long review windows preserve source indices, partial final page and full l
  assert.equal(findBankMovements(draft,'.*','all','','').rows.length,0)
  assert.equal(draft.transactionCount,2000)
 })
+
+test('diagnostics compare consecutive balances in ledger order without changing source lines',()=>{
+ const line=(...cells:string[])=>({page:1,cells})
+ const a=line('01-02-2024','01-02-2024','','','50.00 Cr','151.00 Cr','Credit')
+ const b=line('02-02-2024','02-02-2024','','25.00 Dr','','125.00 Cr','Debit')
+ const input={sourceSha256:'a'.repeat(64),pageCount:1,order:'oldest-first' as const,opening:'100.00 Cr',closing:'125.00 Cr',lines:[a,b]}
+ const before=JSON.stringify(input)
+ const issue=(data:Parameters<typeof checkFinacleSource>[0])=>{
+   const result=checkFinacleSource(data)
+   assert.ok(!result.ok)
+   return result.problem
+ }
+ assert.deepEqual(issue(input).gaps,[{previous:null,line:1,variance:100},{previous:1,line:2,variance:-100}])
+ assert.deepEqual(issue({...input,order:'newest-first',lines:[b,a]}).gaps,[{previous:null,line:2,variance:100},{previous:2,line:1,variance:-100}])
+ const valid=line('01-02-2024','01-02-2024','','','50.00 Cr','150.00 Cr','Credit')
+ assert.deepEqual(issue({...input,lines:[b,valid]}).gaps,[])
+ assert.equal(issue({...input,opening:'100.00 Dr'}).header,'opening')
+ assert.equal(issue({...input,closing:'unreadable'}).header,'closing')
+ assert.deepEqual(issue({...input,lines:[valid,b],closing:'124.99 Cr'}).gaps,[{previous:2,line:null,variance:-1}])
+ const first=line('01-02-2024','01-02-2024','','','','','Credit')
+ const second=(amount:string)=>({page:2,cells:['','','','',amount,'151.00 Cr','']})
+ const split={...input,pageCount:2,closing:'150.00 Cr'}
+ assert.deepEqual(issue({...split,lines:[first,second('5O.00 Cr')]}).cell,{line:2,column:4})
+ assert.deepEqual(issue({...split,lines:[a,second('50.00 Cr')]}).cell,{line:2,column:4})
+ assert.deepEqual(issue({...split,lines:[first,second('50.00 Cr')]}).gaps,[{previous:null,line:2,variance:100},{previous:2,line:null,variance:-100}])
+ const many=Array.from({length:51},(_,n)=>line('01-02-2024','01-02-2024','','','1.00 Cr','100.00 Cr','Credit '+n))
+ const gaps=issue({...input,lines:many,closing:'100.00 Cr'}).gaps
+ assert.equal(gaps.length,51)
+ assert.deepEqual(reviewWindow(gaps,2).items[0]?.line,{previous:50,line:51,variance:-100})
+ assert.equal(JSON.stringify(input),before)
+})
