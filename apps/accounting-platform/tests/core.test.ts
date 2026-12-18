@@ -4,7 +4,7 @@ import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/co
 import {finacleDigitalBatch} from '../src/config.ts'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
 import test from 'node:test'
-import {finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
+import {registerMonthLabel,registerRows,registerHeadings,selectAnnualSheets,finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
@@ -1396,6 +1396,29 @@ test('bank source warning requires explicit bank document markers, not ordinary 
 })
 
 
+test('annual visual labels and numerals preserve source identifiers, blanks and evidence',()=>{
+ const source=read('../config/asrlm-basic.json'),format=compileAsrlmFormat(source)
+ const book=compileBookConfig(read('../config/cash-book.json'))
+ const headers=Array(9).fill('Synthetic')
+ assert.equal(registerHeadings(book,headers,'receipt','as')[3],'ৰচিদ নম্বৰ')
+ assert.equal(registerHeadings(book,headers,'payment','as')[3],'ভাউচাৰ নম্বৰ')
+ assert.equal(registerHeadings(book,headers,'payment','en')[3],'Voucher number')
+ assert.equal(headers[3],'Synthetic')
+ assert.equal(registerMonthLabel(format,'2026-04','as'),'এপ্ৰিল · 2026-04')
+ assert.equal(registerMonthLabel(format,'2027-03','en'),'March · 2027-03')
+ assert.throws(()=>registerMonthLabel(format,'2027-13','as'),/ANNUAL_PERIOD/)
+ const rows=[['09/04/26','Ref 10 — ঋণ ৯','F12','R05','','','1,23,456','01','1,23,456.01']]
+ assert.deepEqual(registerRows(rows,'as'),[['০৯/০৪/২৬','Ref 10 — ঋণ ৯','F12','R05','','','১,২৩,৪৫৬','০১','১,২৩,৪৫৬.০১']])
+ assert.equal(registerRows(rows,'latin'),rows);assert.equal(rows[0]![0],'09/04/26')
+ assert.throws(()=>registerRows([['1']],'as'),/REGISTER_COLUMNS/)
+ source.annual.monthNames.en[1]='January'
+ assert.throws(()=>compileAsrlmFormat(source),/INVALID_BOOK_CONFIG/)
+ source.annual.monthNames.en.pop()
+ assert.throws(()=>compileAsrlmFormat(source),/INVALID_BOOK_CONFIG/)
+ delete source.annual.monthNames
+ assert.equal(registerMonthLabel(compileAsrlmFormat(source),'2026-01','as'),'2026-01')
+})
+
 test('annual bank draft retains coverage, weekly groups, exact movements and unknown cash',()=>{
  const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:10200,rows:[
   {ledgerDate:'2024-02-29',valueDate:'2024-02-29',instrument:null,narrative:'SYNTHETIC leap',withdrawalPaise:0,depositPaise:500,balancePaise:10500,sourcePageStart:1,sourcePageEnd:1},
@@ -1444,6 +1467,12 @@ test('complete annual period and continuation pages preserve every movement with
  assert.ok(pages.length>24)
  const receipt=pages.filter(p=>p.month==='2025-01'&&p.side==='receipt')
  assert.deepEqual(receipt.map(p=>p.part),receipt.map((_,i)=>i+1));assert.ok(receipt.every(p=>p.parts===receipt.length))
+ assert.deepEqual(selectAnnualSheets(pages,'2025-01','receipt'),receipt)
+ assert.deepEqual(selectAnnualSheets(pages,null,'both'),pages)
+ assert.equal(selectAnnualSheets(pages,null,'payment').length,12)
+ assert.equal(selectAnnualSheets(pages,null,'receipt').length,11+receipt.length)
+ assert.equal(selectAnnualSheets(pages,'2025-01','both').length,receipt.length+1)
+ assert.throws(()=>selectAnnualSheets(pages,'2026-01','receipt'),/EXPORT_SELECTION/)
  const body=receipt.flatMap(p=>p.rows)
  assert.equal(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).length,35)
  assert.equal(new Set(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).map(r=>r[1])).size,35)

@@ -1510,28 +1510,48 @@ export function looksLikeFinacleStatement(tsv:string){
 
 // Annual bank-only report policy v1. Reporting boundaries and source coverage
 // are independent: neither transaction dates nor a balanced ledger prove coverage.
-export type FinacleAnnualPolicy=Readonly<{version:1;weekEnds:readonly number[];weekNames:Readonly<Record<'en'|'as',readonly string[]>>;weekSuffix:Readonly<Record<'en'|'as',Readonly<Record<AsrlmSide,string>>>>}>
+export type FinacleAnnualPolicy=Readonly<{version:1;monthNames?:Readonly<Record<'en'|'as',readonly string[]>>;weekEnds:readonly number[];weekNames:Readonly<Record<'en'|'as',readonly string[]>>;weekSuffix:Readonly<Record<'en'|'as',Readonly<Record<AsrlmSide,string>>>>}>
 export const FINACLE_ANNUAL_POLICY:FinacleAnnualPolicy=Object.freeze({
  version:1,weekEnds:Object.freeze([7,14,21,28,31]),
  weekNames:Object.freeze({en:Object.freeze(['First','Second','Third','Fourth','Fifth']),as:Object.freeze(['প্ৰথম','দ্বিতীয়','তৃতীয়','চতুৰ্থ','পঞ্চম'])}),
  weekSuffix:Object.freeze({en:Object.freeze({receipt:' weekly receipts',payment:' weekly payments'}),as:Object.freeze({receipt:' সাপ্তাহিক জমা',payment:' সাপ্তাহিক খৰচ'})})
 })
 export function compileFinacleAnnualPolicy(input:unknown):FinacleAnnualPolicy{
- const r=obj(input,['version','weekEnds','weekNames','weekSuffix'])
+ const hasMonths=!!input&&typeof input==='object'&&Object.hasOwn(input,'monthNames')
+ const r=obj(input,['version','weekEnds','weekNames','weekSuffix',...(hasMonths?['monthNames']:[])])
  // Weekly intervals are fixed in this revision; configuration changes labels,
  // not accounting dates or the established 1–7, 8–14, ... grouping contract.
  const ends=r.weekEnds
  if(r.version!==1||!Array.isArray(ends)||ends.length!==5||[7,14,21,28,31].some((v,i)=>ends[i]!==v))return fail()
  const names=obj(r.weekNames,['en','as']),suffixes=obj(r.weekSuffix,['en','as'])
- const compileNames=(lang:'en'|'as')=>{
-   const values=names[lang]
-   if(!Array.isArray(values)||values.length!==5)return fail()
+ const compileNames=(values:unknown,count:number)=>{
+   if(!Array.isArray(values)||values.length!==count)return fail()
    const out=Array.from(values,v=>label(v))
-   if(new Set(out.map(aliasKey)).size!==5)return fail()
+   if(new Set(out.map(aliasKey)).size!==count)return fail()
    return Object.freeze(out)
  }
+ const months=hasMonths?obj(r.monthNames,['en','as']):null
+ const monthNames=months?Object.freeze({en:compileNames(months.en,12),as:compileNames(months.as,12)}):undefined
  const compileSuffix=(lang:'en'|'as')=>{const v=obj(suffixes[lang],['receipt','payment']);return Object.freeze({receipt:label(v.receipt),payment:label(v.payment)})}
- return Object.freeze({version:1,weekEnds:FINACLE_ANNUAL_POLICY.weekEnds,weekNames:Object.freeze({en:compileNames('en'),as:compileNames('as')}),weekSuffix:Object.freeze({en:compileSuffix('en'),as:compileSuffix('as')})})
+ return Object.freeze({version:1,...(monthNames?{monthNames}:{}),weekEnds:FINACLE_ANNUAL_POLICY.weekEnds,weekNames:Object.freeze({en:compileNames(names.en,5),as:compileNames(names.as,5)}),weekSuffix:Object.freeze({en:compileSuffix('en'),as:compileSuffix('as')})})
+}
+// Month keys remain the stable identifiers, even when labels are customized.
+export function registerMonthLabel(format:AsrlmFormat,month:string,language:'en'|'as'){
+ if(!/^20\d\d-(0[1-9]|1[012])$/.test(month))throw Error('FINACLE_ANNUAL_PERIOD')
+ const name=format.annual.monthNames?.[language][Number(month.slice(5))-1]
+ return name?name+' · '+month:month
+}
+export function registerHeadings(config:BookConfig,headers:readonly string[],side:AsrlmSide,language:'en'|'as'){
+ if(headers.length!==9)throw Error('FINACLE_REGISTER_COLUMNS')
+ return Object.freeze(headers.map((h,i)=>i===3?config.register.sides[side].reference[language]:h))
+}
+// Only generated dates and amount cells change script. Descriptions (including
+// source narratives), references, folios and all source evidence stay verbatim.
+export function registerRows(rows:readonly (readonly string[])[],numerals:'latin'|'as'){
+ if(numerals!=='latin'&&numerals!=='as')throw Error('FINACLE_REGISTER_NUMERALS')
+ if(rows.some(row=>row.length!==9))throw Error('FINACLE_REGISTER_COLUMNS')
+ if(numerals==='latin')return rows
+ return Object.freeze(rows.map(row=>Object.freeze(row.map((s,i)=>i===0||i>=4?s.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]!):s))))
 }
 export type FinacleAnnualPeriod=Readonly<{startMonth:string;coverageStart:string;coverageEnd:string;coverageConfirmed:boolean}>
 export type FinacleCoverage='covered'|'partial'|'uncovered'
@@ -1584,6 +1604,13 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    depositPaise:deposits,withdrawalPaise:withdrawals,transactionCount:count,postingAuthorized:false as const,completeCashBook:false as const})
 }
 export type FinacleAnnualPage=Readonly<{month:string;side:AsrlmSide;part:number;parts:number;coverage:FinacleCoverage;headings:readonly string[];rows:readonly (readonly string[])[]}>
+// Select complete logical sheets, including every continuation of a side.
+export function selectAnnualSheets(pages:readonly FinacleAnnualPage[],month:string|null,side:AsrlmSide|'both'){
+ if(side!=='both'&&side!=='receipt'&&side!=='payment')throw Error('FINACLE_EXPORT_SIDE')
+ const selected=pages.filter(p=>(month===null||month===p.month)&&(side==='both'||side===p.side))
+ if(!selected.length)throw Error('FINACLE_EXPORT_SELECTION')
+ return selected
+}
 export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,language:'en'|'as'='en',particulars:FinacleParticulars={},supplement?:FinacleCashSupplement){
  const draft=finacleAnnualDraft(statement,period,reviewed),cash=supplement?projectFinacleCashSupplement(statement,period,reviewed,supplement):null
  const contra=new Map(cash?.movements.filter(m=>m.kind==='contra').map(m=>[m.sourceIndex,m])??[])

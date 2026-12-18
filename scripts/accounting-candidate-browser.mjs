@@ -629,7 +629,7 @@ try{
  assert.equal(monthlyDirectFile.suggestedFilename(),'training-bank-draft-2024-03.pdf');
  const monthlyDirectBytes=await readFile(await monthlyDirectFile.path());
  assert.equal(monthlyDirectBytes.subarray(0,4).toString(),'%PDF');
- const monthlyDirectPages=await page.evaluate(async base64=>{
+ const inspectRegisterPdf=async bytes=>page.evaluate(async base64=>{
    const data=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
    const pdf=await import('/pdf/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='/pdf/pdf.worker.mjs';
    const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
@@ -648,7 +648,8 @@ try{
      }
      return pages;
    }finally{await task.destroy();}
- },monthlyDirectBytes.toString('base64'));
+ },bytes.toString('base64'));
+ const monthlyDirectPages=await inspectRegisterPdf(monthlyDirectBytes);
  assert.equal(monthlyDirectPages.length,2);
  assert.ok(monthlyDirectPages.every(p=>Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3&&p.hasImage));
  assert.ok(monthlyDirectPages.every(p=>p.blue>20),'both receipt and payment PDF pages must contain blue entry pixels');
@@ -703,7 +704,7 @@ try{
  const annualDownload=page.waitForEvent('download',{timeout:120000});
  await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
  const annualFile=await annualDownload;
- assert.equal(annualFile.suggestedFilename(),'bank-derived-2024-01-draft.pdf');
+ assert.equal(annualFile.suggestedFilename(),'bank-derived-annual-2024-01-draft.pdf');
  const annualPdf=await readFile(await annualFile.path());
  assert.equal(annualPdf.subarray(0,4).toString(),'%PDF');
  const annualPdfPages=await page.evaluate(async base64=>{
@@ -717,7 +718,50 @@ try{
  },annualPdf.toString('base64'));
  assert.equal(annualPdfPages.count,24);
  assert.ok(annualPdfPages.sizes.every(([w,h])=>Math.abs(w-595.28)<3&&Math.abs(h-841.89)<3));
+ // Observe cancellation at the first progress update. The next successful
+ // downloads also prove the busy state was released and review was retained.
+ const sidePicker=annualBank.getByLabel('PDF sides',{exact:true});
+ const numeralPicker=annualBank.getByLabel('Register dates and amounts',{exact:true});
+ const cancelledDownloads=[];
+ const collectDownload=file=>cancelledDownloads.push(file.suggestedFilename());
+ page.on('download',collectDownload);
+ await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
+ await annualBank.getByText(/Preparing PDF · \d+ \/ 24 register sheets/).waitFor();
+ await annualBank.getByRole('button',{name:'Cancel PDF',exact:true}).click();
+ await annualBank.getByRole('button',{name:'Cancel PDF',exact:true}).waitFor({state:'detached'});
+ await annualBank.getByText('PDF cancelled. No file downloaded.',{exact:true}).waitFor();
+ page.off('download',collectDownload);
+ assert.deepEqual(cancelledDownloads,[]);
+ await page.getByLabel('Field language').selectOption('as');
+ await numeralPicker.selectOption('as');
+ assert.match(await monthPicker.locator('option[value="2024-02"]').textContent(),/ফেব্ৰুৱাৰী/);
+ assert.equal(await previewTables.first().locator('thead th').nth(3).textContent(),'ৰচিদ নম্বৰ');
+ assert.equal(await previewTables.last().locator('thead th').nth(3).textContent(),'ভাউচাৰ নম্বৰ');
+ const asDeposit=previewTables.first().locator('tbody tr').filter({hasText:'TRAINING deposit'});
+ assert.equal(await asDeposit.locator('td').first().textContent(),'০২/০২/২৪');
+ assert.equal(await asDeposit.locator('td').last().textContent(),'২৫.০০');
+ const sideInk=[];
+ for(const [value,name,key] of [['receipt','জমা','2024-02'],['payment','খৰচ','2024-03']]){
+   await monthPicker.selectOption(key);
+   await sidePicker.selectOption(value);
+   const waiting=page.waitForEvent('download',{timeout:120000});
+   await annualBank.getByRole('button',{name:'Download selected month PDF · '+name,exact:true}).click();
+   const file=await waiting;
+   assert.equal(file.suggestedFilename(),'bank-derived-'+key+'-'+value+'-draft.pdf');
+   const pages=await inspectRegisterPdf(await readFile(await file.path()));
+   assert.equal(pages.length,1);
+   assert.ok(pages[0].hasImage&&pages[0].blue>20&&Math.abs(pages[0].width-595.28)<3&&Math.abs(pages[0].height-841.89)<3);
+   sideInk.push(pages[0].blue);
+ }
+ await sidePicker.selectOption('both');
+ await numeralPicker.selectOption('latin');
+ await page.getByLabel('Field language').selectOption('en');
+ assert.equal(await previewTables.last().locator('thead th').nth(3).textContent(),'Voucher number');
+ await monthPicker.selectOption('2024-02');
+ assert.equal(await asDeposit.locator('td').last().textContent(),'25.00');
  await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-30');
+ assert.equal(await sidePicker.count(),0);
+ console.log('ACCOUNTING_REGISTER_SELECTION_PASS '+JSON.stringify({annualPages:annualPdfPages.count,sideInk,cancelledDownloads:cancelledDownloads.length,reviewRevoked:true,publicationAuthorized:false}));
  assert.equal(await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).count(),0);
  console.log('ACCOUNTING_BANK_ANNUAL_PASS — synthetic coverage, 12 months, 19 slots, actual 24-page local raster PDF and confirmation revocation');
  await annualBank.getByLabel('Statement coverage end',{exact:true}).fill('2024-03-31');
@@ -1131,6 +1175,7 @@ try{
      finally{await task.destroy();}
    },bytes.toString('base64'));
    assert.ok(pages.length>=2&&pages.length<=40&&pages.every(([w,h])=>Math.abs(w-595.28)<3&&Math.abs(h-841.89)<3));
+   assert.equal(pages.length,2,'ordinary eight-page fixture must retain a single A4 sheet per side');
    eightBoundaryCounts.push(pages.length);
  }
  await eightCashReview.uncheck();
