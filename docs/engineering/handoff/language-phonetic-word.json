@@ -1,0 +1,54 @@
+{
+  "id": "language-phonetic-word",
+  "date": "2026-12-19",
+  "status": "in-progress",
+  "scope": "LP-04 one-word preview in apps/language-platform and LP-13 browser checks",
+  "baseline": "dfa0d652ab1bc012beb2fc646a934b6f5a884a94",
+  "objective": "Compose an Assamese word outside the dictionary while preserving the existing input methods.",
+  "changes": [
+    "Introduce an experimental case-sensitive spelling scheme and an inline reference generated from the key table.",
+    "Use the existing Roman word field. Require explicit insertion, confirm selection replacement, clear all preview fields on customer reset and honor personal mappings.",
+    "Check the parser and the new browser journey in Chromium, Firefox and WebKit. Update the v33 offline manifest."
+  ],
+  "decisions": [
+    {
+      "decision": "Offer a separate one-word preview with an explicit insertion button.",
+      "reason": "Common spellings can be ambiguous. For example, moi returns মই in the dictionary and মৈ under this explicit scheme."
+    },
+    {
+      "decision": "Keep the existing offline asset inventory and use a bounded local parser.",
+      "reason": "The preview needs no new runtime, model, download, server or storage."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Guided writing baseline before this change. 83 Language tests, guided journeys in three engines.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50452400598/job/155673283962"
+    },
+    {
+      "status": "pending",
+      "claim": "New preview on PR and integrated main",
+      "evidence": "Check the actual unified job for the v33 transition and LANGUAGE_PHONETIC_WORD_PASS on all three engines. Recheck the prior writing and guided markers."
+    }
+  ],
+  "risks": [
+    "The spelling scheme can produce a valid sequence of characters that spells the wrong word.",
+    "Some characters still require the palette. Phone keyboards may replace straight punctuation or change letter case."
+  ],
+  "next": [
+    {
+      "task": "Confirm exact Actions results",
+      "status": "pending",
+      "owner": "Maintainer",
+      "acceptance": "All applicable jobs green on the reviewed head and main. Verify the generated file inventory and browser results."
+    },
+    {
+      "task": "Evaluate the proposed scheme on real devices",
+      "status": "pending",
+      "owner": "Assamese reviewers and shop operator",
+      "acceptance": "Try unseen words, compare phone and physical keyboard input, record corrections and review instructions in both languages."
+    }
+  ],
+  "rollback": "Revert the affected app and test code through review, generate a newer cache and fresh integrity manifest, and verify acceptance. Deployment remains separate under #88."
+}

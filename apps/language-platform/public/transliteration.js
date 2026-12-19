@@ -864,3 +864,53 @@ export function decodeCustomDictionary(bytes){
  const source=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
  return serializeCustomLexicon(parseCustomLexicon(source));
 }
+
+// Experimental, explicit one-word spelling. Isolated from dictionary and phrase lookup.
+// Each row is a key, an independent letter, and (for vowels) its dependent sign.
+const phoneticRows={
+ vowel:[['a','অ',''],['aa','আ','া'],['i','ই','ি'],['ii','ঈ','ী'],['u','উ','ু'],['uu','ঊ','ূ'],
+  ['R','ঋ','ৃ'],['e','এ','ে'],['oi','ঐ','ৈ'],['o','ও','ো'],['ou','ঔ','ৌ']],
+ consonant:[
+  ['k','ক'],['kh','খ'],['g','গ'],['gh','ঘ'],['ng','ঙ'],
+  ['c','চ'],['ch','ছ'],['j','জ'],['jh','ঝ'],['ny','ঞ'],
+  ['T','ট'],['Th','ঠ'],['D','ড'],['Dh','ঢ'],['N','ণ'],
+  ['t','ত'],['th','থ'],['d','দ'],['dh','ধ'],['n','ন'],
+  ['p','প'],['ph','ফ'],['b','ব'],['bh','ভ'],['m','ম'],
+  ['Y','য'],['y','য়'],['r','ৰ'],['l','ল'],['w','ৱ'],
+  ['sh','শ'],['Sh','ষ'],['s','স'],['x','স'],['h','হ']
+ ],
+ mark:[['M','ং'],['H','ঃ'],['~','ঁ']]
+};
+export const PHONETIC_KEYS=Object.freeze(Object.entries(phoneticRows).flatMap(([kind,rows])=>
+ rows.map(([key,letter,sign])=>Object.freeze({kind,key,letter,sign}))));
+const phoneticLookup=new Map(PHONETIC_KEYS.map(entry=>[entry.key,entry]));
+
+// Prefer a two-letter key. A plus requests a conjunct, an apostrophe separates keys.
+// A missing or invalid step invalidates the whole preview. Never return a partial word.
+export function phoneticWord(source){
+ if(typeof source!=='string'||!source.length||source.length>32||/[^a-zA-Z+'~]/u.test(source))return null;
+ let result='',previous='start';
+ const parts=[];
+ for(let i=0;i<source.length;){
+  const key=source[i];
+  if(key==='+'){
+   if(previous!=='consonant')return null;
+   previous='join';parts.push(key);i++;continue;
+  }
+  if(key==="'"){
+   if(!['consonant','vowel','mark'].includes(previous))return null;
+   previous='boundary';parts.push(key);i++;continue;
+  }
+  const token=phoneticLookup.get(source.slice(i,i+2))??phoneticLookup.get(key);
+  if(!token)return null;
+  if(previous==='join'){
+   if(token.kind!=='consonant')return null;
+   result+='্';
+  }
+  if(token.kind==='mark'&&previous!=='consonant'&&previous!=='vowel')return null;
+  result+=previous==='consonant'&&token.kind==='vowel'?token.sign:token.letter;
+  previous=token.kind;parts.push(token.key);i+=token.key.length;
+ }
+ if(previous==='join'||previous==='boundary')return null;
+ return {text:result,parts};
+}

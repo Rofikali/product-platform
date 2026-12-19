@@ -6,6 +6,8 @@
 
 Review the [guided document handoff](docs/engineering/handoff/language-guided-documents.json) and check all three current browser journeys. Complete remaining Assamese help and status coverage, obtain wording review, test real phones and printers, and continue the phonetic design from the registry.
 
+[Phonetic preview handoff](docs/engineering/handoff/language-phonetic-word.json) covers the initial one-word scheme. Review its vowel, conjunct and punctuation rules with fluent writers on real keyboards before extending it to continuous typing.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

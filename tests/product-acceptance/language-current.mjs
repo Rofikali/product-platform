@@ -136,3 +136,51 @@ export async function checkGuidedWriting(page,engine){
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie.length]),[0,0,0]);
  console.log('LANGUAGE_GUIDED_WRITING_PASS '+engine+' forms, input, interface round trip, selection, history and reset');
 }
+
+// The word builder is an explicit alternative. It must not overwrite a personal
+// mapping or accidentally apply a stale result after composition or cancellation.
+export async function checkPhoneticWord(page,engine){
+ const roman=page.locator('#roman'),editor=page.locator('#editor');
+ const insert=page.locator('#sound-insert'),word=page.locator('#sound-word');
+ const check=async value=>{await page.waitForFunction(w=>document.getElementById('sound-word').textContent===w,value);};
+ assert.equal(await page.locator('#phonetic').evaluate(e=>e.open),false);
+ await roman.fill('moi');assert.equal(await page.textContent('#candidate'),'মই');
+ assert.equal(await word.textContent(),'');assert.equal(await insert.isDisabled(),true);
+ await page.click('#phonetic > summary');await check('মৈ');
+ assert.match(await page.textContent('#sound-note'),/differs from/);
+ await roman.fill("ma'i");await check('মই');
+ await page.click('#sound-reference summary');
+ assert.equal(await page.locator('#sound-vowel code').count(),11);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'spelling guide must fit the viewport');
+ await roman.fill('k+');assert.equal(await word.textContent(),'');assert.equal(await insert.isDisabled(),true);
+ await roman.fill('k+Shati');await check('ক্ষতি');
+ await page.selectOption('#interface-language','as');
+ assert.equal(await insert.textContent(),'সজা শব্দটো সুমুৱাওক');await check('ক্ষতি');
+ await insert.click();assert.equal(await editor.inputValue(),'ক্ষতি');
+ await page.click('#undo');assert.equal(await editor.inputValue(),'');
+ await page.click('#redo');assert.equal(await editor.inputValue(),'ক্ষতি');
+ await page.selectOption('#interface-language','en');
+ await roman.fill('j+nyaan');await check('জ্ঞান');
+ await editor.evaluate(e=>e.setSelectionRange(0,e.value.length));
+ const question=page.waitForEvent('dialog'),click=insert.click();
+ const dialog=await question;await dialog.dismiss();await click;
+ assert.match(dialog.message(),/Replace selected/);assert.equal(await editor.inputValue(),'ক্ষতি');
+ await roman.evaluate(e=>{e.value='moi@example.com';});
+ await insert.click();assert.equal(await editor.inputValue(),'ক্ষতি');assert.equal(await insert.isDisabled(),true);
+ await roman.fill('duwaar');await check('দুৱাৰ');
+ await roman.evaluate(e=>e.dispatchEvent(new CompositionEvent('compositionstart')));
+ assert.equal(await insert.isDisabled(),true);assert.equal(await word.textContent(),'');
+ await roman.evaluate(e=>e.dispatchEvent(new CompositionEvent('compositionend')));await check('দুৱাৰ');
+ await page.fill('#custom-lexicon','duwaar=ঘৰ');await page.click('#apply-dictionary');
+ assert.equal(await page.textContent('#candidate'),'ঘৰ');assert.equal(await word.textContent(),'');
+ assert.equal(await insert.isDisabled(),true);
+ await page.click('#clear-dictionary');await check('দুৱাৰ');
+ const done=page.waitForEvent('dialog'),finish=page.click('#finish-session');
+ const confirmation=await done;await confirmation.accept();await finish;
+ assert.match(confirmation.message(),/End this customer/);
+ assert.equal(await roman.inputValue(),'');assert.equal(await word.textContent(),'');assert.equal(await editor.inputValue(),'');
+ assert.equal(await page.textContent('#sound-parts'),'');assert.equal(await page.textContent('#sound-note'),'');
+ assert.equal(await insert.isDisabled(),true);assert.equal(await page.locator('#phonetic').evaluate(e=>e.open),false);
+ assert.equal(await page.locator('#sound-reference').evaluate(e=>e.open),false);
+ console.log('LANGUAGE_PHONETIC_WORD_PASS '+engine+' conjuncts, composition, literal input, override, history and reset');
+}
