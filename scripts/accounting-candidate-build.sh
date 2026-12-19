@@ -369,6 +369,7 @@ NODE
    grep -E '^ACCOUNTING_BANK_OCR_BENCHMARK_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_SHADOW_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_SYNTHETIC_PAIR_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_PDF_NUMBERING_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_EIGHT_PAGE_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_NAMED_BLUE_REGISTER_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_REGISTER_SELECTION_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
