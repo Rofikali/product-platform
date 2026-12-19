@@ -1,5 +1,11 @@
 # Product Platform
 
+## Language Platform · Assamese writing
+
+[Roadmap, user guide and release checklist](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) · [Current source](apps/language-platform) · [Handoff](docs/engineering/handoff/language-writing-safety.json)
+
+Enable **Roman suggestions** to choose Assamese words in the editor. Use the separate phrase preview for longer text. Review contact details, export your work, then choose **Finish customer** before handing a shared computer to someone else. The experimental dictionary requires independent language review. The optional offline cache holds application assets. No automatic draft storage, accounts or network inference.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

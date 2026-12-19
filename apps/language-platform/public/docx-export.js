@@ -9,11 +9,17 @@ const RELS=XML+'<Relationships xmlns="http://schemas.openxmlformats.org/package/
 const table=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);return c>>>0;});
 function checksum(bytes){let c=0xffffffff;for(const b of bytes)c=(c>>>8)^table[(c^b)&255];return (c^0xffffffff)>>>0;}
 function escapeText(s){return s.replace(/[&<>]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':'&gt;');}
+export function docxSizeWarning(text,lines){
+ if(text.length>MAX_DOCX_UNITS)return 'DOCX export supports up to 65,536 UTF-16 units.';
+ if(lines>MAX_DOCX_PARAGRAPHS)return 'DOCX export supports up to 4,096 paragraphs.';
+ return '';
+}
 export function documentXml(text){
- if(typeof text!=='string'||text.length>MAX_DOCX_UNITS)throw new RangeError('DOCX export supports up to 65,536 UTF-16 units.');
+ if(typeof text!=='string')throw new RangeError('DOCX export supports up to 65,536 UTF-16 units.');
+ if(text.length>MAX_DOCX_UNITS)throw new RangeError(docxSizeWarning(text,0));
  if(/[\uD800-\uDFFF\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/u.test(text))throw new RangeError('DOCX export requires valid XML 1.0 text.');
  const lines=text.split(/\r\n|\r|\n/u);
- if(lines.length>MAX_DOCX_PARAGRAPHS)throw new RangeError('DOCX export supports up to 4,096 paragraphs.');
+ if(lines.length>MAX_DOCX_PARAGRAPHS)throw new RangeError(docxSizeWarning(text,lines.length));
  const paragraphs=lines.map(line=>'<w:p><w:r>'+line.split('\t').map(s=>s?'<w:t xml:space="preserve">'+escapeText(s)+'</w:t>':'').join('<w:tab/>')+'</w:r></w:p>').join('');
  return XML+'<w:document xmlns:w="'+W+'"><w:body>'+paragraphs+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
 }
