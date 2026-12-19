@@ -144,7 +144,7 @@ export function mount({language,insert}){
  button('insert').onclick=()=>{
   if(phase!=='review'||composing||!draft.value.trim())return;
   const text=draft.value,valid=()=>phase==='review'&&!composing&&draft.value===text;
-  if(!insert(text,valid)){set('review','insert');return;}
+  if(!insert(text,valid)){if(valid())set('review','insert');return;}
   clearReview();set('ready','inserted');
  };
  language.addEventListener('change',render);

@@ -127,7 +127,7 @@ try{
  assert.deepEqual(failures,[]);
  console.log('AS_HANDOVER_PASS denial, delayed permission, hide, stop, history, two resets and allowed requests');
  if(process.env.EVALUATE_AS==='yes'){
-  await (await import('./evaluation.mjs')).evaluate(page,temp,source,expected);
+  await (await import('./evaluation.mjs')).evaluate(page,temp);
   assert.deepEqual(failures,[]);
  }
 }catch(error){
