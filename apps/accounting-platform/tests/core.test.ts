@@ -1826,6 +1826,41 @@ test('optional bank contrast and cross-median retain source pixels and bounded d
 })
 
 
+test('shadow retry matches independent clipped neighborhoods, including corners and alpha',()=>{
+ for(const [w,h] of [[37,29],[4,9],[1,61],[42,1]] as const){
+  const input=new Uint8ClampedArray(w*h*4)
+  for(let i=0;i<w*h;i++){
+   const v=i%11===0?0:100+(i*17)%145
+   input.set([v,v,v,i%13===0?0:255],i*4)
+  }
+  const before=input.slice(),{pixels}=finaclePreprocessPixels(input,w,h,'shadow')
+  const gray=(x:number,y:number)=>{const i=(y*w+x)*4;return before[i+3]?before[i]!:255}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   let total=0,n=0
+   for(let j=Math.max(0,y-12);j<=Math.min(h-1,y+12);j++)
+    for(let i=Math.max(0,x-12);i<=Math.min(w-1,x+12);i++){total+=gray(i,j);n++}
+   const mean=total/n,expected=Math.max(0,Math.min(255,255-Math.round((mean-gray(x,y)-6)*320/Math.max(80,mean))))
+   const offset=(y*w+x)*4
+   assert.deepEqual([...pixels.slice(offset,offset+4)],[expected,expected,expected,255])
+  }
+  assert.deepEqual(input,before)
+  assert.throws(()=>finaclePreprocessPixels(input,w,h,'shadow',1),/PREPROCESS_ANGLE/)
+ }
+})
+test('shadow retry preserves dark decimal dots and declines a blank or bare gradient',()=>{
+ const w=241,h=101,page=new Uint8ClampedArray(w*h*4)
+ for(let i=0;i<w*h;i++){const v=90+Math.floor(i%w/2);page.set([v,v,v,255],4*i)}
+ assert.throws(()=>finaclePreprocessPixels(page,w,h,'shadow'),/PREPROCESS_LOW_RANGE/)
+ for(const x of [20,210])page.set([5,5,5,255],4*(50*w+x))
+ const {pixels}=finaclePreprocessPixels(page,w,h,'shadow')
+ for(const x of [20,210]){
+  assert.equal(pixels[4*(50*w+x)],0)
+  assert.equal(pixels[4*(50*w+x+1)],255)
+ }
+ assert.throws(()=>finaclePreprocessPixels(new Uint8ClampedArray(64),4,4,'shadow'),/PREPROCESS_LOW_RANGE/)
+ assert.throws(()=>finaclePreprocessPixels(page,w,4097,'shadow'),/PREPROCESS_LIMIT/)
+})
+
 // ACC-53: a split week must retain its context and month-end summaries
 // must never be scattered across register pages. All records are synthetic.
 test('annual register continuations repeat nonfinancial week context and keep summaries together',()=>{

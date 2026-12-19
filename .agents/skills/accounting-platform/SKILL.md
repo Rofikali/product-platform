@@ -348,3 +348,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-77-cance
 ### ACC-78 · Fit the report to a complete printed year (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-78-printed-reporting-year.json. Align the year only after explicit selection of a complete labelled January or April year. Retain independent review of coverage. Require ACCOUNTING_BANK_PRINTED_YEAR_PASS, previous continuation checks and Docker preview. Keep #236 open.
+
+### ACC-80 · Browser-local scan quality and technology decisions · 19 December 2026
+
+See docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md and docs/engineering/handoff/acc-80-shadow-retry.json. Use the explicit shadow retry on the original OCR source only. Verify ACCOUNTING_BANK_SHADOW_PASS, the unchanged annual register and offline checks, review revocation, undo and Docker preview. Keep the existing Vue, Nuxt, TypeScript and local WASM pipeline. OpenCV #228 remains isolated. No additional model, native build, hosting, external OCR or deployment.

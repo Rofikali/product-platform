@@ -690,3 +690,12 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-77-cance
 ### ACC-78 · Fit the report to a complete printed year (candidate, 2026-12-18)
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-78-printed-reporting-year.json. Align the year only after explicit selection of a complete labelled January or April year. Retain independent review of coverage. Require ACCOUNTING_BANK_PRINTED_YEAR_PASS, previous continuation checks and Docker preview. Keep #236 open.
+
+### ACC-79 and ACC-80 · Integration and image quality · 19 December 2026
+
+| Work | Evidence and remaining checks |
+| --- | --- |
+| ACC-79 · technical integration | [#275](https://github.com/Rofikali/product-platform/pull/275) combines the annual draft and notice review. Inspect the actual client dependencies, exact PDF worker versions, historical audit, archive checks, full product workflows and main push. |
+| ACC-80 · shadow retry | Explicit local correction and undo. Require unit parity with the clipped reference, equivalent source image, four dates and six monetary values on the paired JPEG, review revoked and Docker preview. |
+| Next · representative testing | Use the [private acceptance worksheet](../architecture/ACCOUNTING-PLATFORM-RECOGNITION.md). Count missing movements, errors before edits and correction effort by layout, lighting and device. Never post private examples. |
+| Research · OpenCV | #228 failed browser initialization. Keep it outside runtime and do not relax script restrictions. Evaluate a replacement only after provenance, compatibility and resource review. |

@@ -190,7 +190,9 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
           <label v-if="page.recognition!=='pdf-text'">Row tilt (degrees) <input v-model.number="page.rowTiltDegrees" type="number" min="-3" max="3" step="0.1" :disabled="uploadBusy"></label><p v-if="page.recognition!=='pdf-text'">Optional: use the visible row angle, positive when text descends to the right. Changes grouping only, not text or columns. Reproject and compare every cell; prior edits on this page are replaced.</p>
           <button type="button" :disabled="uploadBusy" @click="emit('project',index)">Reproject page {{index+1}}</button>
         </details>
-        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>Retry OCR with contrast / noise reduction</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field; header suggestions remain from the original.</p>
+        <details v-if="page.recognition==='ocr'" aria-label="Optional local OCR preprocessing"><summary>{{assamese?'ছাঁ, কাত হোৱা বা অস্পষ্ট ছবিখন পুনৰ পঢ়ক':'Retry OCR for shadows, tilt or faint print'}}</summary><p>Replaces this page's editable fragments after successful recognition, never the original preview. Compare every field. Header suggestions remain from the original.</p>
+          <button type="button" :disabled="busy" @click="emit('retry',index,'shadow')">{{assamese?'ছাঁ কমাই পুনৰ পঢ়ক':'Retry OCR with shadow correction'}}</button>
+          <p>{{assamese?'পোহৰ সমান নোহোৱা ফটোৰ বাবে। মূল ছবিত তাৰিখ, দশমিক বিন্দু আৰু টকাৰ অংক মিলাই চাওক।':'For unevenly lit photos. Compare dates, decimal points and amounts with the original before review.'}}</p>
           <div class="bank-tools">
             <button type="button" :disabled="busy" @click="emit('retry',index,'estimate')">{{assamese?'পৃষ্ঠাৰ হেলন জোখক':'Estimate page tilt'}}</button>
             <span v-if="page.tiltSuggestion===null" role="status" data-testid="bank-no-angle">{{assamese?'স্পষ্ট হেলন পোৱা নগ’ল।':'No clear tilt detected. Leave unchanged or adjust manually.'}}</span>

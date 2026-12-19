@@ -1042,3 +1042,7 @@ The separate schema 2 evidence candidate checks all 25 archives with the existin
 ### ACC-79 · Accounting integration and browser dependency review (2026-12-18)
 
 See docs/engineering/handoff/acc-79-client-notice-review.json. Combine #274 with #264. Require all 25 archive checks, the historical IMGENGINE production audit and HISTORICAL_IMGENGINE_CLIENT_NOTICE_CHECK on each browser lane. Compare the client report and actual static inventory. Review public source and preview separately from permissions to distribute build tools or release any product. Keep the accounting app local and retain the existing scope classifier, deadlines and release controls.
+
+### ACC-80 · Browser-local scan quality and technology decisions · 19 December 2026
+
+See the [recognition guide](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md) and [handoff](docs/engineering/handoff/acc-80-shadow-retry.json). Use the explicit shadow retry on the original OCR source only. Verify ACCOUNTING_BANK_SHADOW_PASS, the unchanged annual register and offline checks, review revocation, undo and Docker preview. Keep the existing Vue, Nuxt, TypeScript and local WASM pipeline. OpenCV #228 remains isolated. No additional model, native build, hosting, external OCR or deployment.

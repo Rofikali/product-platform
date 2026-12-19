@@ -418,7 +418,7 @@ The transfer calls the existing bank reader. PDF inputs retain the original hash
 
 ### ACC-75 · Estimate page tilt and undo an OCR retry
 
-1. For a tilted scan, open **Retry OCR with contrast / noise reduction** on the relevant page. Choose **Estimate page tilt**. It reads the original prepared page locally. It cannot access the reference amounts. A positive angle means that rows slope down towards the right.
+1. For a tilted scan, open **Retry OCR for shadows, tilt or faint print** on the relevant page. Choose **Estimate page tilt**. It reads the original prepared page locally. It cannot access the reference amounts. A positive angle means that rows slope down towards the right.
 2. Compare the suggested angle with the page. If plausible, select **Retry OCR with estimated tilt** to rerun recognition on a fitted, rotated and contrast-adjusted copy. The original preview stays unchanged. For weak evidence, use manual adjustments or leave the image alone. A retry starts a new review and resets any custom particulars.
 3. Check the comparison and every field against the original. **Undo OCR retry** restores the preceding transcription, including manual source edits and its recognition settings. Undo is available for one successful retry. Use it before another retry, restoration, reprojecting, editing or reconciling. It does not restore review approval or custom particulars. **Restore original OCR words** instead uses initial recognition with the current boundaries.
 4. Reconcile again, check printed amounts and review the entire statement. A numerically balanced result can still misread names or dates.
@@ -453,3 +453,9 @@ The PDF reader reports only page index and total. On cancellation, abort the PDF
 4. Choose Assamese labels and numerals as needed, select both sides, then **Download annual draft PDF**. A full report normally has 24 sheets. A bank-only draft cannot establish unrecorded cash or certify that OCR captured every entry.
 
 The shortcut requires a complete labelled date range, all ledger dates inside that range, a unique period and complete header parsing. The sheet counter follows the same selection order as the annual renderer. GitHub Actions verifies a synthetic April–March statement with a deposit and a withdrawal in each month, printed totals, 12 monthly register pairs, weekly carry, and a reopened 24-page Assamese PDF. Confirm real examples, print alignment and physical devices separately.
+
+### ACC-80 · Uneven lighting and shadow correction
+
+On an OCR page, expand **Retry OCR for shadows, tilt or faint print**. Select **Retry OCR with shadow correction** (ছাঁ কমাই পুনৰ পঢ়ক) for photos with uneven paper brightness. Compare the original and the revised fields, especially decimal points, both dates and movement columns. Check any missing lines. Use **Undo OCR retry** before a further change to recover the previous transcription. The retry does not change the original preview or approve any entry.
+
+A successful balance check alone cannot establish accuracy. Very dark folds, glare, handwriting and warped pages can still lose text. If the new reading is worse, undo and compare the original manually. See the [recognition decisions, workflow and private acceptance worksheet](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md).

@@ -1699,8 +1699,8 @@ try{
  ];
  const bankFixtureHash=createHash('sha256').update(bankImage).digest('hex');
  const bankBenchmark=[],tiltBenchmark=[],preprocessBenchmark=[],deskewBenchmark=[];
- for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg']){
-   const original=variant==='original';
+ for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg','uneven-light-jpeg']){
+   const original=variant==='original',shadow=variant==='uneven-light-jpeg';
    const bytes=original?bankImage:Buffer.from(await page.evaluate(async({source,variant})=>{
      const image=await createImageBitmap(new Blob([new Uint8Array(source)],{type:'image/png'}));
      const c=document.createElement('canvas');c.width=image.width;c.height=image.height;
@@ -1711,6 +1711,12 @@ try{
        if(variant==='tilted-noisy-jpeg')ctx.rotate(1.2*Math.PI/180);
        ctx.filter=variant==='low-contrast-jpeg'?'contrast(0.55) brightness(1.10)':'blur(0.45px)';
        ctx.drawImage(image,-c.width/2,-c.height/2);ctx.restore();
+       if(variant==='uneven-light-jpeg'){
+         // A smooth falloff over the dates and first money column.
+         const shade=ctx.createLinearGradient(0,0,c.width,0);
+         shade.addColorStop(0,'rgba(0,0,0,.60)');shade.addColorStop(1,'rgba(0,0,0,0)');
+         ctx.fillStyle=shade;ctx.fillRect(0,0,c.width,c.height);
+       }
        if(variant==='tilted-noisy-jpeg'){
          const pixels=ctx.getImageData(0,0,c.width,c.height);let seed=12345;
          for(let i=0;i<pixels.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;if(seed%997===0){const n=seed&256?50:240;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=n}}
@@ -1786,14 +1792,15 @@ try{
      await bank.getByText('Page angle checked. Source and fields unchanged.',{exact:true}).waitFor();
      const measured=await panel.getByTestId('bank-tilt').count()?Number((await panel.getByTestId('bank-tilt').textContent()).replace('°','')):null;
      assert.equal(await preview.getAttribute('src'),originalUrl);
-     if(variant==='low-contrast-jpeg')assert.equal(measured,null);
+     if(shadow)assert.ok(measured===null||Math.abs(measured)<=.2);
+     else if(variant==='low-contrast-jpeg')assert.equal(measured,null);
      else assert.ok(measured!==null&&Math.abs(measured-1.2)<=.11,'observed signed page tilt '+measured);
-     for(const mode of variant==='low-contrast-jpeg'?['contrast']:['median-contrast','deskew-contrast','estimated']){
+     for(const mode of shadow?['shadow']:variant==='low-contrast-jpeg'?['contrast']:['median-contrast','deskew-contrast','estimated']){
      if(mode==='deskew-contrast')await bank.getByLabel('Row tilt (degrees)',{exact:true}).fill('1.2');
      const workingField=bank.getByLabel('Bank line 1 Narrative',{exact:true});
      if(mode==='estimated')await workingField.fill('Manual test change');
      const startedRetry=performance.now();
-     await panel.getByRole('button',{name:mode==='contrast'?'Retry contrast OCR':mode==='median-contrast'?'Retry noise and contrast OCR':mode==='estimated'?'Retry OCR with estimated tilt':'Retry deskew and contrast OCR',exact:true}).click();
+     await panel.getByRole('button',{name:shadow?'Retry OCR with shadow correction':mode==='contrast'?'Retry contrast OCR':mode==='median-contrast'?'Retry noise and contrast OCR':mode==='estimated'?'Retry OCR with estimated tilt':'Retry deskew and contrast OCR',exact:true}).click();
      await bank.getByText('OCR retry complete. Compare every candidate field against the unchanged source.',{exact:true}).waitFor({timeout:120000});
      const elapsedRetryMs=Math.round(performance.now()-startedRetry);
      assert.equal(await preview.getAttribute('src'),originalUrl);
@@ -1810,6 +1817,20 @@ try{
      if(retryRows)try{projectFinacleBankDraft({sourceSha256,pageCount:1,order:'newest-first',openingBankPaise:10000,closingBankPaise:11500,rows:retryRows});retryReconciles=true}catch{}
      let exact=0,exactAmounts=0;const compared=Math.max(bankReference.length,retryRows?.length??0);
      for(let i=0;i<compared;i++)if(bankReference[i]&&retryRows?.[i])for(const field of fields)if(bankReference[i][field]===retryRows[i][field]){exact++;if(numeric.includes(field))exactAmounts++}
+     if(shadow){
+       const exactDates=bankReference.reduce((n,row,i)=>n+Number(row.ledgerDate===retryRows?.[i]?.ledgerDate)+Number(row.valueDate===retryRows?.[i]?.valueDate),0);
+       const summary={variant,sourceSha256,processedSha256:retryDigest,baselineExact:result.exactFields,baselineAmounts:result.exactNumeric,exact,exactDates,exactAmounts,elapsedRetryMs,rows:retryRows?.length??0,reconciles:retryReconciles,reviewAuthorized:false};
+       assert.notEqual(retryDigest,sourceSha256);
+       assert.equal(exactDates,4,JSON.stringify(summary));assert.equal(exactAmounts,6,JSON.stringify(summary));
+       assert.equal(retryRows?.length,2);assert.equal(retryReconciles,true);
+       await panel.getByRole('button',{name:'Undo OCR retry',exact:true}).click();
+       assert.equal(await panel.getByTestId('bank-retry-digest').count(),0);
+       assert.equal(await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),fragments.length);
+       for(let i=0;i<fragments.length;i++)for(const [j,col] of bankColumns.entries())assert.equal(await bank.getByLabel('Bank line '+(i+1)+' '+col,{exact:true}).inputValue(),fragments[i].cells[j]);
+       assert.equal(await reconciled.count(),0);
+       console.log('ACCOUNTING_BANK_SHADOW_PASS '+JSON.stringify(summary));
+       continue;
+     }
      if(mode==='estimated'){
        await panel.getByRole('button',{name:'Undo OCR retry',exact:true}).click();
        assert.equal(await workingField.inputValue(),'Manual test change');
@@ -1830,7 +1851,7 @@ try{
    }
    await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  }
- assert.equal(bankBenchmark.length,3);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,3);
+ assert.equal(bankBenchmark.length,4);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,4);
  assert.equal(bankBenchmark[0].sourceSha256,bankFixtureHash);
  console.log('ACCOUNTING_BANK_OCR_BENCHMARK_PASS '+JSON.stringify({fixture:'synthetic-printed-bank-v1',results:bankBenchmark,publicationAuthorized:false}));
  assert.equal(tiltBenchmark.length,1);

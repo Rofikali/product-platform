@@ -367,6 +367,7 @@ NODE
    # Keep only synthetic aggregate browser measurements in the evidence packet.
    grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |ASSAMESE_DEGRADED_PASS |INDEPENDENT_REFERENCE_PASS |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_DIGITAL_PDF_PASS |BANK_BOUNDED_PDF_PASS |HIGH_RES_SCAN_PASS |BANK_PHYSICAL_REGISTER_PASS |BANK_LINE_REVIEW_PASS |BANK_OBSERVATIONS_PASS |BANK_MONTH_BATCH_PASS |BANK_ANNUAL_PASS |BANK_CASH_CONTRA_PASS |VERIFIED_MEETINGS_PASS |PARTY_LEDGER_PASS |PARTY_REPORT_PASS |PRACTICE_ISOLATION_PASS |RULED_REGISTER_PASS |PRACTICE_COMPONENT_PASS |BANK_SPATIAL_HEADER_PASS |BANK_PARTICULARS_PASS |BANK_PURPOSE_PASS |BANK_CONTROLS_PASS |BANK_LARGE_REVIEW_PASS |BANK_PRINTED_YEAR_PASS |BANK_CANCEL_PASS |BANK_SOURCE_DETAIL_PASS |BANK_ESTIMATED_TILT_PASS |BANK_SINGLE_SELECTION_PASS |BANK_BALANCE_GAPS_PASS |BANK_HEADER_REVIEW_PASS |BANK_ORDER_ASSIST_PASS |ANNUAL_SCOPE_PASS |RECONCILIATION_PDF_PASS |BANK_SOURCE_GUIDANCE_PASS |BANK_ACTUAL_PDF_PASS |BANK_MONTH_DIRECT_PDF_PASS |FINACLE_OFFLINE_PDF_PASS |BANK_OFFLINE_IMAGE_PASS |DOCUMENT_IMAGE_EXPORT_PASS |EXCEL_RETIREMENT_PASS |OCR_RUNTIME_VARIANTS_PASS |DEMAND_LOADING_PASS |GRID_DESKEW_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_OCR_BENCHMARK_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_BANK_SHADOW_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_EIGHT_PAGE_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_NAMED_BLUE_REGISTER_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_REGISTER_SELECTION_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
@@ -435,7 +436,7 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  const bankOcrBenchmark=JSON.parse(one(lines,'ACCOUNTING_BANK_OCR_BENCHMARK_PASS').slice('ACCOUNTING_BANK_OCR_BENCHMARK_PASS '.length));
  assert.equal(bankOcrBenchmark.fixture,'synthetic-printed-bank-v1');
  assert.equal(bankOcrBenchmark.publicationAuthorized,false);
- assert.deepEqual(bankOcrBenchmark.results.map(r=>r.variant),['original','low-contrast-jpeg','tilted-noisy-jpeg']);
+ assert.deepEqual(bankOcrBenchmark.results.map(r=>r.variant),['original','low-contrast-jpeg','tilted-noisy-jpeg','uneven-light-jpeg']);
  for(const r of bankOcrBenchmark.results){
    assert.match(r.sourceSha256,/^[a-f0-9]{64}$/);assert.match(r.referenceSha256,/^[a-f0-9]{64}$/);
    assert.equal(r.reviewAuthorized,false);assert.equal(typeof r.reconcilesWithReferenceBalances,'boolean');
@@ -443,7 +444,16 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
    assert.equal(r.comparedFields,r.comparedRows*7);assert.equal(r.comparedNumeric,r.comparedRows*3);
    assert.ok(r.exactFields<=r.comparedFields&&r.exactNumeric<=r.comparedNumeric&&r.exactRows<=r.comparedRows);
  }
- assert.equal(new Set(bankOcrBenchmark.results.map(r=>r.sourceSha256)).size,3);
+ assert.equal(new Set(bankOcrBenchmark.results.map(r=>r.sourceSha256)).size,4);
+ const shadow=payload(lines,'ACCOUNTING_BANK_SHADOW_PASS'),input=bankOcrBenchmark.results[3];
+ assert.equal(shadow.sourceSha256,input.sourceSha256);assert.equal(shadow.variant,input.variant);
+ assert.equal(shadow.baselineExact,input.exactFields);assert.equal(shadow.baselineAmounts,input.exactNumeric);
+ assert.match(shadow.processedSha256,/^[a-f0-9]{64}$/);assert.notEqual(shadow.processedSha256,shadow.sourceSha256);
+ assert.ok(Number.isSafeInteger(shadow.elapsedRetryMs)&&shadow.elapsedRetryMs>=0);
+ assert.ok(Number.isSafeInteger(shadow.exact)&&shadow.exact>=10&&shadow.exact<=14);
+ assert.equal(shadow.rows,2);assert.equal(shadow.exactDates,4);assert.equal(shadow.exactAmounts,6);
+ assert.equal(shadow.reconciles,true);assert.equal(shadow.reviewAuthorized,false);
+ markers.push('ACCOUNTING_BANK_SHADOW_PASS');
  const bankRowTilt=payload(lines,'ACCOUNTING_BANK_ROW_TILT_PASS');
  assert.equal(bankRowTilt.publicationAuthorized,false);assert.equal(bankRowTilt.results.length,1);
  const rt=bankRowTilt.results[0];
@@ -546,7 +556,7 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  const degradedAssamese=payload(lines,'ACCOUNTING_ASSAMESE_DEGRADED_PASS');
  assert.deepEqual(degradedAssamese.samples.map(x=>x.id),['receipts','payments']);
  for(const sample of degradedAssamese.samples){assert.ok([6,-5].includes(sample.angle));for(const phase of ['before','after']){const m=sample[phase];for(const k of ['characterEdits','referenceCharacters','wordEdits','referenceWords','elapsedMs'])assert.ok(Number.isSafeInteger(m[k])&&m[k]>=0);assert.ok(m.referenceCharacters>0&&m.referenceWords>0);assert.equal(typeof m.numericExact,'boolean');}assert.equal(sample.before.referenceCharacters,sample.after.referenceCharacters);assert.equal(sample.before.referenceWords,sample.after.referenceWords);}
- const packet={schema:1,status:'technical-candidate-evidence-not-release-approval',checkoutCommit,publicationAuthorized:false,inventorySha256:inventory.inventorySha256,accountingSourceSha256,lockSha256:receipt.lockSha256,policySha256:receipt.policySha256,node:process.version,pnpm,assetCount:inventory.assetCount,totalBytes:inventory.totalBytes,largestAsset:inventory.largestAsset,evidenceSha256:evidence,observations:{syntheticOnly:true,checks:markers,printedGrids:grids,bankOcrBenchmark,bankRowTilt,bankPreprocessing,bankImageDeskew,browserMemory,pdfStageTiming,eightPage,namedRegister,eightCashExport,weeklyRegister,registerSelection,composites,stageTiming:timing,demandLoading:demand,printedAssamese,degradedAssamese,upstreamModelByteMatches:2,upstreamLicenseIncluded:true,noticeReviewStatus:notices.status},ownerAcceptance:Object.fromEntries(['representativeDummyHandwriting','actualPhysicalDevices','physicalPrintAndIndependentExportReview','sourceRightsAndRedistributionNotices','operatorPrivacyTermsAndPrivateSupport','providerAccountFreePlanMfaAndSpendingControls','exactArtifactPublicationApproval'].map(key=>[key,'not-observed'])),limitations:['Unsigned local execution record; verify exact CI and independently supplied artifact identities.','Printed synthetic tests are not representative handwriting or physical-device evidence.','No production deployment, provider verification or rights clearance.']};
+ const packet={schema:1,status:'technical-candidate-evidence-not-release-approval',checkoutCommit,publicationAuthorized:false,inventorySha256:inventory.inventorySha256,accountingSourceSha256,lockSha256:receipt.lockSha256,policySha256:receipt.policySha256,node:process.version,pnpm,assetCount:inventory.assetCount,totalBytes:inventory.totalBytes,largestAsset:inventory.largestAsset,evidenceSha256:evidence,observations:{syntheticOnly:true,checks:markers,printedGrids:grids,bankOcrBenchmark,shadow,bankRowTilt,bankPreprocessing,bankImageDeskew,browserMemory,pdfStageTiming,eightPage,namedRegister,eightCashExport,weeklyRegister,registerSelection,composites,stageTiming:timing,demandLoading:demand,printedAssamese,degradedAssamese,upstreamModelByteMatches:2,upstreamLicenseIncluded:true,noticeReviewStatus:notices.status},ownerAcceptance:Object.fromEntries(['representativeDummyHandwriting','actualPhysicalDevices','physicalPrintAndIndependentExportReview','sourceRightsAndRedistributionNotices','operatorPrivacyTermsAndPrivateSupport','providerAccountFreePlanMfaAndSpendingControls','exactArtifactPublicationApproval'].map(key=>[key,'not-observed'])),limitations:['Unsigned local execution record; verify exact CI and independently supplied artifact identities.','Printed synthetic tests are not representative handwriting or physical-device evidence.','No production deployment, provider verification or rights clearance.']};
  const bytes=JSON.stringify(packet,null,2)+'\n';assert.ok(Buffer.byteLength(bytes)<=65536);
  writeFileSync(join(dir,'accounting-release-evidence.json'),bytes,{flag:'wx',mode:0o600});
  console.log('ACCOUNTING_RELEASE_EVIDENCE_PACKET_PASS '+JSON.stringify({checkoutCommit,inventorySha256:inventory.inventorySha256,sha256:hash(bytes),ownerAcceptance:'not-observed',publicationAuthorized:false}));
