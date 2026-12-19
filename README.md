@@ -6,6 +6,8 @@
 
 Enable **Roman suggestions** to choose Assamese words in the editor. Use the separate phrase preview for longer text. Review contact details, export your work, then choose **Finish customer** before handing a shared computer to someone else. The experimental dictionary requires independent language review. The optional offline cache holds application assets. No automatic draft storage, accounts or network inference.
 
+Use **Guided documents** for school leave applications, business letters, public notices or SHG/VO meeting minutes. Change the interface language and document language independently. Fill the fields, preview the wording and insert it before export. [Guided writing handoff](docs/engineering/handoff/language-guided-documents.json).
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

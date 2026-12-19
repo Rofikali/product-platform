@@ -4,6 +4,8 @@
 
 [Use the LP-01 to LP-15 guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) for dictionary format, review, preview, CI, offline updates and rollback. Test synthetic bilingual input, caret/selection changes, IME, protected spans, dictionary edits, undo boundaries and export limits. Measure real language quality separately from regression fixtures. Distinguish the unified current build from the historical toolchain diagnostic. [Handoff](docs/engineering/handoff/language-writing-safety.json).
 
+Follow the [guided writing checks](docs/engineering/handoff/language-guided-documents.json). Exercise all four forms in both output languages. Check the three guided browser markers, missing fields, selection replacement, undo, stale preview rejection, bilingual controls and reset. Keep the original Chromium offline and Office evidence.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

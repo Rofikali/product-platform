@@ -2,7 +2,9 @@
 
 ## Language Platform · active milestone registry
 
-[LP-01 to LP-15](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) and [current handoff](docs/engineering/handoff/language-writing-safety.json). Validate the PR and integrated main records for the editor changes, then collect independent Assamese vocabulary review and physical-device evidence using synthetic tasks. Continue the guided writing, phonetic and interface work in the registry. Keep the production decision separate under #88.
+[LP-01 to LP-15](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) and [current handoff](docs/engineering/handoff/language-writing-safety.json). Validate the PR and integrated main records for the editor changes, then collect independent Assamese vocabulary review and physical-device evidence using synthetic tasks. Keep the production decision separate under #88.
+
+Review the [guided document handoff](docs/engineering/handoff/language-guided-documents.json) and check all three current browser journeys. Complete remaining Assamese help and status coverage, obtain wording review, test real phones and printers, and continue the phonetic design from the registry.
 
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)

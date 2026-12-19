@@ -3,25 +3,48 @@ import {keyGroups} from './keyboard.js';
 import {suggestion,previewPhrase,parseCustomLexicon,romanSpan,writingChoices,serializeCustomLexicon,decodeCustomDictionary,MAX_DICTIONARY_BYTES} from './transliteration.js';
 import {decodeText,textMetrics,MAX_TEXT_BYTES,MAX_LIVE_METRIC_UNITS,inspectSelection,createDocumentHistory,createUnsavedTracker} from './documents.js';
 import {docxSizeWarning,exportDocx,DOCX_MIME} from './docx-export.js';
-import {TEMPLATES,getTemplate} from './document-templates.js';
+import {GUIDES,guidedDraft,TEMPLATES,getTemplate} from './document-templates.js';
 import {findNext,replaceAllLiteral} from './document-search.js';
 const $=id=>document.getElementById(id);
 const editor=$('editor'),language=$('language'),keyboard=$('keyboard'),status=$('status');
+// Only translate owned UI labels and prompts. Never walk or rewrite user text.
+const interfaceLanguage=$('interface-language');
+const ui=(en,as)=>interfaceLanguage.value==='as'?as:en;
+const interfaceLabels=Array.from(document.querySelectorAll('[data-as]'),node=>({
+ node,en:node.textContent,as:node.dataset.as
+}));
+function display(node,en,as){
+ node.lang=interfaceLanguage.value;
+ node.textContent=ui(en,as);
+}
 let composition=false,documentRevision=0,importPending=false;
 const editorSnapshot=()=>({text:editor.value,start:editor.selectionStart,end:editor.selectionEnd,direction:editor.selectionDirection});
 const history=createDocumentHistory(editorSnapshot());let beforeEdit=null,compositionBefore=null;
-function historyControls(){const s=history.state();$('undo').disabled=composition||!s.canUndo;$('redo').disabled=composition||!s.canRedo;$('history-status').textContent=!s.tracked?'History paused for large document.':s.states+' recent edit(s) retained in this tab.';}
+function historyControls(){
+ const s=history.state();$('undo').disabled=composition||!s.canUndo;$('redo').disabled=composition||!s.canRedo;
+ display($('history-status'),
+  !s.tracked?'History paused for large document.':s.states+' recent edit(s) retained in this tab.',
+  !s.tracked?'ডাঙৰ নথিৰ বাবে সম্পাদনাৰ ইতিহাস ৰখা বন্ধ আছে।':s.states+' টা শেহতীয়া অৱস্থা এই টেবত ৰখা হৈছে।');
+}
 const unsaved=createUnsavedTracker(),dictionaryEdits=createUnsavedTracker();
 let leaveGuardAttached=false,session=0;
-const hasChanges=()=>unsaved.dirty()||dictionaryEdits.dirty();
+const guidedEdits=createUnsavedTracker();
+let guideComposing=false;
+const hasChanges=()=>unsaved.dirty()||dictionaryEdits.dirty()||guidedEdits.dirty();
 function beforeLeave(event){if(hasChanges()){event.preventDefault();event.returnValue=true;}}
 function unsavedControls(){
  const dirty=hasChanges();
- $('dictionary-warning').textContent=dictionaryEdits.dirty()?'Dictionary changes are held in this tab. Apply any draft you want to keep and export the active dictionary before leaving.':'';
+ display($('dictionary-warning'),
+  dictionaryEdits.dirty()?'Dictionary changes are held in this tab. Apply any draft you want to keep and export the active dictionary before leaving.':'',
+  dictionaryEdits.dirty()?'অভিধানৰ সালসলনি এই টেবত আছে। ৰাখিবলগীয়া খচৰাখন সক্ৰিয় কৰক আৰু যোৱাৰ আগতে অভিধানখন ৰপ্তানি কৰক।':'');
  if(dirty&&!leaveGuardAttached){window.addEventListener('beforeunload',beforeLeave);leaveGuardAttached=true;}
  if(!dirty&&leaveGuardAttached){window.removeEventListener('beforeunload',beforeLeave);leaveGuardAttached=false;}
- $('acknowledge-saved').disabled=!dirty||composition||dictionaryComposing;
- $('unsaved-status').textContent=dirty?(dictionaryEdits.dirty()?'Unsaved dictionary changes. Export your dictionary and any document before leaving.':'Changes not acknowledged as saved. Export a copy before leaving.'):'No unacknowledged edits. This app does not autosave.';
+ $('acknowledge-saved').disabled=!dirty||composition||dictionaryComposing||guideComposing;
+ const warning=$('unsaved-status');
+ if(guidedEdits.dirty())display(warning,'Unsaved form. Insert the preview into the editor before exporting.','প্ৰপত্ৰ সংৰক্ষণ কৰা হোৱা নাই। ৰপ্তানিৰ আগতে পূৰ্বদৰ্শনৰ পাঠ লিখনীত সুমুৱাওক।');
+ else if(dictionaryEdits.dirty())display(warning,'Unsaved dictionary changes. Export your dictionary and any document before leaving.','অভিধানৰ সালসলনি সংৰক্ষণ কৰা হোৱা নাই। যোৱাৰ আগতে অভিধান আৰু নথি ৰপ্তানি কৰক।');
+ else if(dirty)display(warning,'Changes not acknowledged as saved. Export a copy before leaving.','সংৰক্ষণ নিশ্চিত কৰা হোৱা নাই। যোৱাৰ আগতে এটা প্ৰতিলিপি ৰপ্তানি কৰক।');
+ else display(warning,'No unacknowledged edits. This app does not autosave.','কোনো অসূচিত সম্পাদনা নাই। এই সঁজুলিয়ে স্বয়ংক্ৰিয়ভাৱে সংৰক্ষণ নকৰে।');
 }
 function changed(){
  dismissInline();unsaved.edited();unsavedControls();clearInspection();documentRevision++;count();historyControls();
@@ -30,18 +53,20 @@ function dictionaryChanged(){
  dismissInline();dictionaryEdits.edited();unsavedControls();
 }
 $('acknowledge-saved').onclick=()=>{
- if(composition||dictionaryComposing||!hasChanges())return;
- const token=unsaved.token(),dictToken=dictionaryEdits.token();
- if(!confirm('Have you saved the document and dictionary you need, or accepted losing the changes? This action saves no files.'))return;
- if(composition||dictionaryComposing||token!==unsaved.token()||dictToken!==dictionaryEdits.token())return;
- unsaved.acknowledge(token);dictionaryEdits.acknowledge(dictToken);
- unsavedControls();status.textContent='Leave warning acknowledged. No file was saved by this action.';
+ if(composition||dictionaryComposing||guideComposing||!hasChanges())return;
+ const token=unsaved.token(),dictToken=dictionaryEdits.token(),guideToken=guidedEdits.token();
+ if(!confirm(ui('Have you kept the form, document and dictionary you need, or accepted losing the changes? This action saves no files.','প্ৰয়োজনীয় প্ৰপত্ৰ, নথি আৰু অভিধান সংৰক্ষণ কৰিছেনে অথবা সালসলনি ত্যাগ কৰিবলৈ মান্তি হৈছেনে? এই কাৰ্যই কোনো ফাইল সংৰক্ষণ নকৰে।')))return;
+ if(composition||dictionaryComposing||guideComposing||guideToken!==guidedEdits.token()||token!==unsaved.token()||dictToken!==dictionaryEdits.token())return;
+ unsaved.acknowledge(token);dictionaryEdits.acknowledge(dictToken);guidedEdits.acknowledge(guideToken);
+ unsavedControls();status.textContent=ui('Leave warning acknowledged. No file was saved by this action.','সতৰ্কবাণী গ্ৰহণ কৰা হৈছে। এই কাৰ্যই ফাইল সংৰক্ষণ কৰা নাই।');
 };
 function count(){
  const value=editor.value,m=value.length<=MAX_LIVE_METRIC_UNITS?textMetrics(value):null;
  const warning=docxSizeWarning(value,m?.lines);
- $('export-limit').textContent=warning?warning+' Use Download TXT or Print / Save PDF instead.':'';
- $('count').textContent=m?m.points+' code points · '+m.words+' whitespace words · '+m.lines+' lines':'Live counts paused above 1,048,576 UTF-16 units.';
+ display($('export-limit'),warning?warning+' Use Download TXT or Print / Save PDF instead.':'',
+  warning?'DOCX সীমা অতিক্ৰম কৰিছে (65,536 UTF-16 একক বা 4,096 অনুচ্ছেদ)। TXT বা PDF বাছি লওক।':'');
+ display($('count'),m?m.points+' code points · '+m.words+' whitespace words · '+m.lines+' lines':'Live counts paused above 1,048,576 UTF-16 units.',
+  m?m.points+' কোড পইণ্ট · '+m.words+' খালী ঠাইৰে পৃথক কৰা শব্দ · '+m.lines+' শাৰী':'1,048,576 UTF-16 এককৰ ওপৰত গণনা স্থগিত থাকে।');
 }
 function clearInspection(){ $('inspection-rows').replaceChildren();$('inspection-status').textContent='Select text, then inspect.'; }
 $('clear-inspection').onclick=clearInspection;
@@ -96,7 +121,7 @@ editor.addEventListener('keydown',event=>{
 const preserveButtonFocus=event=>!(event.detail===0&&document.activeElement===event.currentTarget);
 $('undo').onclick=event=>restoreHistory('undo',preserveButtonFocus(event));$('redo').onclick=event=>restoreHistory('redo',preserveButtonFocus(event));
 $('space').onclick=event=>insert(' ',preserveButtonFocus(event));$('newline').onclick=event=>insert('\n',preserveButtonFocus(event));$('backspace').onclick=event=>{if(!composition)apply(deletePrevious(editor.value,editor.selectionStart,editor.selectionEnd),preserveButtonFocus(event));};
-$('clear').onclick=()=>{if(composition)return;if(editor.value&&!confirm('Clear this document?'))return;apply({text:'',cursor:0});};
+$('clear').onclick=()=>{if(composition)return;if(editor.value&&!confirm(ui('Clear this document?','এই নথিৰ পাঠ মচিবনে?')))return;apply({text:'',cursor:0});};
 $('copy').onclick=async()=>{
  const current=session;
  try{await navigator.clipboard.writeText(editor.value);if(session===current)status.textContent='Copied.';}
@@ -128,7 +153,7 @@ templateInsert.onclick=()=>{
  const t=templateSnapshot;
  if(!t||templateSelect.value!==t.id){clearTemplatePreview();return;}
  const revision=documentRevision,text=editor.value,a=editor.selectionStart,b=editor.selectionEnd;
- if(a!==b&&!confirm('Replace the selected text with this template?')){templateStatus.textContent='Insertion cancelled.';return;}
+ if(a!==b&&!confirm(ui('Replace the selected text with this template?','নিৰ্বাচিত পাঠৰ ঠাইত এই আৰ্হি সুমুৱাবনে?'))){templateStatus.textContent='Insertion cancelled.';return;}
  if(composition||revision!==documentRevision||editor.value!==text||editor.selectionStart!==a||editor.selectionEnd!==b||templateSnapshot!==t||templateSelect.value!==t.id){clearTemplatePreview();templateStatus.textContent='Document or template changed; preview again.';return;}
  apply(insertText(text,a,b,t.text));templateStatus.textContent='Template inserted. Edit the placeholders and review.';
 };
@@ -144,7 +169,7 @@ $('replace-all').onclick=()=>{
  if(composition){searchStatus.textContent='Finish composing first.';return;}
  try{const rev=documentRevision,result=replaceAllLiteral(editor.value,search.value,replacement.value);
  if(!result.count){searchStatus.textContent='No matching text.';return;}
- if(!confirm('Replace '+result.count+' literal match(es) in this document?')){searchStatus.textContent='Replacement cancelled.';return;}
+ if(!confirm(ui('Replace '+result.count+' literal match(es) in this document?',result.count+' টা মিল থকা পাঠ সলনি কৰিবনে?'))){searchStatus.textContent='Replacement cancelled.';return;}
  if(composition||rev!==documentRevision){searchStatus.textContent='Document changed; try again.';return;}
  apply({text:result.text,cursor:0});searchStatus.textContent='Replaced '+result.count+' match(es).';}
  catch(e){searchStatus.textContent=e.message;}
@@ -253,7 +278,7 @@ $('import').addEventListener('change',async()=>{
  if(composition){status.textContent='Finish composing before opening a file.';return;}
  if(file.size>MAX_TEXT_BYTES){status.textContent='File exceeds 1 MiB.';return;}
  const rev=documentRevision;importPending=true;input.disabled=true;
- try{const bytes=await file.arrayBuffer();if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==file.size)throw new Error('Invalid file size');const value=decodeText(new Uint8Array(bytes));if(composition||rev!==documentRevision){status.textContent='Document changed while reading; open the file again.';return;}if(editor.value&&!confirm('Replace the current document?'))return;apply({text:value,cursor:0});status.textContent='Opened local UTF-8 text.';}catch{if(rev===documentRevision)status.textContent='Unable to open this file as UTF-8 text.';}finally{importPending=false;input.disabled=false;}
+ try{const bytes=await file.arrayBuffer();if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==file.size)throw new Error('Invalid file size');const value=decodeText(new Uint8Array(bytes));if(composition||rev!==documentRevision){status.textContent='Document changed while reading; open the file again.';return;}if(editor.value&&!confirm(ui('Replace the current document?','বৰ্তমানৰ নথিখন সলনি কৰিবনে?')))return;apply({text:value,cursor:0});status.textContent='Opened local UTF-8 text.';}catch{if(rev===documentRevision)status.textContent='Unable to open this file as UTF-8 text.';}finally{importPending=false;input.disabled=false;}
 });
 function preparePrint(){const snapshot=$('print-document');snapshot.lang=editor.lang;snapshot.textContent=editor.value;}
 function clearPrint(){$('print-document').textContent='';}
@@ -297,7 +322,7 @@ function showInline(){
   inlineList.append(button);
  }
  inlineList.hidden=false;
- inlineStatus.textContent=choices.length+' available · ↓ to choose · Esc to dismiss';
+ display(inlineStatus,choices.length+' available · ↓ to choose · Esc to dismiss',choices.length+' টা পৰামৰ্শ · বাছিবলৈ ↓ · আঁতৰাবলৈ Esc');
 }
 inlineMode.addEventListener('change',()=>{
  $('inline-help').hidden=!inlineMode.checked;
@@ -319,25 +344,124 @@ editor.addEventListener('keydown',event=>{
  const down=event.key==='ArrowDown';
  highlight=highlight<0?(down?0:count-1):(highlight+(down?1:-1)+count)%count;
  inlineList.children[highlight].classList.add('selected');
- inlineStatus.textContent=inline.choices[highlight].text+' · '+(highlight+1)+' / '+count+' · Enter to insert';
+ inlineStatus.textContent=inline.choices[highlight].text+' · '+(highlight+1)+' / '+count+ui(' · Enter to insert',' · সুমুৱাবলৈ Enter');
 });
 
 // Normal Clear is undoable. This explicitly ends the current customer's session.
 $('finish-session').onclick=()=>{
- const pending=()=>composition||romanComposing||phraseComposing||dictionaryComposing||importPending||dictionaryReadPending;
+ const pending=()=>composition||guideComposing||romanComposing||phraseComposing||dictionaryComposing||importPending||dictionaryReadPending;
  if(pending()){status.textContent='Finish typing or wait for the file to open first.';return;}
- const revision=documentRevision,dictRevision=dictionaryRevision;
- if(!confirm('End this customer session? Save your copies first. Text, history, personal dictionary and drafts in this tab will be lost. Downloads, clipboard and other tabs remain.'))return;
- if(pending()||revision!==documentRevision||dictRevision!==dictionaryRevision)return;
+ const revision=documentRevision,dictRevision=dictionaryRevision,guideToken=guidedEdits.token();
+ if(!confirm(ui('End this customer session? Save your copies first. Text, history, personal dictionary and drafts in this tab will be lost. Downloads, clipboard and other tabs remain.','এই গ্ৰাহকৰ কাম সামৰিবনে? প্ৰথমে প্ৰতিলিপি সংৰক্ষণ কৰক। এই টেবৰ পাঠ, ইতিহাস, নিজৰ অভিধান আৰু খচৰা মচা যাব। ডাউনলোড, ক্লিপব’ৰ্ড আৰু আন টেবত থকা তথ্য থাকিব।')))return;
+ if(pending()||revision!==documentRevision||dictRevision!==dictionaryRevision||guideToken!==guidedEdits.token())return;
  session++;documentRevision++;beforeEdit=null;compositionBefore=null;
  dismissInline();inlineMode.checked=false;$('inline-help').hidden=true;
  for(const field of [editor,roman,phrase,search,replacement,templateSelect,dictionaryFile,$('import')])field.value='';
  editor.setSelectionRange(0,0);history.reset(editorSnapshot());
- clearInspection();clearPrint();clearTemplatePreview();resetDictionary();
+ clearInspection();clearPrint();clearTemplatePreview();resetDictionary();resetGuide();$('guided').open=false;
  candidate.textContent='';$('search-status').textContent='';
  unsaved.acknowledge(unsaved.token());dictionaryEdits.acknowledge(dictionaryEdits.token());
  count();historyControls();unsavedControls();
- status.textContent='Session ended. Check the device clipboard, downloads and other tabs.';
+ status.textContent=ui('Session ended. Check the device clipboard, downloads and other tabs.','কাম সামৰা হ’ল। ডিভাইচৰ ক্লিপব’ৰ্ড, ডাউনলোড আৰু আন টেব পৰীক্ষা কৰক।');
  editor.focus();
 };
-render();count();historyControls();unsavedControls();
+// Guided forms always render into a plain-text preview before an explicit insert.
+const guideType=$('guide-type'),guideOutput=$('guide-output'),guideFields=$('guide-fields');
+const guidePreview=$('guide-preview'),guideStatus=$('guide-status'),guideInsert=$('guide-insert');
+let guide=null,guideSnapshot=null;
+function updateGuideLabels(){
+ for(const [i,g] of GUIDES.entries()){
+  const option=guideType.options[i+1];
+  display(option,g.en,g.as);
+ }
+ for(const field of guide?.fields??[]){
+  const label=$('guide-label-'+field.key);
+  display(label,field.en,field.as);
+ }
+}
+let guideMessage=['',''];
+function promptGuide(en,as){
+ guideMessage=[en,as];display(guideStatus,en,as);
+}
+function invalidateGuide(){
+ guideSnapshot=null;guidePreview.value='';guideInsert.disabled=true;promptGuide('','');
+}
+function readGuide(){
+ return Object.fromEntries((guide?.fields??[]).map(f=>[f.key,$('guide-'+f.key).value]));
+}
+function hasGuideText(){return Object.values(readGuide()).some(value=>value.length>0);}
+function resetGuide(next=null){
+ guide=next;guideType.value=guide?.id??'';
+ guideFields.replaceChildren();invalidateGuide();guideComposing=false;
+ for(const field of guide?.fields??[]){
+  const label=document.createElement('label'),box=document.createElement(field.multiline?'textarea':'input');
+  box.id='guide-'+field.key;box.maxLength=field.limit;box.required=true;
+  box.autocomplete='off';box.spellcheck=false;box.lang=guideOutput.value;
+  if(field.multiline)box.rows=3;else box.type='text';
+  label.htmlFor=box.id;label.id='guide-label-'+field.key;
+  const row=document.createElement('div');
+  if(field.multiline)row.className='wide';
+  row.append(label,box);guideFields.append(row);
+ }
+ updateGuideLabels();
+ $('guide-show').disabled=!guide;$('guide-clear').disabled=!guide;
+ guidedEdits.acknowledge(guidedEdits.token());unsavedControls();
+}
+for(const g of GUIDES){
+ const option=document.createElement('option');option.value=g.id;guideType.append(option);
+}
+guideType.addEventListener('change',()=>{
+ if(guideComposing||(hasGuideText()&&!confirm(ui('Discard the typed fields and switch document type?','লিখা তথ্য মচি নথিৰ প্ৰকাৰ সলনি কৰিবনে?')))){
+  guideType.value=guide?.id??'';return;
+ }
+ resetGuide(GUIDES.find(g=>g.id===guideType.value));
+});
+guideOutput.addEventListener('change',()=>{
+ invalidateGuide();
+ for(const input of guideFields.querySelectorAll('input,textarea'))input.lang=guideOutput.value;
+});
+guideFields.addEventListener('compositionstart',()=>{guideComposing=true;invalidateGuide();unsavedControls();});
+function guideEdited(){
+ invalidateGuide();guidedEdits.edited();unsavedControls();
+}
+guideFields.addEventListener('compositionend',()=>{guideComposing=false;guideEdited();});
+guideFields.addEventListener('input',guideEdited);
+$('guide-clear').onclick=()=>{
+ if(!guideComposing&&(!hasGuideText()||confirm(ui('Clear these fields and the preview? The editor stays unchanged.','প্ৰপত্ৰৰ তথ্য আৰু পূৰ্বদৰ্শন মচিবনে? লিখনী একেই থাকিব।'))))resetGuide(guide);
+};
+$('guide-show').onclick=()=>{
+ invalidateGuide();
+ if(!guide||guideComposing||composition)return;
+ const data=readGuide();
+ for(const field of guide.fields){
+  if(!data[field.key].trim()){
+   promptGuide('Complete the required field.','প্ৰয়োজনীয় তথ্য পূৰণ কৰক।');$('guide-'+field.key).focus();return;
+  }
+ }
+ try{
+  const text=guidedDraft(guide.id,guideOutput.value,data);
+  guideSnapshot={text,guide,lang:guideOutput.value,values:JSON.stringify(data)};
+  guidePreview.lang=guideOutput.value;guidePreview.value=text;guideInsert.disabled=false;
+  promptGuide('Review the preview before insertion.','সুমুওৱাৰ আগতে পূৰ্বদৰ্শন পৰীক্ষা কৰক।');
+ }catch{promptGuide('Check the length and characters in the fields.','তথ্যৰ দৈৰ্ঘ্য আৰু আখৰ পৰীক্ষা কৰক।');}
+};
+guideInsert.onclick=()=>{
+ const snap=guideSnapshot,revision=documentRevision,doc=editorSnapshot();
+ const current=()=>snap&&snap===guideSnapshot&&guide===snap.guide&&guideType.value===guide.id&&
+  !composition&&!guideComposing&&guideOutput.value===snap.lang&&JSON.stringify(readGuide())===snap.values&&
+  guidePreview.value===snap.text&&revision===documentRevision&&editor.value===doc.text&&
+  editor.selectionStart===doc.start&&editor.selectionEnd===doc.end;
+ if(!current()){invalidateGuide();return;}
+ if(doc.start!==doc.end&&!confirm(ui('Replace selected text with this document?','নিৰ্বাচিত পাঠৰ ঠাইত এই নথি সুমুৱাবনে?')))return;
+ if(!current()){invalidateGuide();return;}
+ apply(insertText(doc.text,doc.start,doc.end,snap.text));
+ guidedEdits.acknowledge(guidedEdits.token());unsavedControls();invalidateGuide();
+ promptGuide('Inserted. Review the editor and export your document.','সুমুওৱা হৈছে। লিখনী পৰীক্ষা কৰি নথি ৰপ্তানি কৰক।');
+};
+function refreshInterface(){
+ for(const {node,en,as} of interfaceLabels)display(node,en,as);
+ updateGuideLabels();display(guideStatus,...guideMessage);
+ count();historyControls();unsavedControls();
+}
+interfaceLanguage.addEventListener('change',refreshInterface);
+render();refreshInterface();

@@ -34,3 +34,17 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 #finish-note,#inline-help,#inline-status{font-size:.93rem;margin:8px 0}
 #finish-session{border-style:dashed}
 #export-limit,#dictionary-warning{padding:8px 10px;border-inline-start:4px solid var(--focus-ring);font-weight:600}
+
+#guided{border:1px solid var(--control-border);border-radius:8px;padding:10px 12px;margin:18px 0;min-width:0}
+#guided summary{cursor:pointer;font-weight:700;min-height:44px;line-height:1.65;padding:8px 0}
+#guided summary:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+#guide-fields{display:grid;gap:8px 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+#guide-fields>div,#guided .search-fields>div{min-width:0}
+#guide-fields .wide{grid-column:1/-1}
+#guide-fields input,#guided select{width:100%;min-width:0;min-height:44px;padding:8px;font:inherit}
+#guide-fields textarea{min-height:85px}
+#guide-preview{border-style:dashed}
+.interface-choice{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:8px 0}
+#guided,#guide-status{overflow-wrap:anywhere}
+#guided .search-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 14px}
+#guide-fields input{border:1px solid var(--control-border)}
