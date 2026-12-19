@@ -699,3 +699,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-78-print
 | ACC-80 · shadow retry | Explicit local correction and undo. Require unit parity with the clipped reference, equivalent source image, four dates and six monetary values on the paired JPEG, review revoked and Docker preview. |
 | Next · representative testing | Use the [private acceptance worksheet](../architecture/ACCOUNTING-PLATFORM-RECOGNITION.md). Count missing movements, errors before edits and correction effort by layout, lighting and device. Never post private examples. |
 | Research · OpenCV | #228 failed browser initialization. Keep it outside runtime and do not relax script restrictions. Evaluate a replacement only after provenance, compatibility and resource review. |
+
+### ACC-81 · Whole-draft bank edit review · 19 December 2026
+
+Count edited cells and distinct edited lines against the latest extraction, separate manual additions and focus the next changed amount, date or text across every source window. Retain positions only. Check large-draft behavior, cleared and restored cells and manual lines. Require ACCOUNTING_BANK_EDIT_SUMMARY_PASS with a changed amount on line 52, correct focus after navigation and review invalidation. The counts cannot establish extraction quality without an independent answer key.

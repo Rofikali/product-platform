@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,shallowRef,watch} from 'vue'
-import {type FinacleHeaderCandidate,type matchedBankDraft,bankFieldView,type BankPage,type FinaclePreprocessMode,type StatementProblem,bankColumns,bankReviewTargets,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
+import {type FinacleHeaderCandidate,type matchedBankDraft,bankFieldView,type BankPage,type FinaclePreprocessMode,type StatementProblem,bankColumns,bankReviewTargets,bankEditSummary,BANK_REVIEW_SIZE,reviewWindow,findBankMovements,sourceMatches,type BankObservation,checkStatementControls,finaclePurpose,finacleParticularsSuggestion,type FinacleParticulars,type StatementControls,type StatementHints,type projectFinacleBankDraft} from '../src/config'
 type EditLine={page:number;cells:string[];observed?:BankObservation}
 const bankLines=defineModel<EditLine[]>("bankLines",{required:true})
 const props=defineProps<{
@@ -114,6 +114,25 @@ watch(bankLines,()=>{inspector.value?.close();detailIndex.value=-1},{flush:'sync
 
 // Editors retain all source rows. Only the displayed range changes.
 const bankTargets=computed(()=>bankReviewTargets(bankLines.value))
+const editGroups=['amount','date','other','manual'] as const
+type EditGroup=typeof editGroups[number]
+const editLabels={
+ en:{amount:'Amount edits',date:'Date edits',other:'Instrument or narrative edits',manual:'Manual lines'},
+ as:{amount:'টকাৰ অংকৰ সংশোধন',date:'তাৰিখৰ সংশোধন',other:'নম্বৰ বা বিৱৰণৰ সংশোধন',manual:'হাতে লিখা শাৰী'}
+}
+const showEdits=ref(false)
+const edits=computed(()=>showEdits.value?bankEditSummary(bankLines.value):null)
+const selectedEdit=ref<{group:EditGroup;index:number}|null>(null)
+watch(edits,()=>{selectedEdit.value=null})
+function nextEdit(group:EditGroup){
+ const items=edits.value?.positions[group]
+ if(!items?.length||busy.value)return
+ const previous=selectedEdit.value
+ const index=previous?.group===group?(previous.index+1)%items.length:0
+ selectedEdit.value={group,index}
+ const position=items[index]!
+ void focusBankLine(Math.floor(position/bankColumns.length)+1,position%bankColumns.length)
+}
 const sourcePage=ref(1),sourceQuery=ref(''),changesOnly=ref(false),matchIndex=ref(-1)
 const sourceWindow=computed(()=>reviewWindow(bankLines.value,sourcePage.value))
 const matches=computed(()=>sourceMatches(bankLines.value,sourceQuery.value,changesOnly.value))
@@ -233,6 +252,18 @@ watch(()=>props.bankProjection,resetSearch,{flush:'sync'})
         </div>
         <fieldset data-testid="source-navigation" :disabled="busy">
           <legend>{{assamese?'উৎসৰ শাৰী বিচাৰক':'Find source lines'}}</legend>
+          <details data-testid="bank-changes" @toggle="showEdits=($event.target as HTMLDetailsElement).open">
+            <summary>{{assamese?'সকলো পৃষ্ঠাৰ সংশোধন':'Changes across all pages'}}</summary>
+            <template v-if="edits">
+              <p data-testid="edit-counts">{{assamese?'সংশোধিত ঘৰ':'Edited cells'}} {{edits.editedCells}} · {{assamese?'সংশোধিত শাৰী':'Edited lines'}} {{edits.editedLines}} · {{editLabels[language].manual}} {{edits.positions.manual.length}}</p>
+              <p>{{assamese?'শেহতীয়া পঠনৰ সৈতে তুলনা। আঁতৰোৱা শাৰী গণনা কৰা হোৱা নাই। পৰৱৰ্তী ঘৰলৈ যাবলৈ তলত বাছক।':'Compared with the latest extraction on each page. Removed lines are excluded. Choose a category to visit the next field.'}}</p>
+              <div class="bank-tools">
+                <button v-for="group in editGroups" :key="group" type="button" :data-testid="'change-'+group" :disabled="!edits.positions[group].length" @click="nextEdit(group)">
+                  {{editLabels[language][group]}} · <span v-if="selectedEdit?.group===group">{{selectedEdit.index+1}} / </span>{{edits.positions[group].length}}
+                </button>
+              </div>
+            </template>
+          </details>
           <div class="bank-tools">
             <label>{{assamese?'কোষৰ পাঠ্য':'Cell text'}} <input v-model="sourceQuery" type="search" maxlength="120" autocomplete="off" @keydown.enter.prevent="jumpMatch(1)"></label>
             <label class="check"><input v-model="changesOnly" type="checkbox">{{assamese?'কেৱল সংশোধিত বা হাতে লিখা':'Edited or manual cells only'}}</label>

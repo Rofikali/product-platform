@@ -459,3 +459,9 @@ The shortcut requires a complete labelled date range, all ledger dates inside th
 On an OCR page, expand **Retry OCR for shadows, tilt or faint print**. Select **Retry OCR with shadow correction** (ছাঁ কমাই পুনৰ পঢ়ক) for photos with uneven paper brightness. Compare the original and the revised fields, especially decimal points, both dates and movement columns. Check any missing lines. Use **Undo OCR retry** before a further change to recover the previous transcription. The retry does not change the original preview or approve any entry.
 
 A successful balance check alone cannot establish accuracy. Very dark folds, glare, handwriting and warped pages can still lose text. If the new reading is worse, undo and compare the original manually. See the [recognition decisions, workflow and private acceptance worksheet](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md).
+
+### ACC-81 · Check edits across all bank pages
+
+Expand **Changes across all pages** under **Find source lines**. The figures cover the whole active draft, including edits outside the visible 50 lines. Choose **Amount edits** to visit each changed withdrawal, deposit or balance. Use the date or text button for other changes. **Manual lines** goes to the first populated cell of each added line, or its first field if empty.
+
+A change is an exact text difference from the latest extraction for that line. Replacing a value with a blank counts. Restoring it removes that difference. An edited line with two changed cells counts once as a line and twice as cells. Added lines have no extracted baseline and are listed separately. Restored rows reappear in the totals. Removed rows are excluded. Boundary changes and retries can replace the observation, so record comparison counts privately before another attempt. Totals do not measure missed transactions, transcription accuracy or corrected errors. No new export, network call, analytics or storage.

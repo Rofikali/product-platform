@@ -2561,6 +2561,27 @@ export function balanceSheets(report:AnnualReview,month:string|null,language:'en
 
 export const bankColumns=Object.freeze(['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative'])
 export const BANK_REVIEW_SIZE=50
+// Full draft, latest observation per line. Positions only, with no copy of
+// any dates, amounts or descriptions. Blank replacements count as edits.
+export function bankEditSummary(lines:readonly (FinacleLine&{observed?:BankObservation})[]){
+ const positions={amount:[] as number[],date:[] as number[],other:[] as number[],manual:[] as number[]}
+ let editedLines=0
+ for(const [i,line] of lines.entries()){
+   const base=i*bankColumns.length
+   if(!line.observed||line.observed.page!==line.page){
+     positions.manual.push(base+Math.max(0,line.cells.findIndex(v=>v.trim()!=='')))
+     continue
+   }
+   let changed=false
+   for(let j=0;j<bankColumns.length;j++){
+     if(line.cells[j]===line.observed.cells[j])continue
+     changed=true
+     positions[j<2?'date':j>=3&&j<=5?'amount':'other'].push(base+j)
+   }
+   if(changed)editedLines++
+ }
+ return {positions,editedLines,editedCells:positions.date.length+positions.amount.length+positions.other.length}
+}
 // Indices are always relative to the entire input, including empty source
 // fragments and continuations. Never pass a slice into reconciliation.
 export function reviewWindow<T>(rows:readonly T[],requested:number){

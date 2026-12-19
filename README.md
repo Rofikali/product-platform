@@ -1046,3 +1046,7 @@ See docs/engineering/handoff/acc-79-client-notice-review.json. Combine #274 with
 ### ACC-80 · Browser-local scan quality and technology decisions · 19 December 2026
 
 See the [recognition guide](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md) and [handoff](docs/engineering/handoff/acc-80-shadow-retry.json). Use the explicit shadow retry on the original OCR source only. Verify ACCOUNTING_BANK_SHADOW_PASS, the unchanged annual register and offline checks, review revocation, undo and Docker preview. Keep the existing Vue, Nuxt, TypeScript and local WASM pipeline. OpenCV #228 remains isolated. No additional model, native build, hosting, external OCR or deployment.
+
+### ACC-81 · Find bank edits across every source page · 19 December 2026
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-81-bank-edit-summary.json. Keep change counts on the active draft, compare with the latest observations, keep manual lines separate and verify navigation across the 50-line display limit. Require ACCOUNTING_BANK_EDIT_SUMMARY_PASS and the complete statement checks. Never interpret a difference count as accuracy.

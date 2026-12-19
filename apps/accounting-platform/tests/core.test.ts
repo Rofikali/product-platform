@@ -1,4 +1,4 @@
-import {printedReportingYear,annualSheetRange,bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {printedReportingYear,annualSheetRange,bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,bankEditSummary,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
@@ -2137,6 +2137,24 @@ test('opposite row order is proposed only after every balance and date validate'
    const rejected=checkFinacleSource({...input,...change})
    assert.ok(!rejected.ok);assert.equal(rejected.alternative,null)
  }
+})
+
+test('bank change counts isolate manual lines and keep every edited field beyond the first window',()=>{
+ const source=bankObservations(Array.from({length:8000},(_,i)=>({page:i<4000?1:2,cells:['01-03-2025','','','5.00 Dr','','100.00 Cr','PRIVATE NOTE']})),null)
+ const rows=source.map(observed=>({page:observed.page,cells:[...observed.cells],observed}))
+ assert.equal(bankEditSummary(rows).editedCells,0)
+ rows[0]!.cells[1]='01-03-2025'
+ rows[0]!.cells[3]=''
+ rows[7999]!.cells[3]='৫.০০ Dr'
+ rows[7999]!.cells[5]='105.00 Cr'
+ rows[7999]!.cells[6]='NEW NOTE'
+ const actual=bankEditSummary(rows)
+ assert.deepEqual(actual,{positions:{date:[1],amount:[3,7999*7+3,7999*7+5],other:[7999*7+6],manual:[]},editedCells:5,editedLines:2})
+ assert.equal(source[0]!.cells[3],'5.00 Dr')
+ rows[0]!.cells=[...source[0]!.cells]
+ assert.equal(bankEditSummary(rows).editedLines,1)
+ const manual=[{page:1,cells:Array(7).fill('')},{page:2,cells:['','','','','','110.00 Cr','']}]
+ assert.deepEqual(bankEditSummary(manual),{editedLines:0,editedCells:0,positions:{date:[],amount:[],other:[],manual:[0,12]}})
 })
 
 test('long review windows preserve source indices, partial final page and full ledger totals',()=>{
