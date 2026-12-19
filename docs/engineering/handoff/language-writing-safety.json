@@ -16,11 +16,13 @@
   ],
   "verification": [
     {"status": "passed", "claim": "Prior baseline only, identical Language folder", "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50419964427/job/155567510991"},
-    {"status": "pending", "claim": "Changed app and integrated main", "evidence": "Record exact GitHub Actions outcomes on the implementation pull request and check LANGUAGE_CURRENT_WRITING_PASS."}
+    {"status": "passed", "claim": "PR #277 at 0028884089f739f7a4579c050785b1f416350275. All 5 workflows passed. 80 Language tests passed along with the offline upgrade to v31 and the current writing, contact protection and customer reset checks.", "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50451191817/job/155669483085"},
+    {"status": "passed", "claim": "Merged main at 531cf196232fcbc03425ba5441d85a69ef768ff1. All 5 workflows passed. 80 Language tests passed along with the offline upgrade to v31 and the current writing, contact protection and customer reset checks.", "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50452337064/job/155673085939"},
+    {"status": "passed", "claim": "The PR and main produced the same 18-file Language Platform output of 112,137 bytes.", "evidence": "Both UNIFIED_PRODUCT records report SHA-256 8f494f05c1620ccd70359c3f4b7553873d238b1a2c91f010eaf9b0f2ae9a6db5."}
   ],
   "risks": ["Vocabulary is provisional and ambiguous spellings need independent review.", "Reset cannot clear downloads, clipboard, printer jobs or other tabs.", "Browser automation cannot establish physical-device or operator acceptance."],
   "next": [
-    {"task": "Check unified PR and main results", "status": "pending", "owner": "Maintainer", "acceptance": "Current browser, unit, HTTP, Office, offline and remaining applicable jobs passed."},
+    {"task": "Check unified PR and main results", "status": "completed", "owner": "Maintainer", "acceptance": "Current browser, unit, HTTP, Office, offline and remaining applicable jobs passed."},
     {"task": "Review vocabulary and run independent trial", "status": "pending", "owner": "Assamese reviewers and shop operator", "acceptance": "See docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md for held-out and two-customer checks."}
   ],
   "rollback": "Revert affected source through review, advance the offline generation again, regenerate the integrity manifest and rerun acceptance. No production actions."

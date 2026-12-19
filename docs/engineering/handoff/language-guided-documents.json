@@ -28,9 +28,19 @@
       "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50451191817/job/155669483085"
     },
     {
-      "status": "pending",
-      "claim": "Guided changes in this PR and integrated main",
-      "evidence": "Use the exact Actions jobs for the PR and push. Require LANGUAGE_GUIDED_WRITING_PASS for chromium, firefox and webkit plus the existing writing, offline and Office checks."
+      "status": "passed",
+      "claim": "PR #278 at 486e0c9a9779bc24eee39699202d8172f0ce3c35. All 6 workflows passed. 83 Language tests passed along with the offline upgrade to v32 and the guided document journey in Chromium, Firefox and WebKit.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50452400598/job/155673283962"
+    },
+    {
+      "status": "passed",
+      "claim": "Merged main at dfa0d652ab1bc012beb2fc646a934b6f5a884a94. All 6 workflows passed. 83 Language tests passed along with the offline upgrade to v32 and the guided document journey in Chromium, Firefox and WebKit.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50455068289/job/155681678503"
+    },
+    {
+      "status": "passed",
+      "claim": "The PR and main produced the same 18-file Language Platform output of 135,773 bytes.",
+      "evidence": "Both UNIFIED_PRODUCT records report SHA-256 96658d92fa853a3552f1accefc998115a662e2b8c69c48f6331d46355a7dd81c."
     }
   ],
   "risks": [
@@ -40,9 +50,9 @@
   ],
   "next": [
     {
-      "task": "Check CI and trial the bilingual forms",
+      "task": "Trial the bilingual forms on real devices",
       "status": "pending",
-      "owner": "Maintainer and operator",
+      "owner": "Shop operator and Assamese reviewers",
       "acceptance": "Both directions preserve fields, document language and selection. Confirmation, undo, reset and printing pass on target devices."
     },
     {

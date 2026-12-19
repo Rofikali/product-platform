@@ -28,9 +28,19 @@
       "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50456752029/job/155686933325"
     },
     {
-      "status": "pending",
-      "claim": "Exact PR and integrated main results for v34",
-      "evidence": "Verify the current unified job, cache transition, Language tests, all three LANGUAGE_PAGE_LAYOUT_PASS markers, LANGUAGE_FORMATTED_PDF_PASS and LANGUAGE_FORMATTED_OFFICE_PASS."
+      "status": "passed",
+      "claim": "PR #280 at cf31e429fa08f6e1df27f6b0df97f0d1b979a4c2. All 5 workflows passed. 94 Language tests passed along with the offline upgrade to v34 and the guided, phonetic and page layout journeys in Chromium, Firefox and WebKit, two-page Chromium PDF extraction and formatted DOCX conversion in LibreOffice.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50478602185/job/155755530126"
+    },
+    {
+      "status": "passed",
+      "claim": "Merged main at 33811fccfcf4943666be11c0fc402eea364c19d7. All 5 workflows passed. 94 Language tests passed along with the offline upgrade to v34 and the guided, phonetic and page layout journeys in Chromium, Firefox and WebKit, two-page Chromium PDF extraction and formatted DOCX conversion in LibreOffice.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50479941243/job/155759600281"
+    },
+    {
+      "status": "passed",
+      "claim": "The PR and main produced the same 18-file Language Platform output of 183,457 bytes.",
+      "evidence": "Both UNIFIED_PRODUCT records report SHA-256 d94a61a97aba20a600a4d2e237c54431da0452817523906f92a07df756e439ad."
     }
   ],
   "risks": [
@@ -41,7 +51,7 @@
   "next": [
     {
       "task": "Review exact PR and merged main jobs",
-      "status": "pending",
+      "status": "completed",
       "owner": "Maintainer",
       "acceptance": "Current unit, browser, offline, DOCX and existing package checks all pass."
     },

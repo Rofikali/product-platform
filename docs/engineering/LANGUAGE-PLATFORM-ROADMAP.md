@@ -11,8 +11,8 @@ Our first goal is for an Assamese writer to finish, check and print a letter on 
 3. For longer passages use **Roman phrase** and **Preview phrase**. Review unknown words, names, addresses and reference numbers before inserting. Insertion replaces a selection if one exists.
 4. For a form open **Guided documents** and follow the instructions below. For free writing choose one of six starter templates, inspect the preview, insert it, and replace the bracketed fields. Templates are generic examples. If a customer needs an official form, obtain the current form separately.
 5. For a personal dictionary enter one `roman=word` per line. Import creates a draft. Apply activates it. Export writes the active entries only. Save draft changes by applying them first. Reloading the tab can lose both the document and dictionary. Enabling offline mode only caches application files.
-6. Use TXT to reopen a draft here, DOCX for plain text in an office application, or Print / Save PDF for the browser print dialog. Verify the result before acknowledging a save. Acknowledgement only disables the leave warning for those edits.
-7. On a shared device verify each export, then choose **Finish customer** and confirm. Normal Clear can be undone. Finish customer removes the editor text, application history, search, personal mappings, phrase, form fields, template previews, print snapshot and suggestions from this tab. Check other tabs, downloads, clipboard history and printer queues separately. The reset cannot guarantee device-level erasure.
+6. Use **Save editable file** to reopen a formatted draft here, TXT for plain text, DOCX for editing in an office application, or **Print A4 / Save PDF** for the browser print dialog. Verify the result before acknowledging a save. Acknowledgement only disables the leave warning for those edits.
+7. On a shared device verify each export, then choose **Finish customer** and confirm. Normal Clear can be undone. Finish customer removes the editor text, application history, search, personal mappings, phrase, form fields, template previews, formatting, running header and footer, page preview, print snapshot and suggestions from this tab. Check other tabs, downloads, clipboard history and printer queues separately. The reset cannot guarantee device-level erasure.
 
 ## Build one word by sound
 
@@ -77,6 +77,35 @@ The page model is bounded to 65,536 UTF-16 units, 4,096 paragraphs, 1,024 styled
 
 Use a fictional two-page application to test the workflow. Center and bold the title, add two numbered lines, insert a table, set a header and page numbers, and start the signature on a new page. Save and reopen the editable file. Compare the preview, browser PDF and office output. Repeat with a long paragraph, a cancelled replacement and a missing font. Check a real printer and a real phone before accepting the output for use. See the [implementation record](handoff/language-page-layout.json).
 
+### Two-page trial for a shop computer or phone
+
+Use an empty session and fictional data. Record the version, browser, keyboard, font and printer model once. Leave a check untested if the device or application is unavailable.
+
+1. Copy the following six lines into the editor. Keep the two tab-separated rows. If the tabs become spaces, replace each separator using **Insert cell separator**.
+
+```text
+সভাৰ জাননী
+Please bring the register.
+Please check the date.
+Item	Quantity
+Register	2
+যোগাযোগৰ ঠিকনা  sample@example.test
+```
+
+2. Center the title and apply **Heading**. Select the two lines beginning with “Please” and choose **Numbered list**. Select the two tabbed lines and choose **Table rows**. Put the cursor on the last line and choose **Toggle page break**.
+3. Enter `DEMO-01` for the header and `Trial` for the footer. Enable page numbers. Check both sheets, save the editable file, save DOCX, and use the print dialog to save a PDF. Keep copies in a disposable test folder.
+4. Use **Finish customer**. Check the empty editor, preview and running labels. Try Undo before reopening the file. Then open the editable copy and compare it with the first preview. In a second trial, enable offline tools while online, wait for confirmation, close the app, disconnect and reopen the same address. Open the saved project explicitly.
+
+| Check | Expected observation | Record |
+| --- | --- | --- |
+| First page | One centered heading, two numbered lines and one two-column table with four cells | Pass, fail or untested |
+| Second page | The last line starts here. The address is exactly `sample@example.test`. | Pass, fail or untested |
+| Print and Word | Two pages, repeated header and footer, correct page numbers and legible Assamese. Check browser PDF, Microsoft Word and paper separately. | One result per output |
+| Customer change | The next session starts blank. Undo cannot restore the previous session. Check remaining downloads and printer jobs separately. | Pass, fail or untested |
+| Reopen and offline | The local project restores both pages and their styles. The offline shell alone opens with no document. | Pass, fail or untested |
+
+Save only the observations and any steps needed to reproduce a failure. Keep customer text, names and device identifiers out of the record. If a character, address or page goes missing, retain the fictional example and fix that case before approving the workflow.
+
 ## Milestone register
 
 Implemented means a code path and regression coverage are included. Actual CI evidence belongs to the pull request and integrated commit. A trial, independent review and release each require their own observations.
@@ -95,7 +124,7 @@ Implemented means a code path and regression coverage are included. Actual CI ev
 | LP-10 | Deferred for personal devices | Design explicit local recovery with consent, retention, restore preview, deletion, quota and migration tests. Keep it off by default and unavailable in shared sessions. Update privacy notices and storage tests before enabling it. |
 | LP-11 | Planned | Offer optional spelling suggestions with explanations, ignore and personal exceptions. Test names, mixed scripts, technical terms and false positives separately. |
 | LP-12 | Planned | Expand reviewed entries in stages of 2,000, 10,000 and beyond if needed. Measure memory, typing latency, quality and offline size. Compare a sorted prefix index with the bounded scan before changing algorithms. |
-| LP-13 | Partial | Chromium covers current writing, including simulated composition. Chromium, Firefox and WebKit cover a shared 360 px guided writing journey. Physical Android and Windows, real keyboards, assistive technology, Word and print trials remain. |
+| LP-13 | Partial | Chromium covers current writing, including simulated composition. Chromium, Firefox and WebKit cover guided writing, the word builder and formatted document editing at 360 px. Chromium checks two printed pages. LibreOffice opens the formatted DOCX. Physical Android and Windows, real keyboards, assistive technology, Word and print trials remain. |
 | LP-14 | Pending | Complete [issue #88](https://github.com/Rofikali/product-platform/issues/88) for the selected package and [publication runbook](FOUR-SITE-PUBLICATION-RUNBOOK.md). Verify rights, operator, account, routing, version, rollback and explicit publication approval. |
 | LP-15 | Deferred research | Evaluate optional offline AI and speech separately only after measured need, licensing, privacy, device resource and cost review. Preserve the independent writing release. |
 
@@ -117,9 +146,17 @@ node infra/shell-integrity.mjs --write
 git diff -- public/offline-policy.js public/shell-integrity.js
 ```
 
-Use GitHub Actions for automated acceptance. The actual unified workflow compares committed app paths with the PR base or push predecessor. Its current-source build runs all Language unit tests, integrity and HTTP checks, the unchanged historical Chromium harness against the current files, offline upgrade tests, LibreOffice and the [current writing browser checks](../../tests/product-acceptance/language-current.mjs). Check the candidate log for `LANGUAGE_CURRENT_WRITING_PASS`, `LANGUAGE_GUIDED_WRITING_PASS` and `LANGUAGE_PHONETIC_WORD_PASS` for each engine, the Language unit totals and the offline and office outcomes. The guided journey uses a fresh or reset context and blocks service workers to isolate the UI. Separate Chromium checks exercise the actual offline lifecycle. The separate original-toolchain product workflow tests the imported snapshot. An Accounting-only green run can skip the Language work. Review the exact head, required checks and unresolved conversations, merge only when eligible and check the resulting main run.
+Use GitHub Actions for automated acceptance. The actual unified workflow compares committed app paths with the PR base or push predecessor. Its current-source build runs all Language unit tests, integrity and HTTP checks, the unchanged historical Chromium harness against the current files, offline upgrade tests, LibreOffice and the [current writing browser checks](../../tests/product-acceptance/language-current.mjs). Check the candidate log for `LANGUAGE_CURRENT_WRITING_PASS` in Chromium. For each of the three engines require `LANGUAGE_GUIDED_WRITING_PASS`, `LANGUAGE_PHONETIC_WORD_PASS` and `LANGUAGE_PAGE_LAYOUT_PASS`. Check the unit totals, offline upgrade, `LANGUAGE_FORMATTED_PDF_PASS` and `LANGUAGE_FORMATTED_OFFICE_PASS`. The guided journey uses a fresh or reset context and blocks service workers to isolate the UI. Separate Chromium checks exercise the actual offline lifecycle. The separate original-toolchain product workflow tests the imported snapshot. An Accounting-only green run can skip the Language work. Review the exact head, required checks and unresolved conversations, merge only when eligible and check the resulting main run.
 
-For a manual development preview from an existing Ubuntu container with Node available, use `cd apps/language-platform` and `node infra/serve.mjs`. The development server listens on 127.0.0.1 port 8080 inside its own network namespace. Use a browser in the same namespace or the existing reviewed private preview setup. Do not expose a customer session over a public tunnel. For final package acceptance follow the exact-target preview steps in the runbook.
+For a manual development preview, use the Product Platform checkout inside your existing Ubuntu container. From the repository root with Node available, run
+
+```sh
+git rev-parse HEAD
+cd apps/language-platform
+node infra/serve.mjs
+```
+
+Keep the terminal running. Open [the local editor](http://127.0.0.1:8080/) inside the same network namespace. For Chrome on Windows, use a private port forward from the attached development environment to the container’s loopback port 8080. If the local port differs, use the forwarded address. The preview server listens on 127.0.0.1 inside the container, so publishing the container port alone will not reach this listener. Keep the preview private, use fictional inputs and press Ctrl+C to stop it. Follow the [two-page trial](#two-page-trial-for-a-shop-computer-or-phone). For final package acceptance follow the exact-target preview steps in the runbook.
 
 ## Evidence and review
 
@@ -127,6 +164,19 @@ For a manual development preview from an existing Ubuntu container with Node ava
 - [Guided writing in PR #278](https://github.com/Rofikali/product-platform/pull/278) at `486e0c9` passed [83 Language tests and all three browser journeys](https://github.com/Rofikali/product-platform/actions/runs/50452400598/job/155673283962). The tests covered generation 31 to 32, all four schemas in both languages and a school leave application on three engines. [Merged source](https://github.com/Rofikali/product-platform/commit/dfa0d652ab1bc012beb2fc646a934b6f5a884a94).
 - [Sound preview in PR #279](https://github.com/Rofikali/product-platform/pull/279) passed [the integrated v33 job](https://github.com/Rofikali/product-platform/actions/runs/50456752029/job/155686933325) with 87 Language tests, three guided journeys and three word-builder journeys.
 - For LP-08 and LP-09, verify the v33 to v34 cache transition and `LANGUAGE_PAGE_LAYOUT_PASS` on Chromium, Firefox and WebKit. Require `LANGUAGE_FORMATTED_PDF_PASS` for browser PDF and `LANGUAGE_FORMATTED_OFFICE_PASS` for the DOCX opened in LibreOffice. Keep the original plain-text path and historical test intact. These checks do not establish physical print or Microsoft Word parity.
+
+### Verified builds on 19 December 2026
+
+Each pair of links opens the corresponding GitHub Actions jobs. For each change, the PR and main produced the same 18-file Language Platform output. The test count is the total for that revision. Each handoff includes the full source revisions and output digest.
+
+| Change | PR checks | Main checks | Language tests | Offline cache | Static bytes |
+| --- | --- | --- | ---: | --- | ---: |
+| [#277](https://github.com/Rofikali/product-platform/pull/277) Writing and reset | [0028884](https://github.com/Rofikali/product-platform/actions/runs/50451191817/job/155669483085) | [531cf19](https://github.com/Rofikali/product-platform/actions/runs/50452337064/job/155673085939) | 80 | v31 | 112,137 |
+| [#278](https://github.com/Rofikali/product-platform/pull/278) Guided documents | [486e0c9](https://github.com/Rofikali/product-platform/actions/runs/50452400598/job/155673283962) | [dfa0d65](https://github.com/Rofikali/product-platform/actions/runs/50455068289/job/155681678503) | 83 | v32 | 135,773 |
+| [#279](https://github.com/Rofikali/product-platform/pull/279) Phonetic builder | [e4ffdf5](https://github.com/Rofikali/product-platform/actions/runs/50455523711/job/155683105245) | [c88d7cd](https://github.com/Rofikali/product-platform/actions/runs/50456752029/job/155686933325) | 87 | v33 | 144,323 |
+| [#280](https://github.com/Rofikali/product-platform/pull/280) A4 editor and export | [cf31e42](https://github.com/Rofikali/product-platform/actions/runs/50478602185/job/155755530126) | [33811fc](https://github.com/Rofikali/product-platform/actions/runs/50479941243/job/155759600281) | 94 | v34 | 183,457 |
+
+In the first A4 run, normal paragraphs incorrectly occupied a full page. The fix separates the height of a sheet from the height of each paragraph. The regression checks seven short paragraphs on one page, a manual break across two printed pages and a long paragraph that continues without losing text. The three browser engines also reopened an editable file and cleared the customer session. LibreOffice opened a structured two-page DOCX with a table and running labels. Physical print, Word and independent Assamese review remain open.
 
 ## Trial, cost and stop conditions
 
