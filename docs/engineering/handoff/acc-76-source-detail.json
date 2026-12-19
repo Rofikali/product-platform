@@ -1,0 +1,44 @@
+{
+  "id": "acc-76-source-detail",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "SHG and VO statement inspection and localized recognition",
+  "baseline": "f3e6f5478623d59d523cc3eebe4d50e0f842e160",
+  "objective": "Trace a field directly to printed evidence and request a local reread without changing financial data.",
+  "changes": [
+    "Keep immutable regions from initial OCR and positioned text.",
+    "Compare magnified fields and full-width rows with original and edited readings.",
+    "Support a targeted date, instrument or narrative pass and keep the numeric guard."
+  ],
+  "decisions": [
+    {
+      "decision": "Use the original word box for recognition and include padding only on screen.",
+      "reason": "Nearby text is useful context for people but could contaminate the OCR result."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior candidate",
+      "evidence": "PR #271 passed six workflows including accounting run 50343868387."
+    },
+    {
+      "status": "pending",
+      "claim": "Current change",
+      "evidence": "Require ACCOUNTING_BANK_SOURCE_DETAIL_PASS, ink in the zoom view, unchanged fields after date and narrative retries, stale input rejection, keyboard focus, digital abstention, PDFs and Docker."
+    }
+  ],
+  "risks": [
+    "A view cannot prove that OCR or a PDF text layer identified the right word. Manual source comparison is required.",
+    "Representative accuracy, device and print acceptance and #236 remain open."
+  ],
+  "rollback": "Revert ACC-76 as a unit. No persistent data migration.",
+  "next": [
+    {
+      "task": "Compare a field with its source",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Require ACCOUNTING_BANK_SOURCE_DETAIL_PASS, ink in the zoom view, unchanged fields after date and narrative retries, stale input rejection, keyboard focus, digital abstention, PDFs and Docker."
+    }
+  ]
+}

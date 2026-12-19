@@ -1,10 +1,10 @@
 name: Product workspace acceptance
 on:
   pull_request:
-    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'engineering/security-overlays/**', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   push:
     branches: [main]
-    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
+    paths: ['scripts/ci-product-scope*', 'scripts/product-workspace*', 'scripts/historical-source-snapshot*', 'scripts/product-preview*', 'engineering/product-workspace.json', 'engineering/security-overlays/**', 'tests/product-acceptance/**', '.github/workflows/product-workspace.yml', 'package.json', 'apps/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,6 +50,9 @@ jobs:
           - product: design-platform
             node: '22.23.5'
             args: '--install-browsers'
+          - product: imgengine-free
+            node: '24.23.0'
+            args: '--install-browsers --browser=desktop-chromium'
           - product: imgengine-free
             node: '24.23.0'
             args: '--install-browsers --browser=mobile-chromium'

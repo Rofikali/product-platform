@@ -1,0 +1,43 @@
+{
+  "id": "acc-56-bank-header-boundaries",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Advisory exact Finacle OCR header geometry",
+  "baseline": "3ad746654e413491aa961680fdf9731ba100f6ab",
+  "objective": "Reduce manual boundary calibration without guessing missing columns or source facts.",
+  "changes": [
+    "Conservative exact-header candidate with spacing and body geometry checks",
+    "Explicit calibration selection and review invalidation, separate reprojection",
+    "Synthetic positive and negative regression and browser abstention check"
+  ],
+  "decisions": [
+    {
+      "decision": "No automatic application",
+      "reason": "Header alignment may differ from actual physical grid and incomplete OCR can hide words."
+    },
+    {
+      "decision": "Keep existing manual calibration and source review",
+      "reason": "Do not treat OCR geometry as verified accounting evidence."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head domain and browser checks",
+      "evidence": "All applicable workflows required."
+    }
+  ],
+  "risks": [
+    "Strict label sequence may abstain on valid complex or multiline headers.",
+    "Not physical grid detection; representative source accuracy unverified."
+  ],
+  "rollback": "Reviewed revert of ACC-56 only.",
+  "next": [
+    {
+      "task": "Verify exact candidate and integrate predecessors",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "All exact-head checks and security issue #236 resolution before main merge."
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "acc-50-practice-component",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Extract practice workspace and sample actual Chromium process RSS during bounded PDF intake",
+  "baseline": "28b71eef873addc23c8ddb669a8c51305615c271",
+  "objective": "Reduce app.vue source pressure while preserving practice isolation, and establish a diagnostic memory baseline.",
+  "changes": [
+    "Dedicated PracticeWorkspace.vue with local practice settings, output and cancellation state",
+    "Exact source allowlist update, unchanged source budgets and browser reopen/unchanged-journal regression",
+    "Linux CDP-reported Chromium process RSS samples during six digital/three scanned PDF pages, technical packet receipt"
+  ],
+  "decisions": [
+    {
+      "decision": "Pass only open/busy/validated format across component boundary",
+      "reason": "No actual project or bank source passed to sample workspace; preserve original settings on reopen."
+    },
+    {
+      "decision": "Sample aggregate RSS every 250 ms without a memory threshold",
+      "reason": "Diagnostic only; shared pages can be double-counted, process set changes and instantaneous peak is not measured."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-49 combined participant report and bank OCR diagnostic exact-head CI",
+      "evidence": "PR #234 job 154195790784; merge 28b71eef873addc23c8ddb669a8c51305615c271. Original 14/14 fields, two degraded variants failed assembly."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-50 component lifecycle and RSS diagnostic",
+      "evidence": "ACCOUNTING_PRACTICE_COMPONENT_PASS and ACCOUNTING_BROWSER_MEMORY_DIAGNOSTIC required; exact-head CI pending."
+    }
+  ],
+  "risks": [
+    "No measured memory savings claimed by component split; main source size reduced, total source may grow slightly.",
+    "Aggregate RSS samples may double-count shared pages and miss transient peaks; unsupported sampling explicitly unavailable.",
+    "Representative handwritten and physical owner acceptance still pending."
+  ],
+  "rollback": "Reviewed revert of ACC-50 component/source inventory/test changes, retain ACC-48/49.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and review",
+      "status": "eligible",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflows, practice lifecycle and source inventory, actual diagnostic receipt."
+    },
+    {
+      "task": "Improve degraded OCR via evidence-driven preprocessing and safe geometry",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Independent benchmark before and after, preserve amounts and review."
+    },
+    {
+      "task": "Continue modular extraction",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Explicit source admission and full UI/source regression."
+    }
+  ]
+}

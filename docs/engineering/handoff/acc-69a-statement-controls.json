@@ -1,0 +1,29 @@
+{
+  "id": "acc-69a-statement-controls",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "SHG and VO whole-statement controls and repeated observations",
+  "baseline": "9ec331bd434371a55318195cab68a053a25a470d",
+  "objective": "Detect discrepancies even when a missing equal credit and debit leave the closing balance unchanged.",
+  "changes": [
+    "Summarize full, partial and uncovered months and excluded movements. Reject disjoint bank-only reporting years.",
+    "Compare printed debit and credit totals and counts and total movements in memory.",
+    "Block review for malformed or mismatched printed figures and unconfirmed groups of exact repeats."
+  ],
+  "decisions": [
+    {"decision":"Leave unavailable controls blank and require manual entry.","reason":"Some banks omit controls. Calculated values would make the comparison circular."},
+    {"decision":"Retain the printed inputs during corrections.","reason":"A row edit should not inadvertently erase independent evidence of a mismatch."}
+  ],
+  "verification": [
+    {"status":"passed","claim":"Base integration","evidence":"PR #263 passed seven workflows including accounting run 50285256394 with 24 synthetic annual pages and Docker loopback."},
+    {"status":"pending","claim":"Current candidate","evidence":"Require ACCOUNTING_BANK_CONTROLS_PASS, ACCOUNTING_ANNUAL_SCOPE_PASS, domain tests, annual register regression, static build and Docker loopback."}
+  ],
+  "risks": [
+    "Missing controls and equal-value substitutions still require source inspection.",
+    "No physical print or real scan acceptance. Rights review under #236 remains open."
+  ],
+  "rollback": "Revert the change as a unit. No data migration.",
+  "next": [
+    {"task":"Review exact candidate evidence","status":"pending","owner":"Engineering agent","acceptance":"Offsetting omissions and exact repeats require attention. Existing monthly and annual exports work after verification."}
+  ]
+}

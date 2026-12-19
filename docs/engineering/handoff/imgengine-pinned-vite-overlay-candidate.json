@@ -1,0 +1,56 @@
+{
+  "id": "imgengine-pinned-vite-overlay-candidate",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Exact pinned historical dependency security overlay acceptance candidate",
+  "baseline": "28b71eef873addc23c8ddb669a8c51305615c271",
+  "objective": "Resolve historical IMGENGINE Vite critical advisory without weakening historical provenance or CI.",
+  "changes": [
+    "Pin exact previously audited lock and manifest bytes",
+    "Verify original and effective identities and manifest override-only semantics",
+    "Strict frozen install, preserved audit, full browser matrix including desktop Chromium",
+    "Document graph compatibility risks and evidence"
+  ],
+  "decisions": [
+    {
+      "decision": "Commit exact retained artifact bytes rather than resolve again",
+      "reason": "Independently matched Git blob IDs and SHA-256 prevent registry drift."
+    },
+    {
+      "decision": "Keep full gate and no auto merge",
+      "reason": "Global SemVer override and optional WASM graph changes require actual compatibility validation."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Exact retained artifact replay",
+      "evidence": "Run 50053363078 job 154305214256; exact lock and manifest Git blob IDs independently matched."
+    },
+    {
+      "status": "pending",
+      "claim": "Complete new pinned overlay acceptance",
+      "evidence": "Fresh production audit, strict frozen install, all historical browser lanes and full applicable CI required."
+    }
+  ],
+  "risks": [
+    "Global semver 6 to 7 override may affect consumers.",
+    "New optional WASM runtime and beta packages require compatibility and rights review.",
+    "Existing unrelated Design editor Chrome timeout may independently fail."
+  ],
+  "rollback": "Reviewed revert to prior historical overlay; never waive advisory or permit publication.",
+  "next": [
+    {
+      "task": "Verify exact-head full acceptance and evaluate peer/runtime behavior",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Complete full matrix and fresh audit; no remaining critical/high/moderate vulnerability and no unverified merge."
+    },
+    {
+      "task": "Rebase accounting stack only after security gate cleared",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Main security fix reviewed and verified; rerun exact-head accounting CI."
+    }
+  ]
+}

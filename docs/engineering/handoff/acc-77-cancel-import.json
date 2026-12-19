@@ -1,0 +1,44 @@
+{
+  "id": "acc-77-cancel-import",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Local bank import, individual retry and PDF cancellation for SHG and VO",
+  "baseline": "171119cef0c4ff3f00bd6f11b03c05915c6bfcdc",
+  "objective": "Show real progress and stop partial work without creating a usable incomplete statement.",
+  "changes": [
+    "Expose bounded PDF and scan page counters.",
+    "Separate whole-batch abort from page or field retry cancellation.",
+    "Disable accidental replacement of an existing draft."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the busy gate until the interrupted reader returns.",
+      "reason": "A later import must not receive stale results or be cleared by earlier cleanup."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior candidate",
+      "evidence": "PR #272 passed six workflows including accounting run 50344658007."
+    },
+    {
+      "status": "pending",
+      "claim": "Current change",
+      "evidence": "Require ACCOUNTING_BANK_CANCEL_PASS, real second-page cancellation for both passes, field retry retention, clean restart, disabled replacement picker, previous OCR and PDF regressions and Docker preview."
+    }
+  ],
+  "risks": [
+    "A browser operation already in progress may need to finish before the picker unlocks.",
+    "Representative accuracy, device and print acceptance and #236 remain open."
+  ],
+  "rollback": "Revert ACC-77 as a unit. No persistent data migration.",
+  "next": [
+    {
+      "task": "Track and cancel bank processing",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Require ACCOUNTING_BANK_CANCEL_PASS, real second-page cancellation for both passes, field retry retention, clean restart, disabled replacement picker, previous OCR and PDF regressions and Docker preview."
+    }
+  ]
+}

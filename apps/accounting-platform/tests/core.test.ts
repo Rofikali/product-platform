@@ -1,9 +1,10 @@
+import {printedReportingYear,annualSheetRange,bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
-import {finacleDigitalBatch} from '../src/config.ts'
+import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
 import {generatePracticeBook,PRACTICE_NOTICE,type PracticeSettings} from '../src/core.ts'
 import test from 'node:test'
-import {finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
+import {plannedMeeting,bankReviewTargets,bankObservations,registerMonthLabel,registerRows,registerHeadings,selectAnnualSheets,finacleAnnualDraft,finacleAnnualPages,projectFinacleCashSupplement,type FinacleCashSupplement} from '../src/config.ts'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openingPartyMaps,OPENING_PARTY_ROW_LIMIT,BANK_TIMING_ITEM_LIMIT,bankTimingReconciliation,bankTimingCandidates,depositTimingCandidates,JOURNAL_ENTRY_LIMIT,OPENING_PARTY_MAP_LIMIT,YEAR_END_PACKAGE_BYTES,balances,carryForward,closePeriod,correctPosting,createProject,csvReport,financialYear,financialSnapshotAsOf,generalLedger,journalLines,ledgerAccounts,parseRupees,partyLedger,periodMovement,post,postBatch,possibleDuplicates,projectViews,reconcile,reconcileAsOf,registerBook,reports,restoreBackup,restoreYearEndPackage,reverse,serializeBackup,serializeYearEndPackage,spreadsheetCells,type Input,type Project} from '../src/core.ts'
@@ -1170,6 +1171,9 @@ test('Finacle bank draft preserves reverse-order source lineage, value dates and
    {ledgerDate:'2024-03-03',valueDate:'2024-03-03',instrument:null,narrative:'TRAINING transfer',withdrawalPaise:0,depositPaise:35000,balancePaise:160000,sourcePageStart:2,sourcePageEnd:2}
  ]}
  const before=JSON.stringify(statement),draft=projectFinacleBankDraft(statement)
+ assert.deepEqual(draft.pagesWithoutRows,[])
+ assert.deepEqual(projectFinacleBankDraft({...statement,pageCount:3}).pagesWithoutRows,[3])
+ assert.deepEqual(projectFinacleBankDraft({...statement,pageCount:4,rows:statement.rows.map(r=>({...r,sourcePageStart:r.sourcePageStart+1,sourcePageEnd:r.sourcePageEnd+1}))}).pagesWithoutRows,[1,4])
  assert.equal(draft.depositPaise,37500);assert.equal(draft.withdrawalPaise,20000);assert.equal(draft.closingBankPaise,142500)
  assert.equal(draft.transactionCount,3)
  assert.deepEqual(draft.months.map(m=>[m.month,m.openingBankPaise,m.depositPaise,m.withdrawalPaise,m.closingBankPaise]),[['2024-03',125000,35000,20000,140000],['2024-04',140000,2500,0,142500]])
@@ -1241,6 +1245,28 @@ test('Finacle page geometry separates line fragments and reports crossing words'
  assert.throws(()=>extractFinaclePageLines(tsv,1000,1000,1,{...layout,edges:[0,200]}),/FINACLE_LAYOUT/)
 })
 
+
+test('bank observations keep minimum word scores attached only to observed OCR cells',()=>{
+ const layout={top:100,bottom:900,edges:[0,150,300,400,500,650,800,1000]}
+ const word=(x:number,text:string,confidence:string)=>[5,1,1,1,1,1,x,200,25,20,confidence,text].join('\t')
+ const tsv=[word(15,'০১','0'),word(410,'12.00','97.5'),word(440,'Dr','63.125'),word(810,'Synthetic','100')].join('\n')
+ const projection=extractFinaclePageLines(tsv,1000,1000,2,layout)
+ assert.deepEqual(projection.minimumScores,[[0,null,null,63.125,null,null,100]])
+ const frozen=bankObservations(projection.fragments,projection.minimumScores)
+ assert.ok(Object.isFrozen(frozen)&&Object.isFrozen(frozen[0])&&Object.isFrozen(frozen[0]!.cells)&&Object.isFrozen(frozen[0]!.scores))
+ assert.equal(frozen[0]!.page,2);assert.equal(frozen[0]!.line,1)
+ assert.equal(frozen[0]!.cells[3],'12.00 Dr')
+ const edit=[...frozen[0]!.cells];edit[3]='10.00 Dr'
+ assert.equal(frozen[0]!.cells[3],'12.00 Dr')
+ const line={page:2,cells:frozen[0]!.cells,observed:frozen[0]!}
+ assert.deepEqual(bankReviewTargets([line]),[{line:1,column:0,score:0},{line:1,column:3,score:63.125}])
+ assert.deepEqual(bankReviewTargets([{...line,cells:edit}]),[{line:1,column:0,score:0}])
+ assert.deepEqual(bankReviewTargets([{...line,page:1},{page:2,cells:edit}]),[])
+ assert.deepEqual(bankReviewTargets(Array(8).fill(line)).map(t=>t.line),[1,2,3,4,5])
+ assert.equal(bankObservations(projection.fragments,null)[0]!.scores,null)
+ for(const scores of [[],[[0]],[[0,80,null,63,null,null,100]],[[0,null,null,NaN,null,null,100]]])assert.throws(()=>bankObservations(projection.fragments,scores),/FINACLE_SCORE_SHAPE/)
+ for(const bad of ['','-1','101','NaN','1e1'])assert.throws(()=>extractFinaclePageLines(word(410,'Dr',bad),1000,1000,1,layout),/GEOMETRY_WORD/)
+})
 
 test('Finacle header suggestions require explicit labelled Cr balances and retain conflicts',()=>{
  const text='TRAINING BANK STATEMENT\nOpening Balance: 100.00 Cr\nClosing Bank Balance\n115.00 Cr\nOpening Balance: 100.00 Cr\nOpening Balance: 120.00 Cr\nClosing Balance: 90.00 Dr\nDeposit 20.00 Cr\nNarrative Opening Balance 999.00 Cr\nClosing Balance: 30.0 Cr'
@@ -1373,7 +1399,23 @@ test('Finacle reviewed particulars retain source narrative and exact bank-only m
  const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
  const row={ledgerDate:'2024-03-02',valueDate:'2024-03-02',instrument:null,narrative:'TRAINING interest',withdrawalPaise:0,depositPaise:2505,balancePaise:12505,sourcePageStart:1,sourcePageEnd:1}
  const statement:FinacleBankStatement={sourceSha256:'c'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:12505,rows:[row]}
- assert.equal(finacleParticularsSuggestion(row,'as'),'বেংকৰ সুত (বিৱৰণ অনুসৰি)')
+ assert.equal(finacleParticularsSuggestion({...row,narrative:'Bank interest'},'as'),'বেংকৰ সুত (বিৱৰণ অনুসৰি)')
+ assert.equal(finacleParticularsSuggestion(row,'as'),'বেংকত জমা')
+ const debit={...row,depositPaise:0,withdrawalPaise:2505}
+ for(const [text,category] of [['bank interest','bank-interest'],['loan  interest collection','interest'],['ঋণৰ সুদ আদায়','interest'],['WEEKLY SAVINGS','savings'],['member savings','member-savings'],['grant received','grant'],['loan principal recovery','principal'],['loan installment recovery','instalment']] as const){
+   assert.equal(finaclePurpose({...row,narrative:text}),category)
+   assert.equal(finaclePurpose({...debit,narrative:text}),null)
+ }
+ for(const [text,category] of [['sms charges','bank-charges'],['বেংকৰ মাচুল','bank-charges'],['loan disbursed','loan'],['general expenses','expense'],['savings refund','savings-refund'],['loan repayment','loan-repayment']] as const){
+   assert.equal(finaclePurpose({...debit,narrative:text}),category)
+   assert.equal(finaclePurpose({...row,narrative:text}),null)
+ }
+ for(const narrative of ['interest','LOAN INTEREST REVERSAL','not bank interest','bank interest / grant receipt','CASH','UPI','withdrawal','transfer','constructor','__proto__','savings refund cancelled']){
+   assert.equal(finaclePurpose({...row,narrative}),null)
+   assert.equal(finaclePurpose({...debit,narrative}),null)
+ }
+ assert.equal(finacleParticularsSuggestion({...row,narrative:'Loan interest collection'},'as'),'ঋণৰ সুদ আদায়')
+ for(const invalid of [{depositPaise:0},{withdrawalPaise:1},{depositPaise:0.01},{depositPaise:Infinity}])assert.throws(()=>finaclePurpose({...row,...invalid}),/ROW_AMOUNT/)
  assert.equal(finacleParticularsSuggestion({...row,narrative:'TRANSFER'},'en'),'Bank deposit')
  assert.equal(finacleParticularsSuggestion({...row,depositPaise:0,withdrawalPaise:2505},'en'),'Bank withdrawal')
  assert.equal(validateFinacleParticulars('  বেংকত জমা  '),'বেংকত জমা')
@@ -1395,6 +1437,41 @@ test('bank source warning requires explicit bank document markers, not ordinary 
 })
 
 
+test('annual visual labels and numerals preserve source identifiers, blanks and evidence',()=>{
+ const source=read('../config/asrlm-basic.json'),format=compileAsrlmFormat(source)
+ const book=compileBookConfig(read('../config/cash-book.json'))
+ const headers=Array(9).fill('Synthetic')
+ assert.equal(registerHeadings(book,headers,'receipt','as')[3],'ৰচিদ নম্বৰ')
+ assert.equal(registerHeadings(book,headers,'payment','as')[3],'ভাউচাৰ নম্বৰ')
+ assert.equal(registerHeadings(book,headers,'payment','en')[3],'Voucher number')
+ assert.equal(headers[3],'Synthetic')
+ assert.equal(registerMonthLabel(format,'2026-04','as'),'এপ্ৰিল · 2026-04')
+ assert.equal(registerMonthLabel(format,'2027-03','en'),'March · 2027-03')
+ assert.throws(()=>registerMonthLabel(format,'2027-13','as'),/ANNUAL_PERIOD/)
+ const rows=[['09/04/26','Ref 10 — ঋণ ৯','F12','R05','','','1,23,456','01','1,23,456.01']]
+ assert.deepEqual(registerRows(rows,'as'),[['০৯/০৪/২৬','Ref 10 — ঋণ ৯','F12','R05','','','১,২৩,৪৫৬','০১','১,২৩,৪৫৬.০১']])
+ assert.equal(registerRows(rows,'latin'),rows);assert.equal(rows[0]![0],'09/04/26')
+ assert.throws(()=>registerRows([['1']],'as'),/REGISTER_COLUMNS/)
+ source.annual.monthNames.en[1]='January'
+ assert.throws(()=>compileAsrlmFormat(source),/INVALID_BOOK_CONFIG/)
+ source.annual.monthNames.en.pop()
+ assert.throws(()=>compileAsrlmFormat(source),/INVALID_BOOK_CONFIG/)
+ delete source.annual.monthNames
+ assert.equal(registerMonthLabel(compileAsrlmFormat(source),'2026-01','as'),'2026-01')
+})
+
+test('planned weekdays never imply a fifth meeting',()=>{
+ const day=(n:number)=>plannedMeeting('2024-02-29','2024-02-29',n)
+ assert.equal(plannedMeeting('2024-02-01','2024-02-07',null),null)
+ assert.equal(plannedMeeting('2024-02-01','2024-02-07',0),'2024-02-04')
+ assert.equal(day(4),'2024-02-29');assert.equal(day(5),null)
+ assert.equal(plannedMeeting('2025-12-29','2025-12-31',4),null)
+ for(const n of [-1,7,1.5,NaN])assert.throws(()=>day(n),/MEETING_WEEKDAY/)
+ assert.throws(()=>plannedMeeting('2024-02-01','2024-02-08',0),/MEETING_RANGE/)
+ assert.throws(()=>plannedMeeting('2024-02-29','2024-03-01',0),/MEETING_RANGE/)
+ assert.throws(()=>plannedMeeting('2025-02-29','2025-02-29',1),/ANNUAL_DATE/)
+})
+
 test('annual bank draft retains coverage, weekly groups, exact movements and unknown cash',()=>{
  const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:10000,closingBankPaise:10200,rows:[
   {ledgerDate:'2024-02-29',valueDate:'2024-02-29',instrument:null,narrative:'SYNTHETIC leap',withdrawalPaise:0,depositPaise:500,balancePaise:10500,sourcePageStart:1,sourcePageEnd:1},
@@ -1409,6 +1486,15 @@ test('annual bank draft retains coverage, weekly groups, exact movements and unk
  const feb=draft.months[1]!,march=draft.months[2]!,april=draft.months[3]!
  assert.equal(feb.coverage,'partial');assert.equal(feb.openingBankPaise,null);assert.equal(feb.closingBankPaise,10500)
  assert.deepEqual(feb.weeks.map(w=>[w.from,w.to]),[[1,7],[8,14],[15,21],[22,28],[29,29]])
+ assert.deepEqual(feb.weeks.map(w=>[w.coverage,w.openingBankPaise,w.depositPaise,w.closingBankPaise]),[
+  ['uncovered',null,null,null],['uncovered',null,null,null],['covered',10000,0,10000],['covered',10000,0,10000],['covered',10000,500,10500]
+ ])
+ assert.equal(april.weeks[2]!.coverage,'partial');assert.equal(april.weeks[2]!.openingBankPaise,10200)
+ assert.equal(april.weeks[2]!.closingBankPaise,null);assert.equal(april.weeks[3]!.withdrawalPaise,null)
+ const short=finacleAnnualDraft(statement,{...period,coverageStart:'2024-02-17'},true)
+ assert.equal(short.months[1]!.weeks[2]!.openingBankPaise,null)
+ assert.equal(short.months[1]!.weeks[2]!.closingBankPaise,10000)
+ assert.ok(result.weeklyReview.every(m=>m.weeks.every(w=>w.openingCashPaise===null&&w.receiptCashPaise===null&&w.meetings.length===0)))
  assert.equal(feb.weeks[4]!.transactions[0]!.sourceIndex,0)
  assert.equal(march.coverage,'covered');assert.equal(march.depositPaise,0);assert.equal(march.openingBankPaise,10500);assert.equal(march.closingBankPaise,10500)
  assert.equal(april.coverage,'partial');assert.equal(april.closingBankPaise,null);assert.equal(april.lastObservedBankPaise,10200)
@@ -1426,6 +1512,18 @@ test('annual bank draft retains coverage, weekly groups, exact movements and unk
  assert.throws(()=>finacleAnnualDraft(statement,{...period,startMonth:'2024-02'},true),/ANNUAL_PERIOD/)
  const fy=finacleAnnualDraft(statement,{...period,startMonth:'2024-04'},true)
  assert.equal(fy.months[11]!.month,'2025-03');assert.equal(fy.transactionCount,1)
+ assert.deepEqual(fy.coverage,{covered:0,partial:1,uncovered:11,excludedCount:1,excludedDeposits:500,excludedWithdrawals:0})
+ assert.match(annualScopeLabel(fy,'en','latin'),/Transactions outside this year 1 \(Cr ₹5.00, Dr ₹0.00\)/)
+ assert.match(annualScopeLabel(fy,'as','as'),/২০২৪-০৪-০১ – ২০২৫-০৩-৩১/)
+ const prior=finacleAnnualDraft(statement,{...period,startMonth:'2023-04'},true)
+ assert.deepEqual(prior.coverage,{covered:1,partial:1,uncovered:10,excludedCount:1,excludedDeposits:0,excludedWithdrawals:300})
+ assert.deepEqual(draft.coverage,{covered:1,partial:2,uncovered:9,excludedCount:0,excludedDeposits:0,excludedWithdrawals:0})
+ assert.doesNotMatch(annualScopeLabel(draft,'en','latin'),/outside this year/)
+ for(const startMonth of ['2023-01','2025-04'])assert.throws(()=>finacleAnnualPages(f,statement,{...period,startMonth},true),/overlaps the statement/)
+ const yearEnd=finacleAnnualPages(f,statement,{...period,startMonth:'2023-01',coverageStart:'2023-12-31'},true)
+ assert.equal(yearEnd.draft.coverage.partial,1)
+ assert.equal(yearEnd.draft.coverage.excludedCount,2)
+ assert.equal(yearEnd.pages.length,24)
  assert.equal(fy.months[10]!.weeks.length,4)
  const reversed={...statement,order:'newest-first' as const,rows:[...statement.rows].reverse()}
  assert.equal(finacleAnnualDraft(reversed,period,true).months[1]!.closingBankPaise,10500)
@@ -1443,6 +1541,15 @@ test('complete annual period and continuation pages preserve every movement with
  assert.ok(pages.length>24)
  const receipt=pages.filter(p=>p.month==='2025-01'&&p.side==='receipt')
  assert.deepEqual(receipt.map(p=>p.part),receipt.map((_,i)=>i+1));assert.ok(receipt.every(p=>p.parts===receipt.length))
+ assert.deepEqual(selectAnnualSheets(pages,'2025-01','receipt'),receipt)
+ assert.deepEqual(selectAnnualSheets(pages,null,'both'),pages)
+ assert.equal(selectAnnualSheets(pages,null,'payment').length,12)
+ assert.equal(selectAnnualSheets(pages,null,'receipt').length,11+receipt.length)
+ assert.equal(selectAnnualSheets(pages,'2025-01','both').length,receipt.length+1)
+ assert.equal(annualSheetRange(pages,'2025-01','both','en','latin'),'2025-01 · Annual PDF · register sheets 1–'+(receipt.length+1)+' / '+pages.length)
+ assert.equal(annualSheetRange(pages,'2025-02','receipt','en','latin'),'2025-02 · Annual PDF · register sheets '+(receipt.length+1)+' / '+(receipt.length+11))
+ assert.match(annualSheetRange(pages,'2025-12','payment','as','as'),/১২ \/ ১২$/)
+ assert.throws(()=>selectAnnualSheets(pages,'2026-01','receipt'),/EXPORT_SELECTION/)
  const body=receipt.flatMap(p=>p.rows)
  assert.equal(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).length,35)
  assert.equal(new Set(body.filter(r=>r[1]!.startsWith('SYNTHETIC row')).map(r=>r[1])).size,35)
@@ -1468,8 +1575,11 @@ test('reviewed cash supplement links contra once, preserves bank facts and recon
  assert.deepEqual([c.openingCashPaise,c.receiptPaise,c.paymentPaise,c.closingCashPaise,c.contraCount],[1000,2500,1300,2200,2])
  assert.equal(c.months[1]!.openingCashPaise,2200);assert.equal(c.months[11]!.closingCashPaise,2200)
  assert.equal(c.postingAuthorized,false);assert.equal(c.completeCashBook,false)
- const {pages,draft,cash}=finacleAnnualPages(f,statement,period,true,'as',{},supplement)
+ const {pages,draft,cash,weeklyReview}=finacleAnnualPages(f,statement,period,true,'as',{},supplement)
  assert.equal(pages.length,24);assert.equal(draft.depositPaise,1000);assert.equal(draft.withdrawalPaise,2000)
+ const weeks=weeklyReview[0]!.weeks
+ assert.deepEqual(weeks.slice(0,2).map(w=>[w.openingCashPaise,w.receiptCashPaise,w.paymentCashPaise,w.closingCashPaise,w.closingBankPaise]),[[1000,2500,0,3500,8000],[3500,0,1300,2200,9000]])
+ assert.equal(weeks.at(-1)!.closingCashPaise,weeklyReview[1]!.weeks[0]!.openingCashPaise)
  assert.ok(cash);assert.equal(cash.contraCount,2)
  const receipt=pages.filter(p=>p.month==='2025-01'&&p.side==='receipt').flatMap(p=>p.rows)
  const payment=pages.filter(p=>p.month==='2025-01'&&p.side==='payment').flatMap(p=>p.rows)
@@ -1492,6 +1602,7 @@ test('reviewed cash supplement links contra once, preserves bank facts and recon
  assert.deepEqual(linked.meetings.map(m=>[m.date,m.attendance,m.identifiedParticipants,m.linkedRecords,m.recordedSavingsPaise]),[['2025-01-02',2,1,1,500],['2025-01-03',3,0,0,null]])
  assert.deepEqual(linked.participantActivity,[{participant:'M01',savingsPaise:500,refundPaise:0,loanDisbursedPaise:0,principalRecoveredPaise:0,interestPaise:0}])
  assert.equal(linked.closingCashPaise,c.closingCashPaise)
+ assert.deepEqual(finacleAnnualPages(f,statement,period,true,'as',{},withMeetings).weeklyReview[0]!.weeks[0]!.meetings,['2025-01-02','2025-01-03'])
  assert.ok(finacleAnnualPages(f,statement,period,true,'as',{},withMeetings).pages.some(p=>p.rows.some(r=>r[1]!.includes('M01 · সভা 02/01/25'))))
  assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...withMeetings,meetings:[]}),/CASH_MEETING_LINK/)
  assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...withMeetings,meetings:[meeting,meeting]}),/MEETING_FIELDS/)
@@ -1503,6 +1614,32 @@ test('reviewed cash supplement links contra once, preserves bank facts and recon
  assert.deepEqual(feb.rows[0]!.slice(4),['22','00','','',''])
  const bankOnly=finacleAnnualPages(f,statement,period,true)
  assert.equal(bankOnly.cash,null);assert.ok(bankOnly.pages.every(p=>p.rows.every(r=>r[4]===''&&r[5]==='')))
+ const combinedReport=finacleAnnualPages(f,statement,period,true,'en',{},supplement)
+ const summary=balanceSheets(combinedReport,null,'en','latin','Test SHG 1')
+ assert.equal(summary.length,3)
+ assert.ok(summary.every(sheet=>sheet.rows.length===13&&sheet.title.includes('Test SHG 1')&&sheet.notes.some(n=>n.includes(statement.sourceSha256))))
+ assert.deepEqual(summary[0]!.rows[0],['2025-01','Full','100.00','10.00','20.00','90.00'])
+ assert.deepEqual(summary[1]!.rows[0],['2025-01','Full','10.00','25.00','13.00','22.00'])
+ assert.deepEqual(summary[2]!.rows[0],['2025-01','Full','110.00','5.00','3.00','112.00'])
+ assert.deepEqual(summary[2]!.rows.at(-1),['Period','Full','110.00','5.00','3.00','112.00'])
+ assert.ok(summary[2]!.notes.some(n=>n.includes('Synthetic opening')))
+ const weekly=balanceSheets(combinedReport,'2025-01','en','latin','')
+ assert.deepEqual(weekly[2]!.rows[0],['1–7','Full','110.00','5.00','0.00','115.00'])
+ assert.deepEqual(weekly[2]!.rows[1],['8–14','Full','115.00','0.00','3.00','112.00'])
+ assert.deepEqual(weekly[2]!.rows.at(-1),summary[2]!.rows.at(-1))
+ const incompleteSheets=balanceSheets(incomplete,null,'en','latin','')
+ assert.deepEqual(incompleteSheets.map(sheet=>sheet.rows.length),[12,13,12])
+ assert.deepEqual(incompleteSheets[2]!.rows[1],['2025-02','None','—','—','—','—'])
+ const partialWeek=balanceSheets(finacleAnnualPages(f,statement,{...period,coverageStart:'2025-01-03'},true,'en',{},supplement),'2025-01','en','latin','')
+ assert.deepEqual(partialWeek[0]!.rows[0],['1–7','Partial','—','0.00','20.00','80.00'])
+ assert.deepEqual(partialWeek[2]!.rows[0],['1–7','Partial','—','—','—','—'])
+ assert.deepEqual(partialWeek[2]!.rows[1],weekly[2]!.rows[1])
+ const bankSheets=balanceSheets(bankOnly,'2025-02','as','as','Test SHG 1')
+ assert.equal(bankSheets.length,1);assert.equal(bankSheets[0]!.rows.length,5)
+ assert.equal(bankSheets[0]!.rows[0]![2],'৯০.০০')
+ assert.ok(bankSheets[0]!.title.includes('Test SHG 1'))
+ assert.throws(()=>balanceSheets(bankOnly,'2026-01','en','latin',''),/EXPORT_SELECTION/)
+ assert.equal(JSON.stringify([statement,supplement]),before)
 })
 
 
@@ -1518,6 +1655,11 @@ test('isolated practice year reconciles every participant, loan and contra witho
  assert.equal(a.totals.assets,2324000);assert.equal(a.totals.entries,661)
  assert.equal(a.participantBalances.length,12);assert.ok(a.participantBalances.every(p=>p.savings===156000&&p.loan===0))
  assert.equal(a.pages.length,24);assert.equal(a.headings.length,9)
+ for(const page of a.pages){
+   const labels=page.side==='receipt'?['মুঠ জমা']:['মুঠ খৰচ','হাতত থকা জমা','সৰ্বমুঠ']
+   assert.deepEqual(page.rows.slice(-labels.length).map(row=>row[1]),labels)
+   assert.ok(page.rows.some(row=>row[1]!.startsWith('প্ৰথম '+format.annual.weekSuffix.as[page.side])))
+ }
  assert.ok(a.pages.every(p=>p.rows.length===19&&p.rows.every(r=>r.length===9)))
  assert.equal(a.pages.flatMap(p=>p.rows).filter(r=>r[1]!.startsWith('সাপ্তাহিক জমা (')).length,52)
  const contra=a.pages.flatMap(p=>p.rows).filter(r=>r[1]!.startsWith('C —'))
@@ -1557,7 +1699,7 @@ test('digital Finacle text is accepted only for unique positioned headers and ex
 })
 
 
-test('bank PDF evidence has separate six-page bound, ordered unique hashes and aggregate pixel budget',()=>{
+test('bank PDF evidence has separate eight-page bound, ordered unique hashes and aggregate pixel budget',()=>{
  const parent='a'.repeat(64)
  const pages:AccountingPdfPage[]=Array.from({length:6},(_,i)=>({parentSha256:parent,pageCount:6,pageIndex:i+1,pngSha256:(i+1).toString(16).repeat(64),width:1443,height:2048}))
  assert.equal(validateAccountingPdfBatch(parent,pages,'bank').length,6)
@@ -1566,7 +1708,10 @@ test('bank PDF evidence has separate six-page bound, ordered unique hashes and a
  assert.throws(()=>validateAccountingPdfBatch(parent,[...pages.slice(1),pages[0]!],'bank'),/PDF_BATCH_IDENTITY/)
  assert.throws(()=>validateAccountingPdfBatch(parent,pages.map((p,i)=>i===5?{...p,pngSha256:pages[0]!.pngSha256}:p),'bank'),/PDF_BATCH_IDENTITY/)
  assert.throws(()=>validateAccountingPdfBatch(parent,pages.map(p=>({...p,width:4096,height:1900})),'bank'),/PDF_BATCH_IDENTITY/)
- assert.throws(()=>validateAccountingPdfBatch(parent,Array.from({length:7},(_,i)=>({...pages[0]!,pageCount:7,pageIndex:i+1,pngSha256:(i+1).toString(16).repeat(64)})),'bank'),/PDF_BATCH_IDENTITY/)
+ const eight=Array.from({length:8},(_,i)=>({...pages[0]!,pageCount:8,pageIndex:i+1,pngSha256:(i+1).toString(16).repeat(64)}))
+ assert.equal(validateAccountingPdfBatch(parent,eight,'bank').length,8)
+ assert.throws(()=>validateAccountingPdfBatch(parent,eight.map(p=>({...p,width:1707})),'bank'),/PDF_BATCH_IDENTITY/)
+ assert.throws(()=>validateAccountingPdfBatch(parent,Array.from({length:9},(_,i)=>({...pages[0]!,pageCount:9,pageIndex:i+1,pngSha256:(i+1).toString(16).repeat(64)})),'bank'),/PDF_BATCH_IDENTITY/)
  const header=['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative']
  const xs=[15,155,295,385,515,645,775]
  const row=(top:number,texts:readonly string[])=>texts.flatMap((text,i)=>text?[{left:xs[i]!,top,width:Math.max(12,text.length*6),height:12,text}]:[])
@@ -1639,4 +1784,484 @@ test('full-year participant ledger reconciles cash and bank, requires evidence f
  assert.throws(()=>projectFinacleCashSupplement(statement,{...period,coverageEnd:'2025-01-31'},true,supplement),/PARTY_FULL_COVERAGE/)
  assert.throws(()=>projectFinacleCashSupplement(statement,period,true,{...supplement,records:records.map((t,i)=>i===2?{...t,kind:'cash' as const,category:'instalment' as const,amountPaise:200}:t)}),/PARTY_UNSPLIT_INSTALMENT/)
  assert.throws(()=>run({parties:[{...party,participant:'M02'}]}),/PARTY_CASH_LINK/)
+})
+
+
+test('bank row tilt compensation preserves source words and column boundaries',()=>{
+ const width=1000,height=1000,tilt=2
+ const layout={top:100,bottom:900,edges:[0,140,280,420,560,700,840,1000]}
+ const truth=[['01-02-2025','01-02-2025','SYN1','','10.00 Cr','110.00 Cr','Synthetic'],['02-02-2025','02-02-2025','SYN2','5.00 Dr','','105.00 Cr','Payment']]
+ const lines=truth.flatMap((row,i)=>row.flatMap((value,column)=>{
+   if(!value)return []
+   const x=layout.edges[column]!+5,w=70,h=10
+   const y=Math.round(250+i*130+Math.tan(tilt*Math.PI/180)*(x+w/2-width/2)-h/2)
+   return [[5,1,1,1,i+1,column+1,x,y,w,h,90,value].join('\t')]
+ }))
+ const tsv=lines.join('\n')
+ const baseline=extractFinaclePageLines(tsv,width,height,1,layout)
+ assert.ok(baseline.fragments.length>2)
+ const adjusted=extractFinaclePageLines(tsv,width,height,1,{...layout,rowTiltDegrees:tilt})
+ assert.deepEqual(adjusted.fragments.map(f=>f.cells),truth)
+ assert.deepEqual(adjusted.unplaced,[])
+ assert.equal(assembleFinacleLines(adjusted.fragments,1).length,2)
+ assert.deepEqual(extractFinaclePageLines(tsv,width,height,1,{...layout,rowTiltDegrees:0}),baseline)
+ for(const bad of [NaN,Infinity,3.1,-3.1,0.05])assert.throws(()=>extractFinaclePageLines(tsv,width,height,1,{...layout,rowTiltDegrees:bad}),/FINACLE_ROW_TILT/)
+ const crossing=[5,1,1,1,1,1,135,300,15,10,90,'Crosses'].join('\t')
+ assert.deepEqual(extractFinaclePageLines(tsv+'\n'+crossing,width,height,1,{...layout,rowTiltDegrees:tilt}).unplaced,['Crosses'])
+})
+
+
+test('optional bank contrast and cross-median retain source pixels and bounded dimensions',()=>{
+ const w=9,h=9,input=new Uint8ClampedArray(w*h*4)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,v=x<4?70:190;input[i]=input[i+1]=input[i+2]=v;input[i+3]=255}
+ const impulse=(4*w+6)*4;input[impulse]=input[impulse+1]=input[impulse+2]=10
+ const before=input.slice(),contrast=finaclePreprocessPixels(input,w,h,'contrast'),median=finaclePreprocessPixels(input,w,h,'median-contrast')
+ assert.deepEqual(input,before);assert.equal(contrast.pixels.length,input.length);assert.equal(median.pixels.length,input.length)
+ assert.equal(contrast.low,10);assert.equal(contrast.high,190);assert.equal(contrast.pixels[impulse],0)
+ assert.equal(median.low,70);assert.equal(median.high,190);assert.equal(median.pixels[impulse],255)
+ assert.ok(median.pixels.every((v,i)=>i%4!==3||v===255))
+ assert.throws(()=>finaclePreprocessPixels(new Uint8ClampedArray(16),2,2,'contrast'),/PREPROCESS_LOW_RANGE/)
+ assert.throws(()=>finaclePreprocessPixels(input,4097,9,'contrast'),/PREPROCESS_LIMIT/)
+ assert.throws(()=>finaclePreprocessPixels(input,9,8,'contrast'),/PREPROCESS_LIMIT/)
+})
+
+
+// ACC-53: a split week must retain its context and month-end summaries
+// must never be scattered across register pages. All records are synthetic.
+test('annual register continuations repeat nonfinancial week context and keep summaries together',()=>{
+ const f=compileAsrlmFormat(read('../config/asrlm-basic.json'))
+ const period={startMonth:'2025-01',coverageStart:'2025-01-01',coverageEnd:'2025-12-31',coverageConfirmed:true}
+ for(const language of ['en','as'] as const)for(const direction of ['receipt','payment'] as const){
+   for(const count of [11,12,13,17,18,19,35,36,53]){
+     const credit=direction==='receipt',opening=10000
+     const rows=Array.from({length:count},(_,i)=>({ledgerDate:'2025-01-02',valueDate:'2025-01-02',instrument:null,narrative:'SYNTHETIC ACC53 '+i,withdrawalPaise:credit?0:1,depositPaise:credit?1:0,balancePaise:opening+(credit?1:-1)*(i+1),sourcePageStart:1,sourcePageEnd:1}))
+     const statement:FinacleBankStatement={sourceSha256:'d'.repeat(64),pageCount:1,order:'oldest-first',openingBankPaise:opening,closingBankPaise:opening+(credit?count:-count),rows}
+     const original=JSON.stringify(statement)
+     const {pages,draft}=finacleAnnualPages(f,statement,period,true,language)
+     const month=pages.filter(p=>p.month==='2025-01'&&p.side===direction)
+     assert.ok(month.every((p,i)=>p.part===i+1&&p.parts===month.length&&p.rows.length===19))
+     const body=month.flatMap(p=>p.rows)
+     const tx=body.filter(r=>r[1]!.startsWith('SYNTHETIC ACC53 '))
+     assert.deepEqual(tx.map(r=>r[1]),rows.map(r=>r.narrative))
+     assert.ok(tx.every(r=>r[8]==='0.01'))
+     const marker=language==='as'?'(অব্যাহত)':'(continued)'
+     const week=f.annual.weekNames[language][0]!
+     for(const p of month.slice(1)){
+       if(p.rows[1]?.[1]?.startsWith('SYNTHETIC ACC53 ')){
+         assert.ok(p.rows[0]![1]!.startsWith(week))
+         assert.ok(p.rows[0]![1]!.endsWith(marker))
+         assert.equal(p.rows[0]![0],'')
+         assert.ok(p.rows[0]!.slice(2).every(c=>c===''))
+       }
+       assert.ok(!p.rows[0]![1]!.startsWith('SYNTHETIC ACC53 '))
+     }
+     const summary=credit?(language==='as'?['নথিভুক্ত বেংক জমা','মুঠ বেংক জমা']:['Recorded bank receipts','Total bank available']):(language==='as'?['নথিভুক্ত বেংক খৰচ','শেষৰ বেংক বাকী','সৰ্বমুঠ বেংক']:['Recorded bank payments','Closing bank balance','Grand bank total'])
+     assert.deepEqual(month.at(-1)!.rows.slice(-summary.length).map(row=>row[1]),summary)
+     for(const label of summary){
+       assert.equal(body.filter(r=>r[1]===label).length,1)
+       assert.ok(month.at(-1)!.rows.some(r=>r[1]===label))
+     }
+     assert.equal(draft.transactionCount,count)
+     assert.equal(JSON.stringify(statement),original)
+   }
+ }
+})
+
+
+test('reconciled repeated bank observations remain intact and expose original source indices for review',()=>{
+ const row=(depositPaise:number,withdrawalPaise:number,balancePaise:number,narrative:string,page:number)=>({ledgerDate:'2025-01-02',valueDate:'2025-01-02',instrument:null,narrative,depositPaise,withdrawalPaise,balancePaise,sourcePageStart:page,sourcePageEnd:page})
+ const rows=[row(100,0,1100,'SYNTHETIC credit',1),row(0,100,1000,'SYNTHETIC debit',1),row(100,0,1100,'SYNTHETIC credit',2),row(100,0,1200,'SYNTHETIC credit',2)]
+ const statement:FinacleBankStatement={sourceSha256:'e'.repeat(64),pageCount:2,order:'oldest-first',openingBankPaise:1000,closingBankPaise:1200,rows}
+ const before=JSON.stringify(statement),draft=projectFinacleBankDraft(statement)
+ assert.deepEqual(draft.duplicateCandidates,[[0,2]])
+ assert.equal(draft.transactionCount,4)
+ assert.deepEqual([draft.depositPaise,draft.withdrawalPaise,draft.closingBankPaise],[300,100,1200])
+ assert.ok(Object.isFrozen(draft.duplicateCandidates)&&Object.isFrozen(draft.duplicateCandidates[0]))
+ assert.equal(JSON.stringify(statement),before)
+ const reversed={...statement,order:'newest-first' as const,rows:[...rows].reverse().map(r=>({...r,sourcePageStart:3-r.sourcePageStart,sourcePageEnd:3-r.sourcePageEnd}))}
+ const other=projectFinacleBankDraft(reversed)
+ assert.deepEqual(other.duplicateCandidates,[[1,3]])
+ assert.equal(other.transactionCount,4)
+ assert.equal(other.closingBankPaise,1200)
+ assert.deepEqual(projectFinacleBankDraft({...statement,rows:[rows[0]!],closingBankPaise:1100}).duplicateCandidates,[])
+ assert.throws(()=>projectFinacleBankDraft({...statement,rows:[rows[0]!,rows[0]!],closingBankPaise:1100}),/FINACLE_RUNNING_BALANCE/)
+})
+
+test('fitted bank deskew corrects positive and negative slopes without changing source dimensions or bytes',()=>{
+ const w=240,h=160,cx=(w-1)/2,cy=(h-1)/2
+ for(const angle of [-3,1.5,3]){
+   const image=new Uint8ClampedArray(w*h*4).fill(255)
+   const slope=Math.tan(angle*Math.PI/180)
+   for(let x=15;x<w-15;x++)for(let y=0;y<h;y++)if(Math.abs(y-cy-(x-cx)*slope)<=2){
+     const i=(y*w+x)*4;image[i]=image[i+1]=image[i+2]=0
+   }
+   const before=image.slice(),output=finaclePreprocessPixels(image,w,h,'deskew-contrast',angle).pixels
+   assert.deepEqual(image,before);assert.equal(output.length,image.length)
+   let total=0,center=0
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(output[(y*w+x)*4]!<100){total++;if(Math.abs(y-cy)<=3)center++}
+   assert.ok(total>500);assert.ok(center/total>.95)
+   for(const i of [0,w-1,(h-1)*w,w*h-1])assert.equal(output[i*4],255)
+   assert.ok(output.every((v,i)=>i%4!==3||v===255))
+ }
+ const image=new Uint8ClampedArray(w*h*4).fill(255)
+ for(const a of [0,3.1,-3.1,NaN,Infinity])assert.throws(()=>finaclePreprocessPixels(image,w,h,'deskew-contrast',a),/PREPROCESS_ANGLE/)
+ assert.throws(()=>finaclePreprocessPixels(image,w,h,'contrast',1),/PREPROCESS_ANGLE/)
+})
+
+test('advisory Finacle columns require a unique exact seven-label header and noncrossing recognized body',()=>{
+ const line=(text:string,x:number,y:number,w=50,confidence=95)=>[5,1,1,1,1,1,x,y,w,18,confidence,text].join('\t')
+ const header=[line('Ledger',20,300,40),line('date',65,300,30),line('Value date',160,300,65),line('Instrument',300,300,65),line('Withdrawal',440,300,75),line('Deposit',580,300),line('Balance',710,300),line('Narrative',840,300,65)]
+ const body=[line('02-03-2024',20,400,80),line('02-03-2024',160,400,80),line('001',300,400,30),line('10.00 Dr',440,400,65),line('115.00 Cr',710,400,70),line('SYNTHETIC',840,400,80)]
+ const source=[...header,...body].join('\n')
+ const layout=suggestFinacleColumnLayout(source,1000,1000,900)
+ assert.ok(layout);assert.equal(layout.top,318);assert.equal(layout.edges.length,8)
+ assert.deepEqual(extractFinaclePageLines(source,1000,1000,1,layout).fragments[0]?.cells,['02-03-2024','02-03-2024','001','10.00 Dr','','115.00 Cr','SYNTHETIC'])
+ assert.equal(suggestFinacleColumnLayout(source.replace('Withdrawal','Other'),1000,1000,900),null)
+ assert.equal(suggestFinacleColumnLayout([...header,...header.map(s=>s.replace('\t300\t','\t340\t')),...body].join('\n'),1000,1000,900),null)
+ assert.equal(suggestFinacleColumnLayout([...header,...body,line('crossing',125,420,70)].join('\n'),1000,1000,900),null)
+ assert.equal(suggestFinacleColumnLayout(source,1000,1000,310),null)
+ assert.equal(suggestFinacleColumnLayout(source,1000,1000,900,4),null)
+})
+
+// ACC-57: geometry is bound to the unchanged original transcription, and
+// numerical alternatives must contain an actual recognized direction suffix.
+test('targeted Finacle numeric regions and alternatives reject stale or invented money',()=>{
+ const line=(text:string,x:number,y:number,w=45)=>[5,1,1,1,1,1,x,y,w,20,95,text].join('\t')
+ const layout={top:100,bottom:900,edges:[0,150,280,400,530,660,800,1000]}
+ const tsv=[line('02-03-2024',20,200,100),line('02-03-2024',160,200,100),line('10.OO',410,200),line('Dr',460,200,20),line('115.00 Cr',670,200,95),line('SYNTHETIC',820,200,100)].join('\n')
+ const projection=extractFinaclePageLines(tsv,1000,1000,1,layout),before=JSON.stringify(projection.fragments)
+ assert.deepEqual(finacleNumericRegion(tsv,1000,1000,1,layout,projection.fragments,0,3),{left:410,top:200,width:70,height:20})
+ assert.equal(finacleNumericRegion(tsv,1000,1000,1,layout,projection.fragments,0,4),null)
+ assert.equal(finacleNumericRegion(tsv,1000,1000,1,layout,projection.fragments,0,6),null)
+ const edited=projection.fragments.map(f=>({...f,cells:f.cells.map((c,i)=>i===3?'10.00 Dr':c)}))
+ assert.equal(finacleNumericRegion(tsv,1000,1000,1,layout,edited,0,3),null)
+ assert.equal(JSON.stringify(projection.fragments),before)
+ assert.equal(finacleNumericAlternative('10.OO Dr','10.00 Dr\n',3),'10.00 Dr')
+ assert.equal(finacleNumericAlternative('10.00 Dr','11.00 Dr',3),'11.00 Dr')
+ for(const v of ['10.00','10.00 Cr','10.00 Dr\n11.00 Dr','0.00 Dr','10.00 Dr','10.00 dr'])assert.equal(finacleNumericAlternative('10.00 Dr',v,3),null)
+ assert.equal(finacleNumericAlternative('bad','0.00 Cr',5),'0.00 Cr')
+})
+
+test('Finacle candidate comparison is positional only with unique anchors and never claims accuracy',()=>{
+ const row=(date:string,narrative:string,withdrawal:string,deposit:string,balance:string)=>({page:1,cells:[date,date,'',withdrawal,deposit,balance,narrative]})
+ const a=[row('01-01-2025','SYNTHETIC first','10.OO Dr','','100.00 Cr'),row('02-01-2025','SYNTHETIC second','','5.00 Cr','105.00 Cr')]
+ const b=[row('01-01-2025','SYNTHETIC first','10.00 Dr','','100.00 Cr'),row('02-01-2025','SYNTHETIC second','','6.00 Cr','106.00 Cr')]
+ const before=JSON.stringify([a,b]),c=compareFinacleCandidates(a,b)
+ assert.deepEqual(c.previous,{rows:2,occupied:4,valid:3});assert.deepEqual(c.candidate,{rows:2,occupied:4,valid:4})
+ assert.equal(c.aligned,true);assert.equal(c.changed,3)
+ assert.deepEqual(c.differences[0],{line:1,column:3,before:'10.OO Dr',after:'10.00 Dr'})
+ assert.equal(compareFinacleCandidates(a,[...b].reverse()).changed,null)
+ assert.equal(compareFinacleCandidates([a[0]!,a[0]!],[b[0]!,b[0]!]).aligned,false)
+ assert.equal(compareFinacleCandidates(a,b.slice(0,1)).changed,null)
+ assert.equal(compareFinacleCandidates([],[]).aligned,false)
+ assert.match(describeFinacleComparison(a,b),/Syntax is not accuracy/)
+ assert.equal(JSON.stringify([a,b]),before)
+ assert.throws(()=>compareFinacleCandidates([{page:1,cells:['invalid']}],b),/CANDIDATE_LIMIT/)
+})
+
+test('configured Finacle adapter preserves semantic order, immutable presets and exact labels',()=>{
+ const raw=read('../config/bank-adapter.json'),compiled=compileFinacleAdapter(raw)
+ assert.deepEqual(compiled,FINACLE_ADAPTER)
+ assert.ok(Object.isFrozen(compiled.purposes))
+ const legacy=structuredClone(raw);delete legacy.particulars
+ assert.deepEqual(Object.keys(compileFinacleAdapter(legacy).purposes),[])
+ for(const labels of [{bad:['unknown']},{savings:['.*']},{loan:['']},{interest:['BANK INTEREST'],'bank-interest':['bank  interest']},{expense:Array(17).fill('charges')},{constructor:['bad']}]){
+   assert.throws(()=>compileFinacleAdapter({...raw,particulars:{version:1,labels}}),/FINACLE_ADAPTER_CONFIG/)
+ }
+ assert.deepEqual(finacleInitialScannedLayout(0,1000,1000),finacleScannedLayout('first'))
+ assert.deepEqual(finacleInitialScannedLayout(1,1200,1000),finacleScannedLayout('continuation'))
+ assert.deepEqual(finacleInitialScannedLayout(1,1000,1200),{top:75,bottom:490,edges:[0,100,170,245,350,455,540,1000]})
+ assert.ok(Object.isFrozen(compiled.columns)&&Object.isFrozen(compiled.columns[0]!.digitalLabels)&&Object.isFrozen(compiled.presets.first.edges))
+ for(const mutate of [(x:any)=>x.version=2,(x:any)=>x.id='other',(x:any)=>x.columns.reverse(),(x:any)=>x.columns[3].digitalLabels.push('.*'),(x:any)=>x.columns[4].digitalLabels.push('withdrawal'),(x:any)=>x.scanned.first.edges[3]=0,(x:any)=>x.scanned.first.bottom=1200,(x:any)=>x.scanned.landscapeRatio=Infinity,(x:any)=>x.extra=true]){
+   const invalid=structuredClone(raw);mutate(invalid);assert.throws(()=>compileFinacleAdapter(invalid),/FINACLE_ADAPTER_CONFIG/)
+ }
+ assert.throws(()=>finacleInitialScannedLayout(-1,1000,1000),/FINACLE_LAYOUT/)
+ assert.throws(()=>finacleInitialScannedLayout(1,0,1000),/FINACLE_LAYOUT/)
+ const changed=structuredClone(raw);changed.scanned.first.top=400
+ assert.equal(compileFinacleAdapter(changed).presets.first.top,400)
+ assert.equal(FINACLE_ADAPTER.presets.first.top,428)
+})
+
+test('bounded PDF raster readback exactly preserves original sparse-check decisions',()=>{
+ for(const [width,height] of [[1,1],[17,63],[37,65],[135,259],[2048,1920],[4096,64]] as const){
+   const rgba=new Uint8ClampedArray(width*height*4)
+   for(let i=0;i<rgba.length;i+=4){const v=(Math.imul(i+31,2654435761)>>>16)&255;rgba[i]=v;rgba[i+1]=240;rgba[i+2]=240;rgba[i+3]=v%5===0?100:255}
+   const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
+   for(let y=0;y<end;y+=4)for(let x=0;x<width;x+=4){
+     const offset=(y*width+x)*4
+     if(rgba[offset+3]!>=200&&Math.min(rgba[offset]!,rgba[offset+1]!,rgba[offset+2]!)<180)bands[Math.floor(y*16/height)]!++
+   }
+   let cursor=0,peak=0
+   const sampled=sampleAccountingPdfRaster(width,height,(top,rows)=>{
+     assert.equal(top,cursor);assert.ok(rows<=PDF_RASTER_SAMPLE_STRIP_ROWS&&rows>0)
+     cursor+=rows;const strip=rgba.slice(top*width*4,(top+rows)*width*4);peak=Math.max(peak,strip.length);return strip
+   })
+   assert.equal(cursor,end);assert.ok(peak<=1_048_576)
+   assert.deepEqual(sampled.bands,bands)
+   assert.equal(sampled.hasContent,bands.filter(n=>n>=8).length>=2&&bands.reduce((n,b)=>n+b,0)>=32)
+   assert.ok(Object.isFrozen(sampled.bands))
+ }
+ assert.equal(sampleAccountingPdfRaster(64,128,(_top,rows)=>new Uint8ClampedArray(64*rows*4).fill(255)).hasContent,false)
+ assert.throws(()=>sampleAccountingPdfRaster(64,128,()=>new Uint8ClampedArray(1)),/PDF_RASTER_SAMPLE/)
+ assert.throws(()=>sampleAccountingPdfRaster(4096,4096,()=>new Uint8ClampedArray(0)),/PDF_RASTER_LIMIT/)
+})
+
+test('printed gross totals and counts expose offsetting omissions despite a reconciled closing balance',()=>{
+ const movement=(depositPaise:number,withdrawalPaise:number,balancePaise:number)=>({
+   ledgerDate:'2026-01-02',valueDate:'2026-01-02',sourcePageStart:1,sourcePageEnd:1,
+   narrative:'Training',instrument:null,depositPaise,withdrawalPaise,balancePaise
+ })
+ const rows=[movement(12345678,0,12345678),movement(0,199,12345479),movement(199,0,12345678)]
+ const statement:FinacleBankStatement={sourceSha256:'a'.repeat(64),order:'oldest-first',pageCount:1,openingBankPaise:0,closingBankPaise:12345678,rows}
+ const controls={depositPaise:'১,২৩,৪৫৮.৭৭',withdrawalPaise:'1.99',depositCount:'২',withdrawalCount:'1',transactionCount:'৩'}
+ for(const draft of [projectFinacleBankDraft(statement),projectFinacleBankDraft({...statement,order:'newest-first',rows:[...rows].reverse()})]){
+   const valid=checkStatementControls(draft,controls)
+   assert.equal(valid.matched,5)
+   assert.equal(valid.blocked,false)
+   assert.equal(checkStatementControls(draft,{depositPaise:'123,458.77'}).matched,1)
+   assert.equal(checkStatementControls(draft,{depositCount:'1'}).fields[2]?.difference,1)
+   assert.equal(checkStatementControls(draft,{withdrawalPaise:'1.98'}).fields[1]?.difference,1)
+ }
+ const short=projectFinacleBankDraft({...statement,rows:rows.slice(0,1)})
+ const result=checkStatementControls(short,controls)
+ assert.ok(result.blocked)
+ assert.deepEqual(result.fields.map(f=>f.difference),[-199,-199,-1,-1,-2])
+ assert.equal(short.closingBankPaise,statement.closingBankPaise)
+ assert.equal(short.postingAuthorized,false)
+})
+
+test('blank controls are unknown, printed zero counts, malformed or unsafe values block review',()=>{
+ const zero=projectFinacleBankDraft({sourceSha256:'a'.repeat(64),order:'oldest-first',pageCount:1,openingBankPaise:0,closingBankPaise:0,rows:[]})
+ const empty=checkStatementControls(zero,{depositCount:' '})
+ assert.ok(empty.fields.every(f=>f.status==='absent'&&f.difference===null))
+ assert.equal(empty.blocked,false)
+ assert.equal(empty.matched,0)
+ assert.equal(checkStatementControls(zero,{transactionCount:'০',depositPaise:'0.00'}).matched,2)
+ for(const depositPaise of ['-0.00','1,00.00','1,2,345.00','2e2','1.1','1','1.000','1.00 Dr','0.00\n','90071992547409.92','0'.repeat(25)+'.00']){
+   const result=checkStatementControls(zero,{depositPaise})
+   assert.equal(result.fields[0]?.status,'invalid',depositPaise)
+   assert.ok(result.blocked)
+ }
+ for(const depositCount of ['1.0','-1','1e1','1,000','0x12','9007199254740992'])assert.equal(checkStatementControls(zero,{depositCount}).fields[2]?.status,'invalid')
+ const max=checkStatementControls({...zero,depositPaise:Number.MAX_SAFE_INTEGER},{depositPaise:'90071992547409.91'})
+ assert.equal(max.matched,1)
+})
+
+test('printed controls use exact versioned labels and original header geometry only',()=>{
+ const raw=read('../config/bank-adapter.json'),legacy=structuredClone(raw)
+ delete legacy.statementSummary
+ assert.deepEqual(Object.keys(compileFinacleAdapter(legacy).summary),[])
+ assert.ok(Object.isFrozen(FINACLE_ADAPTER.summary))
+ for(const mutate of [(x:any)=>x.version=2,(x:any)=>x.labels.period=[],(x:any)=>x.labels.transactionCount=['total DEPOSITS'],(x:any)=>x.labels.credit=['unknown'],(x:any)=>x.labels.withdrawalCount=['x.*']]){
+   const bad=structuredClone(raw);mutate(bad.statementSummary)
+   assert.throws(()=>compileFinacleAdapter(bad),/FINACLE_ADAPTER_CONFIG/)
+ }
+ const token=(x:number,y:number,text:string,score=95)=>[5,1,1,1,1,1,x,y,85,12,score,text].join('\t')
+ const tsv=[
+   token(10,10,'Total'),token(100,10,'deposits:'),token(200,10,'১,২০,০০০.০০'),token(300,10,'Cr'),
+   token(10,30,'TOTAL  DEBITS = 0.00 Dr'),token(10,50,'Credit count: ১'),token(10,70,'উলিওৱাৰ সংখ্যা: ০'),
+   token(10,90,'Total transactions: ১'),token(10,110,'Statement period: ০১/০২/২০২৪ to ২৯/০২/২০২৪'),
+   token(10,140,'Total deposits: 250.00',49),token(10,160,'Total deposits: 400.00'),token(20,160,'Hidden'),
+   token(10,180,'Page total deposits: 600.00'),token(10,210,'Total credits: 900.00')
+ ].join('\n')
+ const page={recognition:'ocr' as const,width:1000,height:1000,headerTop:200,originalTsv:tsv,tsv:token(10,10,'Total credits: 30.00')}
+ const a=statementHints([page])
+ assert.equal(a.incomplete,false)
+ assert.deepEqual(a.figures.map(f=>[f.key,f.value]),[['depositPaise',12000000],['withdrawalPaise',0],['depositCount',1],['withdrawalCount',0],['transactionCount',1]])
+ assert.deepEqual(a.periods,[{start:'2024-02-01',end:'2024-02-29',page:1}])
+ assert.equal(statementHints([{...page,headerTop:null}]).figures.length,0)
+ assert.equal(statementHints([{...page,recognition:'pdf-text'}]).figures[0]?.value,3000)
+ assert.equal(statementHints([{...page,headerTop:15}]).figures.length,0)
+ const b=statementHints([page,page,{...page,recognition:'pdf-text'}])
+ assert.equal(b.figures.length,6)
+ assert.equal(b.figures.at(-1)?.page,3)
+ assert.equal(b.periods.length,1)
+ assert.ok(Object.isFrozen(b.figures)&&Object.isFrozen(b.periods[0]))
+ for(const bad of ['Total deposits: 25.00 Dr','Total withdrawals: 4.00 Cr','Transaction count: 1.5','Total credits: 1,00.00','Statement period: 01-01-2024 to 29-02-2023','Statement period: 03-01-2024 to 01-01-2024']){
+   const c=statementHints([{...page,originalTsv:token(10,10,bad)}])
+   assert.ok(c.incomplete,bad);assert.equal(c.figures.length+c.periods.length,0)
+ }
+ const large=Array.from({length:21},(_,i)=>token(10,10+i*20,'Total credits: '+i+'.00')).join('\n')
+ assert.deepEqual(statementHints([{...page,originalTsv:large,headerTop:600}]),{figures:[],periods:[],incomplete:true})
+ assert.equal(statementHints([{...page,originalTsv:'x'.repeat(1000001)}]).incomplete,true)
+})
+
+test('opposite row order is proposed only after every balance and date validate',()=>{
+ const a={page:1,cells:['01-02-2024','01-02-2024','','','50.00 Cr','150.00 Cr','Synthetic credit']}
+ const b={page:1,cells:['02-02-2024','02-02-2024','','25.00 Dr','','125.00 Cr','Synthetic debit']}
+ const input={sourceSha256:'a'.repeat(64),pageCount:1,order:'newest-first' as const,opening:'100.00 Cr',closing:'125.00 Cr',lines:[a,b]}
+ const before=JSON.stringify(input)
+ const wrong=checkFinacleSource(input)
+ assert.ok(!wrong.ok);assert.equal(wrong.alternative,'oldest-first');assert.equal(wrong.target,2)
+ const reverse=checkFinacleSource({...input,order:'oldest-first',lines:[b,a]})
+ assert.ok(!reverse.ok);assert.equal(reverse.alternative,'newest-first')
+ const fixed=checkFinacleSource({...input,order:'oldest-first'})
+ assert.ok(fixed.ok);assert.equal(fixed.month,'2024-02');assert.equal(fixed.spans.length,2)
+ assert.equal(JSON.stringify(input),before)
+ for(const change of [{closing:'126.00 Cr'},{opening:'0.01 Cr'},{lines:[a]},{lines:[b]},{lines:[]},{sourceSha256:'bad'}]){
+   const rejected=checkFinacleSource({...input,...change})
+   assert.ok(!rejected.ok);assert.equal(rejected.alternative,null)
+ }
+})
+
+test('long review windows preserve source indices, partial final page and full ledger totals',()=>{
+ const lines=Array.from({length:8000},(_,i)=>({page:1,cells:['01-02-2025','','','','','','ENTRY '+(i+1)]}))
+ const tail=reviewWindow(lines,9999)
+ assert.equal(tail.page,160)
+ assert.equal(tail.items[49]?.index,7999)
+ assert.equal(tail.items[49]?.line,lines[7999])
+ assert.deepEqual(reviewWindow([],0),{page:1,count:1,offset:0,items:[]})
+ assert.equal(reviewWindow(lines,NaN).offset,0)
+ assert.deepEqual(reviewWindow(lines.slice(0,52),2).items.map(t=>t.index),[50,51])
+ assert.deepEqual(sourceMatches(lines,'entry   ৮০০০',false),[{line:8000,column:6}])
+ const originals=bankObservations(lines.slice(0,2),null)
+ const working=originals.map(observed=>({page:1,cells:[...observed.cells],observed}))
+ working[1]!.cells[3]='1,250.00 Dr'
+ assert.deepEqual(sourceMatches(working,'',true),[{line:2,column:3}])
+ assert.deepEqual(sourceMatches(working,'entry',true),[])
+ const rows=Array.from({length:2000},(_,i)=>({
+   ledgerDate:'2025-01-01',valueDate:'2025-01-02',instrument:'ID-'+i,narrative:'সঞ্চয় '+i,
+   withdrawalPaise:i%2?100:0,depositPaise:i%2?0:125,balancePaise:Math.floor(i/2)*25+(i%2?25:125),
+   sourcePageStart:1,sourcePageEnd:1
+ }))
+ const draft=projectFinacleBankDraft({sourceSha256:'d'.repeat(64),order:'newest-first',pageCount:1,openingBankPaise:0,closingBankPaise:25000,rows:[...rows].reverse()})
+ const all=findBankMovements(draft,'','all','','')
+ assert.deepEqual([all.rows.length,all.credits,all.debits,all.filtered],[2000,125000,100000,false])
+ assert.equal(reviewWindow(all.rows,40).items[49]!.line.sourceIndex,0)
+ const credits=findBankMovements(draft,'সঞ্চয়','receipt','2025-01','১.২৫')
+ assert.deepEqual([credits.rows.length,credits.credits,credits.debits],[1000,125000,0])
+ assert.equal(findBankMovements(draft,'id-১৯৯৯','payment','','1.00').rows[0]?.sourceIndex,0)
+ assert.equal(findBankMovements(draft,'2025-01-02','all','','').rows.length,2000)
+ assert.equal(findBankMovements(draft,'','payment','2025-02','').rows.length,0)
+ assert.equal(findBankMovements(draft,'','all','','1.2').invalidAmount,true)
+ assert.equal(findBankMovements(draft,'','all','','1.2').rows.length,0)
+ assert.equal(findBankMovements(draft,'.*','all','','').rows.length,0)
+ assert.equal(draft.transactionCount,2000)
+})
+
+test('diagnostics compare consecutive balances in ledger order without changing source lines',()=>{
+ const line=(...cells:string[])=>({page:1,cells})
+ const a=line('01-02-2024','01-02-2024','','','50.00 Cr','151.00 Cr','Credit')
+ const b=line('02-02-2024','02-02-2024','','25.00 Dr','','125.00 Cr','Debit')
+ const input={sourceSha256:'a'.repeat(64),pageCount:1,order:'oldest-first' as const,opening:'100.00 Cr',closing:'125.00 Cr',lines:[a,b]}
+ const before=JSON.stringify(input)
+ const issue=(data:Parameters<typeof checkFinacleSource>[0])=>{
+   const result=checkFinacleSource(data)
+   assert.ok(!result.ok)
+   return result.problem
+ }
+ assert.deepEqual(issue(input).gaps,[{previous:null,line:1,variance:100},{previous:1,line:2,variance:-100}])
+ assert.deepEqual(issue({...input,order:'newest-first',lines:[b,a]}).gaps,[{previous:null,line:2,variance:100},{previous:2,line:1,variance:-100}])
+ const valid=line('01-02-2024','01-02-2024','','','50.00 Cr','150.00 Cr','Credit')
+ assert.deepEqual(issue({...input,lines:[b,valid]}).gaps,[])
+ assert.equal(issue({...input,opening:'100.00 Dr'}).header,'opening')
+ assert.equal(issue({...input,closing:'unreadable'}).header,'closing')
+ assert.deepEqual(issue({...input,lines:[valid,b],closing:'124.99 Cr'}).gaps,[{previous:2,line:null,variance:-1}])
+ const first=line('01-02-2024','01-02-2024','','','','','Credit')
+ const second=(amount:string)=>({page:2,cells:['','','','',amount,'151.00 Cr','']})
+ const split={...input,pageCount:2,closing:'150.00 Cr'}
+ assert.deepEqual(issue({...split,lines:[first,second('5O.00 Cr')]}).cell,{line:2,column:4})
+ assert.deepEqual(issue({...split,lines:[a,second('50.00 Cr')]}).cell,{line:2,column:4})
+ assert.deepEqual(issue({...split,lines:[first,second('50.00 Cr')]}).gaps,[{previous:null,line:2,variance:100},{previous:2,line:null,variance:-100}])
+ const many=Array.from({length:51},(_,n)=>line('01-02-2024','01-02-2024','','','1.00 Cr','100.00 Cr','Credit '+n))
+ const gaps=issue({...input,lines:many,closing:'100.00 Cr'}).gaps
+ assert.equal(gaps.length,51)
+ assert.deepEqual(reviewWindow(gaps,2).items[0]?.line,{previous:50,line:51,variance:-100})
+ assert.equal(JSON.stringify(input),before)
+})
+
+test('match only explicit balances with a complete unambiguous review path',()=>{
+ const source='b'.repeat(64)
+ const first={page:1,cells:['01-02-2024','01-02-2024','','','50.00 Cr','150.00 Cr','Credit']}
+ const second={page:2,cells:['02-02-2024','02-02-2024','','25.00 Dr','','125.00 Cr','Debit']}
+ const pages=[{fragments:[first]},{fragments:[second]}]
+ const opening={kind:'opening' as const,page:1,raw:'100.00 Cr',paise:10000}
+ const closing={kind:'closing' as const,page:2,raw:'125.00 Cr',paise:12500}
+ const headers=[opening,closing]
+ const before=JSON.stringify({pages,headers})
+ assert.deepEqual(matchedBankDraft(source,pages,headers),{opening,closing,order:'oldest-first',transactionCount:2,reviewRequired:true})
+ assert.equal(matchedBankDraft(source,[{fragments:[{...second,page:1}]},{fragments:[{...first,page:2}]}],headers)?.order,'newest-first')
+ for(const bad of [[],[opening],[closing],[opening,{...closing,raw:'125.01 Cr'}],[opening,{...closing,page:3}],[...headers,{...opening,raw:'1.00 Cr',paise:100}],[opening,{...closing,paise:12501,raw:'125.01 Cr'}]]){
+   assert.equal(matchedBankDraft(source,pages,bad),null)
+ }
+ assert.equal(matchedBankDraft(source,[...pages,{fragments:[]}],headers),null)
+ assert.equal(matchedBankDraft(source,pages.slice().reverse(),headers),null)
+ assert.equal(matchedBankDraft(source,[{fragments:[first],unplaced:['extra']},pages[1]!],headers),null)
+ assert.equal(matchedBankDraft(source,[{fragments:[first]}, {fragments:[{...second,cells:['02-02-2024','02-02-2024','','24.99 Dr','','125.00 Cr','Debit']}]}],headers),null)
+ assert.equal(JSON.stringify({pages,headers}),before)
+})
+
+test('bank tilt uses the signed source slope and abstains on weak or out-of-range evidence',()=>{
+ const w=1200,h=520
+ const sample=(degrees:number,count=5)=>{
+   const a=new Uint8ClampedArray(w*h*4).fill(255)
+   const slope=Math.tan(degrees*Math.PI/180)
+   for(let line=0;line<count;line++)for(let x=50;x<w-50;x++){
+     if(x%160>112||x%17>=12)continue
+     const top=70+line*90+Math.round((x-w/2)*slope)
+     for(let y=top;y<top+15;y++){
+       const j=(w*y+x)*4
+       a[j]=a[j+1]=a[j+2]=45
+     }
+   }
+   return a
+ }
+ for(const angle of [-2.1,-1.2,1.2,2.1]){
+   const page=sample(angle),copy=page.slice(),found=estimateBankTilt(page,w,h)
+   assert.ok(found!==null&&Math.abs(found-angle)<=.11)
+   assert.deepEqual(page,copy)
+ }
+ for(const page of [sample(0),sample(1,0),sample(1,1),sample(4),new Uint8ClampedArray(w*h*4)]){
+   assert.equal(estimateBankTilt(page,w,h),null)
+ }
+ assert.throws(()=>estimateBankTilt(new Uint8ClampedArray(4),w,h),/FINACLE_PREPROCESS_LIMIT/)
+})
+
+test('source inspector retains original word coordinates and rejects stale or unsafe rereads',()=>{
+ const line=(text:string,x:number,w:number)=>[5,1,1,1,1,1,x,2,w,20,90,text].join('\t')
+ const tsv=[line('02-03-2024',4,100),line('TRAINING',850,140)].join('\n')
+ const layout={top:0,bottom:1000,edges:[0,150,280,400,530,660,800,1000]}
+ const result=extractFinaclePageLines(tsv,1000,900,1,layout)
+ const observed=bankObservations(result.fragments,result.minimumScores,result.regions)[0]!
+ assert.ok(Object.isFrozen(observed.regions)&&Object.isFrozen(observed.regions?.[0]))
+ assert.equal(bankFieldView(observed,0,1000,900)?.box,'0 0 130 35')
+ assert.equal(bankFieldView(observed,6,1000,900)?.box,'824 0 176 35')
+ assert.equal(bankFieldView(observed,6,1000,900,true)?.box,'0 0 1000 35')
+ assert.equal(bankFieldView(observed,1,1000,900),null)
+ assert.equal(bankFieldView(observed,6,850,900),null)
+ assert.throws(()=>bankObservations(result.fragments,null,[[null]]),/FINACLE_REGION_SHAPE/)
+ assert.deepEqual(originalBankRegion(tsv,1000,900,1,layout,result.fragments,0,6),{left:850,top:2,width:140,height:20})
+ assert.deepEqual(originalBankRegion(tsv,1000,900,1,layout,result.fragments,0,0),observed.regions?.[0])
+ const edited=[{page:1,cells:['02-03-2024','','','','','','CORRECTED']}]
+ assert.equal(originalBankRegion(tsv,1000,900,1,layout,edited,0,6),null)
+ assert.equal(observed.cells[6],'TRAINING')
+ assert.equal(bankFieldAlternative('0Z-03-2024','02-03-2024',0),'02-03-2024')
+ assert.equal(bankFieldAlternative('28-02-2024','২৯-০২-২০২৪',1),'২৯-০২-২০২৪')
+ for(const raw of ['31-02-2024','29-02-2025','02/03/2024','20-03-','2024','0 2-03-2024'])assert.equal(bankFieldAlternative('02-03-2024',raw,1),null)
+ assert.equal(bankFieldAlternative('SAVINGS','Savings collection',6),'Savings collection')
+ assert.equal(bankFieldAlternative('SYN-I','SYN-1',2),'SYN-1')
+ for(const raw of ['A\nB','A\u202eB','....','SAVINGS','x'.repeat(121)])assert.equal(bankFieldAlternative('SAVINGS',raw,6),null)
+ assert.equal(bankFieldAlternative('10.OO Dr','10.00 Cr',3),null)
+})
+
+test('bank progress counts real pages and separates cancellation from a retry',()=>{
+ assert.deepEqual(bankActivity('scan',2,3,'en'),{stage:'scan',page:2,total:3,message:'Reading scanned page · 2 / 3',discardBatch:true})
+ assert.equal(bankActivity('pdf',8,8,'as').discardBatch,true)
+ assert.match(bankActivity('field',1,2,'as').message,/ঘৰ/)
+ for(const stage of ['retry','field'] as const)assert.equal(bankActivity(stage,1,1,'en').discardBatch,false)
+ for(const bad of [0,-1,1.5,3,NaN])assert.throws(()=>bankActivity('scan',bad,2,'en'),/FINACLE_ACTIVITY_PAGE/)
+ assert.throws(()=>bankActivity('pdf',1,9,'as'),/FINACLE_ACTIVITY_PAGE/)
+})
+
+test('align reporting year only to unambiguous complete printed coverage',()=>{
+ const hints={periods:[{start:'2024-04-01',end:'2025-03-31',page:1}],figures:[],incomplete:false}
+ const rows=[{ledgerDate:'2024-04-01'},{ledgerDate:'2025-03-31'}]
+ assert.equal(printedReportingYear(hints,rows),'2024-04')
+ assert.equal(printedReportingYear({...hints,periods:[{start:'2024-01-01',end:'2024-12-31',page:1}]},[{ledgerDate:'2024-02-29'}]),'2024-01')
+ assert.equal(printedReportingYear(hints,[]),null)
+ assert.equal(printedReportingYear(hints,[...rows,{ledgerDate:'2025-04-01'}]),null)
+ assert.equal(printedReportingYear({...hints,incomplete:true},rows),null)
+ assert.equal(printedReportingYear({...hints,periods:[...hints.periods,...hints.periods]},rows),null)
+ for(const [start,end] of [['2024-04-01','2025-03-30'],['2024-07-01','2025-06-30'],['2099-04-01','2100-03-31'],['2024-04-02','2025-03-31']] as const)
+   assert.equal(printedReportingYear({...hints,periods:[{start,end,page:1}]},[{ledgerDate:start}]),null)
 })

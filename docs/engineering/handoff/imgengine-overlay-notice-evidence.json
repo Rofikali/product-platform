@@ -1,0 +1,51 @@
+{
+  "id": "imgengine-overlay-notice-evidence",
+  "date": "2026-12-17",
+  "status": "in-progress",
+  "scope": "Independent non-release notice evidence for exact pinned historical Vite security overlay",
+  "baseline": "9d3e4c775806a8d84cb4392695f77e6c84148725",
+  "objective": "Produce reviewable exact package/license leads for #236/#249/#254 without changing the accounting runtime.",
+  "changes": [
+    "Enumerate all 25 added lock identities against immutable original and effective lock",
+    "Bind registry metadata to exact version and lock integrity",
+    "Verify SHA-512 tarball bytes and retain root notice text/digests for 11 selected packages; other platform bindings metadata only",
+    "No archive extraction, scripts, dependency install, private source or paid service"
+  ],
+  "decisions": [
+    {
+      "decision": "Inspect Linux x64 GNU/WASM and nonbinding archives; metadata-only other platforms",
+      "reason": "Current target is Ubuntu Docker; cap input and output, do not claim other platform package notice coverage."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "First exact-head notice workflow",
+      "evidence": "Run 50060611930 job 154330119060; 25 identities, 11 archives, no missing registry license declarations; packet 87817240daece2b53fc8a9825c79a5402ebc9f033cd9ca1630107f6430b03401."
+    },
+    {
+      "status": "failed",
+      "claim": "First exact-head engineering continuity",
+      "evidence": "Run 50060611827 requires AGENTS.md and other root documentation; corrected without changing validation."
+    },
+    {
+      "status": "pending",
+      "claim": "Review missing root notices and exact new CI",
+      "evidence": "@napi-rs/wasm-runtime, @rolldown/binding-linux-x64-gnu, @rolldown/binding-wasm32-wasi; inspect actual notices and obligations."
+    }
+  ],
+  "risks": [
+    "Registry access, absent metadata or integrity drift fails closed.",
+    "Conventional root notice files may not cover bundled third-party code.",
+    "This evidence is not legal clearance or automatic merge approval."
+  ],
+  "rollback": "Discard this independent evidence candidate; no runtime changes.",
+  "next": [
+    {
+      "task": "Review actual retained notice evidence and investigate missing leads",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Document explicit review against exact packages and intended engineering/distribution scope before approval."
+    }
+  ]
+}

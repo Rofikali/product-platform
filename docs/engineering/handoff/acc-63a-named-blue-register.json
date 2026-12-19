@@ -1,0 +1,55 @@
+{
+  "id": "acc-63a-named-blue-register",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "User-supplied organisation metadata and dated-entry ink in bank visual register",
+  "baseline": "3d74c6c4f4b45990016d7df199a038ef07620d95",
+  "objective": "Match owner register presentation without adding or changing financial facts.",
+  "changes": [
+    "Optional transient organisation field, validated and reset with source",
+    "Named monthly and annual visual output",
+    "Dated blue entry rendering in preview, print and local raster output",
+    "Actual browser print and PDF color regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Keep metadata separate from journal and CSV",
+      "reason": "No new financial fact, persistence or source inference."
+    },
+    {
+      "decision": "Use existing renderer with explicit opt-in dated ink",
+      "reason": "Preserve all nonbank document consumers and current bounds."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Predecessor exact-head CI",
+      "evidence": "PR #251 run 50057982560; PR #252 run 50058005645; six workflows each."
+    },
+    {
+      "status": "pending",
+      "claim": "Named register and blue ink browser verification",
+      "evidence": "ACCOUNTING_NAMED_BLUE_REGISTER_PASS and applicable exact-head CI."
+    }
+  ],
+  "risks": [
+    "Long name may expand visual page count within existing bounds.",
+    "No physical print or representative handwriting accuracy claim."
+  ],
+  "rollback": "Revert only ACC-63A candidate.",
+  "next": [
+    {
+      "task": "Inspect exact CI and actual output evidence",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Both A4 sides, actual blue pixels, printed name, name reset and review invariants pass."
+    },
+    {
+      "task": "Integrate only after #236 and predecessors",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "No security waiver; verified exact main-based CI."
+    }
+  ]
+}

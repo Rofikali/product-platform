@@ -4,7 +4,38 @@ import {createHash} from 'node:crypto';
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay} from './product-workspace.mjs';
+import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
+test('historical browser report and static assets stay separate from build-time bindings',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'pp-browser-notices-'));
+ try{
+  const inspect=()=>inspectHistoricalImgengineOutput(dir);
+  const report=join(dir,'_nuxt','third-party-licenses.txt');
+  mkdirSync(join(dir,'_nuxt'));
+  writeFileSync(join(dir,'index.html'),'synthetic');
+  assert.throws(inspect,/missing client dependency report/);
+  const workerNotices=['@pdf-lib/standard-fonts@1.0.0 (MIT)','@pdf-lib/upng@1.0.1 (MIT)',
+   'pako@1.0.11 ((MIT AND Zlib))','pdf-lib@1.17.1 (MIT)','tslib@1.14.1 (0BSD)'];
+  const base='# Licenses\n\n## vue - 3.5.0 (MIT)\n\nExample notice\n'+
+   workerNotices.map(p=>'## PDF worker dependency: '+p+'\n').join('')+'Font metrics and upstream attribution\n';
+  for(const invalid of ['','# Licenses\n','# Licenses\n## invalid\n'+base,base+'## vue - invalid\n',
+   base.replace('tslib@1.14.1','tslib@2.9.1'),base.replace('Font metrics and upstream attribution',''),
+   base.replace('## PDF worker dependency: pdf-lib','pdf-lib'),base+'## PDF worker dependency: vite@8.3.7 (MIT)\n',
+   base+'## vite\n',base+'## vue - 3.5.0\n',
+   base+'## @napi-rs/wasm-runtime - 1.2.6 (MIT)\n',base+'## semver - 7.8.6 (ISC)\n']){
+   writeFileSync(report,invalid);assert.throws(inspect);
+  }
+  writeFileSync(report,base);
+  assert.deepEqual(inspect(),{summary:inventory(dir),packages:['vue@3.5.0'],workerNotices,
+   licenseSha256:createHash('sha256').update(base).digest('hex'),publicationAuthorized:false});
+  writeFileSync(report,base+'## @vue/shared - 3.5.0 (MIT)\n');
+  assert.deepEqual(inspect().packages,['vue@3.5.0','@vue/shared@3.5.0']);
+  for(const [name,bytes] of [['module.node','dummy'],['renamed.txt',Buffer.from('7f454c46','hex')],
+   ['example.dat',Buffer.from('0061736d01000000','hex')],['loader.js','@rolldown/binding-wasm32-wasi'],
+   ['other.js','data:application/wasm;base64,AGFzbQEAAAA='],['a.gz','123']]){
+    const asset=join(dir,name);writeFileSync(asset,bytes);assert.throws(inspect);rmSync(asset);
+  }
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test('explicit product and action allowlist, no deploy/native/unknown arguments',()=>{
  assert.deepEqual(parseArgs(['list']),{action:'list'});
  assert.equal(parseArgs(['build','language-platform']).id,'language-platform');
@@ -54,9 +85,19 @@ test('historical IMGENGINE security overlay retains immutable source and binds t
  const before=hash(source),effective=applyHistoricalImgengineSecurityOverlay(source);
  assert.equal(before,profile.historicalLockSha256);assert.equal(hash(source),before);
  assert.equal(hash(effective),profile.lockSha256);
- assert.equal((effective.toString().match(/      semver: 7\.8\.6\n/g)||[]).length,4);
- assert.equal((effective.toString().match(/  semver@7\.8\.6: \{\}\n/g)||[]).length,1);
- assert.ok(!effective.toString().includes('semver@7.8.5'));
+ assert.ok(effective.toString().includes('  vite@8.3.7:'));
+ assert.ok(effective.toString().includes('  rolldown@1.2.19:'));
+ assert.ok(effective.toString().includes('  semver@7.8.6:'));
+ assert.ok(!/vite@8\.3\.6|rolldown@1\.2\.16|semver@7\.8\.5/.test(effective.toString()));
+ assert.throws(()=>applyHistoricalImgengineSecurityOverlay(source,Buffer.concat([effective,Buffer.from('\n')])),/effective lock mismatch/);
+ const originalManifest=readFileSync(new URL('../migration/original-workspace/apps/imgengine-free/package.json',import.meta.url));
+ const manifestBefore=hash(originalManifest),manifest=applyHistoricalImgengineManifestOverlay(originalManifest);
+ assert.equal(hash(originalManifest),manifestBefore);
+ assert.equal(hash(manifest),profile.securityOverlay.manifestSha256);
+ const expected=JSON.parse(originalManifest.toString('utf8'));Object.assign(expected.pnpm.overrides,profile.securityOverlay.overrides);
+ assert.deepEqual(JSON.parse(manifest.toString('utf8')),expected);
+ assert.throws(()=>applyHistoricalImgengineManifestOverlay(manifest),/historical manifest mismatch/);
+ assert.throws(()=>applyHistoricalImgengineManifestOverlay(originalManifest,Buffer.concat([manifest,Buffer.from('\n')])),/security overlay manifest mismatch/);
  assert.throws(()=>applyHistoricalImgengineSecurityOverlay(effective),/historical lock mismatch/);
  assert.throws(()=>applyHistoricalImgengineSecurityOverlay(Buffer.concat([source,Buffer.from('\n')])),/historical lock mismatch/);
 });

@@ -1,0 +1,54 @@
+{
+  "id": "acc-55-bank-image-deskew",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Opt-in fitted image-space deskew for bank OCR",
+  "baseline": "046ac2900a52aeb4642588f062596ec91396cc79",
+  "objective": "Measure actual OCR recovery for tilted statements without altering evidence.",
+  "changes": [
+    "Bounded signed rotation and contrast in candidate image only",
+    "Explicit retry and zero row tilt on success",
+    "Synthetic core and browser evaluation with separate evidence marker"
+  ],
+  "decisions": [
+    {
+      "decision": "Fit full image extent into original dimensions",
+      "reason": "Avoid clipping evidence while preserving resource budgets; slight downsampling is documented."
+    },
+    {
+      "decision": "Stack on verified ACC-54 branch",
+      "reason": "Preserve preceding review and geometry changes; main security blocker remains."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "ACC-53 and ACC-54 exact-head workflows",
+      "evidence": "PR #240 run 50046135923 and #241 run 50046159184; all six workflows each."
+    },
+    {
+      "status": "pending",
+      "claim": "ACC-55 exact-head core and browser checks",
+      "evidence": "ACCOUNTING_BANK_IMAGE_DESKEW_PASS and all applicable workflows required."
+    }
+  ],
+  "risks": [
+    "Interpolation may reduce small-character recognition; candidate boundaries differ from original.",
+    "Synthetic measurements are not representative real-world accuracy."
+  ],
+  "rollback": "Reviewed revert of ACC-55; keep previous contrast and row grouping.",
+  "next": [
+    {
+      "task": "Check exact-head CI and measured OCR outcomes",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Domain and browser checks pass; report exact metrics without assuming improvement."
+    },
+    {
+      "task": "Resolve predecessor security gate",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Issue #236 resolved on main and stack verified before merge."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+*{box-sizing:border-box}body{margin:0;background:#f5f7f8;color:#172a33;font:16px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:24px}header{border-bottom:1px solid #ccd8de;margin-bottom:20px}header p:first-child{font-size:12px;letter-spacing:1px;font-weight:700}h1{font-size:32px;margin:8px 0}h2{font-size:20px}section{background:white;border:1px solid #ccd8de;border-radius:8px;padding:16px;margin:16px 0}.settings,form{display:flex;flex-wrap:wrap;align-items:end;gap:14px}label{display:grid;gap:6px}input,select,button{font:inherit;padding:9px;border:1px solid #7c929c;border-radius:5px;background:white;color:inherit;max-width:100%}button{background:#164c58;color:white;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #167a86;outline-offset:2px}.check{display:flex;align-items:center}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.summary div{padding:14px;background:white;border:1px solid #ccd8de;border-radius:8px}.summary strong{display:block;font-size:22px;margin-top:5px}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{border:1px solid #ccd8de;padding:10px;text-align:left}th{background:#eef4f5}p[role=alert]{color:#a02020}footer{font-size:14px;color:#455c65}
+fieldset{border:1px solid #ccd8de;border-radius:6px;padding:12px;min-width:0;width:100%}.opening-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}.opening-party{margin-top:12px}.opening-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}fieldset:disabled button{opacity:.55;cursor:not-allowed}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}dd{margin:0;font-variant-numeric:tabular-nums}
+.document-preview{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;background:#fff;border:1px solid #ccd8de}.image-workspace{margin:12px 0}caption{text-align:left;font-weight:700;padding:10px 0}tfoot{font-weight:700}
+.image-digests{grid-template-columns:1fr}.image-digests dd{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+.ocr-field-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:16px 0}.ocr-field-workspace>div{min-width:0}.ocr-field-workspace input{min-width:110px;width:100%}.basic-cashbook-page{margin:16px 0}.basic-cashbook-page table{table-layout:fixed;min-width:760px;white-space:normal}.basic-cashbook-page th,.basic-cashbook-page td{border:1px solid #7c929c;overflow-wrap:anywhere;height:36px}.basic-cashbook-page th{background:#fff}.basic-cashbook-page td:nth-child(n+5){text-align:right}.basic-cashbook-page caption{text-align:center;font-size:18px}.asrlm-page-heading{text-align:center}.asrlm-page-heading h3{margin:3px 0}.asrlm-page-heading p{font-weight:700;color:#a02020}.basic-cashbook [aria-pressed="true"]{outline:2px solid #167a86;outline-offset:2px}.ocr-panel{margin-top:20px}.ocr-panel textarea{width:100%;font:inherit;resize:vertical}.ocr-hash{overflow-wrap:anywhere;font-family:monospace;font-size:12px}
+@media screen{main.simple-asrlm{max-width:1440px}main.simple-asrlm>section:not(.settings):not(.primary-asrlm):not(.asrlm-reviewed-source):not([aria-label="Candidate notices"]),main.simple-asrlm>.summary,main.simple-asrlm>.accounting-summary-heading{display:none}.simple-asrlm .document-preview{max-height:300px}.asrlm-direct-upload{display:grid;gap:10px;max-width:760px}.asrlm-direct-upload>select{width:max-content}.asrlm-draft .table-scroll{margin:12px 0}.asrlm-draft table{min-width:950px;table-layout:fixed;white-space:normal}.asrlm-draft th{overflow-wrap:anywhere}.asrlm-draft td{padding:3px}.asrlm-draft input{width:100%;min-width:0;padding:7px 4px;font-size:14px}.asrlm-draft caption,.asrlm-saved-table caption{text-align:center;font-size:18px}.asrlm-review>summary{font-size:20px;font-weight:700;cursor:pointer}.asrlm-reviewed-source button,.asrlm-draft button{margin:4px}.asrlm-saved-table{white-space:normal;min-width:760px}.asrlm-saved-table td{height:30px}button:disabled{opacity:.55;cursor:not-allowed}}
+@media screen{.upload-page{border-top:1px solid #ccd8de;margin-top:20px;padding-top:12px}.upload-page .check{justify-content:flex-start;gap:8px}.upload-page button{margin:5px 4px 5px 0}.upload-page .document-preview{max-height:650px}.upload-page .asrlm-draft table{min-width:950px}}
+@page asrlmSource{size:A4 portrait;margin:12mm}
+.cash-supplement-row{border:1px solid #aaa;padding:0.75rem;margin:0.5rem 0}.bank-workspace .bank-print-content{display:none}.simple-asrlm .bank-workspace .document-preview{max-height:740px}.bank-register-preview table{min-width:850px;table-layout:fixed}.bank-register-preview th,.bank-register-preview td{overflow-wrap:anywhere;white-space:normal}.bank-workspace td input{min-width:100px;width:100%}.bank-workspace td input+button{display:block;width:100%;white-space:normal;overflow-wrap:anywhere;margin-top:4px}.bank-workspace .table-scroll{margin:10px 0}
+@page bankRegister{size:A4 portrait;margin:12mm}
+@media print{
+ body:has(main.bank-draft-print){page:bankRegister;margin:0;padding:0;background:white}
+ main.bank-draft-print{page:bankRegister;display:block;margin:0;padding:0;max-width:none}
+ main.bank-draft-print>:not(.bank-workspace){display:none!important}
+ main.bank-draft-print>.bank-workspace{display:block!important;border:0;border-radius:0;padding:0;margin:0}
+ main.bank-draft-print>.bank-workspace>:not(.bank-print-content){display:none!important}
+ main.bank-draft-print .bank-print-content{display:block!important}
+ main.bank-draft-print .bank-print-page{break-after:page}
+ main.bank-draft-print .bank-print-page:last-child{break-after:auto}
+ main.bank-draft-print .bank-print-page h2{font-size:13pt;margin:0 0 3mm}
+ main.bank-draft-print .bank-print-page h3{font-size:11pt;margin:2mm 0}
+ main.bank-draft-print .bank-print-page p{font-size:8pt;margin:1mm 0;overflow-wrap:anywhere}
+ main.bank-draft-print table{width:100%;min-width:0;white-space:normal;table-layout:fixed;font-size:8pt}
+ main.bank-draft-print td,main.bank-draft-print th{overflow-wrap:anywhere;border:1px solid #333;padding:1.5mm}
+ main.bank-draft-print th{font-size:7pt}
+ main.bank-draft-print .annual-bank-page td{min-height:5mm;height:5mm;padding:0.7mm}
+ main.bank-draft-print .bank-filled-entry td{color:#153a83;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main.bank-draft-print .annual-bank-page th{padding:0.7mm}
+}
+@media print{main.asrlm-source-print>header,main.asrlm-source-print>section:not(.asrlm-reviewed-source),main.asrlm-source-print>.summary,main.asrlm-source-print>footer{display:none!important}main.asrlm-source-print>section.asrlm-reviewed-source{display:block!important;border:0;padding:0;margin:0}main.asrlm-source-print>.asrlm-reviewed-source>:not(.asrlm-print-content){display:none!important}.asrlm-print-sheet{page:asrlmSource;break-after:page}.asrlm-print-sheet:last-child{break-after:auto}.asrlm-print-sheet table{width:100%;min-width:0;table-layout:fixed;font-size:8pt;white-space:normal}.asrlm-print-sheet td,.asrlm-print-sheet th{border:1px solid #222;overflow-wrap:anywhere;padding:2mm;height:8mm}.asrlm-print-sheet caption{font-weight:700;font-size:12pt;text-align:center}.asrlm-print-sheet .asrlm-page-heading h3{font-size:12pt}.asrlm-print-sheet .asrlm-page-heading p{font-size:8pt}.asrlm-print-sheet>p{font-size:8pt;overflow-wrap:anywhere}}
+@media print{@page{size:A4 landscape;margin:10mm}body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}main>section:not(.print-report){display:none!important}main>.summary{display:none}main>.print-report{border:0;padding:0;margin:10mm 0;break-before:page}.table-scroll{overflow:visible}table{white-space:normal;width:100%;font-size:8pt;table-layout:auto}th,td{padding:4px;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}h2{break-after:avoid}button,input,select,textarea{display:none!important}}
+@media screen{.asrlm-draft input[aria-invalid="true"]{outline:2px solid #b45309;outline-offset:-2px;background:#fff7ed;color:#17212b}.asrlm-correction-panel{border:1px solid #b45309;padding:12px;margin:12px 0}.asrlm-correction-panel li{margin:8px 0}.asrlm-correction-panel select{max-width:100%}}
+
+@media screen{.bank-register-preview .bank-filled-entry td{color:#153a83}}
+
+/* Keep review evidence and both correction controls inside the table cell.
+   The base table keeps text on one line, which can obscure a neighboring button. */
+@media screen {
+  .bank-workspace td small,
+  .bank-workspace td small button,
+  .bank-workspace td small + button {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .bank-workspace td small { min-width: 7rem; line-height: 1.4; }
+}

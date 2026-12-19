@@ -1,0 +1,56 @@
+{
+  "id": "acc-50-62-security-integration",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Main-targeted integration of verified terminal accounting candidate and pinned historical security overlay",
+  "baseline": "28b71eef873addc23c8ddb669a8c51305615c271",
+  "objective": "Verify accumulated accounting work on the same candidate as the security remediation without bypassing existing full coverage.",
+  "changes": [
+    "Preserve both exact candidate histories as merge parents",
+    "Copy seven disjoint security paths by exact Git blob identity",
+    "Combine four append-only root documents; no other accounting code changed"
+  ],
+  "decisions": [
+    {
+      "decision": "One combined full-scope candidate rather than merging a failing predecessor",
+      "reason": "Latest cumulative accounting head passed all six workflows, but full current-main security and integration evidence remain necessary."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Accounting terminal branch evidence",
+      "evidence": "3d74c6c; run 50058005645; ACCOUNTING_BANK_MONTH_DIRECT_PDF_PASS, ACCOUNTING_BANK_EIGHT_PAGE_PASS, Docker loopback."
+    },
+    {
+      "status": "passed",
+      "claim": "Security overlay candidate evidence",
+      "evidence": "b7a37c05; run 50054158253; all four historical browser lanes and clean audit."
+    },
+    {
+      "status": "pending",
+      "claim": "Combined exact-head full CI and dependency rights review",
+      "evidence": "Require applicable workflows, independent review of dependency notice/redistribution obligations and exact current-main base."
+    }
+  ],
+  "risks": [
+    "Global semver override changes major versions; beta and optional WASM runtime rights remain to be reviewed.",
+    "Design editor smoke has previously timed out; do not suppress failures.",
+    "Representative real source and physical device acceptance not observed."
+  ],
+  "rollback": "Do not merge if any gate fails; original branches and main unchanged.",
+  "next": [
+    {
+      "task": "Review full combined CI and rights evidence",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "No advisory waiver, all applicable checks and review passed."
+    },
+    {
+      "task": "Integrate with verified main and reconcile predecessor PR states",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Exact verified merge; keep source branches until confirmed."
+    }
+  ]
+}

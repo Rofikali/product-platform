@@ -1,0 +1,24 @@
+{
+  "id":"acc-70-statement-extraction",
+  "date":"2026-12-18",
+  "status":"proposed",
+  "scope":"Finacle statement review for SHG and VO",
+  "baseline":"4e463506e0b2a4ece9f82d86122a16e7a744a6b3",
+  "objective":"Reduce repeated typing and avoid unnecessary reprocessing while retaining explicit financial review.",
+  "changes":[
+    "Automatically open fully reconciled positioned PDF text for review.",
+    "Suggest configured printed totals, counts and coverage dates using original header geometry.",
+    "Offer a source order correction only after the alternative reconciles every row."
+  ],
+  "decisions":[
+    {"decision":"Use the original header above a detected table and require explicit decisions.","reason":"Edited rows and inferred dates cannot serve as separate source evidence."},
+    {"decision":"Retain source order and line identities.","reason":"Reviewers must be able to find the original entry after a change in interpretation."}
+  ],
+  "verification":[
+    {"status":"passed","claim":"Base checks","evidence":"PR #265 passed six workflows including accounting run 50292067865."},
+    {"status":"pending","claim":"Current commit","evidence":"Require ACCOUNTING_BANK_HEADER_REVIEW_PASS and ACCOUNTING_BANK_ORDER_ASSIST_PASS, source checks, local OCR fallback, annual PDF and Docker evidence."}
+  ],
+  "risks":["OCR may misread a label or value. Irregular headers and footers require manual comparison.","Real scan and print acceptance and review under #236 remain open."],
+  "rollback":"Revert the changes as a unit. No stored data migration.",
+  "next":[{"task":"Inspect exact CI evidence and physical browser results","status":"pending","owner":"Engineering agent","acceptance":"Review stays mandatory. Conflicting values never populate the form automatically. Incorrect input withdraws export permission."}]
+}

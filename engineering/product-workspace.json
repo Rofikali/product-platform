@@ -17,13 +17,24 @@
       "stage": "frontend",
       "cwd": ".",
       "output": ".output/public",
-      "lockSha256": "50c2c4f986494d15f476cff11d09ebcecf546e2be8d3770d4864040d5f92abf6",
+      "lockSha256": "ff84b2b29cac84e80f380f3cf9356d4a202a4ccbd3e86737e569d6a465885786",
       "historicalLockSha256": "90bf51af745ca94b2febe250d3ac3256df5ed131d3009dd171d695f7efff8b37",
       "securityOverlay": {
-        "advisory": "GHSA-rfgr-cjwv-66j6",
-        "from": "7.8.5",
-        "to": "7.8.6",
-        "references": 4
+        "advisories": [
+          "GHSA-rfgr-cjwv-66j6",
+          "GHSA-p4f5-76q4-ffq7"
+        ],
+        "artifactId": 17105072952,
+        "artifactSha256": "3c68ce7df15d339bb092ab0fd62baf0a87fb2ea557f6d3584e39a1e114ea722f",
+        "overrides": {
+          "vite": "8.3.7",
+          "rolldown": "1.2.19",
+          "semver": "7.8.6"
+        },
+        "manifestSha256": "f2c0bcf8ef094368e07d3fc3f14ab0a3915a567794d8c479f2135c5d70db222b",
+        "historicalManifestBlob": "e4514db2e6a6cfde0217bf45e11db1a1587b9609",
+        "lockBlob": "2f54012c511eed2bbf34fd230ddb8704b1406044",
+        "manifestBlob": "94bead57453a5acc403dfa00c1e7904985381f0a"
       }
     },
     "design-platform": {

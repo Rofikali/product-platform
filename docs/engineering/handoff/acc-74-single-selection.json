@@ -1,0 +1,44 @@
+{
+  "id": "acc-74-single-selection",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Browser-only SHG and VO scan and PDF intake",
+  "baseline": "6cd7783e83ef878e129064639a4c5dc2b33dd691",
+  "objective": "Process the original selection once in the bank workflow and shorten review of balanced scans.",
+  "changes": [
+    "Reuse original inputs on explicit routing and retain existing drafts on failure.",
+    "Apply one conservative match check across digital and scanned tables.",
+    "Keep page settings in the review panel and preserve existing manual paths."
+  ],
+  "decisions": [
+    {
+      "decision": "Require the original PDF and an explicit transfer.",
+      "reason": "Rasterized cash-book pages lose digital text, original document identity and possibly additional pages."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior candidate",
+      "evidence": "PR #269 passed all six workflows including accounting run 50340855358."
+    },
+    {
+      "status": "pending",
+      "claim": "Current change",
+      "evidence": "Confirm ACCOUNTING_BANK_SINGLE_SELECTION_PASS, ambiguity and page rejection tests, scan review lock, original PDF identity, browser exports and Docker preview."
+    }
+  ],
+  "risks": [
+    "A match cannot detect all omissions. A layout outside the bank adapter may need manual work.",
+    "Representative accuracy, device and print acceptance and #236 remain open."
+  ],
+  "rollback": "Revert ACC-74 as a unit. No persistent data migration.",
+  "next": [
+    {
+      "task": "Reuse the original upload and check scanned balances",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Confirm ACCOUNTING_BANK_SINGLE_SELECTION_PASS, ambiguity and page rejection tests, scan review lock, original PDF identity, browser exports and Docker preview."
+    }
+  ]
+}

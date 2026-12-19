@@ -1,3 +1,4 @@
+import bankAdapterSource from '../config/bank-adapter.json' with {type:'json'}
 // A deliberately narrow, non-executable configuration compiler for the first view.
 export type ProfileId = 'SHG' | 'VO'
 export const fieldIds = ['date','particulars','party','reference','receipt','payment','balance','bankReceipt','bankPayment','bankBalance'] as const
@@ -524,7 +525,24 @@ export function reviewAsrlmBody(format:AsrlmFormat,side:AsrlmSide,rows:readonly 
 
 // PDF raster lineage is distinct from split-image lineage. This is only an
 // identity contract: digest verification and safe rendering occur at admission.
-export const BANK_PDF_PAGE_LIMIT=6
+// Sample identical raster coordinates to the original full-frame content
+// check, but limit each temporary JS pixel readback to 64 rows.
+export const PDF_RASTER_SAMPLE_STRIP_ROWS=64
+export function sampleAccountingPdfRaster(width:number,height:number,readStrip:(top:number,rows:number)=>Uint8ClampedArray){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000)throw Error('PDF_RASTER_LIMIT')
+ const bands=Array<number>(16).fill(0),end=Math.floor(height*.93)
+ for(let top=0;top<end;top+=PDF_RASTER_SAMPLE_STRIP_ROWS){
+   const rows=Math.min(PDF_RASTER_SAMPLE_STRIP_ROWS,end-top)
+   const pixels=readStrip(top,rows)
+   if(!(pixels instanceof Uint8ClampedArray)||pixels.length!==width*rows*4)throw Error('PDF_RASTER_SAMPLE')
+   for(let y=0;y<rows;y+=4)for(let x=0;x<width;x+=4){
+     const offset=(y*width+x)*4
+     if(pixels[offset+3]!>=200&&Math.min(pixels[offset]!,pixels[offset+1]!,pixels[offset+2]!)<180)bands[Math.floor((top+y)*16/height)]!++
+   }
+ }
+ return Object.freeze({bands:Object.freeze(bands),hasContent:bands.filter(n=>n>=8).length>=2&&bands.reduce((n,b)=>n+b,0)>=32})
+}
+export const BANK_PDF_PAGE_LIMIT=8
 export const BANK_PDF_TOTAL_PIXELS=24_000_000
 export const BANK_PDF_TOTAL_PNG_BYTES=24*1024*1024
 export type AccountingPdfPage=Readonly<{parentSha256:string;pageCount:number;pageIndex:number;pngSha256:string;width:number;height:number}>
@@ -987,16 +1005,25 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
  const pdfPages=statement.pdfPages===undefined?undefined:validateAccountingPdfBatch(statement.sourceSha256,statement.pdfPages,'bank')
  if(pdfPages&&pdfPages.length!==statement.pageCount)fail('PDF_PAGE_COUNT')
  if(!amount(statement.openingBankPaise)||!amount(statement.closingBankPaise)||!Array.isArray(statement.rows)||statement.rows.length>FINACLE_BANK_ROW_LIMIT)fail('BOUNDS')
+ // Exact repeated observations can be legitimate after intervening opposite
+ // movements. Surface source indices for human review; never delete them.
+ const observations=new Map<string,number[]>()
+ const representedPages=new Set<number>()
  let previousPage=1,previousEnd=1
  for(const [i,r] of statement.rows.entries()){
    if(!date(r.ledgerDate)||!date(r.valueDate)||!bounded(r.narrative,500)||(r.instrument!==null&&!bounded(r.instrument,80)))fail('ROW_FIELDS_'+(i+1))
    if(!amount(r.depositPaise)||!amount(r.withdrawalPaise)||!amount(r.balancePaise)||((r.depositPaise>0)===(r.withdrawalPaise>0)))fail('ROW_AMOUNT_'+(i+1))
    if(!Number.isInteger(r.sourcePageStart)||!Number.isInteger(r.sourcePageEnd)||r.sourcePageStart<previousPage||r.sourcePageStart<previousEnd||r.sourcePageEnd<r.sourcePageStart||r.sourcePageEnd-r.sourcePageStart>1||r.sourcePageEnd>statement.pageCount)fail('ROW_SOURCE_'+(i+1))
+   representedPages.add(r.sourcePageStart);representedPages.add(r.sourcePageEnd)
    previousPage=r.sourcePageStart;previousEnd=r.sourcePageEnd
+   const key=JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise])
+   const group=observations.get(key)
+   if(group)group.push(i);else observations.set(key,[i])
  }
+ const duplicateCandidates=Object.freeze([...observations.values()].filter(g=>g.length>1).map(g=>Object.freeze(g)))
  const indexed=statement.rows.map((row,index)=>({row,sourceIndex:index}))
  if(statement.order==='newest-first')indexed.reverse()
- let balance=statement.openingBankPaise,deposits=0,withdrawals=0,previousDate=''
+ let balance=statement.openingBankPaise,deposits=0,withdrawals=0,depositCount=0,previousDate=''
  const months=new Map<string,{month:string;openingBankPaise:number;depositPaise:number;withdrawalPaise:number;closingBankPaise:number;transactions:ReturnType<typeof movement>[]}>()
  function movement(r:FinacleBankRow,sourceIndex:number){
    return Object.freeze({...r,sourceIndex,side:r.depositPaise>0?'receipt' as const:'payment' as const,bankPaise:r.depositPaise||r.withdrawalPaise,cashPaise:null,ledgerFolio:null,voucherReference:null,classification:null})
@@ -1008,17 +1035,21 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
    if(!m){m={month,openingBankPaise:balance,depositPaise:0,withdrawalPaise:0,closingBankPaise:balance,transactions:[]};months.set(month,m)}
    const next=balance+r.depositPaise-r.withdrawalPaise
    if(!amount(next)||next!==r.balancePaise)fail('RUNNING_BALANCE_'+(sourceIndex+1))
+   if(r.depositPaise>0)depositCount++
    deposits+=r.depositPaise;withdrawals+=r.withdrawalPaise
    m.depositPaise+=r.depositPaise;m.withdrawalPaise+=r.withdrawalPaise
    if(!amount(deposits)||!amount(withdrawals)||!amount(m.depositPaise)||!amount(m.withdrawalPaise))fail('TOTAL_BOUNDS')
    balance=next;previousDate=r.ledgerDate;m.closingBankPaise=balance
    m.transactions.push(movement(r,sourceIndex))
  }
- if(balance!==statement.closingBankPaise)fail('CLOSING_BALANCE')
+ // Independently cross-check aggregate totals without an unsafe intermediate
+ // when opening plus gross deposits exceeds the safe integer range.
+ if(balance!==statement.closingBankPaise||statement.closingBankPaise-statement.openingBankPaise!==deposits-withdrawals)fail('CLOSING_BALANCE')
+ const pagesWithoutRows=Object.freeze(Array.from({length:statement.pageCount},(_,i)=>i+1).filter(page=>!representedPages.has(page)))
  return Object.freeze({
    scope:'bank-statement-movements-only' as const,sourceSha256:statement.sourceSha256,pageCount:statement.pageCount,...(pdfPages?{pdfPages}:{}),
    openingBankPaise:statement.openingBankPaise,depositPaise:deposits,withdrawalPaise:withdrawals,closingBankPaise:balance,
-   transactionCount:indexed.length,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
+   transactionCount:indexed.length,depositCount,withdrawalCount:indexed.length-depositCount,duplicateCandidates,pagesWithoutRows,months:Object.freeze([...months.values()].map(m=>Object.freeze({...m,transactions:Object.freeze(m.transactions)}))),
    cashOpeningPaise:null,cashClosingPaise:null,sourceReviewed:false as const,postingAuthorized:false as const,completeCashBook:false as const
  })
 }
@@ -1028,17 +1059,121 @@ export function projectFinacleBankDraft(statement:FinacleBankStatement){
 // completed transaction. Coordinates and page-specific calibration remain
 // explicit so a misaligned scan cannot silently acquire a new interpretation.
 export type FinacleLine=Readonly<{page:number;cells:readonly string[]}>
-export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[]}>
-// Explicit alternate calibration for scanned Finacle forms. The bank layout
-// is not an official schema or arbitrary perspective detector.
-export function finacleScannedLayout(kind:'first'|'continuation'):FinacleLayout{
- if(kind==='first')return {top:428,bottom:940,edges:[0,175,240,330,450,565,685,1000]}
- if(kind==='continuation')return {top:80,bottom:475,edges:[0,220,267,335,440,535,645,1000]}
- throw Error('FINACLE_LAYOUT')
+export type FinacleLayout=Readonly<{top:number;bottom:number;edges:readonly number[];rowTiltDegrees?:number}>
+// The adapter may calibrate the existing seven semantic fields, never change
+// their accounting meaning, execute patterns, or loosen reconciliation.
+const bankColumnIds=['ledgerDate','valueDate','instrument','withdrawal','deposit','balance','narrative'] as const
+const bankPresetIds=['first','continuation','portraitContinuation'] as const
+export type BankPresetId=typeof bankPresetIds[number]
+// Use the same bilingual vocabulary and directions as reviewed cash records.
+// These are report labels only. A label never creates a cash or bank entry.
+export const FINACLE_CASH_CATEGORIES=Object.freeze({
+ savings:{side:'receipt',en:'Weekly savings',as:'সাপ্তাহিক জমা'},
+ 'member-savings':{side:'receipt',en:'Member savings',as:'সদস্যৰ সঞ্চয়'},
+ principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
+ instalment:{side:'receipt',en:'Loan instalment recovery',as:'ঋণৰ কিস্তি আদায়'},
+ interest:{side:'receipt',en:'Loan interest collection',as:'ঋণৰ সুদ আদায়'},
+ grant:{side:'receipt',en:'Grant receipt',as:'অনুদান'},
+ 'other-receipt':{side:'receipt',en:'Other receipts',as:'অন্যান্য জমা'},
+ loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
+ expense:{side:'payment',en:'General expenses',as:'সাধাৰণ খৰচ'},
+ 'savings-refund':{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'},
+ 'loan-repayment':{side:'payment',en:'Loan repayment',as:'ঋণ পৰিশোধ'},
+ 'other-payment':{side:'payment',en:'Other payments',as:'অন্যান্য খৰচ'}
+} as const)
+
+const bankPurposeLabels=Object.freeze({
+ ...FINACLE_CASH_CATEGORIES,
+ 'bank-interest':{side:'receipt',en:'Bank interest (as narrated)',as:'বেংকৰ সুত (বিৱৰণ অনুসৰি)'},
+ 'bank-charges':{side:'payment',en:'Bank charges',as:'বেংকৰ মাচুল'}
+} as const)
+type BankPurpose=keyof typeof bankPurposeLabels
+const narrativeKey=(value:string)=>aliasKey(value).replace(/\s+/gu,' ')
+function compileBankPurposes(input:unknown){
+ const invalid=():never=>{throw Error('FINACLE_ADAPTER_CONFIG')}
+ if(!input||typeof input!=='object'||Array.isArray(input))return invalid()
+ const policy=input as Record<string,unknown>
+ if(Object.keys(policy).length!==2||!Object.hasOwn(policy,'version')||policy.version!==1||!Object.hasOwn(policy,'labels'))return invalid()
+ const labels=policy.labels
+ if(!labels||typeof labels!=='object'||Array.isArray(labels)||!Object.keys(labels).length)return invalid()
+ const byText:Record<string,BankPurpose>=Object.create(null)
+ for(const [id,phrases] of Object.entries(labels)){
+   if(!Object.hasOwn(bankPurposeLabels,id)||!Array.isArray(phrases)||phrases.length<1||phrases.length>16)return invalid()
+   for(const phrase of phrases){
+     if(typeof phrase!=='string'||phrase.length>80||phrase.trim()!==phrase||!/^\p{L}[\p{L}\p{M} .:-]*$/u.test(phrase))return invalid()
+     const key=narrativeKey(phrase)
+     if(key.length<3||Object.hasOwn(byText,key))return invalid()
+     byText[key]=id as BankPurpose
+   }
+ }
+ return Object.freeze(byText)
+}
+export const statementFields=Object.freeze(['depositPaise','withdrawalPaise','depositCount','withdrawalCount','transactionCount'] as const)
+type StatementField=typeof statementFields[number]
+const summaryKeys=[...statementFields,'period'] as const
+type SummaryKey=typeof summaryKeys[number]
+const summaryText=(value:string)=>value.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ')
+export function compileFinacleAdapter(raw:unknown){
+ const fail=()=>{throw Error('FINACLE_ADAPTER_CONFIG')}
+ const object=(value:unknown,keys:readonly string[])=>{
+   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||!keys.every(k=>Object.hasOwn(value,k)))return fail() as never
+   return value as Record<string,unknown>
+ }
+ const configured=!!raw&&typeof raw==='object'&&Object.hasOwn(raw,'particulars')
+ const hasSummary=!!raw&&typeof raw==='object'&&Object.hasOwn(raw,'statementSummary')
+ const root=object(raw,['version','id','columns','scanned',...(configured?['particulars']:[]),...(hasSummary?['statementSummary']:[])])
+ const summary=Object.create(null) as Record<string,SummaryKey>
+ if(hasSummary){
+   const data=object(root.statementSummary,['version','labels'])
+   if(data.version!==1)fail()
+   const labels=object(data.labels,summaryKeys)
+   for(const key of summaryKeys){
+     const entries=labels[key]
+     if(!Array.isArray(entries)||!entries.length||entries.length>12)throw Error('FINACLE_ADAPTER_CONFIG')
+     for(const entry of entries){
+       if(typeof entry!=='string'||entry.length>64||!/^\p{L}[\p{L}\p{M} ]*$/u.test(entry))fail()
+       const normal=summaryText(entry)
+       if(Object.hasOwn(summary,normal))fail()
+       summary[normal]=key
+     }
+   }
+ }
+ const purposes=configured?compileBankPurposes(root.particulars):Object.freeze(Object.create(null) as Record<string,BankPurpose>)
+ if(root.version!==1||root.id!=='finacle-seven-column-v1'||!Array.isArray(root.columns)||root.columns.length!==7)fail()
+ const aliases=new Set<string>()
+ const columns=(root.columns as unknown[]).map((value,i)=>{
+   const c=object(value,['id','ocrLabel','digitalLabels'])
+   if(c.id!==bankColumnIds[i]||typeof c.ocrLabel!=='string'||!/^[a-z]+(?: [a-z]+)?$/.test(c.ocrLabel)||!Array.isArray(c.digitalLabels)||c.digitalLabels.length<1||c.digitalLabels.length>8)fail()
+   const digitalLabels=(c.digitalLabels as unknown[]).map(label=>{
+     if(typeof label!=='string'||label.length>40||!/^[a-z][a-z0-9 .()]*$/.test(label)||label.trim()!==label||label.includes('  ')||aliases.has(label))return fail() as never
+     aliases.add(label);return label
+   })
+   if(!digitalLabels.includes(c.ocrLabel as string))fail()
+   return Object.freeze({id:bankColumnIds[i]!,ocrLabel:c.ocrLabel as string,digitalLabels:Object.freeze(digitalLabels)})
+ })
+ const s=object(root.scanned,[...bankPresetIds,'landscapeRatio'])
+ if(typeof s.landscapeRatio!=='number'||!Number.isFinite(s.landscapeRatio)||s.landscapeRatio<1||s.landscapeRatio>2)fail()
+ const presets=Object.fromEntries(bankPresetIds.map(id=>{
+   const p=object(s[id],['top','bottom','edges']),top=p.top,bottom=p.bottom
+   if(typeof top!=='number'||typeof bottom!=='number'||!Number.isSafeInteger(top)||!Number.isSafeInteger(bottom)||top<0||bottom>1000||top>=bottom||!Array.isArray(p.edges)||p.edges.length!==8) return fail() as never
+   const edges=p.edges as number[]
+   if(edges[0]!==0||edges[7]!==1000||edges.some((e,i)=>!Number.isSafeInteger(e)||e<0||e>1000||(i>0&&e<=edges[i-1]!)))fail()
+   return [id,Object.freeze({top,bottom,edges:Object.freeze([...edges])})] as const
+ })) as Record<BankPresetId,FinacleLayout>
+ return Object.freeze({id:'finacle-seven-column-v1' as const,purposes,summary:Object.freeze(summary),columns:Object.freeze(columns),presets:Object.freeze(presets),landscapeRatio:s.landscapeRatio as number})
+}
+export const FINACLE_ADAPTER=compileFinacleAdapter(bankAdapterSource)
+export function finacleScannedLayout(kind:BankPresetId):FinacleLayout{
+ if(!Object.hasOwn(FINACLE_ADAPTER.presets,kind))throw Error('FINACLE_LAYOUT')
+ return FINACLE_ADAPTER.presets[kind]
+}
+export function finacleInitialScannedLayout(index:number,width:number,height:number):FinacleLayout{
+ if(!Number.isSafeInteger(index)||index<0||index>=20||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096)throw Error('FINACLE_LAYOUT')
+ return finacleScannedLayout(index===0?'first':width>height*FINACLE_ADAPTER.landscapeRatio?'continuation':'portraitContinuation')
 }
 export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):number|null{
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096)return null
- const names=['withdrawal','deposit','balance','narrative'],matches=names.map(()=>[] as {x:number;y:number;bottom:number}[])
+ const names=FINACLE_ADAPTER.columns.slice(3).map(c=>c.ocrLabel),matches=names.map(()=>[] as {x:number;y:number;bottom:number}[])
  const lines=tsv.split(/\r?\n/);if(lines.length>5001)return null
  for(const line of lines){
    const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
@@ -1058,14 +1193,63 @@ export function suggestFinacleHeaderTop(tsv:string,width:number,height:number):n
  }
  return bands.length===1?bands[0]!:null
 }
+// Advisory column boundaries from one unambiguous seven-label OCR header.
+// Exact labels only; no inferred missing columns, physical grid or financial facts.
+export function suggestFinacleColumnLayout(tsv:string,width:number,height:number,bottom:number,tilt=0):FinacleLayout|null{
+ if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isSafeInteger(bottom)||bottom<1||bottom>1000||!Number.isFinite(tilt)||Math.abs(tilt)>3)return null
+ type Word={left:number;right:number;top:number;bottom:number;center:number;label:string}
+ const words:Word[]=[],slope=Math.tan(tilt*Math.PI/180)
+ const lines=tsv.trimEnd().split(/\r?\n/);if(lines.length>5001)return null
+ for(const line of lines){
+   const p=line.split('\t');if(p.length!==12||p[0]!=='5'||p[1]!=='1')continue
+   const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<60||confidence>100)continue
+   const label=p[11]!.trim().toLowerCase().replace(/\s+/g,' ')
+   if(!label||label.length>120)continue
+   words.push({left:x,right:x+w,top:y,bottom:y+h,center:y+h/2-slope*(x+w/2-width/2),label})
+   if(words.length>2000)return null
+ }
+ const labels=FINACLE_ADAPTER.columns.map(c=>c.ocrLabel)
+ const anchors=words.filter(w=>w.label===labels[0]||w.label===labels[0]!.split(' ')[0])
+ if(!anchors.length||anchors.length>12)return null
+ const candidates:FinacleLayout[]=[]
+ for(const anchor of anchors){
+   const band=words.filter(w=>Math.abs(w.center-anchor.center)<=Math.min(w.bottom-w.top,anchor.bottom-anchor.top)*.6).sort((a,b)=>a.left-b.left)
+   const groups:{left:number;right:number;bottom:number}[]=[]
+   let cursor=0
+   for(const label of labels){
+     const first=band[cursor];if(!first)break
+     let end=first
+     if(first.label===label)cursor++
+     else if(band[cursor+1]&&first.label+' '+band[cursor+1]!.label===label&&first.right<=band[cursor+1]!.left){end=band[cursor+1]!;cursor+=2}
+     else break
+     groups.push({left:first.left,right:end.right,bottom:Math.max(first.bottom,end.bottom)})
+   }
+   if(groups.length!==7||cursor!==band.length||groups.some((g,i)=>i>0&&g.left-groups[i-1]!.right<width*.008))continue
+   const top=Math.ceil(Math.max(...groups.map(g=>g.bottom))*1000/height)
+   const edges=[0,...groups.slice(1).map((g,i)=>Math.round((g.left+groups[i]!.right)*500/width)),1000]
+   if(top>=bottom||edges.some((e,i)=>i>0&&e-edges[i-1]!<20))continue
+   const layout={top,bottom,edges,rowTiltDegrees:tilt}
+   // Require actual body observations without crossing any proposed boundary.
+   // This only tests recognized geometry, never source completeness.
+   try{
+     const projected=extractFinaclePageLines(tsv,width,height,1,layout)
+     if(!projected.unplaced.length&&projected.fragments.some(f=>f.cells[0]&&f.cells[1]&&f.cells[5]&&f.cells[6]))candidates.push(layout)
+   }catch{}
+ }
+ return candidates.length===1?candidates[0]!:null
+}
 export function extractFinaclePageLines(tsv:string,width:number,height:number,page:number,layout:FinacleLayout){
  if(typeof tsv!=='string'||tsv.length>1_000_000||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>4096||height>4096||!Number.isInteger(page)||page<1||page>20)throw Error('FINACLE_GEOMETRY_LIMIT')
  const {top,bottom,edges}=layout
+ const tilt=layout.rowTiltDegrees??0
+ if(typeof tilt!=='number'||!Number.isFinite(tilt)||Math.abs(tilt)>3||Math.abs(tilt*10-Math.round(tilt*10))>1e-8)throw Error('FINACLE_ROW_TILT')
+ const slope=Math.tan(tilt*Math.PI/180)
  if(!Number.isInteger(top)||!Number.isInteger(bottom)||top<0||bottom>1000||top>=bottom||edges.length!==8||edges.some((n,i)=>!Number.isInteger(n)||n<0||n>1000||(i>0&&n<=edges[i-1]!)))throw Error('FINACLE_LAYOUT')
  const lines=tsv.replace(/(?:\r?\n)+$/,'').split(/\r?\n/)
  if(lines[0]==='level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext')lines.shift()
  if(lines.length>5000)throw Error('FINACLE_GEOMETRY_LIMIT')
- type Word={x:number;y:number;h:number;text:string;column:number}
+ type Word={x:number;y:number;h:number;top:number;w:number;text:string;column:number;confidence:number}
  const words:Word[]=[],unplaced:string[]=[]
  for(const line of lines){
    const p=line.split('\t')
@@ -1073,11 +1257,12 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    if(p[0]!=='5')continue
    const [x,y,w,h,confidence]=p.slice(6,11).map(Number) as [number,number,number,number,number]
    const value=p[11]!.trim()
-   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!Number.isFinite(confidence)||confidence<0||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_GEOMETRY_WORD')
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||!/^\d+(?:\.\d+)?$/.test(p[10]!)||!Number.isFinite(confidence)||confidence<0||confidence>100||!value||value.length>120||/[\u0000-\u001f\u007f]/u.test(value))throw Error('FINACLE_GEOMETRY_WORD')
    if((y+h)*1000<=top*height||y*1000>=bottom*height)continue
    const column=edges.slice(1).findIndex((end,i)=>x*1000>=edges[i]!*width&&(x+w)*1000<=end*width)
    if(column<0||y*1000<top*height||(y+h)*1000>bottom*height){unplaced.push(value);continue}
-   words.push({x,y:y+h/2,h,text:value,column})
+   // Adjust row grouping only; original word bounds, column and text remain unchanged.
+   words.push({x,y:y+h/2-slope*(x+w/2-width/2),h,top:y,w,text:value,column,confidence})
    if(words.length>2000)throw Error('FINACLE_GEOMETRY_LIMIT')
  }
  words.sort((a,b)=>a.y-b.y||a.x-b.x)
@@ -1089,7 +1274,145 @@ export function extractFinaclePageLines(tsv:string,width:number,height:number,pa
    else groups.push({anchor:word,words:[word]})
  }
  const fragments:FinacleLine[]=groups.map(g=>({page,cells:Array.from({length:7},(_,i)=>g.words.filter(w=>w.column===i).sort((a,b)=>a.x-b.x).map(w=>w.text).join(' '))}))
- return {fragments,unplaced}
+ const minimumScores=groups.map(g=>{
+   const scores=Array<number|null>(7).fill(null)
+   for(const word of g.words)scores[word.column]=Math.min(scores[word.column]??100,word.confidence)
+   return Object.freeze(scores)
+ })
+ const regions=groups.map(g=>Array.from({length:7},(_,column)=>{
+   const cell=g.words.filter(w=>w.column===column)
+   if(!cell.length)return null
+   const left=Math.min(...cell.map(w=>w.x)),top=Math.min(...cell.map(w=>w.top)),right=Math.max(...cell.map(w=>w.x+w.w)),bottom=Math.max(...cell.map(w=>w.top+w.h))
+   // Tight source-word bounds only: do not consume neighboring rows or columns.
+   const rectangle={left,top,width:right-left,height:bottom-top}
+   const overlaps=words.some(w=>!cell.includes(w)&&w.x<right&&w.x+w.w>left&&w.top<bottom&&w.top+w.h>top)
+   return overlaps?null:Object.freeze(rectangle)
+ }))
+ return {fragments,unplaced,regions,minimumScores:Object.freeze(minimumScores)}
+}
+
+// Keep immutable observations separate from editable fragments. The digital
+// adapter uses a synthetic TSV sentinel, which must never become an OCR score.
+export type BankPage={initial?:readonly BankObservation[];name:string;digest:string;preview:string;recognition?:'pdf-text'|'ocr';tsv:string;width:number;height:number;top:number;bottom:number;edges:string;headerTop:number|null;rowTiltDegrees?:number;tiltSuggestion?:number|null;sourceBlob?:Blob;originalTsv?:string;retryNotice?:string;unplaced:string[]}
+type PrintedCells=readonly (CellRegion|null)[]
+export type BankObservation=Readonly<{regions?:PrintedCells;page:number;line:number;cells:readonly string[];scores:readonly (number|null)[]|null}>
+export function bankObservations(fragments:readonly FinacleLine[],scores:readonly (readonly (number|null)[])[]|null,regions?:readonly PrintedCells[]){
+ if(regions&&regions.length!==fragments.length)throw Error('FINACLE_REGION_SHAPE')
+ if(scores!==null&&scores.length!==fragments.length)throw Error('FINACLE_SCORE_SHAPE')
+ return Object.freeze(fragments.map((fragment,i)=>{
+   const values=scores?.[i]
+   if(fragment.cells.length!==7||(scores!==null&&(!values||values.length!==7||fragment.cells.some((text,j)=>{
+     const score=values[j]
+     return text.trim()?typeof score!=='number'||!Number.isFinite(score)||score<0||score>100:score!==null
+   }))))throw Error('FINACLE_SCORE_SHAPE')
+   const rects=regions?.[i]
+   if(regions&&(!rects||rects.length!==7))throw Error('FINACLE_REGION_SHAPE')
+   const bounds=rects?.map((r,column)=>{
+     if(r===null)return null
+     if(!fragment.cells[column]||![r.left,r.top,r.width,r.height].every(Number.isSafeInteger)||r.left<0||r.top<0||r.width<1||r.height<1||r.left+r.width>4096||r.top+r.height>4096)throw Error('FINACLE_REGION_SHAPE')
+     return Object.freeze({...r})
+   })
+   return Object.freeze({...(bounds?{regions:Object.freeze(bounds)}:{}),page:fragment.page,line:i+1,cells:Object.freeze([...fragment.cells]),scores:values?Object.freeze([...values]):null})
+ }))
+}
+// Bound the review shortlist independently of document size. Preserve page
+// order on ties. A low score suggests inspection and never changes a value.
+export function bankReviewTargets(lines:readonly (FinacleLine&{observed?:BankObservation})[]){
+ const targets:{line:number;column:number;score:number}[]=[]
+ for(const [index,line] of lines.entries()){
+   const original=line.observed
+   if(!original?.scores||original.page!==line.page)continue
+   for(const column of [0,1,3,4,5]){
+     const score=original.scores[column]
+     if(score==null||original.cells[column]!==line.cells[column])continue
+     const position=targets.findIndex(t=>t.score>score)
+     if(position<0&&targets.length===5)continue
+     targets.splice(position<0?targets.length:position,0,{line:index+1,column,score})
+     if(targets.length>5)targets.pop()
+   }
+ }
+ return targets
+}
+// Only reread existing observed money cells on an unchanged original projection.
+// A blank or edited row has no trustworthy region; never infer its position.
+export function finacleNumericRegion(tsv:string,width:number,height:number,page:number,layout:FinacleLayout,lines:readonly FinacleLine[],row:number,column:number):CellRegion|null{
+ if(![3,4,5].includes(column))return null
+ return originalBankRegion(tsv,width,height,page,layout,lines,row,column)
+}
+export function originalBankRegion(tsv:string,width:number,height:number,page:number,layout:FinacleLayout,lines:readonly FinacleLine[],row:number,column:number):CellRegion|null{
+ if(!Number.isSafeInteger(column)||column<0||column>6||!Number.isSafeInteger(row)||row<0||row>=lines.length)return null
+ const projected=extractFinaclePageLines(tsv,width,height,page,layout)
+ if(projected.unplaced.length||JSON.stringify(projected.fragments)!==JSON.stringify(lines))return null
+ return projected.regions[row]?.[column]??null
+}
+export function bankFieldAlternative(previous:string,raw:string,column:number){
+ if([3,4,5].includes(column))return finacleNumericAlternative(previous,raw,column)
+ if(![0,1,2,6].includes(column)||!previous.trim()||typeof raw!=='string'||raw.length>120)return null
+ const value=raw.trim().normalize('NFC')
+ if(!value||/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufffd]/u.test(value)||value===previous.trim().normalize('NFC'))return null
+ if(column<2){
+   if(!/^\d{2}[-/]\d{2}[-/]20\d{2}$/.test(digits(value)))return null
+   let date:string
+   try{date=finacleDate(value)}catch{return null}
+   try{if(date===finacleDate(previous))return null}catch{/* A malformed date may have a valid alternative. */}
+ }else if(!/[\p{L}\p{N}]/u.test(value))return null
+ return value
+}
+// View only original coordinates. Padding is for comparison, never OCR.
+export function bankFieldView(observation:BankObservation,column:number,width:number,height:number,wholeLine=false){
+ const cell=observation.regions?.[column]
+ if(!cell||!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width>4096||height>4096||cell.left+cell.width>width||cell.top+cell.height>height)return null
+ const margin=Math.max(6,Math.ceil(cell.height*.65))
+ const left=wholeLine?0:Math.max(0,cell.left-2*margin),top=Math.max(0,cell.top-margin)
+ const right=wholeLine?width:Math.min(width,cell.left+cell.width+2*margin),bottom=Math.min(height,cell.top+cell.height+margin)
+ return {cell,box:[left,top,right-left,bottom-top].join(' ')}
+}
+export function finacleNumericAlternative(previous:string,raw:string,column:number):string|null{
+ if(![3,4,5].includes(column)||typeof raw!=='string'||raw.length>120)return null
+ const value=raw.trim().replace(/[ \t]+/g,' ')
+ if(!value||/[\u0000-\u001f\u007f]/.test(value)||value===previous.trim())return null
+ const side=column===3?'Dr':'Cr'
+ try{
+   const amount=finacleCreditAmount(value,side)
+   if(column!==5&&amount===0)return null
+   // Same monetary fact with cosmetic formatting differences is not an alternative.
+   try{if(finacleCreditAmount(previous,side)===amount)return null}catch{}
+   return value
+ }catch{return null}
+}
+// Compare two observed transcriptions without treating either as truth.
+// Positions are comparable only when unique nonempty row anchors agree.
+// This deliberately abstains for split/wrapped or rearranged fragments.
+export function compareFinacleCandidates(previous:readonly FinacleLine[],candidate:readonly FinacleLine[]){
+ const validate=(lines:readonly FinacleLine[])=>{
+   if(lines.length>8000||lines.some(l=>!Number.isSafeInteger(l.page)||l.page<1||l.page>20||l.cells.length!==7||l.cells.some(c=>typeof c!=='string'||c.length>500)))throw Error('FINACLE_CANDIDATE_LIMIT')
+ }
+ validate(previous);validate(candidate)
+ const metrics=(lines:readonly FinacleLine[])=>{
+   let occupied=0,valid=0
+   for(const l of lines)for(const col of [3,4,5]){
+     const value=l.cells[col]!.trim();if(!value)continue
+     occupied++
+     try{const n=finacleCreditAmount(value,col===3?'Dr':'Cr');if(col===5||n>0)valid++}catch{}
+   }
+   return Object.freeze({rows:lines.length,occupied,valid})
+ }
+ const anchor=(l:FinacleLine)=>l.cells[0]!.trim()&&l.cells[1]!.trim()&&l.cells[6]!.trim()?JSON.stringify([l.page,l.cells[0],l.cells[1],l.cells[6]]):null
+ const a=previous.map(anchor),b=candidate.map(anchor)
+ const aligned=a.length===b.length&&a.length>0&&a.every((key,i)=>key!==null&&key===b[i])&&new Set(a).size===a.length
+ const differences:{line:number;column:number;before:string;after:string}[]=[]
+ let changed=0
+ if(aligned)for(let i=0;i<previous.length;i++)for(let col=0;col<7;col++){
+   const before=previous[i]!.cells[col]!,after=candidate[i]!.cells[col]!
+   if(before!==after){changed++;if(differences.length<8)differences.push(Object.freeze({line:i+1,column:col,before,after}))}
+ }
+ return Object.freeze({previous:metrics(previous),candidate:metrics(candidate),aligned,changed:aligned?changed:null,differences:Object.freeze(differences)})
+}
+export function describeFinacleComparison(previous:readonly FinacleLine[],candidate:readonly FinacleLine[]){
+ const c=compareFinacleCandidates(previous,candidate),a=c.previous,b=c.candidate
+ const summary='Previous → retry: '+a.rows+' → '+b.rows+' fragments; syntactically valid money fields '+a.valid+'/'+a.occupied+' → '+b.valid+'/'+b.occupied+'. '
+ const columns=['Ledger date','Value date','Instrument','Withdrawal','Deposit','Balance','Narrative']
+ return summary+(c.aligned?c.changed+' changed cells'+(c.differences.length?': '+c.differences.map(d=>'line '+d.line+' '+columns[d.column]+' '+JSON.stringify(d.before.slice(0,80))+' → '+JSON.stringify(d.after.slice(0,80))).join('; '):'')+(c.changed!>c.differences.length?' (first 8 shown)':'')+'.':'Row anchors differ or are ambiguous; no cell-by-cell pairing.')+' Syntax is not accuracy; verify against the original source.'
 }
 function finacleDate(raw:string){
  const value=digits(raw).replace(/\s+/g,'')
@@ -1105,6 +1428,16 @@ export function finacleCreditAmount(raw:string,side:'Cr'|'Dr',blank=false){
  if(!m||m[2]!.toLowerCase()!==side.toLowerCase()||!/\.\d{2}$/.test(m[1]!))throw Error('FINACLE_AMOUNT')
  return asrlmTotal(m[1]!)
 }
+type SourceSpan=Readonly<{firstLine:number;lastLine:number}>
+type SourceCell=Readonly<{line:number;column:number}>
+class BankFieldError extends Error{
+ readonly cell:SourceCell
+ constructor(message:string,cell:SourceCell){super(message);this.cell=cell}
+}
+function observationCell(lines:readonly FinacleLine[],span:SourceSpan,column:number):SourceCell{
+ for(let n=span.firstLine;n<=span.lastLine;n++)if(lines[n-1]?.cells[column]?.trim())return {line:n,column}
+ return {line:span.firstLine,column}
+}
 // Only a new day/month prefix begins a new row. Year-only continuations
 // may extend a pending date; amount fields may never be concatenated.
 export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount:number){
@@ -1114,13 +1447,29 @@ export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount
  function finish(){
    if(!pending)return
    const {cells,start,end}=pending
+   let column=0
    try{
      const [ledger,value,instrument,withdrawal,deposit,balance,narrative]=cells as [string,string,string,string,string,string,string]
-     const row={ledgerDate:finacleDate(ledger),valueDate:finacleDate(value),instrument:instrument||null,narrative,withdrawalPaise:finacleCreditAmount(withdrawal,'Dr',true),depositPaise:finacleCreditAmount(deposit,'Cr',true),balancePaise:finacleCreditAmount(balance,'Cr'),sourcePageStart:start,sourcePageEnd:end}
+     const ledgerDate=finacleDate(ledger)
+     column=1
+     const valueDate=finacleDate(value)
+     column=3
+     const withdrawalPaise=finacleCreditAmount(withdrawal,'Dr',true)
+     column=4
+     const depositPaise=finacleCreditAmount(deposit,'Cr',true)
+     column=5
+     const balancePaise=finacleCreditAmount(balance,'Cr')
+     const row={ledgerDate,valueDate,instrument:instrument||null,narrative,withdrawalPaise,depositPaise,balancePaise,sourcePageStart:start,sourcePageEnd:end}
+     column=!narrative.trim()?6:3
      if(!narrative.trim()||((row.withdrawalPaise>0)===(row.depositPaise>0)))throw Error('FINACLE_ROW_FIELDS')
+     column=-1
      rows.push(Object.freeze(row));spans.push(Object.freeze({firstLine:pending.firstLine,lastLine:pending.lastLine}))
      if(rows.length>FINACLE_BANK_ROW_LIMIT)throw Error('FINACLE_LINE_LIMIT')
-   }catch(e){throw Error('Source pages '+start+'–'+end+', lines '+pending.firstLine+'–'+pending.lastLine+', transaction '+(rows.length+1)+': '+(e instanceof Error?e.message:'FINACLE_ROW'))}
+   }catch(e){
+     const message='Source pages '+start+'–'+end+', lines '+pending.firstLine+'–'+pending.lastLine+', transaction '+(rows.length+1)+': '+(e instanceof Error?e.message:'FINACLE_ROW')
+     if(column<0)throw Error(message)
+     throw new BankFieldError(message,observationCell(lines,pending,column))
+   }
    pending=null
  }
  for(const [index,line] of lines.entries()){
@@ -1161,14 +1510,20 @@ export function assembleFinacleLineReview(lines:readonly FinacleLine[],pageCount
 export function assembleFinacleLines(lines:readonly FinacleLine[],pageCount:number){return assembleFinacleLineReview(lines,pageCount).rows}
 
 
-// Descriptive labels only: no inference of savings, loans, income or expense.
+// Match the complete normalized narrative and require the bank direction.
+// Unknown, reversed and mixed descriptions retain a neutral movement label.
+export function finaclePurpose(row:FinacleBankRow){
+ if(!Number.isSafeInteger(row.depositPaise)||!Number.isSafeInteger(row.withdrawalPaise))throw Error('FINACLE_ROW_AMOUNT')
+ const side=row.depositPaise>0&&row.withdrawalPaise===0?'receipt':row.withdrawalPaise>0&&row.depositPaise===0?'payment':null
+ if(!side)throw Error('FINACLE_ROW_AMOUNT')
+ const id=FINACLE_ADAPTER.purposes[narrativeKey(row.narrative)]
+ return id&&bankPurposeLabels[id].side===side?id:null
+}
 export function finacleParticularsSuggestion(row:FinacleBankRow,language:'en'|'as'){
- if(row.depositPaise>0&&row.withdrawalPaise===0){
-   if(/(?:\binterest\b|\bint\s*\.\s*pd\s*:)/i.test(row.narrative))return language==='as'?'বেংকৰ সুত (বিৱৰণ অনুসৰি)':'Bank interest (as narrated)'
-   return language==='as'?'বেংকত জমা':'Bank deposit'
- }
- if(row.withdrawalPaise>0&&row.depositPaise===0)return language==='as'?'বেংকৰ পৰা উলিওৱা':'Bank withdrawal'
- throw Error('FINACLE_ROW_AMOUNT')
+ const id=finaclePurpose(row)
+ if(id)return bankPurposeLabels[id][language]
+ if(row.depositPaise>0)return language==='as'?'বেংকত জমা':'Bank deposit'
+ return language==='as'?'বেংকৰ পৰা উলিওৱা':'Bank withdrawal'
 }
 export type FinacleParticulars=Readonly<Record<number,string>>
 export function validateFinacleParticulars(value:string){
@@ -1334,28 +1689,51 @@ export function looksLikeFinacleStatement(tsv:string){
 
 // Annual bank-only report policy v1. Reporting boundaries and source coverage
 // are independent: neither transaction dates nor a balanced ledger prove coverage.
-export type FinacleAnnualPolicy=Readonly<{version:1;weekEnds:readonly number[];weekNames:Readonly<Record<'en'|'as',readonly string[]>>;weekSuffix:Readonly<Record<'en'|'as',Readonly<Record<AsrlmSide,string>>>>}>
+export type FinacleAnnualPolicy=Readonly<{version:1;monthNames?:Readonly<Record<'en'|'as',readonly string[]>>;weekEnds:readonly number[];weekNames:Readonly<Record<'en'|'as',readonly string[]>>;weekSuffix:Readonly<Record<'en'|'as',Readonly<Record<AsrlmSide,string>>>>}>
 export const FINACLE_ANNUAL_POLICY:FinacleAnnualPolicy=Object.freeze({
  version:1,weekEnds:Object.freeze([7,14,21,28,31]),
  weekNames:Object.freeze({en:Object.freeze(['First','Second','Third','Fourth','Fifth']),as:Object.freeze(['প্ৰথম','দ্বিতীয়','তৃতীয়','চতুৰ্থ','পঞ্চম'])}),
  weekSuffix:Object.freeze({en:Object.freeze({receipt:' weekly receipts',payment:' weekly payments'}),as:Object.freeze({receipt:' সাপ্তাহিক জমা',payment:' সাপ্তাহিক খৰচ'})})
 })
 export function compileFinacleAnnualPolicy(input:unknown):FinacleAnnualPolicy{
- const r=obj(input,['version','weekEnds','weekNames','weekSuffix'])
+ const hasMonths=!!input&&typeof input==='object'&&Object.hasOwn(input,'monthNames')
+ const r=obj(input,['version','weekEnds','weekNames','weekSuffix',...(hasMonths?['monthNames']:[])])
  // Weekly intervals are fixed in this revision; configuration changes labels,
  // not accounting dates or the established 1–7, 8–14, ... grouping contract.
  const ends=r.weekEnds
  if(r.version!==1||!Array.isArray(ends)||ends.length!==5||[7,14,21,28,31].some((v,i)=>ends[i]!==v))return fail()
  const names=obj(r.weekNames,['en','as']),suffixes=obj(r.weekSuffix,['en','as'])
- const compileNames=(lang:'en'|'as')=>{
-   const values=names[lang]
-   if(!Array.isArray(values)||values.length!==5)return fail()
+ const compileNames=(values:unknown,count:number)=>{
+   if(!Array.isArray(values)||values.length!==count)return fail()
    const out=Array.from(values,v=>label(v))
-   if(new Set(out.map(aliasKey)).size!==5)return fail()
+   if(new Set(out.map(aliasKey)).size!==count)return fail()
    return Object.freeze(out)
  }
+ const months=hasMonths?obj(r.monthNames,['en','as']):null
+ const monthNames=months?Object.freeze({en:compileNames(months.en,12),as:compileNames(months.as,12)}):undefined
  const compileSuffix=(lang:'en'|'as')=>{const v=obj(suffixes[lang],['receipt','payment']);return Object.freeze({receipt:label(v.receipt),payment:label(v.payment)})}
- return Object.freeze({version:1,weekEnds:FINACLE_ANNUAL_POLICY.weekEnds,weekNames:Object.freeze({en:compileNames('en'),as:compileNames('as')}),weekSuffix:Object.freeze({en:compileSuffix('en'),as:compileSuffix('as')})})
+ return Object.freeze({version:1,...(monthNames?{monthNames}:{}),weekEnds:FINACLE_ANNUAL_POLICY.weekEnds,weekNames:Object.freeze({en:compileNames(names.en,5),as:compileNames(names.as,5)}),weekSuffix:Object.freeze({en:compileSuffix('en'),as:compileSuffix('as')})})
+}
+// Month keys remain the stable identifiers, even when labels are customized.
+export function registerMonthLabel(format:AsrlmFormat,month:string,language:'en'|'as'){
+ if(!/^20\d\d-(0[1-9]|1[012])$/.test(month))throw Error('FINACLE_ANNUAL_PERIOD')
+ const name=format.annual.monthNames?.[language][Number(month.slice(5))-1]
+ return name?name+' · '+month:month
+}
+export function registerHeadings(config:BookConfig,headers:readonly string[],side:AsrlmSide,language:'en'|'as'){
+ if(headers.length!==9)throw Error('FINACLE_REGISTER_COLUMNS')
+ return Object.freeze(headers.map((h,i)=>i===3?config.register.sides[side].reference[language]:h))
+}
+// Only generated dates and amount cells change script. Descriptions (including
+// source narratives), references, folios and all source evidence stay verbatim.
+export function registerDigits(text:string,numerals:'latin'|'as'){
+ return numerals==='as'?text.replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]!):text
+}
+export function registerRows(rows:readonly (readonly string[])[],numerals:'latin'|'as'){
+ if(numerals!=='latin'&&numerals!=='as')throw Error('FINACLE_REGISTER_NUMERALS')
+ if(rows.some(row=>row.length!==9))throw Error('FINACLE_REGISTER_COLUMNS')
+ if(numerals==='latin')return rows
+ return Object.freeze(rows.map(row=>Object.freeze(row.map((s,i)=>i===0||i>=4?registerDigits(s,numerals):s))))
 }
 export type FinacleAnnualPeriod=Readonly<{startMonth:string;coverageStart:string;coverageEnd:string;coverageConfirmed:boolean}>
 export type FinacleCoverage='covered'|'partial'|'uncovered'
@@ -1366,8 +1744,21 @@ function annualDate(s:string){
  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)throw Error('FINACLE_ANNUAL_DATE')
  return s
 }
+function statementCoverage(start:string,end:string,first:string,last:string):FinacleCoverage{
+ return end<first||start>last?'uncovered':start<=first&&end>=last?'covered':'partial'
+}
 function annualSum(a:number,b:number){
  const n=a+b;if(!Number.isSafeInteger(n)||n<0)throw Error('FINACLE_ANNUAL_TOTAL_BOUNDS');return n
+}
+// Optional weekday comparison only. Never create, shift or infer a meeting.
+export function plannedMeeting(begin:string,finish:string,weekday:number|null){
+ if(weekday===null)return null
+ if(!Number.isInteger(weekday)||weekday<0||weekday>6)throw Error('FINACLE_MEETING_WEEKDAY')
+ const first=new Date(annualDate(begin)+'T00:00:00Z')
+ const last=new Date(annualDate(finish)+'T00:00:00Z')
+ if(finish<begin||last.getTime()-first.getTime()>6*86400000||begin.slice(0,7)!==finish.slice(0,7))throw Error('FINACLE_MEETING_RANGE')
+ first.setUTCDate(first.getUTCDate()+(weekday-first.getUTCDay()+7)%7)
+ return first<=last?first.toISOString().slice(0,10):null
 }
 export function finacleAnnualDraft(statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean){
  if(reviewed!==true||period.coverageConfirmed!==true)throw Error('FINACLE_ANNUAL_REVIEW_REQUIRED')
@@ -1384,7 +1775,7 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    const first=new Date(Date.UTC(year,offset+index,1)).toISOString().slice(0,10)
    const last=new Date(Date.UTC(year,offset+index+1,0)).toISOString().slice(0,10)
    const month=first.slice(0,7),days=Number(last.slice(8))
-   const coverage:FinacleCoverage=end<first||start>last?'uncovered':start<=first&&end>=last?'covered':'partial'
+   const coverage=statementCoverage(start,end,first,last)
    const rows=transactions.filter(t=>t.ledgerDate>=first&&t.ledgerDate<=last)
    let credits=0,debits=0
    for(const t of rows){credits=annualSum(credits,t.depositPaise);debits=annualSum(debits,t.withdrawalPaise)}
@@ -1395,21 +1786,59 @@ export function finacleAnnualDraft(statement:FinacleBankStatement,period:Finacle
    // total is not a complete-month total. No value is inferred for cash.
    const observed=coverage==='uncovered'?null:rows.at(-1)?.balancePaise??balanceBefore(first)
    if(opening!==null&&closing!==null&&annualSum(opening,credits)!==annualSum(closing,debits))throw Error('FINACLE_ANNUAL_MONTH_BALANCE')
+   let carry=balanceBefore(first)
    const weeks=FINACLE_ANNUAL_POLICY.weekEnds.flatMap((limit,i)=>{
      const from=i*7+1;if(from>days)return []
      const to=Math.min(limit,days)
-     return [Object.freeze({week:i+1,from,to,transactions:Object.freeze(rows.filter(t=>Number(t.ledgerDate.slice(8))>=from&&Number(t.ledgerDate.slice(8))<=to))})]
+     const begin=month+'-'+String(from).padStart(2,'0'),finish=month+'-'+String(to).padStart(2,'0')
+     const status=statementCoverage(start,end,begin,finish)
+     const weekly=rows.filter(t=>t.ledgerDate>=begin&&t.ledgerDate<=finish)
+     const deposits=weekly.reduce((n,t)=>annualSum(n,t.depositPaise),0)
+     const withdrawals=weekly.reduce((n,t)=>annualSum(n,t.withdrawalPaise),0)
+     const before=carry
+     carry=weekly.at(-1)?.balancePaise??before
+     if(annualSum(before,deposits)!==annualSum(carry,withdrawals))throw Error('FINACLE_WEEK_BALANCE')
+     // A partial interval may establish just one of its two boundary balances.
+     return [Object.freeze({week:i+1,from,to,begin,finish,coverage:status,transactions:Object.freeze(weekly),
+       openingBankPaise:status!=='uncovered'&&start<=begin?before:null,
+       closingBankPaise:status!=='uncovered'&&end>=finish?carry:null,
+       depositPaise:status==='uncovered'?null:deposits,withdrawalPaise:status==='uncovered'?null:withdrawals})]
    })
    return Object.freeze({month,first,last,coverage,openingBankPaise:opening,closingBankPaise:closing,lastObservedBankPaise:observed,
      depositPaise:coverage==='uncovered'?null:credits,withdrawalPaise:coverage==='uncovered'?null:debits,
      cashOpeningPaise:null,cashClosingPaise:null,weeks:Object.freeze(weeks),transactionCount:rows.length})
  })
- return Object.freeze({period:Object.freeze({...period}),sourceSha256:draft.sourceSha256,months:Object.freeze(months),
+ const covered=months.filter(m=>m.coverage==='covered').length
+ const partial=months.filter(m=>m.coverage==='partial').length
+ const coverage=Object.freeze({covered,partial,uncovered:12-covered-partial,
+   excludedCount:draft.transactionCount-count,excludedDeposits:draft.depositPaise-deposits,excludedWithdrawals:draft.withdrawalPaise-withdrawals})
+ return Object.freeze({period:Object.freeze({...period}),sourceSha256:draft.sourceSha256,pdfPages:draft.pdfPages,months:Object.freeze(months),coverage,
    depositPaise:deposits,withdrawalPaise:withdrawals,transactionCount:count,postingAuthorized:false as const,completeCashBook:false as const})
 }
+export function annualScopeLabel(draft:ReturnType<typeof finacleAnnualDraft>,language:'as'|'en',numerals:'latin'|'as'){
+ const c=draft.coverage
+ const amount=(n:number)=>'₹'+Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0')
+ const range=draft.months[0]!.first+' – '+draft.months[11]!.last
+ const coverage=language==='as'
+   ?'বেংক বিবৃতিৰ মাহ · সম্পূৰ্ণ '+c.covered+' · আংশিক '+c.partial+' · তথ্য নাই '+c.uncovered
+   :'Bank statement months · Full '+c.covered+' · Partial '+c.partial+' · Uncovered '+c.uncovered
+ const included=language==='as'?'বছৰটোৰ নথিভুক্ত লেনদেন ':'Recorded transactions in year '
+ const excluded=language==='as'?'বছৰটোৰ বাহিৰৰ লেনদেন ':'Transactions outside this year '
+ const totals=(count:number,credit:number,debit:number)=>count+' (Cr '+amount(credit)+', Dr '+amount(debit)+')'
+ return registerDigits(range+' · '+coverage+'. '+included+totals(draft.transactionCount,draft.depositPaise,draft.withdrawalPaise)+'.'+
+   (c.excludedCount?' '+excluded+totals(c.excludedCount,c.excludedDeposits,c.excludedWithdrawals)+'.':''),numerals)
+}
 export type FinacleAnnualPage=Readonly<{month:string;side:AsrlmSide;part:number;parts:number;coverage:FinacleCoverage;headings:readonly string[];rows:readonly (readonly string[])[]}>
+// Select complete logical sheets, including every continuation of a side.
+export function selectAnnualSheets(pages:readonly FinacleAnnualPage[],month:string|null,side:AsrlmSide|'both'){
+ if(side!=='both'&&side!=='receipt'&&side!=='payment')throw Error('FINACLE_EXPORT_SIDE')
+ const selected=pages.filter(p=>(month===null||month===p.month)&&(side==='both'||side===p.side))
+ if(!selected.length)throw Error('FINACLE_EXPORT_SELECTION')
+ return selected
+}
 export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankStatement,period:FinacleAnnualPeriod,reviewed:boolean,language:'en'|'as'='en',particulars:FinacleParticulars={},supplement?:FinacleCashSupplement){
  const draft=finacleAnnualDraft(statement,period,reviewed),cash=supplement?projectFinacleCashSupplement(statement,period,reviewed,supplement):null
+ if(!cash&&draft.coverage.uncovered===12)throw Error(language==='as'?'বেংক বিবৃতিৰ তাৰিখৰ সৈতে মিলা প্ৰতিবেদন বৰ্ষ বাছক।':'Choose a reporting year that overlaps the statement dates.')
  const contra=new Map(cash?.movements.filter(m=>m.kind==='contra').map(m=>[m.sourceIndex,m])??[])
  const classified=new Map(cash?.partyLedger?.bankClassifications.map(t=>[t.sourceIndex,t])??[])
  const entries=Object.entries(particulars)
@@ -1448,8 +1877,20 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
      movements.sort((a,b)=>a.date.localeCompare(b.date))
      if(movements.length&&chunks.at(-1)!.length===format.rowsPerPage-1)chunks.push([])
      add(heading)
-     for(const t of movements)add(t.cells)
+     // Continuation headings are presentation-only: repeat week context when
+     // its transaction rows spill, never copy money or a transaction.
+     const continuation=row('',heading[1]!+' '+label('(continued)','(অব্যাহত)'),null)
+     for(const t of movements){
+       if(chunks.at(-1)!.length===format.rowsPerPage){chunks.push([]);add(continuation)}
+       add(t.cells)
+     }
    }
+   // Keep the final month's summary block together, even if this leaves
+   // blank lines on the previous page. Every summary is still emitted once.
+   const summaryRows=side==='receipt'?2:3
+   if(chunks.at(-1)!.length+summaryRows>format.rowsPerPage)chunks.push([])
+   // Leave unused body slots above the final ruled totals, as in the register.
+   while(chunks.at(-1)!.length<format.rowsPerPage-summaryRows)add(row('','',null))
    if(side==='receipt'){
      const bankAvailable=m.coverage==='covered'&&m.openingBankPaise!==null&&m.depositPaise!==null?annualSum(m.openingBankPaise,m.depositPaise):null
      const cashAvailable=cm?annualSum(cm.openingCashPaise,cm.receiptPaise):null
@@ -1467,26 +1908,32 @@ export function finacleAnnualPages(format:AsrlmFormat,statement:FinacleBankState
      pages.push(Object.freeze({month:m.month,side,part:i+1,parts:chunks.length,coverage:m.coverage,headings,rows:Object.freeze(rows)}))
    }
  }
- return Object.freeze({draft,cash,pages:Object.freeze(pages)})
+ // Keep cash and bank movement totals separate. A confirmed transfer moves
+ // both balances and cannot be summed as external income or expenditure.
+ const weeklyReview=draft.months.map((m,index)=>{
+   const cm=cash?.months[index]
+   let carry=cm?.openingCashPaise??null
+   const weeks=m.weeks.map(w=>{
+     const openingCashPaise:number|null=carry
+     const movements=cm?.movements.filter(t=>t.date>=w.begin&&t.date<=w.finish)
+     const total=(side:AsrlmSide)=>movements?.reduce((n,t)=>t.side===side?annualSum(n,t.amountPaise):n,0)??null
+     const receipts=total('receipt'),payments=total('payment')
+     if(carry!==null&&receipts!==null&&payments!==null){
+       carry=annualSum(carry,receipts)-payments
+       if(carry<0)throw Error('FINACLE_WEEK_CASH')
+     }
+     const meetings=cash?.meetings.filter(t=>t.date>=w.begin&&t.date<=w.finish).map(t=>t.date)??[]
+     return Object.freeze({...w,openingCashPaise,closingCashPaise:carry,receiptCashPaise:receipts,paymentCashPaise:payments,meetings:Object.freeze(meetings)})
+   })
+   if(cm&&carry!==cm.closingCashPaise)throw Error('FINACLE_WEEK_CASH')
+   return Object.freeze({month:m.month,weeks:Object.freeze(weeks)})
+ })
+ return Object.freeze({draft,cash,pages:Object.freeze(pages),weeklyReview:Object.freeze(weeklyReview)})
 }
 
 
 // Separate, non-posting user-verified cash supplement. A bank row can be
 // linked as contra only by an explicit, evidenced selection, never by OCR.
-export const FINACLE_CASH_CATEGORIES=Object.freeze({
- savings:{side:'receipt',en:'Weekly savings',as:'সাপ্তাহিক জমা'},
- 'member-savings':{side:'receipt',en:'Member savings',as:'সদস্যৰ সঞ্চয়'},
- principal:{side:'receipt',en:'Loan principal recovery',as:'ঋণৰ মূলধন আদায়'},
- instalment:{side:'receipt',en:'Loan instalment recovery',as:'ঋণৰ কিস্তি আদায়'},
- interest:{side:'receipt',en:'Loan interest collection',as:'ঋণৰ সুদ আদায়'},
- grant:{side:'receipt',en:'Grant receipt',as:'অনুদান'},
- 'other-receipt':{side:'receipt',en:'Other receipts',as:'অন্যান্য জমা'},
- loan:{side:'payment',en:'Loan disbursement',as:'ঋণ প্ৰদান'},
- expense:{side:'payment',en:'General expenses',as:'সাধাৰণ খৰচ'},
- 'savings-refund':{side:'payment',en:'Savings refund',as:'সঞ্চয় ঘূৰাই দিয়া'},
- 'loan-repayment':{side:'payment',en:'Loan repayment',as:'ঋণ পৰিশোধ'},
- 'other-payment':{side:'payment',en:'Other payments',as:'অন্যান্য খৰচ'}
-} as const)
 export type FinacleCashCategory=keyof typeof FINACLE_CASH_CATEGORIES
 type CashRecordBase=Readonly<{id:string;date:string;reference:string;ledgerFolio:string;particulars:string;verified:true}>
 export type FinacleMeeting=Readonly<{date:string;reference:string;attendance:number;verified:true}>
@@ -1592,7 +2039,7 @@ export function projectFinacleCashSupplement(statement:FinacleBankStatement,peri
 // required by the existing word parser, not a probability or accuracy claim.
 export type FinaclePdfTextRun=Readonly<{left:number;top:number;width:number;height:number;text:string}>
 export type FinacleDigitalPage=Readonly<{width:number;height:number;runs:readonly FinaclePdfTextRun[]}>
-const digitalHeaders=[/^(ledger date|date ledger)$/i,/^(value date|date value)$/i,/^(instrument(?: (?:no\.?|number))?)$/i,/^withdrawal(?: \(?dr\)?)?$/i,/^deposit(?: \(?cr\)?)?$/i,/^balance(?: \(?cr\)?)?$/i,/^narrative$/i]
+const digitalHeaders=FINACLE_ADAPTER.columns.map(c=>c.digitalLabels)
 export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  const {width,height,runs}=page
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||runs.length<8||runs.length>2000)throw Error('FINACLE_DIGITAL_GEOMETRY')
@@ -1609,7 +2056,7 @@ export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  for(const g of groups){g.words.sort((a,b)=>a.left-b.left);if(g.words.some((w,i)=>i>0&&w.left<g.words[i-1]!.left+g.words[i-1]!.width-1))throw Error('FINACLE_DIGITAL_OVERLAP')}
  // Recognize seven explicit, separately positioned header runs on one
  // baseline. Multi-line, merged, rotated and unfamiliar headers abstain.
- const matches=groups.filter(g=>g.words.length===7&&g.words.every((w,i)=>digitalHeaders[i]!.test(w.text.trim().replace(/\s+/g,' '))))
+ const matches=groups.filter(g=>g.words.length===7&&g.words.every((w,i)=>digitalHeaders[i]!.includes(w.text.trim().toLowerCase().replace(/\s+/g,' '))))
  if(matches.length!==1)throw Error('FINACLE_DIGITAL_HEADER')
  const header=matches[0]!,headerIndex=groups.indexOf(header)
  const top=Math.ceil(Math.max(...header.words.map(w=>w.top+w.height))*1000/height)
@@ -1624,7 +2071,7 @@ export function finacleDigitalPage(page:FinacleDigitalPage,index:number){
  if(result.unplaced.length||!result.fragments.length)throw Error('FINACLE_DIGITAL_UNPLACED')
  const text=groups.slice(0,headerIndex).map(g=>g.words.map(w=>w.text.trim()).join(' ')).join('\n')
  const headers=[...extractFinacleHeaderCandidates(text,index),...extractFinacleSpatialHeaderCandidates(tsv,width,height,index,top)]
- return Object.freeze({tsv,text,layout,fragments:Object.freeze(result.fragments),headers:Object.freeze(headers),runCount:words.length})
+ return Object.freeze({tsv,text,layout,regions:result.regions,fragments:Object.freeze(result.fragments),headers:Object.freeze(headers),runCount:words.length})
 }
 export function finacleDigitalBatch(pages:readonly (FinacleDigitalPage|null)[],sourceSha256:string){
  if(!pages.length||pages.length>BANK_PDF_PAGE_LIMIT||pages.some(p=>p===null))return null
@@ -1632,19 +2079,33 @@ export function finacleDigitalBatch(pages:readonly (FinacleDigitalPage|null)[],s
  try{
    const candidates=pages.map((p,i)=>finacleDigitalPage(p!,i+1))
    const headers=candidates.flatMap(p=>p.headers)
+   const match=matchedBankDraft(sourceSha256,candidates,headers)
+   return match?Object.freeze({pages:Object.freeze(candidates),...match}):null
+ }catch{return null}
+}
+
+// Both extraction paths must account for every page and agree with the
+// labelled header amounts. A match is a shortcut to review, never approval.
+export function matchedBankDraft(sourceSha256:string,pages:readonly {fragments:readonly FinacleLine[];unplaced?:readonly string[]}[],headers:readonly FinacleHeaderCandidate[]){
+ if(!pages.length||pages.length>BANK_PDF_PAGE_LIMIT||pages.some((p,i)=>p.unplaced?.length||!p.fragments.length||p.fragments.some(line=>line.page!==i+1)))return null
+ try{
+   if(headers.some(c=>!Number.isInteger(c.page)||c.page<1||c.page>pages.length||finacleCreditAmount(c.raw,'Cr')!==c.paise))return null
    const balance=(kind:'opening'|'closing')=>{
      const values=headers.filter(c=>c.kind===kind)
-     if(!values.length||new Set(values.map(c=>c.paise)).size!==1)throw Error('FINACLE_DIGITAL_BALANCE_LABEL')
+     if(!values.length||new Set(values.map(c=>c.paise)).size!==1)throw Error('FINACLE_BALANCE_LABEL')
      return values[0]!
    }
    const opening=balance('opening'),closing=balance('closing')
-   const fragments=candidates.flatMap(c=>c.fragments),assembled=assembleFinacleLineReview(fragments,pages.length)
-   if(!assembled.rows.length||new Set(assembled.rows.map(r=>JSON.stringify([r.ledgerDate,r.valueDate,r.instrument,r.narrative,r.withdrawalPaise,r.depositPaise,r.balancePaise]))).size!==assembled.rows.length)throw Error('FINACLE_DIGITAL_DUPLICATE')
+   const {rows}=assembleFinacleLineReview(pages.flatMap(p=>p.fragments),pages.length)
+   if(!rows.length)return null
    const orders=(['newest-first','oldest-first'] as const).filter(order=>{
-     try{projectFinacleBankDraft({sourceSha256,pageCount:pages.length,order,openingBankPaise:opening.paise,closingBankPaise:closing.paise,rows:assembled.rows});return true}catch{return false}
+     try{
+       const draft=projectFinacleBankDraft({sourceSha256,pageCount:pages.length,order,openingBankPaise:opening.paise,closingBankPaise:closing.paise,rows})
+       return !draft.duplicateCandidates.length&&!draft.pagesWithoutRows.length
+     }catch{return false}
    })
-   if(!orders.length||(orders.length>1&&assembled.rows.length>1))throw Error('FINACLE_DIGITAL_RECONCILIATION')
-   return Object.freeze({pages:Object.freeze(candidates),opening,closing,order:orders[0]!,transactionCount:assembled.rows.length,reviewRequired:true as const})
+   if(!orders.length||(orders.length>1&&rows.length>1))return null
+   return Object.freeze({opening,closing,order:orders[0]!,transactionCount:rows.length,reviewRequired:true as const})
  }catch{return null}
 }
 
@@ -1765,4 +2226,427 @@ export function finacleParticipantSheets(report:ReturnType<typeof finaclePartici
  const details=[]
  for(let i=0;i<report.lines.length;i+=150)details.push({title:title+' — '+(language==='as'?'লেনদেন':'Movements'),headings:report.lineHeadings,widths:[16,23,12,17,23,9],rows:report.lines.slice(i,i+150),notes:[...report.notes,'Movement records '+(i+1)+'–'+Math.min(i+150,report.lines.length)+' / '+report.lines.length]})
  return {summary,details}
+}
+
+
+// Optional, same-dimension OCR input only. Never modifies the source RGBA.
+// Quantiles are deliberately conservative for sparse printed bank tables;
+// cross median can remove fine marks, so both modes require explicit review.
+export type FinaclePreprocessMode='contrast'|'median-contrast'|'deskew-contrast'
+export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,height:number,mode:FinaclePreprocessMode,angleDegrees=0){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||input.length!==width*height*4||!(input instanceof Uint8ClampedArray)||!['contrast','median-contrast','deskew-contrast'].includes(mode))throw Error('FINACLE_PREPROCESS_LIMIT')
+ if(!Number.isFinite(angleDegrees)||Math.abs(angleDegrees)>3||(mode==='deskew-contrast'?(angleDegrees===0||width<2||height<2):angleDegrees!==0))throw Error('FINACLE_PREPROCESS_ANGLE')
+ const count=width*height,gray=new Uint8Array(count)
+ for(let i=0;i<count;i++){
+   const j=i*4,a=input[j+3]!,v=(77*input[j]!+150*input[j+1]!+29*input[j+2]!+128)>>8
+   gray[i]=Math.round((v*a+255*(255-a))/255)
+ }
+ let filtered=mode==='median-contrast'?gray.slice():gray
+ if(mode==='deskew-contrast'){
+   // Rotate opposite the observed clockwise slope, fitting the entire source
+   // into the existing canvas. White padding, inverse bilinear interpolation;
+   // no clipping or enlargement. Coordinates are candidate-space, not source.
+   const radians=angleDegrees*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians),a=Math.abs(s)
+   const scale=Math.min(width/(width*c+height*a),height/(height*c+width*a))
+   const cx=(width-1)/2,cy=(height-1)/2
+   filtered=new Uint8Array(count);filtered.fill(255)
+   const sample=(x:number,y:number)=>x<0||y<0||x>=width||y>=height?255:gray[y*width+x]!
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+     const dx=(x-cx)/scale,dy=(y-cy)/scale,ox=c*dx-s*dy+cx,oy=s*dx+c*dy+cy
+     if(ox<=-1||oy<=-1||ox>=width||oy>=height)continue
+     const ix=Math.floor(ox),iy=Math.floor(oy),fx=ox-ix,fy=oy-iy
+     filtered[y*width+x]=Math.round((sample(ix,iy)*(1-fx)+sample(ix+1,iy)*fx)*(1-fy)+(sample(ix,iy+1)*(1-fx)+sample(ix+1,iy+1)*fx)*fy)
+   }
+ }
+ if(mode==='median-contrast'){
+   // Five-sample cross median, constant scratch storage, no image rotation.
+   const scratch=new Uint8Array(5)
+   for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
+     const i=y*width+x
+     scratch[0]=gray[i]!;scratch[1]=gray[i-1]!;scratch[2]=gray[i+1]!;scratch[3]=gray[i-width]!;scratch[4]=gray[i+width]!
+     for(let j=1;j<5;j++){const v=scratch[j]!;let k=j;while(k>0&&scratch[k-1]!>v){scratch[k]=scratch[k-1]!;k--}scratch[k]=v}
+     filtered[i]=scratch[2]!
+   }
+ }
+ const hist=new Uint32Array(256)
+ for(const v of filtered)hist[v]=hist[v]!+1
+ const tail=Math.floor(count/1000)
+ let low=0,high=255,n=0
+ while(low<255&&n+hist[low]!<=tail)n+=hist[low++]!
+ n=0;while(high>0&&n+hist[high]!<=tail)n+=hist[high--]!
+ if(high-low<24)throw Error('FINACLE_PREPROCESS_LOW_RANGE')
+ const output=new Uint8ClampedArray(input.length)
+ for(let i=0;i<count;i++){const v=Math.max(0,Math.min(255,Math.round((filtered[i]!-low)*255/(high-low)))),j=i*4;output[j]=output[j+1]=output[j+2]=v;output[j+3]=255}
+ return {pixels:output,low,high}
+}
+
+// Optional whole-statement checks. Never derive the printed side of this
+// comparison from the extracted rows. Empty means unavailable, including
+// when the corresponding count or amount happens to be zero.
+export type StatementControls=Partial<Record<StatementField,string>>
+function printedFigure(raw:string,amount:boolean){
+ if(raw.length>24||/[\u0000-\u001f\u007f]/u.test(raw))return null
+ const text=digits(raw.trim())
+ if(!text)return undefined
+ // Gross turnover can exceed a single row's limit. Parse the complete
+ // integer string in paise, never a floating point rupee amount.
+ if(amount?!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})\.\d{2}$/.test(text):!/^\d+$/.test(text))return null
+ const value=Number(text.replace(/[,.]/g,''))
+ return Number.isSafeInteger(value)?value:null
+}
+export function checkStatementControls(draft:Pick<ReturnType<typeof projectFinacleBankDraft>,StatementField>,input:StatementControls){
+ const fields=statementFields.map(key=>{
+   const amount=key==='depositPaise'||key==='withdrawalPaise'
+   const expected=printedFigure(input[key]??'',amount)
+   const actual=draft[key]
+   const status=expected===undefined?'absent':expected===null?'invalid':expected===actual?'matched':'different'
+   return Object.freeze({key,amount,actual,status,difference:expected==null?null:actual-expected})
+ })
+ const matched=fields.filter(field=>field.status==='matched').length
+ const blocked=fields.some(field=>field.status==='invalid'||field.status==='different')
+ return Object.freeze({fields:Object.freeze(fields),matched,blocked})
+}
+
+type SummaryPage=Readonly<{tsv:string;originalTsv?:string;width:number;height:number;headerTop:number|null;recognition?:'ocr'|'pdf-text'}>
+type PrintedHint=Readonly<{key:StatementField;page:number;label:string;raw:string;value:number}>
+type PeriodHint=Readonly<{start:string;end:string;page:number}>
+export type StatementHints=Readonly<{figures:readonly PrintedHint[];periods:readonly PeriodHint[];incomplete:boolean}>
+
+// Use only original words above an explicitly located table. Never turn
+// transaction narratives, editable boundaries or manual entries into hints.
+function summaryLines(page:SummaryPage){
+ const {width,height,headerTop}=page
+ const tsv=page.recognition==='pdf-text'?page.tsv:page.originalTsv
+ if(!tsv||headerTop===null)return []
+ if(tsv.length>1_000_000||![width,height,headerTop].every(Number.isSafeInteger)||width<1||height<1||width>4096||height>4096||headerTop<1||headerTop>1000)throw Error('FINACLE_SUMMARY_LIMIT')
+ const rows=tsv.split(/\r?\n/)
+ if(rows.length>5001)throw Error('FINACLE_SUMMARY_LIMIT')
+ type Word={x:number;y:number;right:number;h:number;text:string;trusted:boolean}
+ const words:Word[]=[]
+ for(const row of rows){
+   const parts=row.split('\t')
+   if(parts[0]!=='5')continue
+   if(parts.length!==12||parts[1]!=='1')throw Error('FINACLE_SUMMARY_WORD')
+   const [x,y,w,h,score]=parts.slice(6,11).map(Number) as [number,number,number,number,number]
+   const text=parts[11]!.trim()
+   if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<1||h<1||x+w>width||y+h>height||text.length>120||!text)throw Error('FINACLE_SUMMARY_WORD')
+   if(y*1000>=headerTop*height)continue
+   const trusted=score>=50&&score<=100&&(y+h)*1000<=headerTop*height
+   words.push({x,y:y+h/2,right:x+w,h,text,trusted})
+   if(words.length>2000)throw Error('FINACLE_SUMMARY_LIMIT')
+ }
+ words.sort((a,b)=>a.y-b.y||a.x-b.x)
+ const groups:Word[][]=[]
+ for(const w of words){
+   const last=groups.at(-1),anchor=last?.[0]
+   if(last&&anchor&&w.y-anchor.y<=Math.min(anchor.h,w.h)*.55)last.push(w)
+   else groups.push([w])
+ }
+ const lines:string[]=[]
+ for(const group of groups){
+   group.sort((a,b)=>a.x-b.x)
+   // A weak or overlapping token makes the whole line unsuitable, even
+   // when dropping just that token would produce a plausible amount.
+   if(group.length>18||group.some((w,i)=>!w.trusted||i>0&&w.x<group[i-1]!.right-1))continue
+   lines.push(group.map(w=>w.text).join(' '))
+ }
+ return lines
+}
+
+export function statementHints(pages:readonly SummaryPage[]):StatementHints{
+ const figures:PrintedHint[]=[],periods:PeriodHint[]=[]
+ let incomplete=false
+ if(pages.length>20)throw Error('FINACLE_SUMMARY_LIMIT')
+ for(const [index,source] of pages.entries()){
+   const page=index+1
+   let lines:string[]
+   try{lines=summaryLines(source)}catch{incomplete=true;continue}
+   for(const line of lines){
+     if(line.length>160)continue
+     const parts=/^([^:=]{1,64})[:=]([^:=]+)$/.exec(line)
+     if(!parts)continue
+     const label=parts[1]!.trim(),key=FINACLE_ADAPTER.summary[summaryText(label)]
+     if(!key)continue
+     const value=parts[2]!.trim()
+     if(key==='period'){
+       const dates=/^(\d{2}([/-])\d{2}\2\d{4})\s+(?:to|–|-|পৰা)\s+(\d{2}([/-])\d{2}\4\d{4})$/i.exec(digits(value))
+       if(!dates){incomplete=true;continue}
+       try{
+         const start=finacleDate(dates[1]!),end=finacleDate(dates[3]!)
+         if(start>end){incomplete=true;continue}
+         if(!periods.some(p=>p.start===start&&p.end===end))periods.push(Object.freeze({start,end,page}))
+       }catch{incomplete=true}
+     }else{
+       const money=key==='depositPaise'||key==='withdrawalPaise'
+       const raw=key==='depositPaise'?value.replace(/\s+Cr$/i,''):key==='withdrawalPaise'?value.replace(/\s+Dr$/i,''):value
+       const number=printedFigure(raw,money)
+       if(number==null){incomplete=true;continue}
+       if(!figures.some(f=>f.key===key&&f.value===number))figures.push(Object.freeze({key,page,label,raw,value:number}))
+     }
+     // Never silently discard a conflicting observation to meet the bound.
+     if(figures.length>20||periods.length>4)return Object.freeze({figures:[],periods:[],incomplete:true})
+   }
+ }
+ return Object.freeze({figures:Object.freeze(figures),periods:Object.freeze(periods),incomplete})
+}
+
+type BankCheckInput=Readonly<{
+ sourceSha256:string;pageCount:number;pdfPages?:readonly AccountingPdfPage[]|undefined
+ order:FinacleBankStatement['order'];opening:string;closing:string;lines:readonly FinacleLine[]
+}>
+type BalanceGap=Readonly<{previous:number|null;line:number|null;variance:number}>
+export type StatementProblem=Readonly<{cell:SourceCell|null;header:'opening'|'closing'|null;gaps:readonly BalanceGap[]}>
+// Compare each adjacent pair of entered balances. Restart from the observed
+// balance after each comparison so one gap does not propagate down the page.
+function balanceGaps(statement:FinacleBankStatement,lines:readonly FinacleLine[],spans:readonly SourceSpan[]){
+ const gaps:BalanceGap[]=[]
+ let balance=statement.openingBankPaise,previous:number|null=null
+ const count=statement.rows.length
+ for(let n=0;n<count;n++){
+   const i=statement.order==='oldest-first'?n:count-n-1
+   const row=statement.rows[i]!,line=observationCell(lines,spans[i]!,5).line
+   const variance=(row.balancePaise-balance)-(row.depositPaise-row.withdrawalPaise)
+   if(!Number.isSafeInteger(variance))throw Error('FINACLE_TOTAL_BOUNDS')
+   if(variance)gaps.push({previous,line,variance})
+   balance=row.balancePaise
+   previous=line
+ }
+ const variance=statement.closingBankPaise-balance
+ if(variance)gaps.push({previous,line:null,variance})
+ return Object.freeze(gaps)
+}
+export function checkFinacleSource(input:BankCheckInput){
+ const {sourceSha256,pageCount,pdfPages,order,opening,closing,lines}=input
+ let spans:readonly {firstLine:number;lastLine:number}[]=[]
+ let statement:FinacleBankStatement|undefined
+ let header:StatementProblem['header']=null
+ try{
+   if(!sourceSha256||!pageCount)throw Error('Upload the statement PDF or page images first.')
+   const assembled=assembleFinacleLineReview(lines,pageCount)
+   spans=assembled.spans
+   header='opening'
+   const openingBankPaise=finacleCreditAmount(opening,'Cr')
+   header='closing'
+   const closingBankPaise=finacleCreditAmount(closing,'Cr')
+   header=null
+   statement={sourceSha256,pageCount,...(pdfPages?{pdfPages}:{}),order,openingBankPaise,closingBankPaise,rows:assembled.rows}
+   const draft=projectFinacleBankDraft(statement)
+   return {ok:true as const,statement,spans,month:draft.months[0]?.month??''}
+ }catch(e){
+   const error=e instanceof Error?e.message:'FINACLE_RECONCILIATION'
+   const line=/lines (\d+)–\d+/.exec(error)||/FINACLE_(?:ORPHAN_LINE|AMBIGUOUS_CONTINUATION|CONFLICTING_CONTINUATION|LINE)_(\d+)/.exec(error)
+   const transaction=/FINACLE_RUNNING_BALANCE_(\d+)/.exec(error)
+   const target=line?Number(line[1]):transaction?spans[Number(transaction[1])-1]?.firstLine:undefined
+   let alternative:FinacleBankStatement['order']|null=null
+   // Check the other interpretation without changing original source order.
+   if(statement&&statement.rows.length>1&&(transaction||error==='FINACLE_DATE_ORDER')){
+     const opposite=order==='newest-first'?'oldest-first':'newest-first'
+     try{projectFinacleBankDraft({...statement,order:opposite});alternative=opposite}catch{/* Neither direction reconciles. */}
+   }
+   const conflict=/FINACLE_CONFLICTING_CONTINUATION_(\d+)_(\d+)/.exec(error)
+   const cell=e instanceof BankFieldError?e.cell:conflict?{line:Number(conflict[1]),column:Number(conflict[2])-1}:null
+   const gaps=statement&&!alternative&&(transaction||error==='FINACLE_CLOSING_BALANCE')?balanceGaps(statement,lines,spans):[]
+   const problem:StatementProblem={cell,header,gaps}
+   return {ok:false as const,error,target:target&&target<=lines.length?target:null,alternative,problem}
+ }
+}
+
+type AnnualReview=ReturnType<typeof finacleAnnualPages>
+export function annualRegisterNotes(report:AnnualReview,page:FinacleAnnualPage,coverage:string){
+ return [report.cash?'CASH-SUPPLEMENTED DRAFT — NOT POSTED OR CERTIFIED':'BANK-DERIVED DRAFT — NOT A COMPLETE CASH BOOK',coverage,'Part '+page.part+'/'+page.parts+(report.cash?' · Cash from user-reviewed records; unclassified bank rows retained':' · Cash, folio and voucher unknown'),
+   'Source SHA-256: '+report.draft.sourceSha256,...(report.draft.pdfPages??[]).map(p=>'PDF page '+p.pageIndex+'/'+p.pageCount+' · Raster PNG SHA-256: '+p.pngSha256),...(report.cash?[...(page.month===report.draft.months[0]!.month?['Opening cash evidence: '+report.cash.openingEvidence]:[]),...(page.month===report.draft.months.at(-1)!.month?['Closing cash evidence: '+report.cash.closingEvidence]:[])]:[])]
+}
+
+// These are separate reconciliation sheets. Never change the register rows.
+// An internal transfer contributes equal amounts to the two gross sides.
+// Subtract its value once on each side, only for verified linked records.
+type BalanceLine=Readonly<{label:string;coverage:FinacleCoverage;opening:number|null;incoming:number|null;outgoing:number|null;closing:number|null}>
+export function balanceSheets(report:AnnualReview,month:string|null,language:'en'|'as',numerals:'latin'|'as',organisation:string){
+ const {draft,cash}=report
+ const tr=(en:string,as:string)=>language==='as'?as:en
+ const display=(s:string)=>registerDigits(s,numerals)
+ const money=(n:number|null)=>n===null?'—':display(Math.floor(n/100).toLocaleString('en-IN')+'.'+String(n%100).padStart(2,'0'))
+ const coverage={covered:tr('Full','সম্পূৰ্ণ'),partial:tr('Partial','আংশিক'),uncovered:tr('None','তথ্য নাই')}
+ const byMonth=month===null
+ const selected=byMonth?null:report.weeklyReview.find(m=>m.month===month)
+ if(!byMonth&&!selected)throw Error('FINACLE_EXPORT_SELECTION')
+ const bank:BalanceLine[]=[],physical:BalanceLine[]=[],combined:BalanceLine[]=[]
+ const periods=selected?selected.weeks.map(w=>({
+   label:w.from+'–'+w.to,from:w.begin,to:w.finish,b:w,
+   c:cash?{openingCashPaise:w.openingCashPaise!,receiptPaise:w.receiptCashPaise!,paymentPaise:w.paymentCashPaise!,closingCashPaise:w.closingCashPaise!}:null
+ })):draft.months.map((m,i)=>({label:m.month,from:m.first,to:m.last,b:m,c:cash?.months[i]??null}))
+ const linked=cash?.movements.filter(t=>t.kind==='contra')??[]
+ for(const {label,from,to,b,c} of periods){
+   bank.push({label,coverage:b.coverage,opening:b.openingBankPaise,incoming:b.depositPaise,outgoing:b.withdrawalPaise,closing:b.closingBankPaise})
+   if(!c)continue
+   physical.push({label,coverage:'covered',opening:c.openingCashPaise,incoming:c.receiptPaise,outgoing:c.paymentPaise,closing:c.closingCashPaise})
+   if(b.coverage!=='covered'){
+     combined.push({label,coverage:b.coverage,opening:null,incoming:null,outgoing:null,closing:null})
+     continue
+   }
+   const transfers=linked.reduce((n,t)=>t.date>=from&&t.date<=to?annualSum(n,t.amountPaise):n,0)
+   const opening=annualSum(b.openingBankPaise!,c.openingCashPaise)
+   const closing=annualSum(b.closingBankPaise!,c.closingCashPaise)
+   const incoming=annualSum(b.depositPaise!,c.receiptPaise)-transfers
+   const outgoing=annualSum(b.withdrawalPaise!,c.paymentPaise)-transfers
+   if(incoming<0||outgoing<0||closing-opening!==incoming-outgoing)throw Error('FINACLE_COMBINED_BALANCE')
+   combined.push({label,coverage:'covered',opening,incoming,outgoing,closing})
+ }
+ const range=periods[0]!.from+' – '+periods.at(-1)!.to
+ const sheet=(title:string,lines:BalanceLine[],note:string,includeCash=false)=>{
+   const full=lines.every(r=>r.coverage==='covered')
+   const totals=(key:'incoming'|'outgoing')=>lines.reduce((n,r)=>annualSum(n,r[key]!),0)
+   const rows=lines.map(r=>[display(r.label),coverage[r.coverage],money(r.opening),money(r.incoming),money(r.outgoing),money(r.closing)])
+   if(full){
+     const opening=lines[0]!.opening!,closing=lines.at(-1)!.closing!,incoming=totals('incoming'),outgoing=totals('outgoing')
+     if(closing-opening!==incoming-outgoing||lines.some((r,i)=>i>0&&lines[i-1]!.closing!==r.opening))throw Error('FINACLE_SUMMARY_BALANCE')
+     rows.push([tr('Period','সময়ছোৱা'),coverage.covered,money(opening),money(incoming),money(outgoing),money(closing)])
+   }
+   return {
+     title:title+' · '+display(range)+(organisation?'\n'+organisation:''),
+     headings:[byMonth?tr('Month','মাহ'):tr('Days','দিন'),tr('Coverage','তথ্য'),tr('Opening','আৰম্ভণি'),tr('Receipts','জমা'),tr('Payments','খৰচ'),tr('Closing','শেষৰ বাকী')],
+     widths:[15,13,18,18,18,18],rows,
+     notes:[
+       tr('Draft · INR · — unknown. Period totals require full coverage.','খচৰা · টকা · — অজ্ঞাত। সম্পূৰ্ণ তথ্য থাকিলেহে সময়ছোৱাৰ মুঠ দেখুওৱা হয়।'),
+       note+' · '+tr('Bank dates','বেংকৰ তাৰিখ')+' '+display(draft.period.coverageStart+' – '+draft.period.coverageEnd),
+       'Source SHA-256: '+draft.sourceSha256,
+       ...(draft.pdfPages??[]).map(p=>'PDF '+p.pageIndex+'/'+p.pageCount+' · PNG SHA-256: '+p.pngSha256),
+       ...(cash&&includeCash?[tr('Annual opening cash evidence','বছৰৰ আৰম্ভণিৰ নগদৰ প্ৰমাণ')+' · '+cash.openingEvidence,tr('Annual closing cash evidence','বছৰৰ শেষৰ নগদৰ প্ৰমাণ')+' · '+cash.closingEvidence]:[])
+     ]
+   }
+ }
+ const sheets=[sheet(tr('Bank','বেংক'),bank,tr('Gross bank activity. Partial rows show recorded movements only.','বেংকৰ মুঠ লেনদেন। আংশিক শাৰীত কেৱল নথিভুক্ত লেনদেন দেখুওৱা হৈছে।'))]
+ if(cash){
+   sheets.push(sheet(tr('Cash','নগদ'),physical,tr('Reviewed cash including transfers.','স্থানান্তৰসহ পৰীক্ষিত নগদ লেনদেন।'),true))
+   sheets.push(sheet(tr('Cash and bank','নগদ আৰু বেংক'),combined,tr('Excludes confirmed internal transfers. Unclassified movements remain.','নিশ্চিত আভ্যন্তৰীণ স্থানান্তৰ বাদ দিয়া হৈছে। শ্ৰেণী নিৰ্ধাৰণ নকৰা লেনদেন আছে।'),true))
+ }
+ return sheets
+}
+
+export const bankColumns=Object.freeze(['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative'])
+export const BANK_REVIEW_SIZE=50
+// Indices are always relative to the entire input, including empty source
+// fragments and continuations. Never pass a slice into reconciliation.
+export function reviewWindow<T>(rows:readonly T[],requested:number){
+ const count=Math.max(1,Math.ceil(rows.length/BANK_REVIEW_SIZE))
+ const page=Number.isSafeInteger(requested)?Math.min(count,Math.max(1,requested)):1
+ const offset=(page-1)*BANK_REVIEW_SIZE
+ return {count,page,offset,items:rows.slice(offset,offset+BANK_REVIEW_SIZE).map((line,i)=>({index:offset+i,line}))}
+}
+const bankQuery=(text:string)=>digits(text.normalize('NFC')).toLowerCase().trim().replace(/\s+/g,' ')
+export function sourceMatches(lines:readonly (FinacleLine&{observed?:BankObservation})[],query:string,changes:boolean){
+ const term=bankQuery(query.slice(0,120))
+ const matches:{line:number;column:number}[]=[]
+ if(!term&&!changes)return matches
+ for(const [index,row] of lines.entries()){
+   const column=row.cells.findIndex((cell,j)=>{
+     if(changes&&row.observed&&cell===row.observed.cells[j])return false
+     return !term||bankQuery(cell).includes(term)
+   })
+   if(column>=0)matches.push({line:index+1,column})
+ }
+ return matches
+}
+export function findBankMovements(projection:ReturnType<typeof projectFinacleBankDraft>,query:string,side:'all'|AsrlmSide,month:string,amount:string){
+ const term=bankQuery(query.slice(0,120)),value=printedFigure(amount,true)
+ const rows=projection.months.flatMap(m=>month&&m.month!==month?[]:m.transactions.filter(row=>
+   (side==='all'||row.side===side)&&(value===undefined||row.bankPaise===value)&&
+   (!term||[row.narrative,row.instrument??'',row.ledgerDate,row.valueDate].some(text=>bankQuery(text).includes(term)))))
+ // Each subtotal is a subset of its validated nonnegative statement total.
+ return {rows,invalidAmount:value===null,filtered:!!term||side!=='all'||!!month||value!==undefined,
+   credits:rows.reduce((n,r)=>n+r.depositPaise,0),debits:rows.reduce((n,r)=>n+r.withdrawalPaise,0)}
+}
+
+// Estimate the observed clockwise tilt, not the rotation to apply. Unlike
+// grid detection, this uses the alignment of ink edges across printed text.
+// Sample at most 768 columns, then score a fixed number of projections.
+export function estimateBankTilt(input:Uint8ClampedArray,width:number,height:number){
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||!(input instanceof Uint8ClampedArray)||input.length!==4*width*height)throw Error('FINACLE_PREPROCESS_LIMIT')
+ if(width<480||height<240)return null
+ const step=Math.ceil(width/768),pad=Math.ceil(width*.065)+4,rows=height+2*pad
+ const xPos=new Int16Array(96000),yPos=new Int16Array(96000),weight=new Int16Array(96000)
+ const bands=new Uint32Array(8)
+ let size=0,total=0
+ const gray=(i:number)=>{
+   const luminance=(77*input[i]!+150*input[i+1]!+29*input[i+2]!+128)>>8
+   return 255-Math.round((255-luminance)*input[i+3]!/255)
+ }
+ // Strong vertical transitions with adjacent ink suppress isolated specks.
+ // Separate light-to-dark and dark-to-light edges in the profile.
+ for(let x=Math.ceil(width*.02);x<width*.98;x+=step){
+   let a=255,b=255
+   for(let y=Math.ceil(height*.02);y<height*.98;y++){
+     const i=(y*width+x)*4,c=gray(i)
+     const strength=Math.abs(c-a)
+     if(strength>=48&&Math.min(a,c)<200&&Math.min(gray(i-4),gray(i+4),gray(i-8*width-4),gray(i-8*width+4))<200){
+       if(size>=xPos.length)return null
+       xPos[size]=x;yPos[size]=y;weight[size]=c-a;size++
+       const band=Math.floor(x*8/width)
+       bands[band]=bands[band]!+strength
+       total+=strength
+     }
+     a=b;b=c
+   }
+ }
+ if(size<240||bands.filter(n=>n>total*.025).length<4)return null
+ const profile=new Float64Array(rows*2)
+ function score(tenth:number){
+   profile.fill(0)
+   const slope=Math.tan(tenth*Math.PI/1800)
+   for(let i=0;i<size;i++){
+     const w=weight[i]!,y=yPos[i]!+pad-(xPos[i]!-width/2)*slope
+     const lo=Math.floor(y),t=y-lo,j=lo+(w>0?rows:0)
+     profile[j]=profile[j]!+Math.abs(w)*(1-t)
+     profile[j+1]=profile[j+1]!+Math.abs(w)*t
+   }
+   let energy=0
+   for(let i=0;i<profile.length;i++)energy+=profile[i]!*profile[i]!
+   return energy
+ }
+ const scores=Array.from({length:69},(_,n)=>score(n-34))
+ const best=Math.max(...scores),index=scores.indexOf(best),angle=index-34
+ if(Math.abs(angle)<3||Math.abs(angle)>30||best<scores[34]!*1.10)return null
+ if(scores.some((value,i)=>Math.abs(i-index)>=5&&value>=best*.96))return null
+ // Require more than one horizontal band. A single border is insufficient.
+ score(angle)
+ let peak=0,at=0
+ for(let i=pad;i<rows-pad;i++){
+   const n=profile[i]!+profile[rows+i]!
+   if(n>peak){peak=n;at=i}
+ }
+ let other=0
+ for(let i=pad;i<rows-pad;i++)if(Math.abs(i-at)>Math.max(24,height*.07))other=Math.max(other,profile[i]!+profile[rows+i]!)
+ if(peak<=0||other<peak*.16)return null
+ return angle/10
+}
+
+export type BankStage='pdf'|'scan'|'retry'|'field'
+export function bankActivity(stage:BankStage,page:number,total:number,language:'en'|'as'){
+ if(!Number.isSafeInteger(total)||total<1||total>BANK_PDF_PAGE_LIMIT||!Number.isSafeInteger(page)||page<1||page>total)throw Error('FINACLE_ACTIVITY_PAGE')
+ const label=language==='as'?{pdf:'PDF পৃষ্ঠা প্ৰস্তুত কৰা হৈছে',scan:'পৃষ্ঠা পঢ়া হৈছে',retry:'পৃষ্ঠা পুনৰ পৰীক্ষা কৰা হৈছে',field:'ঘৰ পুনৰ পঢ়া হৈছে'}:{pdf:'Rendering PDF page',scan:'Reading scanned page',retry:'Checking page',field:'Rereading field on page'}
+ return {stage,page,total,message:label[stage]+' · '+page+' / '+total,discardBatch:stage==='pdf'||stage==='scan'}
+}
+
+// Align only an explicitly printed, complete year containing every ledger date.
+// Neither activity endpoints nor an incomplete header establish coverage.
+export function printedReportingYear(hints:StatementHints,rows:readonly Pick<FinacleBankRow,'ledgerDate'>[]){
+ if(hints.incomplete||hints.periods.length!==1||!rows.length)return null
+ const {start,end}=hints.periods[0]!
+ if(!/^20\d\d-(01|04)-01$/.test(start))return null
+ const month=start.slice(0,7),year=Number(start.slice(0,4))
+ const closing=month.endsWith('-04')?(year+1)+'-03-31':year+'-12-31'
+ if(end!==closing||!end.startsWith('20')||rows.some(t=>t.ledgerDate<start||t.ledgerDate>end))return null
+ return month
+}
+
+// Count logical register sheets in exactly the selected download order.
+// A long sheet may span multiple physical PDF pages.
+export function annualSheetRange(pages:readonly FinacleAnnualPage[],month:string,side:AsrlmSide|'both',language:'en'|'as',numerals:'as'|'latin'){
+ const selected=selectAnnualSheets(pages,null,side)
+ const first=selected.findIndex(p=>p.month===month)
+ if(first<0)return ''
+ const count=selected.filter(p=>p.month===month).length
+ const range=count===1?String(first+1):(first+1)+'–'+(first+count)
+ const label=language==='as'?'বাৰ্ষিক PDF · বহীৰ পৃষ্ঠা':'Annual PDF · register sheets'
+ return registerDigits(month+' · '+label+' '+range+' / '+selected.length,numerals)
 }

@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "id": "finacle-seven-column-v1",
+  "statementSummary": {
+    "version": 1,
+    "labels": {
+      "depositPaise": ["total deposits", "total credits", "মুঠ জমা"],
+      "withdrawalPaise": ["total withdrawals", "total debits", "মুঠ উলিওৱা ধন"],
+      "depositCount": ["deposit count", "credit count", "number of deposits", "জমাৰ সংখ্যা"],
+      "withdrawalCount": ["withdrawal count", "debit count", "number of withdrawals", "উলিওৱাৰ সংখ্যা"],
+      "transactionCount": ["transaction count", "total transactions", "লেনদেনৰ সংখ্যা"],
+      "period": ["statement period", "statement date range", "বেংক বিবৃতিৰ সময়সীমা"]
+    }
+  },
+  "columns": [
+    {
+      "id": "ledgerDate",
+      "ocrLabel": "ledger date",
+      "digitalLabels": [
+        "ledger date",
+        "date ledger"
+      ]
+    },
+    {
+      "id": "valueDate",
+      "ocrLabel": "value date",
+      "digitalLabels": [
+        "value date",
+        "date value"
+      ]
+    },
+    {
+      "id": "instrument",
+      "ocrLabel": "instrument",
+      "digitalLabels": [
+        "instrument",
+        "instrument no",
+        "instrument no.",
+        "instrument number"
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "ocrLabel": "withdrawal",
+      "digitalLabels": [
+        "withdrawal",
+        "withdrawal dr",
+        "withdrawal (dr)"
+      ]
+    },
+    {
+      "id": "deposit",
+      "ocrLabel": "deposit",
+      "digitalLabels": [
+        "deposit",
+        "deposit cr",
+        "deposit (cr)"
+      ]
+    },
+    {
+      "id": "balance",
+      "ocrLabel": "balance",
+      "digitalLabels": [
+        "balance",
+        "balance cr",
+        "balance (cr)"
+      ]
+    },
+    {
+      "id": "narrative",
+      "ocrLabel": "narrative",
+      "digitalLabels": [
+        "narrative"
+      ]
+    }
+  ],
+  "scanned": {
+    "first": {
+      "top": 428,
+      "bottom": 940,
+      "edges": [
+        0,
+        175,
+        240,
+        330,
+        450,
+        565,
+        685,
+        1000
+      ]
+    },
+    "continuation": {
+      "top": 80,
+      "bottom": 475,
+      "edges": [
+        0,
+        220,
+        267,
+        335,
+        440,
+        535,
+        645,
+        1000
+      ]
+    },
+    "portraitContinuation": {
+      "top": 75,
+      "bottom": 490,
+      "edges": [
+        0,
+        100,
+        170,
+        245,
+        350,
+        455,
+        540,
+        1000
+      ]
+    },
+    "landscapeRatio": 1.15
+  },
+  "particulars": {
+    "version": 1,
+    "labels": {
+      "bank-interest": [
+        "bank interest",
+        "sb interest",
+        "savings account interest",
+        "int.pd:",
+        "বেংকৰ সুদ",
+        "বেংকৰ সুত"
+      ],
+      "bank-charges": [
+        "bank charges",
+        "bank charge",
+        "account maintenance charges",
+        "sms charges",
+        "বেংকৰ মাচুল"
+      ],
+      "savings": [
+        "weekly savings",
+        "weekly savings collection",
+        "সাপ্তাহিক জমা"
+      ],
+      "member-savings": [
+        "member savings",
+        "member savings deposit",
+        "সদস্যৰ সঞ্চয়"
+      ],
+      "principal": [
+        "loan principal recovery",
+        "loan principal recovered",
+        "ঋণৰ মূলধন আদায়"
+      ],
+      "instalment": [
+        "loan instalment recovery",
+        "loan installment recovery",
+        "ঋণৰ কিস্তি আদায়"
+      ],
+      "interest": [
+        "loan interest collection",
+        "loan interest recovery",
+        "ঋণৰ সুদ আদায়"
+      ],
+      "grant": [
+        "grant receipt",
+        "grant received",
+        "অনুদান"
+      ],
+      "loan": [
+        "loan disbursement",
+        "loan disbursed",
+        "ঋণ প্ৰদান"
+      ],
+      "expense": [
+        "general expenses",
+        "general expense",
+        "সাধাৰণ খৰচ"
+      ],
+      "savings-refund": [
+        "savings refund",
+        "সঞ্চয় ঘূৰাই দিয়া"
+      ],
+      "loan-repayment": [
+        "loan repayment",
+        "ঋণ পৰিশোধ"
+      ]
+    }
+  }
+}

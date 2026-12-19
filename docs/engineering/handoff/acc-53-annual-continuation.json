@@ -1,0 +1,48 @@
+{
+  "id": "acc-53-annual-continuation",
+  "date": "2026-12-17",
+  "status": "in-progress",
+  "scope": "Shared annual ASRLM continuation layout",
+  "baseline": "5b9d9a5c465fca179c89af3518210a9f90fde74b",
+  "objective": "Keep week context and monthly summary together while preserving all source movements.",
+  "changes": [
+    "Repeat localized nonfinancial week labels on continuation pages",
+    "Keep final receipt and payment summary rows together",
+    "Regression for both languages and sides across nine boundary counts"
+  ],
+  "decisions": [
+    {
+      "decision": "Permit additional pages",
+      "reason": "Never discard movements or split month-end totals to force 24 pages."
+    },
+    {
+      "decision": "Keep predecessor gates",
+      "reason": "Full workspace security issue #236 is unresolved."
+    }
+  ],
+  "verification": [
+    {
+      "status": "failed",
+      "claim": "Initial engineering continuity",
+      "evidence": "PR #240 run 50045631942: required root AGENTS.md and structured handoff not included in initial commit."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected exact-head workflows",
+      "evidence": "Run all applicable GitHub CI after continuity fix."
+    }
+  ],
+  "risks": [
+    "Page count can rise; existing bounded export may reject oversized reports instead of truncating.",
+    "Physical form fidelity and real OCR accuracy not established."
+  ],
+  "rollback": "Reviewed revert of ACC-53 only; prior annual page model retained in history.",
+  "next": [
+    {
+      "task": "Verify exact-head CI and integrate only after predecessor security resolution",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "All applicable workflow checks passed on current base."
+    }
+  ]
+}

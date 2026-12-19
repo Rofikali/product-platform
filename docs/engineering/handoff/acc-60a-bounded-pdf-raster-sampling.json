@@ -1,0 +1,49 @@
+{
+  "id": "acc-60a-bounded-pdf-raster-sampling",
+  "date": "2026-12-17",
+  "status": "proposed",
+  "scope": "Bounded PDF raster content readback",
+  "baseline": "466da200b95605e06fc3a7fa2991da63438bedad",
+  "objective": "Reduce one transient JavaScript allocation while preserving the exact existing PDF sparse-check semantics.",
+  "changes": [
+    "Read the existing rendered canvas in 64-row strips",
+    "Preserve sample coordinates, band thresholds, raster and digest semantics",
+    "Add deterministic full-frame parity and bounds regression"
+  ],
+  "decisions": [
+    {
+      "decision": "Do not change resolution or batch limits",
+      "reason": "Preserve source review quality and avoid increasing memory exposure."
+    },
+    {
+      "decision": "Report allocation bound, not runtime performance",
+      "reason": "Canvas internals and browser garbage collection require separate measurement."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Exact-head domain and browser tests",
+      "evidence": "All applicable GitHub workflows required."
+    }
+  ],
+  "risks": [
+    "Repeated canvas readbacks may trade latency for smaller individual allocations.",
+    "Browser memory remains unmeasured for this change; other buffers remain."
+  ],
+  "rollback": "Reviewed revert of ACC-60A only.",
+  "next": [
+    {
+      "task": "Compare browser timing and memory on fixed PDF fixtures",
+      "status": "pending",
+      "owner": "Engineering agent",
+      "acceptance": "Measure exact same workload without weakening sparse or review gates."
+    },
+    {
+      "task": "Resolve integration security blocker",
+      "status": "blocked",
+      "owner": "Engineering agent",
+      "acceptance": "Issue #236 resolved and full CI green before main integration."
+    }
+  ]
+}

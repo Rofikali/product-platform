@@ -1,0 +1,30 @@
+{
+  "id": "acc-66a-bank-observations",
+  "date": "2026-12-18",
+  "status": "proposed",
+  "scope": "Local bank review for SHG and VO",
+  "baseline": "e6272f77908249dffcaf1049aad4e8f34ed06497",
+  "objective": "Keep OCR evidence visible while correcting a statement and identify unrepresented pages before export.",
+  "changes": [
+    "Retain immutable initial observations per page and latest projected values per editable cell.",
+    "Show minimum OCR word confidence and bounded keyboard-accessible review shortcuts.",
+    "Cross-check aggregate movement and require additional review of pages with no transaction span."
+  ],
+  "decisions": [
+    {"decision": "Omit digital, blank and edited cell scores", "reason": "A synthetic confidence sentinel or old value must never be presented as evidence for a new value."},
+    {"decision": "Allow explicitly reviewed non-transaction pages", "reason": "A cover sheet may be valid. A missing page of activity can also reconcile if omitted movements offset."}
+  ],
+  "verification": [
+    {"status": "passed", "claim": "ACC-65A predecessor", "evidence": "PR #258 at e6272f77 passed six workflows. Job 154927606715 reported 24 annual PDF pages, two single-side ink checks, zero cancelled downloads, two pages per eight-source boundary month and Docker acceptance."},
+    {"status": "pending", "claim": "Candidate CI", "evidence": "Check the new ACCOUNTING_BANK_OBSERVATIONS_PASS, existing OCR, digital and offline checks, and Docker acceptance."}
+  ],
+  "risks": [
+    "Word scores do not establish accuracy. Unplaced words and omissions still require source review.",
+    "Initial fragments are local to the active draft. This does not create a persistent audit history.",
+    "Owner scan and physical-device evidence are still needed."
+  ],
+  "rollback": "Revert this candidate as a unit without changing the lock or stored data.",
+  "next": [
+    {"task": "Review CI evidence and representative scans", "status": "pending", "owner": "Engineering agent and owner", "acceptance": "Check initial values, scores, edits, restore, page gaps and export revocation with no real data in GitHub."}
+  ]
+}

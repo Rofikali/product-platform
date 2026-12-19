@@ -1,0 +1,29 @@
+name: IMGENGINE overlay notice evidence
+on:
+  pull_request:
+    paths: ['scripts/imgengine-overlay-notice-evidence*', 'engineering/security-overlays/**', '.github/workflows/imgengine-overlay-notice-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-overlay-notice-leads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Test exact lock delta and evidence validation
+        run: node --test scripts/imgengine-overlay-notice-evidence.test.mjs
+      - name: Inspect registry metadata and integrity-bound selected package notices
+        run: node scripts/imgengine-overlay-notice-evidence.mjs "$RUNNER_TEMP/imgengine-overlay-notices.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: imgengine-overlay-notice-leads
+          path: ${{ runner.temp }}/imgengine-overlay-notices.json
+          if-no-files-found: error
+          retention-days: 3
