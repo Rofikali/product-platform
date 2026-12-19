@@ -2,7 +2,7 @@
 export const INTEGRITY_VERSION='language-platform-shell-v34';
 export const SHELL_SHA256=Object.freeze({
   "/": "a42b867c2aa57402f576e91d8e36ced106fa54d6e4080eca0067953de72e9f18",
-  "/app.js": "32b9d156e96dc45f63a0dd2944974f603591d842a5be69e6576b9bb1b9a75ff5",
+  "/app.js": "9b0c53e545e7007bfe15e1f18a4f97cd85d1c7788b50e8db5ac52a30d1cbe6f3",
   "/document-search.js": "9820cb277012252d3de59283b33b89ec0c1db3959ef7f3fc908962e9585d23a9",
   "/document-templates.js": "9175208246f66359efd9de87546a8427baa2ef9d194b8da64d708fdced7e116c",
   "/documents.js": "e038e6da5374bd03f0c956cf51344e3cb80dd658064f87ec50d0ccbbd71550d4",
@@ -13,7 +13,7 @@ export const SHELL_SHA256=Object.freeze({
   "/offline-policy.js": "def1e6a6a21a5a5463990799a968999a311779d2e8f378de0264ad2624f44948",
   "/offline.js": "7bdb81aee3c9c96fab910db3c64d318bad690154e0aad8709d8cc794527a21a1",
   "/static-assets.js": "235ffd5ce525e9f09b0f5c747ce809360ff1f3b104a7c1b580fcc6634dd2c119",
-  "/style.css": "bd886787b647c40f5173d4971eeeb7de3fe6934377f40817a011f85a6b6a4624",
+  "/style.css": "60e52fbc7c4899cb0873da154d42c61d766cc9f8c5a78a2945d85adcc330387e",
   "/text.js": "5a344f6314fbd12d0070438a9bb4c7f9f86bff288920d09cee304b743ddff762",
   "/transliteration.js": "470587681c28b0f448ee1d0a37fd159c21e224b5521b9e2de14248d2f795ea0e"
 });

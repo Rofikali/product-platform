@@ -576,7 +576,7 @@ function buildSheets(text,page){
   head.textContent=page.header;
   const caption=element('span');caption.textContent=page.footer;foot.append(caption);
   if(page.numbers)foot.append(element('span','lp-number'));
-  body=element('div','lp-body');sheet.append(head,body,foot);
+  body=element('div','lp-page-body');sheet.append(head,body,foot);
   measure.append(sheet);sheets.push(sheet);
   if(body.clientHeight<=0||body.clientWidth<=0)throw new Error('Page dimensions are unavailable.');
  }

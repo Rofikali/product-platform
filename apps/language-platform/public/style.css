@@ -88,7 +88,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .lp-margin-15{--edge:15mm}.lp-margin-25{--edge:25mm}.lp-margin-30{--edge:30mm}
 .lp-head,.lp-foot{position:absolute;left:var(--edge);right:var(--edge);white-space:pre;font-size:10pt;line-height:1.4;color:#394c50}
 .lp-head{top:5mm}.lp-foot{bottom:5mm;display:flex;gap:4mm;justify-content:space-between}
-.lp-body{height:100%;min-width:0}
+.lp-sheet>.lp-page-body{height:100%;min-width:0}
 .lp-sheet .lp-line,.lp-sheet td{white-space:pre-wrap;tab-size:4;margin:0}
 .lp-sheet .lp-heading{font-size:18pt;font-weight:700}
 .lp-sheet .lp-left{text-align:left}.lp-sheet .lp-right{text-align:right}.lp-sheet .lp-center{text-align:center}.lp-sheet .lp-justify{text-align:justify}

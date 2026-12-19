@@ -190,8 +190,8 @@ export async function checkPhoneticWord(page,engine){
 export async function checkPageLayout(page,engine){
  const editor=page.locator('#editor'),sheets=page.locator('#page-preview .lp-sheet');
  const ready=async n=>{
-  await page.waitForFunction(count=>document.querySelectorAll('#page-preview .lp-sheet').length===count||
-   !!document.getElementById('layout-message').textContent,n);
+  await page.waitForFunction(()=>document.getElementById('page-count').textContent||
+   document.getElementById('layout-message').textContent);
   assert.equal(await page.textContent('#layout-message'),'');
   assert.equal(await sheets.count(),n);
  };
@@ -208,6 +208,7 @@ export async function checkPageLayout(page,engine){
  };
  const sample='LAYOUT_FIRST\nকি <literal> &\nOne\nTwo\nA\t1\nB\t2\nLAYOUT_LAST';
  await editor.fill(sample);await page.click('#layout-tools > summary');await ready(1);
+ assert.equal(await sheets.locator('.lp-page-body > .lp-line').count(),7,'short paragraphs share a sheet');
  await select(0,12);await page.click('#format-bold');
  await page.click('#format-italic');await page.click('#format-underline');
  await page.selectOption('#format-font','serif');await page.selectOption('#format-size','18');
@@ -277,7 +278,7 @@ export async function checkPageLayout(page,engine){
  await editor.fill(long);
  await page.waitForFunction(()=>document.querySelectorAll('#page-preview .lp-sheet').length>1);
  assert.equal((await page.locator('#page-preview .lp-line').allTextContents()).join(''),long);
- assert.ok(await page.locator('#page-preview .lp-body').evaluateAll(nodes=>nodes.every(e=>e.scrollHeight<=e.clientHeight+1)));
+ assert.ok(await page.locator('#page-preview .lp-page-body').evaluateAll(nodes=>nodes.every(e=>e.scrollHeight<=e.clientHeight+1)));
  await finish();
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie.length]),[0,0,0]);
  console.log('LANGUAGE_PAGE_LAYOUT_PASS '+engine+' formatting, history, table, pagination, editable file and reset');
