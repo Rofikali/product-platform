@@ -1,0 +1,40 @@
+name: Assamese dictation
+on:
+  pull_request:
+    paths: ['apps/language-platform/infra/dictation/**', 'apps/language-platform/public/**', '.github/workflows/language-dictation.yml']
+  push:
+    branches: [main]
+    paths: ['apps/language-platform/infra/dictation/**', 'apps/language-platform/public/**', '.github/workflows/language-dictation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dictation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Verify public model provenance and runtime distribution metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm view onnxruntime-web@1.24.3 dist.integrity
+          ORT="$RUNNER_TEMP/runtime.tgz"
+          curl --retry 3 -fsSL https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.24.3.tgz > "$ORT"
+          sha256sum "$ORT"
+          tar -tzf "$ORT" | grep -E 'LICENSE|ThirdParty|ort.wasm.min.mjs$|ort-wasm-simd-threaded\.(wasm|mjs)$'
+          for f in id2token.json model_config.json model_cpu_int8.onnx; do
+            curl --retry 3 -fsSL 'https://huggingface.co/aaiiaxom/indicconformer-assamese-onnx-int8/resolve/171389d94c147c2af165ba2e34e52c1d6457e0c0/'"$f" > "$RUNNER_TEMP/$f"
+            sha256sum "$RUNNER_TEMP/$f"
+            wc -c "$RUNNER_TEMP/$f"
+          done
+          echo '2357d51e3fc52757f6a4eeea9937279761b9a4aee3a015ff4e26d9c376564865  model_cpu_int8.onnx' | (cd "$RUNNER_TEMP" && sha256sum -c -)
+          sudo apt-get -qq update
+          sudo apt-get install -y espeak-ng
+          espeak-ng --voices | grep -E ' (as|bn) '

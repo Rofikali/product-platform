@@ -1,0 +1,36 @@
+{
+  "id": "language-assamese-dictation",
+  "date": "2026-12-19",
+  "status": "in-progress",
+  "scope": "Assamese-first local speech edition of apps/language-platform",
+  "baseline": "4df45ccf34e1154f518e4d9bcd408fb240ebec0e",
+  "objective": "Convert Assamese speech into a reviewable draft and insert approved text into the existing editor.",
+  "changes": [
+    "Review the raw-audio Assamese IndicConformer CTC browser package and verify artifact hashes."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep speech in a separate local edition of the same editor.",
+      "reason": "The public writing site disables the microphone and does not ship model weights. The local edition can opt into microphone use and local inference without changing that contract."
+    }
+  ],
+  "verification": [
+    {
+      "status": "pending",
+      "claim": "Test real model execution on synthetic audio and browser integration.",
+      "evidence": "Inspect the Assamese dictation workflow and integrated main."
+    }
+  ],
+  "risks": [
+    "Speech quality, hardware performance, release rights and device trials remain open."
+  ],
+  "next": [
+    {
+      "task": "Evaluate with consenting Assamese speakers",
+      "owner": "Language reviewers",
+      "status": "pending",
+      "acceptance": "Report accuracy and resource use by condition without sharing private audio."
+    }
+  ],
+  "rollback": "Revert the speech change through review. Keep the separate public writing package and user exports intact."
+}
