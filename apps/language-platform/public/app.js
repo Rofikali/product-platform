@@ -1,6 +1,6 @@
 import {insertText,deletePrevious} from './text.js';
 import {keyGroups} from './keyboard.js';
-import {suggestion,previewPhrase,parseCustomLexicon,romanSpan,writingChoices,serializeCustomLexicon,decodeCustomDictionary,MAX_DICTIONARY_BYTES} from './transliteration.js';
+import {PHONETIC_KEYS,phoneticWord,suggestion,previewPhrase,parseCustomLexicon,romanSpan,writingChoices,serializeCustomLexicon,decodeCustomDictionary,MAX_DICTIONARY_BYTES} from './transliteration.js';
 import {decodeText,textMetrics,MAX_TEXT_BYTES,MAX_LIVE_METRIC_UNITS,inspectSelection,createDocumentHistory,createUnsavedTracker} from './documents.js';
 import {docxSizeWarning,exportDocx,DOCX_MIME} from './docx-export.js';
 import {GUIDES,guidedDraft,TEMPLATES,getTemplate} from './document-templates.js';
@@ -176,11 +176,50 @@ $('replace-all').onclick=()=>{
 };
 const roman=$('roman'),candidate=$('candidate'),useCandidate=$('use-candidate');
 let customLexicon=null,proposed=null,romanComposing=false;
+// The word builder only runs when the writer opens it. It never modifies lookups.
+const soundPanel=$('phonetic'),soundInsert=$('sound-insert');
+let soundPreview=null;
+for(const {key,kind,letter,sign} of PHONETIC_KEYS){
+ const pair=document.createElement('span'),code=document.createElement('code'),example=document.createElement('span');
+ code.textContent=key;example.lang='as';
+ example.textContent=kind==='vowel'?letter+' · ক'+sign:kind==='mark'?'ক'+letter:letter;
+ pair.append(code,' ',example);$('sound-'+kind).append(pair);
+}
+function refreshSound(){
+ soundPreview=null;soundInsert.disabled=true;
+ $('sound-word').textContent='';$('sound-parts').textContent='';
+ const note=$('sound-note');note.textContent='';
+ if(!soundPanel.open||romanComposing||!roman.value)return;
+ const source=roman.value,key=source.toLowerCase();
+ if(customLexicon?.lookup(key)){
+  display(note,'Your personal word is active. Use Insert suggestion above.','নিজৰ অভিধানৰ শব্দটো সক্ৰিয়। ওপৰৰ পৰামৰ্শ সুমুৱাওক।');return;
+ }
+ const built=phoneticWord(source);
+ if(!built){
+  display(note,'Check the keys and join signs. Use a single word of up to 32 keystrokes.','আখৰ আৰু সংযোগ চিন পৰীক্ষা কৰক। সৰ্বাধিক 32 টা চাবি ব্যৱহাৰ কৰি এটা শব্দ লিখক।');return;
+ }
+ $('sound-word').textContent=built.text;$('sound-parts').textContent=built.parts.join(' · ');
+ if(suggestion(source)&&suggestion(source)!==built.text){
+  display(note,'This spelling differs from the dictionary suggestion above. Choose deliberately.','এই বানান ওপৰৰ অভিধানৰ পৰামৰ্শতকৈ বেলেগ। চাই বাছি লওক।');
+ }
+ soundPreview={source,text:built.text,dictionary:customLexicon};soundInsert.disabled=false;
+}
+soundPanel.addEventListener('toggle',refreshSound);
+soundInsert.addEventListener('click',()=>{
+ const snap=soundPreview,revision=documentRevision,doc=editorSnapshot();
+ const current=()=>snap&&soundPreview===snap&&soundPanel.open&&!romanComposing&&!composition&&!dictionaryComposing&&
+  roman.value===snap.source&&snap.dictionary===customLexicon&&$('sound-word').textContent===snap.text&&
+  revision===documentRevision&&doc.text===editor.value&&doc.start===editor.selectionStart&&doc.end===editor.selectionEnd;
+ if(!current()){refreshSound();return;}
+ if(doc.start!==doc.end&&!confirm(ui('Replace selected text with this word?','নিৰ্বাচিত পাঠৰ ঠাইত এই শব্দটো সুমুৱাবনে?')))return;
+ if(!current()){refreshSound();return;}
+ apply(insertText(doc.text,doc.start,doc.end,snap.text));
+});
 function refreshWord(){
  const source=roman.value,text=romanComposing?null:suggestion(source,customLexicon);
  proposed=text?{source,text}:null;
  candidate.textContent=text||(romanComposing?'Finish composing first.':'No candidate in the active experimental dictionary.');
- useCandidate.disabled=!proposed;
+ useCandidate.disabled=!proposed;refreshSound();
  const ranked=$('ranked-suggestions'),lexicon=customLexicon;
  ranked.replaceChildren();
  if(romanComposing)return;
@@ -358,6 +397,7 @@ $('finish-session').onclick=()=>{
  dismissInline();inlineMode.checked=false;$('inline-help').hidden=true;
  for(const field of [editor,roman,phrase,search,replacement,templateSelect,dictionaryFile,$('import')])field.value='';
  editor.setSelectionRange(0,0);history.reset(editorSnapshot());
+ soundPanel.open=false;$('sound-reference').open=false;
  clearInspection();clearPrint();clearTemplatePreview();resetDictionary();resetGuide();$('guided').open=false;
  candidate.textContent='';$('search-status').textContent='';
  unsaved.acknowledge(unsaved.token());dictionaryEdits.acknowledge(dictionaryEdits.token());
@@ -460,7 +500,7 @@ guideInsert.onclick=()=>{
 };
 function refreshInterface(){
  for(const {node,en,as} of interfaceLabels)display(node,en,as);
- updateGuideLabels();display(guideStatus,...guideMessage);
+ updateGuideLabels();display(guideStatus,...guideMessage);refreshSound();
  count();historyControls();unsavedControls();
 }
 interfaceLanguage.addEventListener('change',refreshInterface);

@@ -48,3 +48,13 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 #guided,#guide-status{overflow-wrap:anywhere}
 #guided .search-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 14px}
 #guide-fields input{border:1px solid var(--control-border)}
+
+#phonetic{margin:14px 0;padding:10px 12px;border:1px solid var(--control-border);border-radius:8px;overflow-wrap:anywhere}
+#phonetic summary{cursor:pointer;min-height:44px;padding:8px 0;font-weight:700}
+#phonetic summary:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+#sound-reference{margin-top:10px}
+#sound-word{font-size:1.5rem;display:block}
+.sound-samples bdi,.sound-keys>span{display:inline-block}
+.sound-keys{display:flex;flex-wrap:wrap;gap:5px 12px}
+.sound-keys>span{padding:4px 6px;border-bottom:1px solid var(--control-border)}
+.sound-keys code{font-size:1em;font-weight:bold}

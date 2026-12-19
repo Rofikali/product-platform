@@ -6,6 +6,8 @@
 
 Follow the [guided writing checks](docs/engineering/handoff/language-guided-documents.json). Exercise all four forms in both output languages. Check the three guided browser markers, missing fields, selection replacement, undo, stale preview rejection, bilingual controls and reset. Keep the original Chromium offline and Office evidence.
 
+For the [word builder](docs/engineering/handoff/language-phonetic-word.json), verify independent and dependent vowels, uppercase distinctions, incomplete joins and the dictionary precedence example. Check LANGUAGE_PHONETIC_WORD_PASS for three browser engines.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

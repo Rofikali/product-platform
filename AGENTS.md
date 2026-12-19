@@ -6,6 +6,8 @@ Use [the current roadmap and acceptance guide](docs/engineering/LANGUAGE-PLATFOR
 
 For [guided writing](docs/engineering/handoff/language-guided-documents.json), use literal, single-pass substitution and an explicit preview. Keep interface, output and keyboard independent. Preserve drafts on cancellation and remove them on confirmed customer reset. Exercise the unified static editor in Chromium, Firefox and WebKit.
 
+Keep the [experimental word builder](docs/engineering/handoff/language-phonetic-word.json) separate from normal dictionary, inline and phrase behavior. Use the shared key table for the reference and parser. Require an explicit selection and reject stale previews.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

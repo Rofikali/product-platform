@@ -8,6 +8,8 @@ Enable **Roman suggestions** to choose Assamese words in the editor. Use the sep
 
 Use **Guided documents** for school leave applications, business letters, public notices or SHG/VO meeting minutes. Change the interface language and document language independently. Fill the fields, preview the wording and insert it before export. [Guided writing handoff](docs/engineering/handoff/language-guided-documents.json).
 
+To spell an unfamiliar word, open **Build a word by sound** in Roman tools. Try `k+Shati` for ক্ষতি, inspect the result, then choose **Insert built word**. [Guide and examples](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#build-one-word-by-sound) · [Handoff](docs/engineering/handoff/language-phonetic-word.json).
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 
