@@ -1,0 +1,133 @@
+// CI only. The file and Chromium microphone both use the same generated speech.
+// The application, model, WASM, audio worklet and decoder are real.
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {edition,server} from './edition.mjs';
+import {readAssets} from './assets.mjs';
+import {score} from './measure.mjs';
+
+const temp=process.env.RUNNER_TEMP;
+if(process.env.GITHUB_ACTIONS!=='true'||!temp)throw new Error('Use the Assamese dictation workflow');
+const {chromium}=await import(pathToFileURL(join(temp,'playwright-core','index.mjs')).href);
+const fixture=join(temp,'as-test.wav');
+const source=await readFile(fixture);
+const assets=await edition();
+for(const [path,data] of await readAssets())assets.set(path,data);
+const app=server(assets);
+app.listen(0,'127.0.0.1');await once(app,'listening');
+const origin='http://127.0.0.1:'+app.address().port;
+let browser,page;
+const failures=[],access=new Set();
+try{
+ browser=await chromium.launch({channel:'chrome',args:[
+  '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+fixture
+ ]});
+ const context=await browser.newContext({viewport:{width:360,height:800},serviceWorkers:'block'});
+ await context.route('**/*',route=>{
+  const request=route.request(),url=new URL(request.url());
+  if(url.origin===origin&&assets.has(url.pathname)&&!url.search&&request.method()==='GET'&&!request.postData()){
+   access.add(url.pathname);return route.continue();
+  }
+  failures.push('unexpected request');return route.abort();
+ });
+ page=await context.newPage();
+ page.on('pageerror',e=>failures.push(e.name));
+ page.on('console',m=>{if(m.type()==='error')console.log('BROWSER_ERROR',m.text().slice(0,320));});
+ await page.addInitScript(()=>{
+  const media=navigator.mediaDevices,open=media.getUserMedia.bind(media);
+  window.probe={calls:0,tracks:[],mode:'normal'};
+  media.getUserMedia=async options=>{
+   const state=window.probe;state.calls++;
+   if(state.mode==='deny')throw new DOMException('Denied','NotAllowedError');
+   const stream=await open(options);state.tracks.push(...stream.getTracks());
+   if(state.mode==='delay')await new Promise(r=>{state.release=r;});
+   return stream;
+  };
+ });
+ const click=name=>page.click('#speech-'+name);
+ async function phase(want){
+  await page.waitForFunction(expected=>{
+   const value=document.querySelector('#dictation').dataset.phase;
+   return value===expected||(['off','ready'].includes(value)&&!['off','ready'].includes(expected));
+  },want,{timeout:90000});
+  assert.equal(await page.getAttribute('#dictation','data-phase'),want);
+ }
+ const ended=()=>page.evaluate(()=>window.probe.tracks.every(t=>t.readyState==='ended'));
+ const draft=()=>page.inputValue('#speech-draft');
+ const upload=buffer=>page.setInputFiles('#speech-file',{name:'test.wav',mimeType:'audio/wav',buffer});
+ const editor=page.locator('#editor');
+ const confirmClick=async(selector,yes)=>{
+  const answer=page.waitForEvent('dialog'),action=page.click(selector);
+  const dialog=await answer;if(yes)await dialog.accept();else await dialog.dismiss();await action;
+ };
+ await page.goto(origin+'/');
+ await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.length>0);
+ await phase('off');assert.equal(await page.inputValue('#interface-language'),'as');
+ assert.equal(await page.evaluate(()=>window.probe.calls),0);
+ assert.ok(!access.has('/model_cpu_int8.onnx'));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.selectOption('#interface-language','en');
+ await editor.fill('Meeting ');
+ await click('load');await phase('ready');
+ assert.ok(access.has('/model_cpu_int8.onnx')&&access.has('/ort-wasm-simd-threaded.wasm'));
+ await upload(Buffer.alloc(44));await phase('ready');assert.match(await page.textContent('#voice-status'),/PCM/);
+ await upload(source);
+ await phase('review');
+ const output=await draft();
+ assert.match(output,/\p{Script=Bengali}/u);
+ assert.equal(await page.evaluate(()=>window.probe.calls),0);
+ assert.equal(await editor.inputValue(),'Meeting ');
+ const expected=process.env.SYNTHETIC_TEXT;
+ const metrics=score(expected,output);
+ console.log('AS_REAL_WASM_WAV_PASS',JSON.stringify({fixture:'generated-espeak-as',...metrics}));
+ await page.click('#voice-evaluation summary');await page.fill('#voice-reference',expected);
+ const evaluated=await page.textContent('#voice-scores');assert.ok(evaluated.includes(metrics.word.errors+'/'+metrics.word.total));
+ await page.fill('#speech-draft','নমস্কাৰ অসম');
+ await page.selectOption('#interface-language','as');
+ assert.equal(await draft(),'নমস্কাৰ অসম');
+ await page.selectOption('#interface-language','en');assert.equal(await page.textContent('#voice-scores'),evaluated);
+ await editor.evaluate(el=>el.setSelectionRange(0,7));
+ await confirmClick('#speech-insert',false);assert.equal(await editor.inputValue(),'Meeting ');
+ await editor.evaluate(el=>el.setSelectionRange(8,8));
+ await click('insert');await phase('ready');assert.equal(await editor.inputValue(),'Meeting নমস্কাৰ অসম');
+ assert.equal(await draft(),'');assert.equal(await page.inputValue('#voice-reference'),'');
+ await page.click('#undo');assert.equal(await editor.inputValue(),'Meeting ');
+ await page.click('#redo');assert.equal(await editor.inputValue(),'Meeting নমস্কাৰ অসম');
+ await page.evaluate(()=>{window.probe.mode='deny';});
+ await click('start');await phase('ready');assert.match(await page.textContent('#voice-status'),/permission/);
+ await page.evaluate(()=>{window.probe.mode='delay';});
+ await click('start');await page.waitForFunction(()=>!!window.probe.release);
+ await click('cancel');await page.evaluate(()=>window.probe.release());
+ await page.waitForFunction(()=>window.probe.tracks.every(t=>t.readyState==='ended'));
+ await page.evaluate(()=>{window.probe.mode='normal';});
+ await click('start');await phase('recording');
+ await page.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{configurable:true,value:true});
+  document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;
+ });
+ await phase('ready');assert.ok(await ended());
+ await click('start');await phase('recording');
+ await page.waitForFunction(()=>parseInt(document.querySelector('#speech-time').textContent,10)>=6);
+ await click('stop');await phase('review');
+ assert.ok(await ended());assert.match(await draft(),/\p{Script=Bengali}/u);
+ assert.equal(await editor.inputValue(),'Meeting নমস্কাৰ অসম');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ console.log('AS_REAL_WASM_MIC_PASS generated audio through Chromium fake microphone and AudioWorklet');
+ await confirmClick('#finish-session',false);assert.ok(await draft());
+ await confirmClick('#finish-session',true);await phase('off');
+ assert.equal(await draft(),'');assert.equal(await page.inputValue('#voice-reference'),'');
+ assert.equal(await editor.inputValue(),'');assert.ok(await page.isDisabled('#undo'));
+ await click('load');await phase('ready');await click('start');await phase('recording');
+ await confirmClick('#finish-session',true);await phase('off');
+ assert.ok(await ended());assert.equal(await draft(),'');
+ assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie.length]),[0,0,0]);
+ assert.deepEqual(failures,[]);
+ console.log('AS_HANDOVER_PASS denial, delayed permission, hide, stop, history, two resets and allowed requests');
+}catch(error){
+ if(page&&!page.isClosed())console.log('SPEECH_UI_STATE',await page.getAttribute('#dictation','data-phase',{timeout:2000}).catch(()=>null),
+  await page.textContent('#voice-status',{timeout:2000}).catch(()=>null),[...access],failures);
+ throw error;
+}finally{await browser?.close();app.close();}

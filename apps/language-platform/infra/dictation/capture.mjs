@@ -1,0 +1,61 @@
+import {SECONDS} from './audio.mjs';
+const closeTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
+
+// A pending browser permission dialog cannot be dismissed by the page. Keep
+// the lease until its result drains, and close any stream arriving after cancel.
+export function capture({onStart,onTick}){
+ let stream,context,node,source,timer,deadline,bail,resolve,reject,stopped=false,cancelled=false;
+ function release(){
+  clearInterval(timer);clearTimeout(deadline);clearTimeout(bail);
+  if(node){node.port.onmessage=null;node.port.close();node.disconnect();}
+  source?.disconnect();closeTracks(stream);stream=null;
+  if(context&&context.state!=='closed')context.close().catch(()=>{});
+ }
+ function cancel(code='cancelled'){
+  if(cancelled)return;
+  cancelled=true;release();reject?.(new Error(code));
+ }
+ function stop(){
+  if(stopped||cancelled||!node)return;
+  stopped=true;clearInterval(timer);
+  node.port.postMessage('stop');
+  closeTracks(stream);stream=null;
+  bail=setTimeout(()=>cancel('microphone'),2500);
+ }
+ async function listen(lock){
+  if(!lock)throw new Error('busy');
+  if(cancelled||document.hidden)throw new Error('cancelled');
+  try{
+   context=new AudioContext();
+   const resumed=context.resume();
+   resumed.catch(()=>{});
+   stream=await navigator.mediaDevices.getUserMedia({
+    audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false
+   });
+   if(cancelled||document.hidden)throw new Error('cancelled');
+   for(const track of stream.getAudioTracks())track.onended=()=>{if(!stopped)cancel('microphone');};
+   await resumed;
+   if(cancelled)throw new Error('cancelled');
+   await context.audioWorklet.addModule('./recorder.mjs');
+   if(cancelled||document.hidden||!stream?.active)throw new Error('cancelled');
+   const rate=context.sampleRate;
+   if(rate<8000||rate>192000)throw new Error('microphone');
+   source=context.createMediaStreamSource(stream);
+   node=new AudioWorkletNode(context,'phrase-recorder',{
+    channelCount:1,channelCountMode:'explicit',numberOfOutputs:1,outputChannelCount:[1],
+    processorOptions:{seconds:SECONDS}
+   });
+   const result=new Promise((yes,no)=>{resolve=yes;reject=no;});
+   node.port.onmessage=({data})=>resolve({mono:data,rate});
+   node.onprocessorerror=()=>cancel('microphone');
+   source.connect(node);node.connect(context.destination);
+   const start=performance.now();onStart();
+   timer=setInterval(()=>onTick(Math.min(SECONDS,Math.floor((performance.now()-start)/1000))),250);
+   deadline=setTimeout(stop,SECONDS*1000+250);
+   return await result;
+  }finally{release();}
+ }
+ const result=navigator.locks?.request?
+  navigator.locks.request('language-assamese-microphone',{ifAvailable:true},listen):listen(true);
+ return {result,cancel,stop};
+}

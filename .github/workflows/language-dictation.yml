@@ -12,6 +12,8 @@ jobs:
   dictation:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      SYNTHETIC_TEXT: 'অসম আমাৰ দেশ। মই অসমীয়া ভাষাত কথা কওঁ। আজি বতৰ ভাল।'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -20,21 +22,21 @@ jobs:
         with:
           node-version: '24.23.0'
           package-manager-cache: false
-      - name: Verify public model provenance and runtime distribution metadata
+      - name: Run PCM, decoder, metrics and preview checks
+        run: node --test apps/language-platform/infra/dictation/dictation.test.mjs
+      - name: Verify and prepare the pinned Assamese model and ONNX Runtime Web
+        run: node apps/language-platform/infra/dictation/assets.mjs --prepare
+      - name: Generate a synthetic Assamese fixture and check the pinned browser driver
         shell: bash
         run: |
           set -euo pipefail
-          npm view onnxruntime-web@1.24.3 dist.integrity
-          ORT="$RUNNER_TEMP/runtime.tgz"
-          curl --retry 3 -fsSL https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.24.3.tgz > "$ORT"
-          sha256sum "$ORT"
-          tar -tzf "$ORT" | grep -E 'LICENSE|ThirdParty|ort.wasm.min.mjs$|ort-wasm-simd-threaded\.(wasm|mjs)$'
-          for f in id2token.json model_config.json model_cpu_int8.onnx; do
-            curl --retry 3 -fsSL 'https://huggingface.co/aaiiaxom/indicconformer-assamese-onnx-int8/resolve/171389d94c147c2af165ba2e34e52c1d6457e0c0/'"$f" > "$RUNNER_TEMP/$f"
-            sha256sum "$RUNNER_TEMP/$f"
-            wc -c "$RUNNER_TEMP/$f"
-          done
-          echo '2357d51e3fc52757f6a4eeea9937279761b9a4aee3a015ff4e26d9c376564865  model_cpu_int8.onnx' | (cd "$RUNNER_TEMP" && sha256sum -c -)
           sudo apt-get -qq update
-          sudo apt-get install -y espeak-ng
-          espeak-ng --voices | grep -E ' (as|bn) '
+          sudo apt-get install -y --no-install-recommends espeak-ng
+          DRIVER="$RUNNER_TEMP/playwright-core.tgz"
+          curl --retry 3 -fsSL https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz > "$DRIVER"
+          test "$(openssl dgst -sha512 -binary "$DRIVER" | openssl base64 -A)" = "aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA=="
+          mkdir "$RUNNER_TEMP/playwright-core"
+          tar -xzf "$DRIVER" --strip-components=1 -C "$RUNNER_TEMP/playwright-core"
+          espeak-ng -v as -s 122 -w "$RUNNER_TEMP/as-test.wav" "$SYNTHETIC_TEXT"
+      - name: Transcribe generated speech through WAV and a Chromium fake microphone
+        run: node apps/language-platform/infra/dictation/browser.mjs
