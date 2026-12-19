@@ -126,6 +126,10 @@ try{
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie.length]),[0,0,0]);
  assert.deepEqual(failures,[]);
  console.log('AS_HANDOVER_PASS denial, delayed permission, hide, stop, history, two resets and allowed requests');
+ if(process.env.EVALUATE_AS==='yes'){
+  await (await import('./evaluation.mjs')).evaluate(page,temp,source,expected);
+  assert.deepEqual(failures,[]);
+ }
 }catch(error){
  if(page&&!page.isClosed())console.log('SPEECH_UI_STATE',await page.getAttribute('#dictation','data-phase',{timeout:2000}).catch(()=>null),
   await page.textContent('#voice-status',{timeout:2000}).catch(()=>null),[...access],failures);

@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      EVALUATE_AS: 'yes'
       SYNTHETIC_TEXT: 'অসম আমাৰ দেশ। মই অসমীয়া ভাষাত কথা কওঁ। আজি বতৰ ভাল।'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -31,12 +32,22 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get -qq update
-          sudo apt-get install -y --no-install-recommends espeak-ng
+          sudo apt-get install -y --no-install-recommends espeak-ng sox
           DRIVER="$RUNNER_TEMP/playwright-core.tgz"
           curl --retry 3 -fsSL https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz > "$DRIVER"
           test "$(openssl dgst -sha512 -binary "$DRIVER" | openssl base64 -A)" = "aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA=="
           mkdir "$RUNNER_TEMP/playwright-core"
           tar -xzf "$DRIVER" --strip-components=1 -C "$RUNNER_TEMP/playwright-core"
           espeak-ng -v as -s 122 -w "$RUNNER_TEMP/as-test.wav" "$SYNTHETIC_TEXT"
+      - name: Prepare public FLEURS Assamese development measurements
+        shell: bash
+        run: |
+          set -euo pipefail
+          CDN=https://huggingface.co/datasets/google/fleurs/resolve/4683b04af03d2d9549064c7d72060a9a94bb6046/data/as_in
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fsSL "$CDN/dev.tsv" -o dev.tsv
+          sha256sum dev.tsv
+          curl --retry 3 -fsSL "$CDN/audio/dev.tar.gz" -o as-dev.tar.gz
+          echo '84ae2875dcdc8173640e132e549bcf4473951186b1257aee5669fbe91973d4bc  as-dev.tar.gz' | sha256sum -c -
       - name: Transcribe generated speech through WAV and a Chromium fake microphone
         run: node apps/language-platform/infra/dictation/browser.mjs
