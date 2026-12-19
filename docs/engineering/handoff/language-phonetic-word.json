@@ -27,9 +27,19 @@
       "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50452400598/job/155673283962"
     },
     {
-      "status": "pending",
-      "claim": "New preview on PR and integrated main",
-      "evidence": "Check the actual unified job for the v33 transition and LANGUAGE_PHONETIC_WORD_PASS on all three engines. Recheck the prior writing and guided markers."
+      "status": "passed",
+      "claim": "PR #279 at e4ffdf5e7000a265925a74249f6a4f4aeda0eef2. All 5 workflows passed. 87 Language tests passed along with the offline upgrade to v33 and the guided and phonetic journeys in Chromium, Firefox and WebKit.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50455523711/job/155683105245"
+    },
+    {
+      "status": "passed",
+      "claim": "Merged main at c88d7cd3bd92482e078684df0756d381b10ef94c. All 5 workflows passed. 87 Language tests passed along with the offline upgrade to v33 and the guided and phonetic journeys in Chromium, Firefox and WebKit.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50456752029/job/155686933325"
+    },
+    {
+      "status": "passed",
+      "claim": "The PR and main produced the same 18-file Language Platform output of 144,323 bytes.",
+      "evidence": "Both UNIFIED_PRODUCT records report SHA-256 53b7c5c8fbe9dd5288d8c5d4868290fae5dd8d1f9a37600b92d776503b9fd648."
     }
   ],
   "risks": [
@@ -39,7 +49,7 @@
   "next": [
     {
       "task": "Confirm exact Actions results",
-      "status": "pending",
+      "status": "completed",
       "owner": "Maintainer",
       "acceptance": "All applicable jobs green on the reviewed head and main. Verify the generated file inventory and browser results."
     },
