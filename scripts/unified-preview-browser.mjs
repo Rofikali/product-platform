@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {checkLanguageWriting,checkGuidedWriting,checkPhoneticWord} from '../tests/product-acceptance/language-current.mjs';
+import {checkLanguageWriting,checkGuidedWriting,checkPhoneticWord,checkPageLayout} from '../tests/product-acceptance/language-current.mjs';
 import {verifyStaticRoutes} from './static-route-acceptance.mjs';
 import {loadPortal,loadUnifiedProduct,startPreview,ports} from './product-preview.mjs';
 async function verifyLanguageBrowser(engine){
@@ -17,6 +17,7 @@ async function verifyLanguageBrowser(engine){
   assert.equal((await page.goto(origin+'/'))?.status(),200);
   await checkGuidedWriting(page,engine.name());
   await checkPhoneticWord(page,engine.name());
+  await checkPageLayout(page,engine.name());
   assert.deepEqual(external,[],'unexpected external request');
   assert.deepEqual(errors,[],'unexpected page error');
  }finally{await browser.close();}
@@ -116,6 +117,7 @@ export async function verifyUnifiedNavigation(chromium,dir,extraLanguageEngines=
     await checkLanguageWriting(page);
     await checkGuidedWriting(page,chromium.name());
     await checkPhoneticWord(page,chromium.name());
+    await checkPageLayout(page,chromium.name());
    }
    else assert.ok(await page.locator('body').innerText());
   }

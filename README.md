@@ -10,6 +10,8 @@ Use **Guided documents** for school leave applications, business letters, public
 
 To spell an unfamiliar word, open **Build a word by sound** in Roman tools. Try `k+Shati` for ক্ষতি, inspect the result, then choose **Insert built word**. [Guide and examples](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#build-one-word-by-sound) · [Handoff](docs/engineering/handoff/language-phonetic-word.json).
 
+Open **Formatting & A4 preview** in the Language Platform to style text, insert tables and set page numbers. Use **Save editable file** for later work here, DOCX for an office suite or the print dialog for PDF. [Instructions and limits](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document) · [Handoff](docs/engineering/handoff/language-page-layout.json).
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

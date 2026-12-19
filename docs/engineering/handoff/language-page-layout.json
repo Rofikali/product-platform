@@ -1,0 +1,56 @@
+{
+  "id": "language-page-layout",
+  "date": "2026-12-19",
+  "status": "in-progress",
+  "scope": "apps/language-platform LP-08 and LP-09 plus current acceptance under LP-13",
+  "baseline": "c88d7cd3bd92482e078684df0756d381b10ef94c",
+  "objective": "Prepare, save, reopen and print a structured Assamese or English document using the existing browser-local editor.",
+  "changes": [
+    "Add immutable styles and page settings to undo and redo. Use a shared model for A4 pages and Word export.",
+    "Support text emphasis, local fonts and sizes, alignment, headings, lists, tab-separated tables, running labels, page numbering, manual breaks and long paragraphs.",
+    "Add explicit editable file download and reopen, strict versioned validation and confirmed replacement. Preserve TXT and customer reset.",
+    "Advance to shell v34 and cover page layout in three browsers, Chromium PDF extraction and LibreOffice conversion."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the plain textarea as the only editable text source.",
+      "reason": "This preserves composition, dictionary assistance and literal paste. Render styling in the separate preview with text nodes."
+    },
+    {
+      "decision": "Use user-initiated project downloads and no persistent document storage.",
+      "reason": "A writer can continue later without leaving an automatic recovery copy on a shop computer."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Previous v33 main with 87 Language tests and three browser journeys for guided and phonetic writing.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50456752029/job/155686933325"
+    },
+    {
+      "status": "pending",
+      "claim": "Exact PR and integrated main results for v34",
+      "evidence": "Verify the current unified job, cache transition, Language tests, all three LANGUAGE_PAGE_LAYOUT_PASS markers, LANGUAGE_FORMATTED_PDF_PASS and LANGUAGE_FORMATTED_OFFICE_PASS."
+    }
+  ],
+  "risks": [
+    "Fonts and pagination vary between browsers, physical printers and office suites.",
+    "A single table row must fit a page. Word list markers are text. There is no DOCX import.",
+    "Editable files contain plain customer text, header and footer. The customer controls saved copies."
+  ],
+  "next": [
+    {
+      "task": "Review exact PR and merged main jobs",
+      "status": "pending",
+      "owner": "Maintainer",
+      "acceptance": "Current unit, browser, offline, DOCX and existing package checks all pass."
+    },
+    {
+      "task": "Trial the formatted document journey",
+      "status": "pending",
+      "owner": "Shop operator and Assamese reviewers",
+      "acceptance": "Check synthetic two-page letters, editable round trip, fonts, Android, Windows, Word and handover as described in the roadmap."
+    }
+  ],
+  "rollback": "Revert the affected behavior through review and advance the offline generation again. Regenerate integrity, check the previous project format, rerun acceptance and keep deployment separate under #88."
+}

@@ -1,5 +1,6 @@
 // Current unified application only. Keep the pinned historical browser fixture intact.
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 
 export async function checkLanguageWriting(page){
  const editor=page.locator('#editor'),mode=page.locator('#inline-mode');
@@ -183,4 +184,102 @@ export async function checkPhoneticWord(page,engine){
  assert.equal(await insert.isDisabled(),true);assert.equal(await page.locator('#phonetic').evaluate(e=>e.open),false);
  assert.equal(await page.locator('#sound-reference').evaluate(e=>e.open),false);
  console.log('LANGUAGE_PHONETIC_WORD_PASS '+engine+' conjuncts, composition, literal input, override, history and reset');
+}
+
+// LP-08 uses the same document as the existing plain-text and IME workflows.
+export async function checkPageLayout(page,engine){
+ const editor=page.locator('#editor'),sheets=page.locator('#page-preview .lp-sheet');
+ const ready=async n=>{
+  await page.waitForFunction(()=>document.getElementById('page-count').textContent||
+   document.getElementById('layout-message').textContent);
+  assert.equal(await page.textContent('#layout-message'),'');
+  assert.equal(await sheets.count(),n);
+ };
+ const select=async(start,end=start)=>editor.evaluate((e,pair)=>e.setSelectionRange(...pair),[start,end]);
+ const finish=async()=>{
+  page.once('dialog',q=>q.accept());
+  await page.click('#finish-session');
+  assert.equal(await editor.inputValue(),'');
+  assert.equal(await page.inputValue('#page-header'),'');
+  assert.equal(await page.inputValue('#page-footer'),'');
+  assert.equal(await page.textContent('#page-preview'),'');
+  assert.equal(await page.textContent('#print-document'),'');
+  assert.equal(await page.isDisabled('#undo'),true);
+ };
+ const sample='LAYOUT_FIRST\nকি <literal> &\nOne\nTwo\nA\t1\nB\t2\nLAYOUT_LAST';
+ await editor.fill(sample);await page.click('#layout-tools > summary');await ready(1);
+ assert.equal(await sheets.locator('.lp-page-body > .lp-line').count(),7,'short paragraphs share a sheet');
+ await select(0,12);await page.click('#format-bold');
+ await page.click('#format-italic');await page.click('#format-underline');
+ await page.selectOption('#format-font','serif');await page.selectOption('#format-size','18');
+ await page.selectOption('#format-align','center');await ready(1);
+ const first=page.locator('#page-preview .lp-center .lp-bold.lp-italic.lp-underline.lp-font-serif.lp-size-18');
+ assert.equal(await first.textContent(),'LAYOUT_FIRST');
+ await page.click('#undo');await ready(1);assert.equal(await first.count(),0,'format-only undo');
+ await page.click('#redo');await ready(1);assert.equal(await first.count(),1);
+ const i=sample.indexOf('কি');await select(i+1,i+2);await page.click('#format-bold');await ready(1);
+ assert.equal(await page.locator('#page-preview .lp-bold').last().textContent(),'কি');
+ assert.equal(await page.locator('#page-preview literal').count(),0);
+ await select(sample.indexOf('One'),sample.indexOf('A\t'));await page.selectOption('#format-kind','numbers');
+ await select(sample.indexOf('A\t'),sample.indexOf('LAYOUT_LAST'));await page.selectOption('#format-kind','table');
+ await select(sample.length);await page.click('#format-break');
+ await page.fill('#page-header','HEADER_TEST');await page.fill('#page-footer','FOOTER_TEST');
+ await page.selectOption('#page-margin','25');await page.check('#page-numbers');await ready(2);
+ assert.equal(await editor.inputValue(),sample);
+ assert.equal(await sheets.nth(1).locator('.lp-number').textContent(),'2 / 2');
+ assert.deepEqual(await sheets.first().locator('.lp-numbers').allTextContents(),['1. One','2. Two']);
+ assert.deepEqual(await sheets.first().locator('td').allTextContents(),['A','1','B','2']);
+ assert.equal(await sheets.first().locator('.lp-head').textContent(),'HEADER_TEST');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout controls must fit narrow screens');
+ await page.selectOption('#interface-language','as');await ready(2);
+ assert.equal(await page.textContent('#format-bold'),'গাঢ়');
+ await page.selectOption('#interface-language','en');await ready(2);
+ const saved=await page.evaluate(async()=>{
+  const create=URL.createObjectURL,revoke=URL.revokeObjectURL,click=HTMLAnchorElement.prototype.click;
+  let blob;
+  try{
+   URL.createObjectURL=b=>{blob=b;return 'blob:local-test';};URL.revokeObjectURL=()=>{};
+   HTMLAnchorElement.prototype.click=()=>{};
+   document.querySelector('#project-save').click();
+   const file=await blob.text();
+   document.querySelector('#layout-docx').click();
+   return {file,type:blob.type,prefix:Array.from(new Uint8Array(await blob.slice(0,2).arrayBuffer()))};
+  }finally{URL.createObjectURL=create;URL.revokeObjectURL=revoke;HTMLAnchorElement.prototype.click=click;}
+ });
+ assert.deepEqual(saved.prefix,[80,75]);assert.match(saved.type,/wordprocessingml/);
+ assert.equal(JSON.parse(saved.file).text,sample);
+ await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+ assert.equal(await page.locator('#print-document .lp-sheet').count(),2);
+ await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ assert.equal(await page.textContent('#print-document'),'');
+ if(engine==='chromium'){
+  const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+  const content=execFileSync('pdftotext',['-layout','-enc','UTF-8','-','-'],{input:pdf,encoding:'utf8',timeout:10000});
+  const pages=content.trimEnd().split('\f');
+  assert.equal(pages.length,2,'manual break must create exactly two printed pages');
+  assert.ok(pages[0].includes('LAYOUT_FIRST')&&pages[1].includes('LAYOUT_LAST'));
+  for(const sheet of pages){
+   assert.ok(sheet.includes('HEADER_TEST')&&sheet.includes('FOOTER_TEST'));
+   assert.ok(!sheet.includes('Reset formatting')&&!sheet.includes('Download DOCX'));
+  }
+  console.log('LANGUAGE_FORMATTED_PDF_PASS two printed pages with repeated header and footer');
+ }
+ await finish();
+ await page.click('#layout-tools > summary');
+ const open=buffer=>page.setInputFiles('#project-open',{name:'sample.lp.json',mimeType:'application/json',buffer:Buffer.from(buffer)});
+ await open(saved.file);await page.waitForFunction(()=>document.querySelector('#page-header').value==='HEADER_TEST');await ready(2);
+ assert.equal(await editor.inputValue(),sample);assert.equal(await first.count(),1);
+ await open('{"format":"invalid"}');await page.waitForFunction(()=>document.getElementById('project-message').textContent.includes('Unable'));
+ assert.equal(await editor.inputValue(),sample);await finish();
+ await page.click('#layout-tools > summary');
+ await page.click('#insert-table');await ready(1);assert.equal(await sheets.locator('td').count(),6);
+ await page.click('#undo');assert.equal(await editor.inputValue(),'');
+ const long='কিতাপ Example '.repeat(475);
+ await editor.fill(long);
+ await page.waitForFunction(()=>document.querySelectorAll('#page-preview .lp-sheet').length>1);
+ assert.equal((await page.locator('#page-preview .lp-line').allTextContents()).join(''),long);
+ assert.ok(await page.locator('#page-preview .lp-page-body').evaluateAll(nodes=>nodes.every(e=>e.scrollHeight<=e.clientHeight+1)));
+ await finish();
+ assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie.length]),[0,0,0]);
+ console.log('LANGUAGE_PAGE_LAYOUT_PASS '+engine+' formatting, history, table, pagination, editable file and reset');
 }

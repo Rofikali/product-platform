@@ -19,10 +19,64 @@
 <label for="editor" lang="en" data-as="নথিৰ পাঠ">Document text</label><textarea id="editor" lang="as" rows="9" spellcheck="false" autocomplete="off" placeholder="ইয়াত লিখক…"></textarea>
 <div id="inline-choices" class="toolbar" lang="as" role="group" aria-label="Assamese suggestions" hidden></div>
 <p id="inline-status" role="status" lang="en"></p>
+<details id="layout-tools" lang="en">
+<summary data-as="সজ্জা আৰু A4 পূৰ্বদৰ্শন">Formatting &amp; A4 preview</summary>
+<p data-as="ওপৰৰ লিখনীত পাঠ বাছি সজ্জা দিয়ক। তলৰ পৃষ্ঠাত ফলাফল চাওক। TXT-ত কেৱল মূল পাঠ থাকে।">Select text in the editor above. The pages below show the result for print and DOCX. TXT keeps the original text only.</p>
+<div class="paper-tools" role="group" aria-labelledby="text-tools-heading">
+<h3 id="text-tools-heading" data-as="নিৰ্বাচিত পাঠ">Selected text</h3>
+<div class="toolbar">
+<button id="format-bold" type="button" data-mark="bold" data-as="গাঢ়">Bold</button>
+<button id="format-italic" type="button" data-mark="italic" data-as="হেলনীয়া">Italic</button>
+<button id="format-underline" type="button" data-mark="underline" data-as="তলত আঁচ">Underline</button>
+<button type="button" data-mark="clear" data-as="পাঠৰ সজ্জা মচক">Clear text style</button>
+</div>
+<div class="paper-fields">
+<div><label for="format-font" data-as="ফণ্ট">Font</label><select id="format-font" autocomplete="off"><option value="" data-as="ফণ্ট বাছক">Choose font</option><option value="sans">Noto Sans Bengali</option><option value="serif">Noto Serif Bengali</option><option value="system">Nirmala UI</option></select></div>
+<div><label for="format-size" data-as="আখৰৰ আকাৰ">Size in points</label><select id="format-size" autocomplete="off"><option value="" data-as="আকাৰ বাছক">Choose size</option></select></div>
+</div>
+</div>
+<div class="paper-tools">
+<h3 data-as="অনুচ্ছেদ আৰু তালিকা">Paragraphs and lists</h3>
+<div class="paper-fields">
+<div><label for="format-kind" data-as="অনুচ্ছেদৰ প্ৰকাৰ">Paragraph style</label><select id="format-kind" autocomplete="off">
+<option value="" data-as="প্ৰকাৰ বাছক">Choose style</option><option value="body" data-as="সাধাৰণ">Normal</option><option value="heading" data-as="শিৰোনাম">Heading</option>
+<option value="numbers" data-as="ক্ৰমিক নম্বৰ">Numbered list</option><option value="bullets" data-as="বিন্দুযুক্ত তালিকা">Bulleted list</option><option value="table" data-as="তালিকাৰ শাৰী">Table rows</option></select></div>
+<div><label for="format-align" data-as="পাঠৰ অৱস্থান">Alignment</label><select id="format-align" autocomplete="off">
+<option value="" data-as="অৱস্থান বাছক">Choose alignment</option><option value="left" data-as="বাওঁফালে">Left</option><option value="center" data-as="মাজত">Center</option><option value="right" data-as="সোঁফালে">Right</option><option value="justify" data-as="দুয়োফালে সমান">Justify</option></select></div>
+</div>
+<div class="toolbar"><button id="insert-table" type="button" data-as="তালিকা সুমুৱাওক">Insert table</button>
+<button id="insert-tab" type="button" data-as="ঘৰ পৃথক কৰক">Insert cell separator</button>
+<button id="format-break" type="button" data-as="পৃষ্ঠাৰ বিভাজন দিয়ক বা আঁতৰাওক">Toggle page break</button></div>
+<p data-as="শাৰীটোত দুটাৰ পৰা ছটা ঘৰ ৰাখক। ঘৰ পৃথক কৰিবলৈ টেব ব্যৱহাৰ কৰক।">Use tabs between 2 to 6 cells per row. Choose Table rows for selected lines. A page break starts the selected paragraph on a new page.</p>
+</div>
+<div class="paper-tools">
+<h3 data-as="পৃষ্ঠাৰ সজ্জা">Page setup</h3>
+<div class="paper-fields">
+<div><label for="page-header" data-as="পৃষ্ঠাৰ ওপৰৰ পাঠ">Header</label><input id="page-header" type="text" maxlength="60" autocomplete="off" spellcheck="false"></div>
+<div><label for="page-footer" data-as="পৃষ্ঠাৰ তলৰ পাঠ">Footer</label><input id="page-footer" type="text" maxlength="60" autocomplete="off" spellcheck="false"></div>
+<div><label for="page-margin" data-as="পৃষ্ঠাৰ দাঁতি">Margins</label><select id="page-margin" autocomplete="off"><option value="15">15 mm</option><option value="20" selected>20 mm</option><option value="25">25 mm</option><option value="30">30 mm</option></select></div>
+<label class="paper-check"><input id="page-numbers" type="checkbox" autocomplete="off"><span data-as="পৃষ্ঠা নম্বৰ">Page numbers</span></label>
+</div>
+<div class="toolbar"><button type="button" id="layout-reset" data-as="সকলো সজ্জা আঁতৰাওক">Reset formatting</button>
+<button id="layout-print" type="button" data-as="A4 ছপা কৰক / PDF">Print A4 / Save PDF</button>
+<button id="layout-docx" type="button" data-as="DOCX সংৰক্ষণ কৰক">Save DOCX</button></div>
+</div>
+<div class="paper-tools">
+<h3 data-as="পিছত সম্পাদনা কৰক">Continue editing later</h3>
+<p data-as="লিখনী আৰু সজ্জা ৰাখিবলৈ .lp.json ফাইল সংৰক্ষণ কৰক। ইতিহাস আৰু নিজৰ অভিধান ফাইলত নাথাকে।">Save a .lp.json file to reopen styled text here. Includes this document, header and footer. History, forms and dictionaries stay out of the file. Limit 1 MiB.</p>
+<div class="toolbar"><button type="button" id="project-save" data-as="সজ্জাসহ সংৰক্ষণ কৰক">Save editable file</button>
+<label for="project-open"><span data-as="সংৰক্ষিত নথি খোলক">Open editable file</span><input type="file" id="project-open" accept=".json,application/json"></label></div>
+<p id="project-message" role="status"></p>
+</div>
+<div class="paper-bar"><strong data-as="A4 পূৰ্বদৰ্শন">A4 preview</strong><span id="page-count" role="status"></span><label class="paper-check"><input type="checkbox" id="page-zoom" autocomplete="off"><span data-as="সম্পূৰ্ণ আকাৰ">Full size</span></label></div>
+<p id="layout-message" role="status"></p>
+<div id="page-frame" role="region" tabindex="0" aria-label="A4 document preview"><div id="page-preview"></div></div>
+<p data-as="ফণ্ট ডিভাইচৰ ওপৰত নিৰ্ভৰ কৰে। ছপা কৰোঁতে A4 বাছক আৰু ব্ৰাউজাৰৰ শিৰোনাম আৰু পাদলেখ বন্ধ কৰক।">Font availability depends on your device. Choose A4, 100% scale and no browser headers or footers. Check the print dialog before saving.</p>
+</details>
 <div class="toolbar" lang="en"><button id="undo" type="button" disabled data-as="পূৰ্বৰ অৱস্থালৈ নিয়ক">Undo</button><button id="redo" type="button" disabled data-as="পুনৰ কৰক">Redo</button><button id="copy" type="button" data-as="প্ৰতিলিপি কৰক">Copy</button><button id="download" type="button" data-as="TXT ডাউনলোড কৰক">Download TXT</button><button id="download-docx" type="button" aria-describedby="docx-note export-limit" data-as="DOCX ডাউনলোড কৰক">Download DOCX</button><button id="clear" type="button" data-as="মচক">Clear</button><button id="acknowledge-saved" type="button" disabled data-as="সংৰক্ষণ বা ত্যাগ নিশ্চিত কৰক">Acknowledge saved copy or discard</button><button id="print" type="button" data-as="ছপা কৰক / PDF সংৰক্ষণ কৰক">Print / Save PDF</button><button id="finish-session" type="button" aria-describedby="finish-note">Finish customer <span lang="as">/ কাম সামৰক</span></button><label><span data-as="UTF-8 TXT খোলক (সৰ্বাধিক 1 MiB)">Open UTF-8 TXT (up to 1 MiB)</span><input id="import" type="file" accept=".txt,text/plain"></label><span id="count" lang="en">0 code points</span></div>
 <p id="export-limit" role="status" lang="en"></p>
 <p id="finish-note" lang="en" data-as="উমৈহতীয়া ডিভাইচত প্ৰথমে কাম ৰপ্তানি কৰক। কাম সামৰিলে এই টেবৰ পাঠ, সম্পাদনাৰ ইতিহাস, অভিধান আৰু খচৰা মচা যাব। ডাউনলোড আৰু ক্লিপব’ৰ্ড পৃথকে পৰীক্ষা কৰক।">On a shared device, export your work first. Finish customer clears this tab’s text, undo history, dictionary and drafts. Check downloads and the clipboard separately.</p>
-<p id="history-status" lang="en" role="status">Recent edit history stays in this tab only.</p><p id="unsaved-status" lang="en" role="status">This app does not autosave.</p><p lang="en" data-as="এটা প্ৰতিলিপি ৰপ্তানি কৰি সংৰক্ষণৰ পিছত নিশ্চিত কৰক। সম্পাদনা ত্যাগ কৰিব খুজিলেও নিশ্চিত কৰিব পাৰে। পৃষ্ঠা এৰাৰ আগতে সদায় সতৰ্কবাণী নাপাবও পাৰে। ইতিহাস থাকিলে মচা পাঠ ঘূৰাই আনিব পাৰি।">Export a copy, then acknowledge it when saved (or if you accept losing the edits). The browser may warn before leaving; mobile or forced closure can still lose work. Clear can be undone while history is retained.</p><p id="docx-note" lang="en" data-as="DOCX ৰপ্তানিত A4 পৃষ্ঠাত সাধাৰণ পাঠ থাকিব। সীমা 65,536 UTF-16 একক আৰু 4,096 অনুচ্ছেদ। ফণ্ট আপোনাৰ নথি সম্পাদকৰ ওপৰত নিৰ্ভৰ কৰে। DOCX আমদানি বা উন্নত সজ্জাৰ সুবিধা নাই।">DOCX export: plain text, A4 page, up to 65,536 UTF-16 units and 4,096 paragraphs. Font rendering depends on your document editor. No DOCX import or rich formatting.</p>
+<p id="history-status" lang="en" role="status">Recent edit history stays in this tab only.</p><p id="unsaved-status" lang="en" role="status">This app does not autosave.</p><p lang="en" data-as="এটা প্ৰতিলিপি ৰপ্তানি কৰি সংৰক্ষণৰ পিছত নিশ্চিত কৰক। সম্পাদনা ত্যাগ কৰিব খুজিলেও নিশ্চিত কৰিব পাৰে। পৃষ্ঠা এৰাৰ আগতে সদায় সতৰ্কবাণী নাপাবও পাৰে। ইতিহাস থাকিলে মচা পাঠ ঘূৰাই আনিব পাৰি।">Export a copy, then acknowledge it when saved (or if you accept losing the edits). The browser may warn before leaving; mobile or forced closure can still lose work. Clear can be undone while history is retained.</p><p id="docx-note" lang="en" data-as="DOCX-ত A4 সজ্জা থাকে। সীমা 65,536 UTF-16 একক আৰু 4,096 অনুচ্ছেদ। DOCX আমদানিৰ সুবিধা নাই।">DOCX keeps A4 formatting up to 65,536 UTF-16 units and 4,096 paragraphs. Fonts and page breaks can vary by reader. DOCX import is unavailable.</p>
 <details id="guided" lang="en">
 <summary>Guided documents <span lang="as">/ নথি প্ৰস্তুত কৰক</span></summary>
 <p id="guide-hint" data-as="সকলো তথ্য পূৰণ কৰক। পূৰ্বদৰ্শন চাই খচৰাটো লিখনীত সুমুৱাওক আৰু প্ৰয়োজন অনুসৰি সলনি কৰক। এইবোৰ কেৱল উদাহৰণ। চৰকাৰী প্ৰপত্ৰৰ বাবে সংশ্লিষ্ট বিভাগৰ আৰ্হি লওক।">Create an editable draft. Complete every field, check the preview, then insert it into the editor. These are examples, not official forms.</p>
