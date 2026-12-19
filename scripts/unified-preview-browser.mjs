@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {checkLanguageWriting} from '../tests/product-acceptance/language-current.mjs';
 import {verifyStaticRoutes} from './static-route-acceptance.mjs';
 import {loadPortal,loadUnifiedProduct,startPreview,ports} from './product-preview.mjs';
 export async function verifyUnifiedNavigation(chromium,dir){
@@ -93,6 +94,7 @@ export async function verifyUnifiedNavigation(chromium,dir){
     }
     await page.emulateMedia({colorScheme:'light'});
     console.log('LANGUAGE_SHARED_FOCUS_PASS');
+    await checkLanguageWriting(page);
    }
    else assert.ok(await page.locator('body').innerText());
   }

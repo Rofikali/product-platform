@@ -1,5 +1,9 @@
 # Engineering skills and verification
 
+## Language Platform · writing quality and shared computers
+
+[Use the LP-01 to LP-15 guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) for dictionary format, review, preview, CI, offline updates and rollback. Test synthetic bilingual input, caret/selection changes, IME, protected spans, dictionary edits, undo boundaries and export limits. Measure real language quality separately from regression fixtures. Distinguish the unified current build from the historical toolchain diagnostic. [Handoff](docs/engineering/handoff/language-writing-safety.json).
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

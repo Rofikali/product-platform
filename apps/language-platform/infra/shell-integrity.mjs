@@ -13,7 +13,7 @@ export async function buildIntegrity(version,read){
 export async function checkIntegrity(){
  const expected=await buildIntegrity(CACHE_NAME,p=>readFile(new URL('../public'+(p==='/'?'/index.html':p),import.meta.url)));
  const actual=await readFile(new URL('../public/shell-integrity.js',import.meta.url),'utf8');
- if(expected!==actual)throw Error('Stale shell integrity manifest: increase cache version and run pnpm shell:integrity');
+ if(expected!==actual)throw Error('Stale shell integrity manifest: increase cache version and from apps/language-platform run node infra/shell-integrity.mjs --write');
 }
 if(process.argv[2]==='--write'){
  const text=await buildIntegrity(CACHE_NAME,p=>readFile(new URL('../public'+(p==='/'?'/index.html':p),import.meta.url)));

@@ -1,5 +1,9 @@
 # Global engineering instructions
 
+## Language Platform · LP-01 to LP-15
+
+Use [the current roadmap and acceptance guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) and [writing handoff](docs/engineering/handoff/language-writing-safety.json). Work under apps/language-platform. Preserve historical snapshots, the pinned original browser suite and the 18-file, 15-path offline contract. Keep composition, explicit insertion, custom dictionary precedence and customer reset isolated. Keep personal text out of logs, storage and network activity. For public changes including rollbacks, increase the offline generation and regenerate integrity. Add current browser checks alongside the existing tests. Require verified PR checks and review before merge. Publication remains separate under #88.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

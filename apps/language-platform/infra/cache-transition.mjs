@@ -1,7 +1,9 @@
-// PR-only source transition guard. No working-tree comparison or network access.
+// Committed source transition guard. No working-tree comparison or network access.
 import {execFileSync,spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
-const POLICY='public/offline-policy.js';
+// Always resolve tree paths relative to the repository, even when invoked from the app.
+const publicRoot='apps/language-platform/public/';
+const POLICY=publicRoot+'offline-policy.js';
 const SHA=/^[a-f0-9]{40}$/;
 export function cacheVersion(source){
  if(typeof source!=='string'||!/^export const CACHE_PREFIX='language-platform-shell-';$/m.test(source))throw new Error('Unrecognized cache ownership prefix');
@@ -16,9 +18,10 @@ export function assertCacheTransition(before,after,changed){
 }
 export function verifyCacheTransition(base,head,{cwd=process.cwd()}={}){
  if(typeof base!=='string'||typeof head!=='string'||!SHA.test(base)||!SHA.test(head))throw new Error('Two exact commit SHAs required');
- const options={cwd,encoding:'utf8',timeout:10000,maxBuffer:1024*1024};
+ const repo=execFileSync('git',['rev-parse','--show-toplevel'],{cwd,encoding:'utf8',timeout:10000}).trimEnd();
+ const options={cwd:repo,encoding:'utf8',timeout:10000,maxBuffer:1024*1024};
  for(const sha of [base,head])execFileSync('git',['cat-file','-e',sha+'^{commit}'],options);
- const diff=spawnSync('git',['diff','--quiet','--no-ext-diff',base,head,'--','public/'],options);
+ const diff=spawnSync('git',['diff','--quiet','--no-ext-diff',base,head,'--',publicRoot],options);
  if(diff.error||![0,1].includes(diff.status))throw new Error('Unable to determine committed public asset changes');
  const before=execFileSync('git',['show',base+':'+POLICY],options),after=execFileSync('git',['show',head+':'+POLICY],options);
  return assertCacheTransition(before,after,diff.status===1);

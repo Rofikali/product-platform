@@ -23,3 +23,14 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 
 /* Native same-page notice disclosures keep document state intact. */
 #release-notices details{border:1px solid var(--control-border);border-radius:7px;padding:8px 12px;margin:8px 0;overflow-wrap:anywhere}#release-notices summary{cursor:pointer;min-height:44px;padding:8px 0;font-weight:600}#release-notices summary:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}@media(forced-colors:active){#release-notices summary:focus-visible{outline-color:Highlight}}
+
+/* Keep suggestions adjacent to the text field on both desktop and mobile. */
+.roman-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.roman-toggle input{width:20px;height:20px;margin:0 4px 0 0;accent-color:var(--focus-ring)}
+#inline-choices[hidden],#inline-status:empty,#export-limit:empty,#dictionary-warning:empty{display:none}
+#inline-choices{gap:6px;padding:8px 0;margin:0}
+#inline-choices button{font-size:1.13rem;min-width:44px}
+#inline-choices .selected{outline:3px solid var(--focus-ring);outline-offset:1px;background:var(--control-hover);color:var(--control-hover-text)}
+#finish-note,#inline-help,#inline-status{font-size:.93rem;margin:8px 0}
+#finish-session{border-style:dashed}
+#export-limit,#dictionary-warning{padding:8px 10px;border-inline-start:4px solid var(--focus-ring);font-weight:600}

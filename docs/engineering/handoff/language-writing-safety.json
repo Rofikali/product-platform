@@ -1,0 +1,27 @@
+{
+  "id": "language-writing-safety",
+  "date": "2026-12-19",
+  "status": "in-progress",
+  "scope": "apps/language-platform, unified browser and cache checks, LP-01 to LP-15 register",
+  "baseline": "22c5aa540e1be4b5b765908bd9a4d63c2e6e6f9d",
+  "objective": "Help a writer prepare and export an Assamese letter safely on a shared computer.",
+  "changes": [
+    "Protect common contact and reference spans, flag dictionary edits and report DOCX size limits.",
+    "Add opt-in inline suggestions, a provisional Assamese vocabulary and a confirmed tab reset.",
+    "Check the monorepo cache transition, refresh the v31 shell and exercise the unified editor in Chromium."
+  ],
+  "decisions": [
+    {"decision": "Keep the private document in tab memory and keep language suggestions optional.", "reason": "Shared computers need explicit customer boundaries and English input must remain available."},
+    {"decision": "Retain pinned historical acceptance and supplement it with current tests.", "reason": "New features need direct evidence independent of the imported snapshot."}
+  ],
+  "verification": [
+    {"status": "passed", "claim": "Prior baseline only, identical Language folder", "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50419964427/job/155567510991"},
+    {"status": "pending", "claim": "Changed app and integrated main", "evidence": "Record exact GitHub Actions outcomes on the implementation pull request and check LANGUAGE_CURRENT_WRITING_PASS."}
+  ],
+  "risks": ["Vocabulary is provisional and ambiguous spellings need independent review.", "Reset cannot clear downloads, clipboard, printer jobs or other tabs.", "Browser automation cannot establish physical-device or operator acceptance."],
+  "next": [
+    {"task": "Check unified PR and main results", "status": "pending", "owner": "Maintainer", "acceptance": "Current browser, unit, HTTP, Office, offline and remaining applicable jobs passed."},
+    {"task": "Review vocabulary and run independent trial", "status": "pending", "owner": "Assamese reviewers and shop operator", "acceptance": "See docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md for held-out and two-customer checks."}
+  ],
+  "rollback": "Revert affected source through review, advance the offline generation again, regenerate the integrity manifest and rerun acceptance. No production actions."
+}
