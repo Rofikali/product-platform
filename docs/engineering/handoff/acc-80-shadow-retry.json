@@ -1,0 +1,44 @@
+{
+  "id": "acc-80-shadow-retry",
+  "date": "2026-12-19",
+  "status": "proposed",
+  "scope": "SHG and VO local bank scan quality, documentation and CI evidence",
+  "baseline": "2b2cf9489e4b908c723dd377123254032b846a45",
+  "objective": "Compare an unevenly lit bank image with an explicit local correction on the same source.",
+  "changes": [
+    "Keep the Vue, Nuxt and TypeScript pipeline. Add a bounded local brightness correction to the existing retry and undo path.",
+    "Compare rolling sums with an independent reference and exercise the actual browser worker against a graded JPEG.",
+    "Document the blocked OpenCV wrapper, options for Rust and FFmpeg, manual evidence collection, rollback and deployment boundaries."
+  ],
+  "decisions": [
+    {
+      "decision": "Use a sliding window over the normalized source. Leave the original draft and preview available for comparison.",
+      "reason": "The isolated OpenCV package in #228 failed before OCR under the browser policy. A separate optional TypeScript pass can run with the existing dependency set."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior annual statement workflow",
+      "evidence": "Run 50346274714 for #274 passed 134 tests and reopened all 24 synthetic A4 pages."
+    },
+    {
+      "status": "pending",
+      "claim": "Shadow correction on the current revision",
+      "evidence": "Check the paired JPEG fields and release packet, original source, undo and manual review. Compare all applicable CI jobs and the main push."
+    }
+  ],
+  "risks": [
+    "A smooth synthetic gradient cannot predict real photographs or handwriting. Never infer correct amounts from reconciliation.",
+    "The pixel loop is synchronous. Real device measurements and printed acceptance remain open."
+  ],
+  "rollback": "Revert ACC-80 together with its tests and packet validation. Keep the independent integration changes. No data migration.",
+  "next": [
+    {
+      "task": "Review private SHG and VO samples and observe Chrome on actual Windows and Android devices.",
+      "status": "pending",
+      "owner": "Owner and bookkeeper",
+      "acceptance": "Follow docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md and keep source and financial details out of public Git and CI."
+    }
+  ]
+}

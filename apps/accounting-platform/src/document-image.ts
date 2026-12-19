@@ -28,7 +28,10 @@ function wrap(ctx:CanvasRenderingContext2D,text:string,max:number){
  }
  return result
 }
-export async function renderDocumentImages(sheet:DocumentImageSheet,format:DocumentImageFormat,current:()=>boolean=()=>true){
+export function renderDocumentImages(sheet:DocumentImageSheet,format:DocumentImageFormat,current:()=>boolean=()=>true){
+ return renderSheet(sheet,format,current,0)
+}
+async function renderSheet(sheet:DocumentImageSheet,format:DocumentImageFormat,current:()=>boolean,previousPages:number){
  if((sheet.layout!==undefined&&sheet.layout!=='annual')||(sheet.datedEntryInk!==undefined&&sheet.datedEntryInk!=='blue')||!['png','jpeg'].includes(format)||sheet.headings.length<1||sheet.headings.length>12||sheet.widths.length!==sheet.headings.length||sheet.rows.length>300||sheet.notes.length>MAX_DOCUMENT_NOTES||sheet.widths.some(x=>!Number.isFinite(x)||x<=0)||sheet.rows.some(row=>row.length!==sheet.headings.length))throw Error('DOCUMENT_IMAGE_SHAPE')
  if([sheet.title,...sheet.headings,...sheet.notes,...sheet.rows.flat()].some(s=>typeof s!=='string'||s.length>1000))throw Error('DOCUMENT_IMAGE_TEXT_LIMIT')
  const footerRows=sheet.footerRows??0
@@ -128,7 +131,7 @@ export async function renderDocumentImages(sheet:DocumentImageSheet,format:Docum
        gridRow(row,false,true,extra);cursor++
      }
      if(cursor===start&&cursor<sheet.rows.length)throw Error('DOCUMENT_IMAGE_ROW_TOO_TALL')
-     ctx.font='32px '+FONT;ctx.fillStyle='#333';ctx.fillText('Training document · Page '+(out.length+1),MARGIN,canvas.height-MARGIN)
+     ctx.font='32px '+FONT;ctx.fillStyle='#333';ctx.fillText('Training document · Page '+(previousPages+out.length+1),MARGIN,canvas.height-MARGIN)
      const type=format==='png'?'image/png':'image/jpeg'
      const blob=await new Promise<Blob>((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(Error('DOCUMENT_IMAGE_ENCODING')),type,format==='jpeg'?0.92:undefined))
      if(blob.type!==type||blob.size<16||blob.size>12*1024*1024)throw Error('DOCUMENT_IMAGE_OUTPUT_LIMIT')
@@ -149,7 +152,8 @@ export async function renderDocumentPdf(sheets:readonly DocumentImageSheet[],cur
  const images:Blob[]=[];let bytes=0
  for(const [index,sheet] of sheets.entries()){
    if(!current())throw Error('DOCUMENT_PDF_CANCELLED')
-   const rendered=await renderDocumentImages(sheet,'jpeg',current)
+   // A sheet can wrap onto several A4 pages. Count the pages already encoded.
+   const rendered=await renderSheet(sheet,'jpeg',current,images.length)
    if(!current())throw Error('DOCUMENT_PDF_CANCELLED')
    for(const image of rendered){
      bytes+=image.size

@@ -418,7 +418,7 @@ The transfer calls the existing bank reader. PDF inputs retain the original hash
 
 ### ACC-75 · Estimate page tilt and undo an OCR retry
 
-1. For a tilted scan, open **Retry OCR with contrast / noise reduction** on the relevant page. Choose **Estimate page tilt**. It reads the original prepared page locally. It cannot access the reference amounts. A positive angle means that rows slope down towards the right.
+1. For a tilted scan, open **Retry OCR for shadows, tilt or faint print** on the relevant page. Choose **Estimate page tilt**. It reads the original prepared page locally. It cannot access the reference amounts. A positive angle means that rows slope down towards the right.
 2. Compare the suggested angle with the page. If plausible, select **Retry OCR with estimated tilt** to rerun recognition on a fitted, rotated and contrast-adjusted copy. The original preview stays unchanged. For weak evidence, use manual adjustments or leave the image alone. A retry starts a new review and resets any custom particulars.
 3. Check the comparison and every field against the original. **Undo OCR retry** restores the preceding transcription, including manual source edits and its recognition settings. Undo is available for one successful retry. Use it before another retry, restoration, reprojecting, editing or reconciling. It does not restore review approval or custom particulars. **Restore original OCR words** instead uses initial recognition with the current boundaries.
 4. Reconcile again, check printed amounts and review the entire statement. A numerically balanced result can still misread names or dates.
@@ -453,3 +453,25 @@ The PDF reader reports only page index and total. On cancellation, abort the PDF
 4. Choose Assamese labels and numerals as needed, select both sides, then **Download annual draft PDF**. A full report normally has 24 sheets. A bank-only draft cannot establish unrecorded cash or certify that OCR captured every entry.
 
 The shortcut requires a complete labelled date range, all ledger dates inside that range, a unique period and complete header parsing. The sheet counter follows the same selection order as the annual renderer. GitHub Actions verifies a synthetic April–March statement with a deposit and a withdrawal in each month, printed totals, 12 monthly register pairs, weekly carry, and a reopened 24-page Assamese PDF. Confirm real examples, print alignment and physical devices separately.
+
+### ACC-80 · Uneven lighting and shadow correction
+
+On an OCR page, expand **Retry OCR for shadows, tilt or faint print**. Select **Retry OCR with shadow correction** (ছাঁ কমাই পুনৰ পঢ়ক) for photos with uneven paper brightness. Compare the original and the revised fields, especially decimal points, both dates and movement columns. Check any missing lines. Use **Undo OCR retry** before a further change to recover the previous transcription. The retry does not change the original preview or approve any entry.
+
+A successful balance check alone cannot establish accuracy. Very dark folds, glare, handwriting and warped pages can still lose text. If the new reading is worse, undo and compare the original manually. See the [recognition decisions, workflow and private acceptance worksheet](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md).
+
+### ACC-81 · Check edits across all bank pages
+
+Expand **Changes across all pages** under **Find source lines**. The figures cover the whole active draft, including edits outside the visible 50 lines. Choose **Amount edits** to visit each changed withdrawal, deposit or balance. Use the date or text button for other changes. **Manual lines** goes to the first populated cell of each added line, or its first field if empty.
+
+A change is an exact text difference from the latest extraction for that line. Replacing a value with a blank counts. Restoring it removes that difference. An edited line with two changed cells counts once as a line and twice as cells. Added lines have no extracted baseline and are listed separately. Restored rows reappear in the totals. Removed rows are excluded. Boundary changes and retries can replace the observation, so record comparison counts privately before another attempt. Totals do not measure missed transactions, transcription accuracy or corrected errors. No new export, network call, analytics or storage.
+
+### ACC-82 · Practice with the tested annual statement
+
+Get the `accounting-preview` artifact from a successful Accounting candidate CI run. Only the exact main push is suitable for the [Docker preview](../../docs/architecture/ACCOUNTING-PLATFORM-DOCKER-PREVIEW.md). Open the artifact's **evidence** folder. Upload **Training-bank-statement.pdf** once. Compare the downloaded draft with **Training-Assamese-cash-book.pdf**. Both are fictional training documents, independent of user uploads and outside the served website.
+
+Expected figures are ₹100 opening, 12 deposits of ₹10, 12 withdrawals of ₹4 and ₹172 closing. Check the 24 movements, both printed totals, April 2024 through March 2025, the separate date confirmation and the 24-sheet Assamese output. See the [step-by-step comparison](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#try-the-annual-example).
+
+### ACC-83 · Put printed cash-book pages in order
+
+Use the **Training document · Page** footer to sort loose pages. Numbering runs through every side and continuation in the downloaded PDF and starts at 1 for a new file. In the 24-page example, April ends on page 2 and March ends on page 24. The PDF page listed beside the source hash identifies the original statement page. Recreate older exports that repeat the same footer. See the [print check](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages).

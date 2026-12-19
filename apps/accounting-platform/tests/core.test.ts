@@ -1,4 +1,4 @@
-import {printedReportingYear,annualSheetRange,bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
+import {printedReportingYear,annualSheetRange,bankActivity,bankFieldView,bankFieldAlternative,originalBankRegion,estimateBankTilt,bankEditSummary,reviewWindow,sourceMatches,findBankMovements,balanceSheets,checkFinacleSource,statementHints,annualScopeLabel,checkStatementControls,finaclePurpose,sampleAccountingPdfRaster,PDF_RASTER_SAMPLE_STRIP_ROWS,compileFinacleAdapter,FINACLE_ADAPTER,finacleInitialScannedLayout,compareFinacleCandidates,describeFinacleComparison,finaclePreprocessPixels,suggestFinacleColumnLayout,finacleNumericRegion,finacleNumericAlternative} from '../src/config.ts'
 import {finacleParticipantReport} from '../src/config.ts'
 import {type FinaclePartyBankInput,type FinaclePartyLedgerInput} from '../src/config.ts'
 import {matchedBankDraft,finacleDigitalBatch} from '../src/config.ts'
@@ -1826,6 +1826,41 @@ test('optional bank contrast and cross-median retain source pixels and bounded d
 })
 
 
+test('shadow retry matches independent clipped neighborhoods, including corners and alpha',()=>{
+ for(const [w,h] of [[37,29],[4,9],[1,61],[42,1]] as const){
+  const input=new Uint8ClampedArray(w*h*4)
+  for(let i=0;i<w*h;i++){
+   const v=i%11===0?0:100+(i*17)%145
+   input.set([v,v,v,i%13===0?0:255],i*4)
+  }
+  const before=input.slice(),{pixels}=finaclePreprocessPixels(input,w,h,'shadow')
+  const gray=(x:number,y:number)=>{const i=(y*w+x)*4;return before[i+3]?before[i]!:255}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   let total=0,n=0
+   for(let j=Math.max(0,y-12);j<=Math.min(h-1,y+12);j++)
+    for(let i=Math.max(0,x-12);i<=Math.min(w-1,x+12);i++){total+=gray(i,j);n++}
+   const mean=total/n,expected=Math.max(0,Math.min(255,255-Math.round((mean-gray(x,y)-6)*320/Math.max(80,mean))))
+   const offset=(y*w+x)*4
+   assert.deepEqual([...pixels.slice(offset,offset+4)],[expected,expected,expected,255])
+  }
+  assert.deepEqual(input,before)
+  assert.throws(()=>finaclePreprocessPixels(input,w,h,'shadow',1),/PREPROCESS_ANGLE/)
+ }
+})
+test('shadow retry preserves dark decimal dots and declines a blank or bare gradient',()=>{
+ const w=241,h=101,page=new Uint8ClampedArray(w*h*4)
+ for(let i=0;i<w*h;i++){const v=90+Math.floor(i%w/2);page.set([v,v,v,255],4*i)}
+ assert.throws(()=>finaclePreprocessPixels(page,w,h,'shadow'),/PREPROCESS_LOW_RANGE/)
+ for(const x of [20,210])page.set([5,5,5,255],4*(50*w+x))
+ const {pixels}=finaclePreprocessPixels(page,w,h,'shadow')
+ for(const x of [20,210]){
+  assert.equal(pixels[4*(50*w+x)],0)
+  assert.equal(pixels[4*(50*w+x+1)],255)
+ }
+ assert.throws(()=>finaclePreprocessPixels(new Uint8ClampedArray(64),4,4,'shadow'),/PREPROCESS_LOW_RANGE/)
+ assert.throws(()=>finaclePreprocessPixels(page,w,4097,'shadow'),/PREPROCESS_LIMIT/)
+})
+
 // ACC-53: a split week must retain its context and month-end summaries
 // must never be scattered across register pages. All records are synthetic.
 test('annual register continuations repeat nonfinancial week context and keep summaries together',()=>{
@@ -2104,6 +2139,24 @@ test('opposite row order is proposed only after every balance and date validate'
  }
 })
 
+test('bank change counts isolate manual lines and keep every edited field beyond the first window',()=>{
+ const source=bankObservations(Array.from({length:8000},(_,i)=>({page:i<4000?1:2,cells:['01-03-2025','','','5.00 Dr','','100.00 Cr','PRIVATE NOTE']})),null)
+ const rows=source.map(observed=>({page:observed.page,cells:[...observed.cells],observed}))
+ assert.equal(bankEditSummary(rows).editedCells,0)
+ rows[0]!.cells[1]='01-03-2025'
+ rows[0]!.cells[3]=''
+ rows[7999]!.cells[3]='৫.০০ Dr'
+ rows[7999]!.cells[5]='105.00 Cr'
+ rows[7999]!.cells[6]='NEW NOTE'
+ const actual=bankEditSummary(rows)
+ assert.deepEqual(actual,{positions:{date:[1],amount:[3,7999*7+3,7999*7+5],other:[7999*7+6],manual:[]},editedCells:5,editedLines:2})
+ assert.equal(source[0]!.cells[3],'5.00 Dr')
+ rows[0]!.cells=[...source[0]!.cells]
+ assert.equal(bankEditSummary(rows).editedLines,1)
+ const manual=[{page:1,cells:Array(7).fill('')},{page:2,cells:['','','','','','110.00 Cr','']}]
+ assert.deepEqual(bankEditSummary(manual),{editedLines:0,editedCells:0,positions:{date:[],amount:[],other:[],manual:[0,12]}})
+})
+
 test('long review windows preserve source indices, partial final page and full ledger totals',()=>{
  const lines=Array.from({length:8000},(_,i)=>({page:1,cells:['01-02-2025','','','','','','ENTRY '+(i+1)]}))
  const tail=reviewWindow(lines,9999)
@@ -2264,4 +2317,35 @@ test('align reporting year only to unambiguous complete printed coverage',()=>{
  assert.equal(printedReportingYear({...hints,periods:[...hints.periods,...hints.periods]},rows),null)
  for(const [start,end] of [['2024-04-01','2025-03-30'],['2024-07-01','2025-06-30'],['2099-04-01','2100-03-31'],['2024-04-02','2025-03-31']] as const)
    assert.equal(printedReportingYear({...hints,periods:[{start,end,page:1}]},[{ledgerDate:start}]),null)
+})
+
+test('PDF footers include physical continuations and restart on each new download',async()=>{
+ // Exercise pagination with deterministic metrics. The browser separately
+ // verifies the digits embedded in the real downloaded JPEGs.
+ const {renderDocumentPdf,renderDocumentImages}:typeof import('../src/document-image.ts')=await import(new URL('../src/document-image.ts?pagination',import.meta.url).href)
+ const numbers:string[]=[]
+ const ctx={
+   measureText:(s:string)=>({width:s.length*20}),fillRect(){},strokeRect(){},
+   fillText(s:string){if(s.startsWith('Training document · Page '))numbers.push(s)}
+ }
+ const canvas=()=>({width:0,height:0,getContext:()=>ctx,
+   toBlob:(done:(b:Blob)=>void,type:string)=>done(new Blob([new Uint8Array(32)],{type}))})
+ const saved=['document','FontFace'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)] as const)
+ try{
+   Object.defineProperties(globalThis,{
+     document:{configurable:true,value:{fonts:{add(){}},createElement:canvas}},
+     FontFace:{configurable:true,value:class{async load(){return this}}}
+   })
+   const sheet={title:'Training',notes:[],headings:['Entry'],widths:[1],rows:[['One']]}
+   const long={...sheet,rows:Array.from({length:40},()=>['Entry'])}
+   const pdf=await renderDocumentPdf([long,sheet])
+   assert.equal(pdf.pageCount,3)
+   assert.deepEqual(numbers.splice(0),[1,2,3].map(n=>'Training document · Page '+n))
+   assert.equal((await renderDocumentPdf([sheet])).pageCount,1)
+   assert.deepEqual(numbers.splice(0),['Training document · Page 1'])
+   assert.equal((await renderDocumentImages(long,'png')).length,2)
+   assert.deepEqual(numbers,['Training document · Page 1','Training document · Page 2'])
+ }finally{
+   for(const [key,desc] of saved)if(desc)Object.defineProperty(globalThis,key,desc);else Reflect.deleteProperty(globalThis,key)
+ }
 })

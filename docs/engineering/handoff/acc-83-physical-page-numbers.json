@@ -1,0 +1,43 @@
+{
+  "id": "acc-83-physical-page-numbers",
+  "date": "2026-12-19",
+  "status": "proposed",
+  "scope": "PDF rendering and synthetic print verification",
+  "baseline": "128d502dc9347d4bb053149b4b46821229240f4d",
+  "objective": "Keep physical footers in sequence across sheets and continuation pages in a single PDF.",
+  "changes": [
+    "Start each sheet after all previously encoded physical pages in the current download. Preserve the standalone image sequence.",
+    "Exercise a two-page sheet followed by another sheet and a fresh export. Inspect the digits in reopened monthly, single-side, summary and annual downloads.",
+    "Document the difference between the source page, logical register part and physical page number."
+  ],
+  "decisions": [
+    {
+      "decision": "Use the current PDF image count for the previous page total.",
+      "reason": "Sheet indexes omit overflow pages. A global counter could leak numbering between cancelled or separate downloads."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Reproduced repeated footers in the earlier sample",
+      "evidence": "Run 50419075122 verified the 24-page sample and its hashes. Independent rendering showed Page 1 on pages 1, 2 and 24."
+    },
+    {
+      "status": "pending",
+      "claim": "Sequential physical footers and correct annual file",
+      "evidence": "Check ACCOUNTING_PDF_NUMBERING_PASS, ACCOUNTING_BANK_PRINTED_YEAR_PASS and ACCOUNTING_SYNTHETIC_PAIR_PASS on the final PR and main. Inspect sample pages 1, 2, 23 and 24. Verify the artifact and Docker preview separately."
+    }
+  ],
+  "risks": [
+    "Previously downloaded documents require regeneration. Synthetic Chromium results cannot prove printer fit or private statement accuracy."
+  ],
+  "rollback": "Revert the page numbering change and its verification together. Regenerate documents from reviewed data. No stored record migration.",
+  "next": [
+    {
+      "task": "Review private SHG and VO samples and observe Chrome on actual Windows and Android devices.",
+      "status": "pending",
+      "owner": "Owner and bookkeeper",
+      "acceptance": "Follow docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md and keep source and financial details out of public Git and CI."
+    }
+  ]
+}

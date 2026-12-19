@@ -1,0 +1,44 @@
+{
+  "id": "acc-81-bank-edit-summary",
+  "date": "2026-12-19",
+  "status": "proposed",
+  "scope": "Bilingual local bank review before finalising SHG and VO drafts",
+  "baseline": "68ef8d8adf98a0cd697374215fd81ea5563ef1cb",
+  "objective": "Find and revisit edited dates, monetary fields, text and manual lines even when viewing a different page.",
+  "changes": [
+    "Count current cell differences using existing observations and retain only integer positions, no source text in the summary.",
+    "Cycle through a selected category using the original global line number and field.",
+    "Exercise an 8,000-line domain case and full browser navigation to a corrected deposit after line 50."
+  ],
+  "decisions": [
+    {
+      "decision": "Compute on expansion from the active draft, independent of search, with no persistence.",
+      "reason": "Two edits on a line need two targets. Row matches alone cannot point at every revised field."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Prior annual statement workflow",
+      "evidence": "Run 50346274714 for #274 passed 134 tests and reopened all 24 synthetic A4 pages."
+    },
+    {
+      "status": "pending",
+      "claim": "Full draft changes and navigation",
+      "evidence": "Require ACCOUNTING_BANK_EDIT_SUMMARY_PASS, line restoration, actual shadow retry and all applicable checks for the current candidate and main."
+    }
+  ],
+  "risks": [
+    "This is a comparison with current extracted text. Removed lines, omitted rows, prior retry values and edit history are outside the count.",
+    "Recompute positions on edits only while the summary is open. Compare responsiveness on actual mobile devices."
+  ],
+  "rollback": "Revert the summary UI, pure helper, tests and evidence marker together. No data migration.",
+  "next": [
+    {
+      "task": "Review private SHG and VO samples and observe Chrome on actual Windows and Android devices.",
+      "status": "pending",
+      "owner": "Owner and bookkeeper",
+      "acceptance": "Follow docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md and keep source and financial details out of public Git and CI."
+    }
+  ]
+}

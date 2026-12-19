@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 import {compileAsrlmFormat,measureAsrlmCellAccuracy,assembleFinacleLineReview,projectFinacleBankDraft} from '../apps/accounting-platform/src/config.ts';
@@ -740,6 +740,25 @@ try{
    const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
    try{
      const doc=await task.promise,pages=[];
+     // Check the printed digits in the downloaded JPEGs, independently of the
+     // page count in the PDF container. Compare only local synthetic footers.
+     const strip=document.createElement('canvas');
+     strip.width=128;strip.height=64;
+     const ctx=strip.getContext('2d',{willReadFrequently:true});
+     ctx.font='32px Accounting Assamese, sans-serif';
+     const prefix='Training document · Page ';
+     const left=Math.floor(100+ctx.measureText(prefix).width)-4;
+     const mask=()=>{
+       const rgba=ctx.getImageData(0,0,strip.width,strip.height).data;
+       const ink=new Uint8Array(rgba.length/4);
+       for(let j=0;j<ink.length;j++)ink[j]=Number(rgba[4*j]<160);
+       return ink;
+     };
+     const references=Array.from({length:doc.numPages+1},(_,index)=>{
+       ctx.fillStyle='#fff';ctx.fillRect(0,0,strip.width,strip.height);
+       ctx.fillStyle='#333';ctx.fillText(prefix+(index+1),100-left,48);
+       return mask();
+     });
      for(let i=1;i<=doc.numPages;i++){
        const p=await doc.getPage(i),v=p.getViewport({scale:1});
        const ops=await p.getOperatorList();
@@ -748,6 +767,19 @@ try{
        const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
        let blue=0;
        for(let n=0;n<pixels.length;n+=4)if(pixels[n+2]>pixels[n]+35&&pixels[n+2]>pixels[n+1]+25)blue++;
+       // Original 2480 x 3508 A4 raster. The footer baseline is at y=3408.
+       await p.render({canvas:strip,viewport:v,transform:[2480/v.width,0,0,3508/v.height,-left,-3360]}).promise;
+       const observed=mask();
+       const errors=references.map(ref=>{
+         let different=0;
+         for(let j=0;j<ref.length;j++)different+=ref[j]^observed[j];
+         return different;
+       });
+       const best=errors[i-1];
+       if(!observed.some(Boolean)||best>=references[i-1].reduce((a,b)=>a+b,0)/3||
+          errors.some((error,k)=>k!==i-1&&error<=best)){
+         throw Error('Unexpected printed footer on page '+i+' of '+doc.numPages+' (pixel differences '+errors.join(',')+')');
+       }
        canvas.width=canvas.height=0;p.cleanup();
        pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject),blue});
      }
@@ -1163,6 +1195,7 @@ try{
  // image. Do not use PDF text generated from the application itself.
  function digitalBankPdf(bad=false,year=false){
    const cells=year?[
+     [40,966,'SHG / VO     |     TRAINING STATEMENT     /     SYNTHETIC DATA'],
      [70,930,'Opening balance: 100.00 Cr'],[70,880,'Closing balance: 172.00 Cr'],
      [70,850,'Statement period: 01-04-2024 to 31-03-2025'],
      [70,825,'Total deposits: 120.00 Cr'],[70,800,'Total withdrawals: 48.00 Dr'],[70,775,'Transaction count: 24'],
@@ -1180,7 +1213,9 @@ try{
      ...['01-02-2024','01-02-2024','SYN-1','','50.00 Cr','150.00 Cr','Synthetic receipt'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],680,t]]:[]),
      ...['02-03-2024','02-03-2024','SYN-2','25.00 Dr','',bad?'126.00 Cr':'125.00 Cr','Synthetic payment'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],630,t]]:[])
    ];
-   const content=cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
+   const paper=year?['0.04 0.38 0.36 rg 0 991 1000 9 re f','0.85 0.94 0.92 rg 25 739 950 34 re f',
+     ...Array.from({length:12},(_,k)=>'0.95 0.97 0.98 rg 25 '+(674-k*54)+' 950 27 re f'),'0.08 0.17 0.23 rg'].join('\n')+'\n':'';
+   const content=paper+cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
    const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 1000] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>','<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
    const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let size=chunks[0].length;
    for(const [i,obj] of objs.entries()){offsets.push(size);const next=Buffer.from((i+1)+' 0 obj\n'+obj+'\nendobj\n');chunks.push(next);size+=next.length;}
@@ -1350,9 +1385,21 @@ try{
  await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
  const yearFile=await annualOutput;
  assert.equal(yearFile.suggestedFilename(),'bank-derived-annual-2024-04-draft.pdf');
- const yearPages=await inspectRegisterPdf(await readFile(await yearFile.path()));
+ const yearDraft=await readFile(await yearFile.path()),yearPages=await inspectRegisterPdf(yearDraft);
  assert.equal(yearPages.length,24);
  assert.ok(yearPages.every(p=>p.hasImage&&p.blue>20&&Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3));
+ console.log('ACCOUNTING_PDF_NUMBERING_PASS — verified printed numbers on reopened monthly, single-side, summary and 24-page annual downloads');
+ // Only this fixed, in-process synthetic fixture and its inspected download.
+ // Use exclusive files in the temporary git archive, outside the static app.
+ if(process.env.ACCOUNTING_CANDIDATE_EVIDENCE_DIR){
+   const samples={};
+   for(const [name,data] of [['Training-bank-statement.pdf',yearBytes],['Training-Assamese-cash-book.pdf',yearDraft]]){
+     assert.ok(data.length<=32*1024*1024&&data.subarray(0,5).toString()==='%PDF-');
+     await writeFile(name,data,{flag:'wx',mode:0o600});
+     samples[name]=createHash('sha256').update(data).digest('hex');
+   }
+   console.log('ACCOUNTING_SYNTHETIC_PAIR_PASS '+JSON.stringify(samples));
+ }
  await page.getByLabel('Field language').selectOption('en');
  await confirmPrinted.uncheck();
  assert.equal(await sheetIndex.count(),0);
@@ -1622,12 +1669,32 @@ try{
  await nav.getByRole('button',{name:'Undo removal of line 52'}).click();
  assert.equal(await lastLine.inputValue(),'Synthetic receipt 52');
  await lastLine.fill('Edited receipt 52');
+ const changes=nav.getByTestId('bank-changes'),counts=changes.getByTestId('edit-counts');
+ await changes.locator('summary').click();
+ await counts.waitFor();
+ assert.equal(await counts.textContent(),'Edited cells 1 · Edited lines 1 · Manual lines 0');
+ const changedDeposit=bank.getByLabel('Bank line 52 Deposit (Cr)',{exact:true});
+ await changedDeposit.fill('10.01 Cr');
+ assert.equal(await counts.textContent(),'Edited cells 2 · Edited lines 1 · Manual lines 0');
+ assert.equal(await changes.getByTestId('change-date').isDisabled(),true);
+ await nav.getByRole('button',{name:'Previous lines'}).click();
+ await changes.getByTestId('change-amount').click();
+ await changedDeposit.waitFor();
+ assert.equal(await changedDeposit.evaluate(el=>el===document.activeElement),true);
+ assert.equal(await reconciled.count(),0);
+ await bank.getByRole('button',{name:'Restore line 52 Deposit (Cr)',exact:true}).click();
+ assert.equal(await changes.getByTestId('change-amount').isDisabled(),true);
+ assert.equal(await counts.textContent(),'Edited cells 1 · Edited lines 1 · Manual lines 0');
  await sourceQuery.fill('');
  await nav.getByLabel('Edited or manual cells only').check();
  await nav.getByRole('button',{name:'Previous lines'}).click();
  await nav.getByRole('button',{name:'Next match'}).click();
  await lastLine.waitFor();
  await bank.getByRole('button',{name:'Restore line 52 Narrative',exact:true}).click();
+ assert.equal(await counts.textContent(),'Edited cells 0 · Edited lines 0 · Manual lines 0');
+ assert.equal(await changes.getByTestId('change-other').isDisabled(),true);
+ assert.equal((await changes.textContent()).includes('Synthetic receipt'),false);
+ console.log('ACCOUNTING_BANK_EDIT_SUMMARY_PASS — whole-draft counts, amount focus on line 52, review revoked, restore to zero');
  await bank.getByRole('button',{name:'Reconcile bank statement',exact:true}).click();
  assert.equal(await review.isChecked(),false);
  assert.equal(await foundRows.count(),50);
@@ -1699,8 +1766,8 @@ try{
  ];
  const bankFixtureHash=createHash('sha256').update(bankImage).digest('hex');
  const bankBenchmark=[],tiltBenchmark=[],preprocessBenchmark=[],deskewBenchmark=[];
- for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg']){
-   const original=variant==='original';
+ for(const variant of ['original','low-contrast-jpeg','tilted-noisy-jpeg','uneven-light-jpeg']){
+   const original=variant==='original',shadow=variant==='uneven-light-jpeg';
    const bytes=original?bankImage:Buffer.from(await page.evaluate(async({source,variant})=>{
      const image=await createImageBitmap(new Blob([new Uint8Array(source)],{type:'image/png'}));
      const c=document.createElement('canvas');c.width=image.width;c.height=image.height;
@@ -1711,6 +1778,12 @@ try{
        if(variant==='tilted-noisy-jpeg')ctx.rotate(1.2*Math.PI/180);
        ctx.filter=variant==='low-contrast-jpeg'?'contrast(0.55) brightness(1.10)':'blur(0.45px)';
        ctx.drawImage(image,-c.width/2,-c.height/2);ctx.restore();
+       if(variant==='uneven-light-jpeg'){
+         // A smooth falloff over the dates and first money column.
+         const shade=ctx.createLinearGradient(0,0,c.width,0);
+         shade.addColorStop(0,'rgba(0,0,0,.60)');shade.addColorStop(1,'rgba(0,0,0,0)');
+         ctx.fillStyle=shade;ctx.fillRect(0,0,c.width,c.height);
+       }
        if(variant==='tilted-noisy-jpeg'){
          const pixels=ctx.getImageData(0,0,c.width,c.height);let seed=12345;
          for(let i=0;i<pixels.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;if(seed%997===0){const n=seed&256?50:240;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=n}}
@@ -1786,14 +1859,15 @@ try{
      await bank.getByText('Page angle checked. Source and fields unchanged.',{exact:true}).waitFor();
      const measured=await panel.getByTestId('bank-tilt').count()?Number((await panel.getByTestId('bank-tilt').textContent()).replace('°','')):null;
      assert.equal(await preview.getAttribute('src'),originalUrl);
-     if(variant==='low-contrast-jpeg')assert.equal(measured,null);
+     if(shadow)assert.ok(measured===null||Math.abs(measured)<=.2);
+     else if(variant==='low-contrast-jpeg')assert.equal(measured,null);
      else assert.ok(measured!==null&&Math.abs(measured-1.2)<=.11,'observed signed page tilt '+measured);
-     for(const mode of variant==='low-contrast-jpeg'?['contrast']:['median-contrast','deskew-contrast','estimated']){
+     for(const mode of shadow?['shadow']:variant==='low-contrast-jpeg'?['contrast']:['median-contrast','deskew-contrast','estimated']){
      if(mode==='deskew-contrast')await bank.getByLabel('Row tilt (degrees)',{exact:true}).fill('1.2');
      const workingField=bank.getByLabel('Bank line 1 Narrative',{exact:true});
      if(mode==='estimated')await workingField.fill('Manual test change');
      const startedRetry=performance.now();
-     await panel.getByRole('button',{name:mode==='contrast'?'Retry contrast OCR':mode==='median-contrast'?'Retry noise and contrast OCR':mode==='estimated'?'Retry OCR with estimated tilt':'Retry deskew and contrast OCR',exact:true}).click();
+     await panel.getByRole('button',{name:shadow?'Retry OCR with shadow correction':mode==='contrast'?'Retry contrast OCR':mode==='median-contrast'?'Retry noise and contrast OCR':mode==='estimated'?'Retry OCR with estimated tilt':'Retry deskew and contrast OCR',exact:true}).click();
      await bank.getByText('OCR retry complete. Compare every candidate field against the unchanged source.',{exact:true}).waitFor({timeout:120000});
      const elapsedRetryMs=Math.round(performance.now()-startedRetry);
      assert.equal(await preview.getAttribute('src'),originalUrl);
@@ -1810,6 +1884,20 @@ try{
      if(retryRows)try{projectFinacleBankDraft({sourceSha256,pageCount:1,order:'newest-first',openingBankPaise:10000,closingBankPaise:11500,rows:retryRows});retryReconciles=true}catch{}
      let exact=0,exactAmounts=0;const compared=Math.max(bankReference.length,retryRows?.length??0);
      for(let i=0;i<compared;i++)if(bankReference[i]&&retryRows?.[i])for(const field of fields)if(bankReference[i][field]===retryRows[i][field]){exact++;if(numeric.includes(field))exactAmounts++}
+     if(shadow){
+       const exactDates=bankReference.reduce((n,row,i)=>n+Number(row.ledgerDate===retryRows?.[i]?.ledgerDate)+Number(row.valueDate===retryRows?.[i]?.valueDate),0);
+       const summary={variant,sourceSha256,processedSha256:retryDigest,baselineExact:result.exactFields,baselineAmounts:result.exactNumeric,exact,exactDates,exactAmounts,elapsedRetryMs,rows:retryRows?.length??0,reconciles:retryReconciles,reviewAuthorized:false};
+       assert.notEqual(retryDigest,sourceSha256);
+       assert.equal(exactDates,4,JSON.stringify(summary));assert.equal(exactAmounts,6,JSON.stringify(summary));
+       assert.equal(retryRows?.length,2);assert.equal(retryReconciles,true);
+       await panel.getByRole('button',{name:'Undo OCR retry',exact:true}).click();
+       assert.equal(await panel.getByTestId('bank-retry-digest').count(),0);
+       assert.equal(await bank.getByLabel(/^Bank line \d+ Ledger date$/).count(),fragments.length);
+       for(let i=0;i<fragments.length;i++)for(const [j,col] of bankColumns.entries())assert.equal(await bank.getByLabel('Bank line '+(i+1)+' '+col,{exact:true}).inputValue(),fragments[i].cells[j]);
+       assert.equal(await reconciled.count(),0);
+       console.log('ACCOUNTING_BANK_SHADOW_PASS '+JSON.stringify(summary));
+       continue;
+     }
      if(mode==='estimated'){
        await panel.getByRole('button',{name:'Undo OCR retry',exact:true}).click();
        assert.equal(await workingField.inputValue(),'Manual test change');
@@ -1830,7 +1918,7 @@ try{
    }
    await bank.getByRole('button',{name:'Remove bank draft',exact:true}).click();
  }
- assert.equal(bankBenchmark.length,3);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,3);
+ assert.equal(bankBenchmark.length,4);assert.equal(new Set(bankBenchmark.map(t=>t.sourceSha256)).size,4);
  assert.equal(bankBenchmark[0].sourceSha256,bankFixtureHash);
  console.log('ACCOUNTING_BANK_OCR_BENCHMARK_PASS '+JSON.stringify({fixture:'synthetic-printed-bank-v1',results:bankBenchmark,publicationAuthorized:false}));
  assert.equal(tiltBenchmark.length,1);

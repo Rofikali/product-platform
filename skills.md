@@ -1006,3 +1006,19 @@ The separate schema 2 evidence candidate checks all 25 archives with the existin
 ### ACC-79 · Accounting integration and browser dependency review (2026-12-18)
 
 See docs/engineering/handoff/acc-79-client-notice-review.json. Combine #274 with #264. Require all 25 archive checks, the historical IMGENGINE production audit and HISTORICAL_IMGENGINE_CLIENT_NOTICE_CHECK on each browser lane. Compare the client report and actual static inventory. Review public source and preview separately from permissions to distribute build tools or release any product. Keep the accounting app local and retain the existing scope classifier, deadlines and release controls.
+
+### ACC-80 · Browser-local scan quality and technology decisions · 19 December 2026
+
+See docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md and docs/engineering/handoff/acc-80-shadow-retry.json. Use the explicit shadow retry on the original OCR source only. Verify ACCOUNTING_BANK_SHADOW_PASS, the unchanged annual register and offline checks, review revocation, undo and Docker preview. Keep the existing Vue, Nuxt, TypeScript and local WASM pipeline. OpenCV #228 remains isolated. No additional model, native build, hosting, external OCR or deployment.
+
+### ACC-81 · Find bank edits across every source page · 19 December 2026
+
+See apps/accounting-platform/README.md and docs/engineering/handoff/acc-81-bank-edit-summary.json. Keep change counts on the active draft, compare with the latest observations, keep manual lines separate and verify navigation across the 50-line display limit. Require ACCOUNTING_BANK_EDIT_SUMMARY_PASS and the complete statement checks. Never interpret a difference count as accuracy.
+
+### ACC-82 · Annual practice pair · 19 December 2026
+
+See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md. Preserve the synthetic-only origin, fixed filenames, independent PDF inspection and hashes, private loopback preview and unchanged static inventory boundary. Never retain a user-selected file or an entire downloads directory.
+
+### ACC-83 · Printed page order · 19 December 2026
+
+Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.

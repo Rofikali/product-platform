@@ -2232,9 +2232,41 @@ export function finacleParticipantSheets(report:ReturnType<typeof finaclePartici
 // Optional, same-dimension OCR input only. Never modifies the source RGBA.
 // Quantiles are deliberately conservative for sparse printed bank tables;
 // cross median can remove fine marks, so both modes require explicit review.
-export type FinaclePreprocessMode='contrast'|'median-contrast'|'deskew-contrast'
+export type FinaclePreprocessMode='contrast'|'median-contrast'|'deskew-contrast'|'shadow'
+
+// A clipped window follows gradual changes in paper brightness. Keep grayscale
+// edges around small digits and decimal points. Never rewrite the input page.
+function evenBankLighting(gray:Uint8Array,width:number,height:number,output:Uint8ClampedArray){
+ const radius=Math.min(48,Math.max(12,Math.floor(Math.min(width,height)/36)))
+ const columns=new Uint32Array(width)
+ const update=(row:number,sign:number)=>{
+   const start=row*width
+   for(let x=0;x<width;x++)columns[x]=columns[x]!+sign*gray[start+x]!
+ }
+ for(let y=0;y<Math.min(height,radius);y++)update(y,1)
+ let ink=0
+ for(let y=0;y<height;y++){
+   if(y>radius)update(y-radius-1,-1)
+   if(y+radius<height)update(y+radius,1)
+   const rows=Math.min(height,y+radius+1)-Math.max(0,y-radius)
+   let sum=0
+   for(let x=0;x<Math.min(width,radius);x++)sum+=columns[x]!
+   for(let x=0;x<width;x++){
+     if(x>radius)sum-=columns[x-radius-1]!
+     if(x+radius<width)sum+=columns[x+radius]!
+     const area=rows*(Math.min(width,x+radius+1)-Math.max(0,x-radius))
+     const index=y*width+x,mean=sum/area
+     // Small paper fluctuations stay white. Clamp the gain in deep shadows.
+     const dark=Math.round((mean-gray[index]!-6)*320/Math.max(80,mean))
+     const value=255-Math.max(0,Math.min(255,dark)),j=index*4
+     output[j]=output[j+1]=output[j+2]=value;output[j+3]=255
+     if(value<160)ink++
+   }
+ }
+ if(!ink)throw Error('FINACLE_PREPROCESS_LOW_RANGE')
+}
 export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,height:number,mode:FinaclePreprocessMode,angleDegrees=0){
- if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||input.length!==width*height*4||!(input instanceof Uint8ClampedArray)||!['contrast','median-contrast','deskew-contrast'].includes(mode))throw Error('FINACLE_PREPROCESS_LIMIT')
+ if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>4096||height>4096||width*height>8_000_000||input.length!==width*height*4||!(input instanceof Uint8ClampedArray)||!['contrast','median-contrast','deskew-contrast','shadow'].includes(mode))throw Error('FINACLE_PREPROCESS_LIMIT')
  if(!Number.isFinite(angleDegrees)||Math.abs(angleDegrees)>3||(mode==='deskew-contrast'?(angleDegrees===0||width<2||height<2):angleDegrees!==0))throw Error('FINACLE_PREPROCESS_ANGLE')
  const count=width*height,gray=new Uint8Array(count)
  for(let i=0;i<count;i++){
@@ -2276,6 +2308,10 @@ export function finaclePreprocessPixels(input:Uint8ClampedArray,width:number,hei
  n=0;while(high>0&&n+hist[high]!<=tail)n+=hist[high--]!
  if(high-low<24)throw Error('FINACLE_PREPROCESS_LOW_RANGE')
  const output=new Uint8ClampedArray(input.length)
+ if(mode==='shadow'){
+   evenBankLighting(gray,width,height,output)
+   return {pixels:output,low,high}
+ }
  for(let i=0;i<count;i++){const v=Math.max(0,Math.min(255,Math.round((filtered[i]!-low)*255/(high-low)))),j=i*4;output[j]=output[j+1]=output[j+2]=v;output[j+3]=255}
  return {pixels:output,low,high}
 }
@@ -2525,6 +2561,27 @@ export function balanceSheets(report:AnnualReview,month:string|null,language:'en
 
 export const bankColumns=Object.freeze(['Ledger date','Value date','Instrument','Withdrawal (Dr)','Deposit (Cr)','Balance (Cr)','Narrative'])
 export const BANK_REVIEW_SIZE=50
+// Full draft, latest observation per line. Positions only, with no copy of
+// any dates, amounts or descriptions. Blank replacements count as edits.
+export function bankEditSummary(lines:readonly (FinacleLine&{observed?:BankObservation})[]){
+ const positions={amount:[] as number[],date:[] as number[],other:[] as number[],manual:[] as number[]}
+ let editedLines=0
+ for(const [i,line] of lines.entries()){
+   const base=i*bankColumns.length
+   if(!line.observed||line.observed.page!==line.page){
+     positions.manual.push(base+Math.max(0,line.cells.findIndex(v=>v.trim()!=='')))
+     continue
+   }
+   let changed=false
+   for(let j=0;j<bankColumns.length;j++){
+     if(line.cells[j]===line.observed.cells[j])continue
+     changed=true
+     positions[j<2?'date':j>=3&&j<=5?'amount':'other'].push(base+j)
+   }
+   if(changed)editedLines++
+ }
+ return {positions,editedLines,editedCells:positions.date.length+positions.amount.length+positions.other.length}
+}
 // Indices are always relative to the entire input, including empty source
 // fragments and continuations. Never pass a slice into reconciliation.
 export function reviewWindow<T>(rows:readonly T[],requested:number){
