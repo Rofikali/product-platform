@@ -2,6 +2,8 @@
 
 ## Language Platform · LP-01 to LP-15
 
+Prioritize [Assamese speech-to-text](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md) before English and later languages. Keep local inference, microphone permission and model files isolated from the public writing package. No remote speech fallback or private audio in CI. Require a stopped microphone, visible draft and explicit insertion. Clear speech state at customer handover. Preserve the approved writing-only headers, offline contract and release tests.
+
 Use [the current roadmap and acceptance guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) and [writing handoff](docs/engineering/handoff/language-writing-safety.json). Work under apps/language-platform. Preserve historical snapshots, the pinned original browser suite and the 18-file, 15-path offline contract. Keep composition, explicit insertion, custom dictionary precedence and customer reset isolated. Keep personal text out of logs, storage and network activity. For public changes including rollbacks, increase the offline generation and regenerate integrity. Add current browser checks alongside the existing tests. Require verified PR checks and review before merge. Publication remains separate under #88.
 
 For [guided writing](docs/engineering/handoff/language-guided-documents.json), use literal, single-pass substitution and an explicit preview. Keep interface, output and keyboard independent. Preserve drafts on cancellation and remove them on confirmed customer reset. Exercise the unified static editor in Chromium, Firefox and WebKit.

@@ -2,7 +2,22 @@
 
 19 December 2026 · [Current web application](../../apps/language-platform) · [Writing safety](handoff/language-writing-safety.json) · [Guided writing](handoff/language-guided-documents.json) · [Word builder](handoff/language-phonetic-word.json)
 
-Our first goal is for an Assamese writer to finish, check and print a letter on a phone or shared shop computer without passing text to the next customer. The application runs in the browser. It needs no account, backend, paid service, speech access or model download.
+**First priority — Assamese speech-to-text.** A speaker should be able to dictate in Assamese, correct the draft, insert it into a document, and print or export the result. English speech comes next. Other languages follow their own evaluations. The existing English writing controls remain available.
+
+Start with the [Assamese speech guide](LANGUAGE-ASSAMESE-DICTATION.md) and [engineering record](handoff/language-assamese-dictation.json). The local speech edition uses the existing editor with a separate model and optional microphone access. The public writing edition continues to require neither a microphone nor a model. Its release approval remains separate.
+
+## Speech priorities
+
+| Order | Result | Acceptance |
+| --- | --- | --- |
+| AS-01 | Assamese speech draft | Load a verified model locally. Capture a short phrase or read PCM WAV. Return text for correction without changing the editor. |
+| AS-02 | Safe writing workflow | Cancel during permission, capture and processing. Review, insert once, undo and export. Verify that another customer cannot restore the draft. |
+| AS-03 | Useful Assamese recognition | Measure word and character errors, correction time, silence, names, numerals, dialects and mixed language on held-out speech. Report the device, elapsed time and memory cost. |
+| AS-04 | Device and distribution review | Verify real microphones, network isolation, model attribution, actual package size, browser memory and private handling on Android and Windows. Resolve failures before a separate publication decision. |
+| EN-01 | English speech | After the Assamese trial, qualify English model, tokenizer, locale and accuracy separately. Preserve the original spoken language and keep the interface selector independent. |
+| ML-01 | More languages | Admit a language only with its own model metadata, input requirements, vocabulary, tests, attribution and native reviewers. |
+
+The writing milestones below support that speech workflow. A draft may contain mistakes. Review every figure and proper name before inserting it.
 
 ## Using the editor
 
@@ -126,7 +141,7 @@ Implemented means a code path and regression coverage are included. Actual CI ev
 | LP-12 | Planned | Expand reviewed entries in stages of 2,000, 10,000 and beyond if needed. Measure memory, typing latency, quality and offline size. Compare a sorted prefix index with the bounded scan before changing algorithms. |
 | LP-13 | Partial | Chromium covers current writing, including simulated composition. Chromium, Firefox and WebKit cover guided writing, the word builder and formatted document editing at 360 px. Chromium checks two printed pages. LibreOffice opens the formatted DOCX. Physical Android and Windows, real keyboards, assistive technology, Word and print trials remain. |
 | LP-14 | Pending | Complete [issue #88](https://github.com/Rofikali/product-platform/issues/88) for the selected package and [publication runbook](FOUR-SITE-PUBLICATION-RUNBOOK.md). Verify rights, operator, account, routing, version, rollback and explicit publication approval. |
-| LP-15 | Deferred research | Evaluate optional offline AI and speech separately only after measured need, licensing, privacy, device resource and cost review. Preserve the independent writing release. |
+| LP-15 | Active, highest priority | Deliver local Assamese dictation and evaluate real speech quality under AS-01 to AS-04. English and additional spoken languages follow. The independent writing package keeps its original release scope. |
 
 ## Language quality and data handling
 

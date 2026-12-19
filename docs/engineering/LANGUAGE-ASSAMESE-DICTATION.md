@@ -1,0 +1,92 @@
+# Assamese speech to text
+
+**Speak in Assamese, correct the draft, then add it to a document.** The separate local speech edition uses the Language Platform editor, so the character palette, Roman suggestions, guided documents, A4 formatting, undo and exports remain available. The English interface changes the labels. The recognizer currently handles Assamese only.
+
+## Run in Ubuntu
+
+Use the Product Platform checkout inside your existing Ubuntu container. Use Node 24 and GNU tar. Keep at least 500 MB of free disk space for preparation and additional free memory for inference. Run these commands from the repository root.
+
+```sh
+node apps/language-platform/infra/dictation/assets.mjs --prepare
+node apps/language-platform/infra/dictation/preview.mjs
+```
+
+The first command downloads and verifies approximately **230 MB** of model, vocabulary and runtime files under `~/.cache/language-platform/assamese-v1`. It contacts Hugging Face and the npm registry. It reuses verified files. The second command reads those files locally and starts the preview. On subsequent visits run just the second command. Keep this terminal open and stop it with Ctrl+C when finished.
+
+Open [the speech editor](http://127.0.0.1:8091/) in the same network environment. For Windows Chrome, attach the development environment to Ubuntu, forward its loopback port 8091 privately to local port 8091, then open that address in Chrome. Use the same port on both ends. The server listens only on 127.0.0.1 and checks the Host header. A container port mapping by itself cannot reach this listener. Do not expose it over a public tunnel.
+
+## Dictate a sentence
+
+| Assamese control | English control | What to do |
+| --- | --- | --- |
+| অসমীয়া মডেল সাজু কৰক | Load Assamese model | Load the model from the local computer. Wait for the ready message. |
+| ৰেকৰ্ড কৰক | Record | Ask the speaker first. Allow microphone access when prompted. Say one short sentence. |
+| বন্ধ কৰি লিখনীলৈ আনক | Stop and transcribe | Stop after the sentence. The recording limit is 30 seconds. Keep the tab visible during transcription. |
+| খচৰা পৰীক্ষা কৰি শুধৰাওক | Review and correct the draft | Compare the draft with what was said. Correct mistakes, especially names, negation, dates and amounts. |
+| লিখনীত সুমুৱাওক | Insert into document | Place the cursor in the document, then insert. Replacing selected text asks for confirmation. Undo reverses one insertion. |
+
+Try **মই আজি বজাৰলৈ যাম।** Then try **সভা সোমবাৰে পুৱা দহ বজাত হ’ব।** Check the day and time carefully. Typing remains available at every step. The speech draft is separate from the document and will only appear in an export after insertion.
+
+**Already have a recording?** Load the model, choose **Or choose a WAV file**, and select a 16-bit PCM WAV file. Supported duration is 0.25 to 30 seconds, at 8–48 kHz in mono or stereo. Phone M4A, MP3 and compressed WAV files require conversion first. File transcription does not request a microphone.
+
+Use **Formatting & A4 preview** to style the result. Use **Save editable file** to continue editing later, DOCX for an office suite, print for a PDF, or TXT for plain text. Review the saved copy. See the [writing and export guide](LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document).
+
+## Before handing the computer to another customer
+
+- Cancel or switch away during recording to stop capture and discard the pending input. A browser permission dialog may remain visible after cancellation. Dismiss it. Late streams are stopped.
+- **Finish customer** clears the speech draft, reference, worker, microphone, document and undo history in the current tab after confirmation. It leaves the verified model cache available for the next session.
+- Check saved files, clipboard, other tabs, printer jobs and site permissions separately. The microphone permission is controlled by the browser. Do not rely on closing a tab as proof of secure erasure.
+- The application processes speech in a browser worker and accepts no audio uploads. No automatic cloud fallback, document storage, audio archive or analytics are included. Browser extensions, device services and operating-system behavior remain outside this application's control.
+
+## Understand recognition errors
+
+Open **Measure recognition errors** and enter the words actually spoken. Corrections in the draft do not change the original hypothesis used for scoring. Only the operator sees this comparison. A blank reference has no score.
+
+For each score, count the fewest insertions, deletions and substitutions needed to transform the reference into the recognized text. Divide by the number of reference units. The word unit is a whitespace-separated token. The character unit is a Unicode code point, including spaces and punctuation. No spelling, numeral, case or punctuation normalization is applied to the inputs by the scorer. Extra words can push a rate over 100%. A low character error rate can still hide an incorrect amount or a missing negative.
+
+### Evidence and limitations
+
+The [initial benchmark](https://github.com/Rofikali/product-platform/actions/runs/50484056062/job/155772154859) used 12 distinct Assamese prompts from the FLEURS development split. The reference is its supplied transcription field, column four. We chose the first eligible recording for each prompt, up to 16 seconds each. Rates pool edits and reference units across the clips.
+
+| Browser experiment | Word edits / words | Character edits / code points |
+| --- | ---: | ---: |
+| Model's normal 16 kHz float input | 58 / 207 (28.0%) | 119 / 1,384 (8.6%) |
+| 0.97 pre-emphasis | 59 / 207 | 120 / 1,384 |
+| 0.97 pre-emphasis and 10× gain | 59 / 207 | 117 / 1,384 |
+| 32,768× gain | 57 / 207 | 116 / 1,384 |
+
+The small differences do not justify changing the published input scale. Keep the normal input and test on fresh speakers. One synthetic eSpeak NG sentence produced 31 word edits for 11 reference words. Use that synthetic check to exercise the pipeline. It is a poor proxy for conversational quality.
+
+The **Assamese dictation** workflow runs seven Node checks and the real WebAssembly model in Chromium, including generated speech through a WAV file and a simulated microphone. Checks include permission denial, late permission delivery, tab hiding, cancel, review, replacement cancellation, undo, redo, customer handover and the observed request allowlist. CI uses only a synthetic microphone.
+
+The evaluation step on PRs and manual runs uses a separate set of **24** distinct prompts from the FLEURS Assamese test split. It takes the first eligible recording of each prompt up to 16 seconds, converts to 16 kHz mono PCM16 with SoX, then selects it in the editor. No reference is supplied to the model. Look for `AS_FLEURS_TEST` in the job for aggregate counts, elapsed time and audio duration. The fixed sample tests regression and is too small to predict a customer's experience. Future algorithm choices require fresh test material. The benchmark downloads stay in the temporary runner. No audio files or transcriptions are retained as artifacts.
+
+## Model and runtime
+
+| Input | Source and identity |
+| --- | --- |
+| Speech model | [AI4Bharat IndicConformer](https://huggingface.co/ai4bharat/IndicConformer), converted to ONNX INT8 by the [Assam AI Initiative](https://huggingface.co/aaiiaxom/indicconformer-assamese-onnx-int8/tree/171389d94c147c2af165ba2e34e52c1d6457e0c0). The conversion card identifies [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No further weight changes here. |
+| Inference runtime | [Microsoft ONNX Runtime Web 1.24.3](https://www.npmjs.com/package/onnxruntime-web/v/1.24.3). The server reads three browser files from the verified archive. No npm lifecycle script runs. |
+| Evaluation audio | [Google FLEURS Assamese](https://huggingface.co/datasets/google/fleurs/tree/4683b04af03d2d9549064c7d72060a9a94bb6046/data/as_in), Conneau et al., [FLEURS](https://arxiv.org/abs/2205.12446), CC BY 4.0. Selected clips are converted temporarily for evaluation. |
+| Authoritative pins | [Model, vocabulary and runtime](../../apps/language-platform/infra/dictation/assets.mjs) and [workflow inputs](../../.github/workflows/language-dictation.yml). Recheck publisher, integrity, license, attribution and third-party notices before any redistribution. |
+
+The model includes its own spectral frontend. It accepts 16,000 mono float samples per second plus an int64 length. The worker selects the 256 Assamese entries and blank 5,632 from 5,633 scores per frame, collapses consecutive repeats, removes blanks and converts tokenizer boundaries to spaces. There is no machine translation or dictionary rewriting. Each phrase is processed after capture. This is not streaming dictation.
+
+The [local preview](../../apps/language-platform/infra/dictation/edition.mjs) composes the editor and a local-only speech panel in memory. The standard public package remains at 18 files with an offline generation of v34 and microphone access denied. The speech preview has its own port, permission policy and WebAssembly support. It has no service worker. Switching from one edition to the other requires saving a copy first.
+
+## Troubleshooting
+
+| Observation | Next action |
+| --- | --- |
+| Only typing tools appear | Check the server command and port 8091. Port 8080 runs the writing-only preview. |
+| Download fails | Check connectivity and free space. Repeat preparation. Do not disable the integrity check. |
+| Model fails to load | Confirm the server is running. Use current desktop Chrome and close other memory-intensive tabs. |
+| Microphone unavailable | Check site permission and the selected input, close other recording tabs, or use a supported WAV. |
+| Wording is wrong or missing | Try one speaker in a quieter room. Check the microphone level. Correct the draft manually or type instead. |
+
+## Next acceptance decisions
+
+1. **Assamese first.** With consent, measure different accents, spontaneous speech, noisy shops, short statements, addresses, numerals, names, English insertions and silence. Separate speakers between tuning and evaluation. Track corrections per task, time to a usable document, latency and peak memory. Report mistakes involving dates, names, amounts and negation separately. Keep private speech and transcripts off GitHub.
+2. **Physical devices.** Check a Windows microphone and a real Android device. Check low memory, revoked permissions, interruption by a call, cancelling an outstanding prompt, offline startup after preparation, and the next customer session. Record device class and aggregate outcomes only.
+3. **English second.** Select an English model after the Assamese trial. Add a separate model profile with its own vocabulary, decoder checks, resource limits and results. Preserve Assamese as the first choice. More spoken languages follow the same process.
+4. **Release.** Resolve attribution, updated notices, distribution size, performance, browser and rights review before publication. The existing release gate [#88](https://github.com/Rofikali/product-platform/issues/88) remains separate. For rollback revert the speech changes through review and verify the original writing package and headers.

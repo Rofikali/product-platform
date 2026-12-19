@@ -1,0 +1,68 @@
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+const local=name=>readFile(new URL(name,import.meta.url),'utf8');
+function replaceOnce(source,marker,value){
+ const parts=source.split(marker);
+ if(parts.length!==2)throw new Error('Recheck editor integration marker '+marker.slice(0,45));
+ return parts[0]+value+parts[1];
+}
+
+// Compose only the speech preview. Never edit public/, carry over its worker,
+// or present the writing release's microphone-free notice in the voice UI.
+export async function edition(){
+ let page=await local('../../public/index.html');
+ const begin='<section aria-labelledby="offline-heading"',end='<p id="status"';
+ const cutoff=page.indexOf(begin),tail=page.indexOf(end);
+ if(cutoff<0||tail<=cutoff)throw new Error('Recheck the writing editor sections');
+ page=page.slice(0,cutoff)+page.slice(tail);
+ page=replaceOnce(page,'<link rel="manifest" href="/manifest.webmanifest">','');
+ page=replaceOnce(page,'<script type="module" src="/offline.js"></script>','');
+ page=replaceOnce(page,'<a href="#offline-heading" data-as="অফলাইন সঁজুলি">Offline tools</a>',
+  '<a href="#dictation" data-as="কথাৰ পৰা লিখনী">Dictation</a>');
+ const selector='<select id="interface-language" autocomplete="off"><option value="en" lang="en">English</option><option value="as" lang="as"';
+ page=replaceOnce(page,selector+'>',selector+' selected>');
+ page=replaceOnce(page,'LANGUAGE PLATFORM · DEVELOPMENT PROTOTYPE','LANGUAGE PLATFORM · LOCAL SPEECH PREVIEW');
+ page=replaceOnce(page,'অসমীয়া লিখন</h1>','অসমীয়া কথাৰ পৰা লিখনী</h1>');
+ page=replaceOnce(page,'Assamese-first writing workspace · free · no account','Assamese dictation · local preview · no account');
+ page=replaceOnce(page,'</header>','</header>\n'+await local('panel.html'));
+ const [body,rest]=page.split('<footer lang="en">');
+ if(!rest||!rest.includes('</footer>'))throw new Error('Missing editor footer');
+ page=body+'<footer lang="en">Local speech preview. No automatic saving. Check each draft. Finish customer clears speech and document state in this tab. Check clipboard and downloaded files separately.</footer>'+rest.split('</footer>')[1];
+ if(/offline\.js|release-notices|no speech recognition/i.test(page))throw new Error('Mixed editions');
+ const reset='session++;documentRevision++;beforeEdit=null;compositionBefore=null;';
+ const editor=replaceOnce(await local('../../public/app.js'),reset,'voice.reset();'+reset);
+ const assets=new Map([
+  ['/',page],['/app.js',editor+'\n'+await local('bridge.js')],
+  ['/style.css',await local('../../public/style.css')+'\n'+await local('panel.css')]
+ ]);
+ for(const name of ['text.js','transliteration.js','documents.js','docx-export.js','document-templates.js',
+  'document-search.js','keyboard.js','icon.svg'])assets.set('/'+name,await local('../../public/'+name));
+ for(const name of ['dictation.mjs','audio.mjs','capture.mjs','recorder.mjs','recognize.mjs','measure.mjs'])
+  assets.set('/'+name,await local(name));
+ return assets;
+}
+
+const policy={
+ 'Content-Security-Policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+ 'Permissions-Policy':'microphone=(self), camera=(), geolocation=()',
+ 'Cross-Origin-Opener-Policy':'same-origin',
+ 'Cross-Origin-Resource-Policy':'same-origin',
+ 'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'
+};
+const types={html:'text/html;charset=utf-8',js:'text/javascript;charset=utf-8',mjs:'text/javascript;charset=utf-8',
+ css:'text/css;charset=utf-8',json:'application/json',svg:'image/svg+xml',wasm:'application/wasm',onnx:'application/octet-stream'};
+
+export function server(assets){
+ const instance=createServer((req,res)=>{
+  const host=req.headers.host,port=instance.address().port;
+  const reject=status=>{res.writeHead(status,{...policy,Connection:'close'});res.end();};
+  if(host!=='127.0.0.1:'+port&&host!=='localhost:'+port)return reject(403);
+  if(req.method!=='GET'||req.headers['transfer-encoding']||req.headers['content-length'])return reject(405);
+  if(!assets.has(req.url))return reject(404);
+  const data=assets.get(req.url),type=req.url==='/'?'html':req.url.split('.').at(-1);
+  res.writeHead(200,{...policy,'Content-Type':types[type],'Content-Length':Buffer.byteLength(data)});
+  res.end(data);
+ });
+ instance.on('checkContinue',(_,res)=>{res.writeHead(417,policy);res.end();});
+ return instance;
+}

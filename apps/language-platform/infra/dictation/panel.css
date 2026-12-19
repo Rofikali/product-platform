@@ -1,0 +1,21 @@
+#dictation{border-top:4px solid #178668;overflow-wrap:anywhere}
+.voice-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.85rem;font-weight:700;color:#19624d;margin-bottom:8px}
+#dictation h2{font-size:1.55rem;line-height:1.4}
+#dictation p{margin:8px 0}
+#dictation button{font-weight:600}
+#dictation .voice-primary{background:#12604d;color:#fff;border-color:#12604d}
+#dictation .voice-primary:hover:enabled{background:#0a4738}
+#dictation[data-phase=recording]{border-top-color:#b62c34}
+#speech-stop{background:#a41924;border-color:#a41924;color:white}
+#speech-time{font-weight:700;font-variant-numeric:tabular-nums}
+#wave-input{margin:14px 0 6px;border-top:1px solid var(--control-border);padding-top:6px}
+#speech-file{min-height:44px;max-width:100%}
+#voice-status{font-weight:600;padding:8px 0;min-height:44px}
+#dictation summary{cursor:pointer;min-height:44px;padding:10px 0}
+#dictation details{border-top:1px solid var(--control-border);margin-top:12px}
+#dictation summary:focus-visible{outline:3px solid var(--focus-ring)}
+#dictation textarea{min-height:88px;color:inherit}
+#dictation [hidden]{display:none!important}
+#voice-scores{display:block;font-weight:600}
+@media(prefers-color-scheme:dark){.voice-meta{color:#9ae3c8}#dictation .voice-primary,#speech-stop{border-color:currentColor}}
+@media print{#dictation{display:none!important}}

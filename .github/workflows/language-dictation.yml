@@ -1,0 +1,54 @@
+name: Assamese dictation
+on:
+  pull_request:
+    paths: ['apps/language-platform/infra/dictation/**', 'apps/language-platform/public/**', '.github/workflows/language-dictation.yml']
+  push:
+    branches: [main]
+    paths: ['apps/language-platform/infra/dictation/**', 'apps/language-platform/public/**', '.github/workflows/language-dictation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dictation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EVALUATE_AS: ${{ github.event_name != 'push' && 'yes' || 'no' }}
+      SYNTHETIC_TEXT: 'অসম আমাৰ দেশ। মই অসমীয়া ভাষাত কথা কওঁ। আজি বতৰ ভাল।'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Run PCM, decoder, metrics and preview checks
+        run: node --test apps/language-platform/infra/dictation/dictation.test.mjs
+      - name: Verify and prepare the pinned Assamese model and ONNX Runtime Web
+        run: node apps/language-platform/infra/dictation/assets.mjs --prepare
+      - name: Generate a synthetic Assamese fixture and check the pinned browser driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends espeak-ng sox
+          DRIVER="$RUNNER_TEMP/playwright-core.tgz"
+          curl --retry 3 -fsSL https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz > "$DRIVER"
+          test "$(openssl dgst -sha512 -binary "$DRIVER" | openssl base64 -A)" = "aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA=="
+          mkdir "$RUNNER_TEMP/playwright-core"
+          tar -xzf "$DRIVER" --strip-components=1 -C "$RUNNER_TEMP/playwright-core"
+          espeak-ng -v as -s 122 -w "$RUNNER_TEMP/as-test.wav" "$SYNTHETIC_TEXT"
+      - name: Prepare public FLEURS Assamese test set for PR or manual measurement
+        if: env.EVALUATE_AS == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          CDN=https://huggingface.co/datasets/google/fleurs/resolve/4683b04af03d2d9549064c7d72060a9a94bb6046/data/as_in
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fsSL "$CDN/test.tsv" -o test.tsv
+          sha256sum test.tsv
+          curl --retry 3 -fsSL "$CDN/audio/test.tar.gz" -o as-test.tar.gz
+          echo '56fad7d019b09b9efd0bbf3817c91d6f537ebe17b0f44224becc27a6a7156581  as-test.tar.gz' | sha256sum -c -
+      - name: Transcribe generated speech through WAV and a Chromium fake microphone
+        run: node apps/language-platform/infra/dictation/browser.mjs
