@@ -1,0 +1,44 @@
+{
+  "id": "acc-82-synthetic-annual-pair",
+  "date": "2026-12-19",
+  "status": "proposed",
+  "scope": "Reproducible manual bank-to-register practice and engineering evidence",
+  "baseline": "fa3a107d5c1a22ed438c3d375eaf6d4dd49c17aa",
+  "objective": "Make the exact synthetic file and browser-exported annual draft available for device and print review.",
+  "changes": [
+    "Label the generated PDF as training data and retain the existing 24 transactions and independent reconciliation checks.",
+    "Record two file hashes after opening the output and inspecting every page. Verify the exact files in the build and retain them outside public assets.",
+    "Document the example, expected month totals and printed pages."
+  ],
+  "decisions": [
+    {
+      "decision": "Attach fixed, synthetic files to the temporary evidence only.",
+      "reason": "Manual checks can start from a known source without private accounts, extra downloads by website visitors or exposure of arbitrary files."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Edit summary and recognition",
+      "evidence": "All six workflows passed on fa3a107, including 50418517063. The two-row shadow retry, jump to a corrected amount on line 52, full 24-page PDF and Docker acceptance passed."
+    },
+    {
+      "status": "pending",
+      "claim": "Annual training artifacts",
+      "evidence": "Check ACCOUNTING_SYNTHETIC_PAIR_PASS and the printed-year marker. Compare both SHA-256 values with the downloaded PDFs and independently open them. Verify the new main push and Docker preview."
+    }
+  ],
+  "risks": [
+    "The sample is digital. It is not a handwriting test or physical print acceptance. The temporary CI artifacts expire.",
+    "Only the two exact synthetic files are eligible. Do not collect arbitrary downloads or user documents."
+  ],
+  "rollback": "Revert this exercise, its evidence handling and the related instructions. Keep the accounting source, review and PDF checks intact.",
+  "next": [
+    {
+      "task": "Review private SHG and VO samples and observe Chrome on actual Windows and Android devices.",
+      "status": "pending",
+      "owner": "Owner and bookkeeper",
+      "acceptance": "Follow docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md and keep source and financial details out of public Git and CI."
+    }
+  ]
+}

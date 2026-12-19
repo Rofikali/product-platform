@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 import {compileAsrlmFormat,measureAsrlmCellAccuracy,assembleFinacleLineReview,projectFinacleBankDraft} from '../apps/accounting-platform/src/config.ts';
@@ -1163,6 +1163,7 @@ try{
  // image. Do not use PDF text generated from the application itself.
  function digitalBankPdf(bad=false,year=false){
    const cells=year?[
+     [40,966,'SHG / VO     |     TRAINING STATEMENT     /     SYNTHETIC DATA'],
      [70,930,'Opening balance: 100.00 Cr'],[70,880,'Closing balance: 172.00 Cr'],
      [70,850,'Statement period: 01-04-2024 to 31-03-2025'],
      [70,825,'Total deposits: 120.00 Cr'],[70,800,'Total withdrawals: 48.00 Dr'],[70,775,'Transaction count: 24'],
@@ -1180,7 +1181,9 @@ try{
      ...['01-02-2024','01-02-2024','SYN-1','','50.00 Cr','150.00 Cr','Synthetic receipt'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],680,t]]:[]),
      ...['02-03-2024','02-03-2024','SYN-2','25.00 Dr','',bad?'126.00 Cr':'125.00 Cr','Synthetic payment'].flatMap((t,i)=>t?[[[40,180,320,430,560,690,820][i],630,t]]:[])
    ];
-   const content=cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
+   const paper=year?['0.04 0.38 0.36 rg 0 991 1000 9 re f','0.85 0.94 0.92 rg 25 739 950 34 re f',
+     ...Array.from({length:12},(_,k)=>'0.95 0.97 0.98 rg 25 '+(674-k*54)+' 950 27 re f'),'0.08 0.17 0.23 rg'].join('\n')+'\n':'';
+   const content=paper+cells.map(([x,y,t])=>'BT /F1 14 Tf 1 0 0 1 '+x+' '+y+' Tm ('+t+') Tj ET').join('\n');
    const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 1000] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>','<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
    const chunks=[Buffer.from('%PDF-1.7\n')],offsets=[0];let size=chunks[0].length;
    for(const [i,obj] of objs.entries()){offsets.push(size);const next=Buffer.from((i+1)+' 0 obj\n'+obj+'\nendobj\n');chunks.push(next);size+=next.length;}
@@ -1350,9 +1353,20 @@ try{
  await annualBank.getByRole('button',{name:'Download annual draft PDF',exact:true}).click();
  const yearFile=await annualOutput;
  assert.equal(yearFile.suggestedFilename(),'bank-derived-annual-2024-04-draft.pdf');
- const yearPages=await inspectRegisterPdf(await readFile(await yearFile.path()));
+ const yearDraft=await readFile(await yearFile.path()),yearPages=await inspectRegisterPdf(yearDraft);
  assert.equal(yearPages.length,24);
  assert.ok(yearPages.every(p=>p.hasImage&&p.blue>20&&Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3));
+ // Only this fixed, in-process synthetic fixture and its inspected download.
+ // Use exclusive files in the temporary git archive, outside the static app.
+ if(process.env.ACCOUNTING_CANDIDATE_EVIDENCE_DIR){
+   const samples={};
+   for(const [name,data] of [['Training-bank-statement.pdf',yearBytes],['Training-Assamese-cash-book.pdf',yearDraft]]){
+     assert.ok(data.length<=32*1024*1024&&data.subarray(0,5).toString()==='%PDF-');
+     await writeFile(name,data,{flag:'wx',mode:0o600});
+     samples[name]=createHash('sha256').update(data).digest('hex');
+   }
+   console.log('ACCOUNTING_SYNTHETIC_PAIR_PASS '+JSON.stringify(samples));
+ }
  await page.getByLabel('Field language').selectOption('en');
  await confirmPrinted.uncheck();
  assert.equal(await sheetIndex.count(),0);

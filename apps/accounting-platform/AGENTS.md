@@ -352,3 +352,7 @@ See docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md and docs/engineering/ha
 ### ACC-81 · Find bank edits across every source page · 19 December 2026
 
 See apps/accounting-platform/README.md and docs/engineering/handoff/acc-81-bank-edit-summary.json. Keep change counts on the active draft, compare with the latest observations, keep manual lines separate and verify navigation across the 50-line display limit. Require ACCOUNTING_BANK_EDIT_SUMMARY_PASS and the complete statement checks. Never interpret a difference count as accuracy.
+
+### ACC-82 · Annual practice pair · 19 December 2026
+
+See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md. Preserve the synthetic-only origin, fixed filenames, independent PDF inspection and hashes, private loopback preview and unchanged static inventory boundary. Never retain a user-selected file or an entire downloads directory.

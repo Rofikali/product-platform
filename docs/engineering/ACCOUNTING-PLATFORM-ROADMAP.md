@@ -703,3 +703,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-78-print
 ### ACC-81 · Whole-draft bank edit review · 19 December 2026
 
 Count edited cells and distinct edited lines against the latest extraction, separate manual additions and focus the next changed amount, date or text across every source window. Retain positions only. Check large-draft behavior, cleared and restored cells and manual lines. Require ACCOUNTING_BANK_EDIT_SUMMARY_PASS with a changed amount on line 52, correct focus after navigation and review invalidation. The counts cannot establish extraction quality without an independent answer key.
+
+### ACC-82 · Downloadable annual practice pair · 19 December 2026
+
+The browser exercise uses a labelled, generated one-page April–March statement and the application's own 24-page Assamese output. Reopen each page before retaining the sample. The preview evidence folder holds only fixed sample paths for these two documents. Require ACCOUNTING_SYNTHETIC_PAIR_PASS, the full printed-year checks and the matching file digests in the technical packet. Samples must stay outside static assets. No path to a customer document is accepted.

@@ -1,6 +1,6 @@
 # Accounting Platform | From one bank statement to a reviewed cash book
 
-Engineering decision and operator guide · 19 December 2026 · SHG and VO · ACC-79–81
+Engineering decision and operator guide · 19 December 2026 · SHG and VO · ACC-79–82
 
 **Keep Vue, Nuxt and TypeScript. Read supported PDF text first. Use local OCR for scans and let the reviewer choose any image correction.** The bank workflow produces a draft. A matching balance does not establish the completeness of a statement or the existence of cash transactions.
 
@@ -28,6 +28,32 @@ The colors describe the evidence for each task. There is no reliable percentage 
 5. Confirm the coverage dates and January or April year start independently. Compare opening, movement and closing values week by week and month by month. The weekly display groups days 1–7, 8–14, 15–21, 22–28 and any remaining dates. Record actual meetings separately.
 6. Include cash only with independently reviewed records, evidence and dates. Check linked bank and cash transfers once in the combined totals. Bank activity alone cannot establish cash on hand, attendance or a member's loan allocation.
 7. Select both sides, Assamese labels and the required numerals. Open the downloaded draft in an independent reader. Check জমা (receipts), খৰচ (payments), headers, weekly rows, carry-forward and month totals. Compare with the original printed register, including continuation pages. Preserve corrections in the source review workflow.
+
+## Try the annual example
+
+Open a successful Accounting candidate CI run, download the short-lived `accounting-preview` archive and extract it into a clean folder. Use only a verified main push for the Docker workflow. The `evidence` folder contains a matched pair from the automated exercise. These training documents do not contain customer records.
+
+1. Upload `Training-bank-statement.pdf` once on the bank route. Expect 24 movements in chronological order. The opening balance is ₹100 and the closing balance is ₹172.
+2. Check the printed controls and accept deposits of ₹120, withdrawals of ₹48 and a transaction count of 24. Compare all 24 entries before confirming review. Each month has a ₹10 receipt on the 2nd and a ₹4 payment on the 16th.
+3. Apply the printed period and verify the start month is April 2024. Confirm the complete period separately. Expect 12 full months ending in March 2025. Leave the optional cash supplement off for this bank-only exercise.
+4. Choose both sides, Assamese field language and Assamese numerals. Download the annual draft. Compare with `Training-Assamese-cash-book.pdf` in a second viewer. Pages 1–2 should cover April. Pages 23–24 should cover March. A new PDF may have different bytes. Check the entries and the totals visually.
+
+| Month | Sheets | Opens | After receipt | Closes after payment |
+| --- | ---: | ---: | ---: | ---: |
+| Apr 2024 | 1–2 | ₹100 | ₹110 | ₹106 |
+| May | 3–4 | ₹106 | ₹116 | ₹112 |
+| Jun | 5–6 | ₹112 | ₹122 | ₹118 |
+| Jul | 7–8 | ₹118 | ₹128 | ₹124 |
+| Aug | 9–10 | ₹124 | ₹134 | ₹130 |
+| Sep | 11–12 | ₹130 | ₹140 | ₹136 |
+| Oct | 13–14 | ₹136 | ₹146 | ₹142 |
+| Nov | 15–16 | ₹142 | ₹152 | ₹148 |
+| Dec | 17–18 | ₹148 | ₹158 | ₹154 |
+| Jan 2025 | 19–20 | ₹154 | ₹164 | ₹160 |
+| Feb | 21–22 | ₹160 | ₹170 | ₹166 |
+| Mar | 23–24 | ₹166 | ₹176 | ₹172 |
+
+For engineering verification, compare each file's SHA-256 with both the successful job's `ACCOUNTING_SYNTHETIC_PAIR_PASS` and the `evidenceSha256` section of `accounting-release-evidence.json`. The browser test uses a fixed generated input and its inspected download. The build copies these two bounded files by exact name from the disposable archive. They stay outside the static inventory and the offline cache. Never collect customer documents, screenshot directories or arbitrary downloads.
 
 ## Where each technology belongs
 

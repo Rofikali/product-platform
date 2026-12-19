@@ -368,6 +368,7 @@ NODE
    grep -E '^ACCOUNTING_(PRINTED_FULL_GRID_METRICS |COMPOSITE_LAYOUT_PASS |EXTRACTION_TIMING_PASS |ASSAMESE_BENCHMARK |ASSAMESE_DEGRADED_PASS |INDEPENDENT_REFERENCE_PASS |OCR_UPSTREAM_NOTICE_PASS |FINACLE_PDF_INPUT_PASS |FINACLE_DIGITAL_PDF_PASS |BANK_BOUNDED_PDF_PASS |HIGH_RES_SCAN_PASS |BANK_PHYSICAL_REGISTER_PASS |BANK_LINE_REVIEW_PASS |BANK_OBSERVATIONS_PASS |BANK_MONTH_BATCH_PASS |BANK_ANNUAL_PASS |BANK_CASH_CONTRA_PASS |VERIFIED_MEETINGS_PASS |PARTY_LEDGER_PASS |PARTY_REPORT_PASS |PRACTICE_ISOLATION_PASS |RULED_REGISTER_PASS |PRACTICE_COMPONENT_PASS |BANK_SPATIAL_HEADER_PASS |BANK_PARTICULARS_PASS |BANK_PURPOSE_PASS |BANK_CONTROLS_PASS |BANK_LARGE_REVIEW_PASS |BANK_EDIT_SUMMARY_PASS |BANK_PRINTED_YEAR_PASS |BANK_CANCEL_PASS |BANK_SOURCE_DETAIL_PASS |BANK_ESTIMATED_TILT_PASS |BANK_SINGLE_SELECTION_PASS |BANK_BALANCE_GAPS_PASS |BANK_HEADER_REVIEW_PASS |BANK_ORDER_ASSIST_PASS |ANNUAL_SCOPE_PASS |RECONCILIATION_PDF_PASS |BANK_SOURCE_GUIDANCE_PASS |BANK_ACTUAL_PDF_PASS |BANK_MONTH_DIRECT_PDF_PASS |FINACLE_OFFLINE_PDF_PASS |BANK_OFFLINE_IMAGE_PASS |DOCUMENT_IMAGE_EXPORT_PASS |EXCEL_RETIREMENT_PASS |OCR_RUNTIME_VARIANTS_PASS |DEMAND_LOADING_PASS |GRID_DESKEW_PASS |ASRLM_PDF_PAIR_PASS |ASRLM_PAIRED_EXPORT_PASS |OFFLINE_PASS |STATIC_HEADERS_BROWSER_PASS |CANDIDATE_BROWSER_PASS$)' "$tmp/accounting-browser.log" > "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_OCR_BENCHMARK_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_SHADOW_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
+   grep -E '^ACCOUNTING_SYNTHETIC_PAIR_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_BANK_EIGHT_PAGE_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_NAMED_BLUE_REGISTER_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
    grep -E '^ACCOUNTING_REGISTER_SELECTION_PASS ' "$tmp/accounting-browser.log" >> "$tmp/accounting-selected-browser.log"
@@ -385,7 +386,7 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  node --input-type=module - "$ACCOUNTING_CANDIDATE_EVIDENCE_DIR" "$(git rev-parse HEAD)" "$(pnpm --version)" "$tmp/accounting-selected-browser.log" <<'NODE'
  import assert from 'node:assert/strict';
  import {readFileSync,writeFileSync,lstatSync} from 'node:fs';
- import {join} from 'node:path';
+ import {join,dirname} from 'node:path';
  import {createHash} from 'node:crypto';
  import {readAccountingCandidate,candidatePaths} from './scripts/accounting-candidate-source.mjs';
  import {compareAdmission} from './scripts/accounting-admission-delta.mjs';
@@ -408,6 +409,19 @@ if [[ -n "${ACCOUNTING_CANDIDATE_EVIDENCE_DIR:-}" ]]; then
  const matching=(items,prefix)=>items.filter(line=>line===prefix||line.startsWith(prefix+' '));
  const one=(items,prefix)=>{const found=matching(items,prefix);assert.equal(found.length,1,'missing or repeated evidence marker '+prefix);return found[0];};
  const payload=(items,prefix)=>JSON.parse(one(items,prefix).slice(prefix.length+1));
+ // No input paths are taken from the log. Retain only the named synthetic
+ // exercise in the short-lived evidence folder, outside the served site.
+ const sampleReport=payload(lines,'ACCOUNTING_SYNTHETIC_PAIR_PASS');
+ const samplePaths=['Training-bank-statement.pdf','Training-Assamese-cash-book.pdf'];
+ assert.deepEqual(Object.keys(sampleReport),samplePaths);
+ for(const [i,name] of samplePaths.entries()){
+   const sample=bounded(join(dirname(browserLog),name),i===0?64*1024:32*1024*1024);
+   assert.equal(sample.subarray(0,5).toString(),'%PDF-');
+   if(!i)assert.ok(sample.includes('TRAINING STATEMENT     /     SYNTHETIC DATA'));
+   assert.equal(hash(sample),sampleReport[name]);
+   writeFileSync(join(dir,name),sample,{flag:'wx',mode:0o600});
+   evidence[name]=hash(sample);
+ }
  const log=name=>bounded(join(dir,name)).toString('utf8').trim().split('\n');
  const portable=payload(log('portable-verification.log'),'ACCOUNTING_PORTABLE_CANDIDATE_PASS');
  const server=payload(log('local-acceptance-server.log'),'ACCOUNTING_LOCAL_ACCEPTANCE_SERVER_PASS');

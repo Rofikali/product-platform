@@ -465,3 +465,9 @@ A successful balance check alone cannot establish accuracy. Very dark folds, gla
 Expand **Changes across all pages** under **Find source lines**. The figures cover the whole active draft, including edits outside the visible 50 lines. Choose **Amount edits** to visit each changed withdrawal, deposit or balance. Use the date or text button for other changes. **Manual lines** goes to the first populated cell of each added line, or its first field if empty.
 
 A change is an exact text difference from the latest extraction for that line. Replacing a value with a blank counts. Restoring it removes that difference. An edited line with two changed cells counts once as a line and twice as cells. Added lines have no extracted baseline and are listed separately. Restored rows reappear in the totals. Removed rows are excluded. Boundary changes and retries can replace the observation, so record comparison counts privately before another attempt. Totals do not measure missed transactions, transcription accuracy or corrected errors. No new export, network call, analytics or storage.
+
+### ACC-82 · Practice with the tested annual statement
+
+Get the `accounting-preview` artifact from a successful Accounting candidate CI run. Only the exact main push is suitable for the [Docker preview](../../docs/architecture/ACCOUNTING-PLATFORM-DOCKER-PREVIEW.md). Open the artifact's **evidence** folder. Upload **Training-bank-statement.pdf** once. Compare the downloaded draft with **Training-Assamese-cash-book.pdf**. Both are fictional training documents, independent of user uploads and outside the served website.
+
+Expected figures are ₹100 opening, 12 deposits of ₹10, 12 withdrawals of ₹4 and ₹172 closing. Check the 24 movements, both printed totals, April 2024 through March 2025, the separate date confirmation and the 24-sheet Assamese output. See the [step-by-step comparison](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#try-the-annual-example).
