@@ -13,18 +13,22 @@ test('historical browser report and static assets stay separate from build-time 
   mkdirSync(join(dir,'_nuxt'));
   writeFileSync(join(dir,'index.html'),'synthetic');
   assert.throws(inspect,/missing client dependency report/);
-  const base='# Licenses\n\n## vue - 3.5.0 (MIT)\n\nExample notice\n';
+  const workerNotices=['@pdf-lib/standard-fonts@1.0.0 (MIT)','@pdf-lib/upng@1.0.1 (MIT)',
+   'pako@1.0.11 ((MIT AND Zlib))','pdf-lib@1.17.1 (MIT)','tslib@1.14.1 (0BSD)'];
+  const base='# Licenses\n\n## vue - 3.5.0 (MIT)\n\nExample notice\n'+
+   workerNotices.map(p=>'## PDF worker dependency: '+p+'\n').join('')+'Font metrics and upstream attribution\n';
   for(const invalid of ['','# Licenses\n','# Licenses\n## invalid\n'+base,base+'## vue - invalid\n',
+   base.replace('tslib@1.14.1','tslib@2.9.1'),base.replace('Font metrics and upstream attribution',''),
+   base.replace('## PDF worker dependency: pdf-lib','pdf-lib'),base+'## PDF worker dependency: vite@8.3.7 (MIT)\n',
    base+'## vite\n',base+'## vue - 3.5.0\n',
    base+'## @napi-rs/wasm-runtime - 1.2.6 (MIT)\n',base+'## semver - 7.8.6 (ISC)\n']){
    writeFileSync(report,invalid);assert.throws(inspect);
   }
   writeFileSync(report,base);
-  assert.deepEqual(inspect(),{summary:inventory(dir),packages:['vue@3.5.0'],noticeHeadings:[],
+  assert.deepEqual(inspect(),{summary:inventory(dir),packages:['vue@3.5.0'],workerNotices,
    licenseSha256:createHash('sha256').update(base).digest('hex'),publicationAuthorized:false});
-  writeFileSync(report,base+'## Copyright\n\nExample text\n## @vue/shared - 3.5.0 (MIT)\n');
+  writeFileSync(report,base+'## @vue/shared - 3.5.0 (MIT)\n');
   assert.deepEqual(inspect().packages,['vue@3.5.0','@vue/shared@3.5.0']);
-  assert.deepEqual(inspect().noticeHeadings,['Copyright']);
   for(const [name,bytes] of [['module.node','dummy'],['renamed.txt',Buffer.from('7f454c46','hex')],
    ['example.dat',Buffer.from('0061736d01000000','hex')],['loader.js','@rolldown/binding-wasm32-wasi'],
    ['other.js','data:application/wasm;base64,AGFzbQEAAAA='],['a.gz','123']]){
