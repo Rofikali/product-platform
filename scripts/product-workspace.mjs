@@ -58,6 +58,7 @@ export function inspectHistoricalImgengineOutput(directory){
  const binding=/@rolldown\/binding-|@napi-rs\/wasm-runtime|@emnapi\/(?:core|runtime|wasi-threads)|@tybys\/wasm-util|rolldown-binding-|AGFzbQEAAAA/i;
  const signatures=/^(?:7f454c46|0061736d|4d5a|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|504b0304|1f8b)/;
  let licenseSha256,packages;
+ const noticeHeadings=[];
  const summary=inventory(directory,(path,content)=>{
   assert.ok(!/\.(?:node|wasm|dll|so(?:\.\d+)*|dylib|exe|tar|zip|tgz|gz|br)$/i.test(path)
    &&!signatures.test(content.subarray(0,4).toString('hex')),'unexpected executable or archive in static preview');
@@ -66,18 +67,28 @@ export function inspectHistoricalImgengineOutput(directory){
   assert.ok(content.length>0&&content.length<=256*1024,'unexpected license report size');
   const lines=new TextDecoder('utf-8',{fatal:true}).decode(content).split(/\r?\n/);
   assert.equal(lines[0],'# Licenses','missing Vite license report header');
-  packages=lines.filter(line=>line.startsWith('## ')).map(line=>{
+  packages=[];
+  for(const line of lines.filter(line=>line.startsWith('## '))){
+   // Vite inserts the complete dependency license body, including its own
+   // Markdown sections. Only package records have the "name - version" pair.
+   if(!line.includes(' - ')){
+    assert.ok(packages.length&&noticeHeadings.length<64&&/^## [\w .()/&,:+-]{1,100}$/.test(line)
+     &&!line.slice(3).split(/[\s():,]+/).some(s=>tools.test(s)),
+     'unrecognized notice section '+JSON.stringify(line.slice(0,110)));
+    noticeHeadings.push(line.slice(3));
+    continue;
+   }
    const m=/^## ((?:@[\w.-]+\/)?[\w.-]+) - (\d+\.\d+\.\d+[\w.+-]*)(?: \(.+\))?$/.exec(line);
-   assert.ok(m,'unknown license heading format');
+   assert.ok(m,'unknown license heading format '+JSON.stringify(line.slice(0,130)));
    assert.ok(!tools.test(m[1]),'overlay package in client report requires review');
-   return m[1]+'@'+m[2];
-  });
+   packages.push(m[1]+'@'+m[2]);
+  }
   assert.ok(packages.length<=256&&new Set(packages).size===packages.length
    &&packages.some(p=>/^(?:vue|@vue\/runtime-core)@/.test(p)),'unexpected client dependency list');
   licenseSha256=createHash('sha256').update(content).digest('hex');
  });
  assert.ok(licenseSha256,'missing client dependency report');
- return {summary,licenseSha256,packages,publicationAuthorized:false};
+ return {summary,licenseSha256,packages,noticeHeadings,publicationAuthorized:false};
 }
 // Integrity of an exported local candidate; the receipt is not signed approval.
 export function verifyCandidate(directory,id){
