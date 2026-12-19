@@ -8,6 +8,8 @@ For [guided writing](docs/engineering/handoff/language-guided-documents.json), u
 
 Keep the [experimental word builder](docs/engineering/handoff/language-phonetic-word.json) separate from normal dictionary, inline and phrase behavior. Use the shared key table for the reference and parser. Require an explicit selection and reject stale previews.
 
+For the [page editor](docs/engineering/handoff/language-page-layout.json), preserve one text source, immutable layout history, literal paste and the strict portable file schema. Keep header, footer, preview, print and import state inside the customer boundary. Do not introduce document storage, a remote font dependency or HTML imports.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

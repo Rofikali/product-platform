@@ -8,6 +8,8 @@ Review the [guided document handoff](docs/engineering/handoff/language-guided-do
 
 [Phonetic preview handoff](docs/engineering/handoff/language-phonetic-word.json) covers the initial one-word scheme. Review its vowel, conjunct and punctuation rules with fluent writers on real keyboards before extending it to continuous typing.
 
+[Page layout and formatted export](docs/engineering/handoff/language-page-layout.json) adds explicit project files and A4 editing. Verify current PR and main evidence. Trial real Assamese letters on phones, Windows, Word and a printer. Check page margins, wrapping, editable file reopening and customer handover before release.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

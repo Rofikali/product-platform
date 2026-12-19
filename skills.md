@@ -8,6 +8,8 @@ Follow the [guided writing checks](docs/engineering/handoff/language-guided-docu
 
 For the [word builder](docs/engineering/handoff/language-phonetic-word.json), verify independent and dependent vowels, uppercase distinctions, incomplete joins and the dictionary precedence example. Check LANGUAGE_PHONETIC_WORD_PASS for three browser engines.
 
+For [LP-08 and LP-09](docs/engineering/handoff/language-page-layout.json), check style-only undo, grapheme boundaries, table cells, project validation, manual and automatic page breaks, printed text and customer reset. Require three LANGUAGE_PAGE_LAYOUT_PASS markers plus the formatted PDF and LibreOffice markers.
+
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)
 

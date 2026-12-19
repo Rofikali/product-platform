@@ -51,6 +51,32 @@ Choose **Insert document** to insert at the caret. Replacing a selection require
 
 For example, choose **Public notice**, enter “Example Group”, “15 January”, “Meeting”, “Please arrive at 10 am.” and “Secretary”. Preview the Assamese and English versions in turn. The fixed title changes between জাননী and NOTICE. The English message stays verbatim. Select an output, preview and insert once. Print and check that no form controls appear on the page.
 
+## Format, print and reopen an A4 document
+
+Open **Formatting & A4 preview** below the writing area. The editor is the source of the text. The preview shows how your styles will look. The existing Assamese character palette, Roman suggestions, spelling builder and guided forms still insert into the same document.
+
+1. Select text in the editor, then choose **Bold**, **Italic**, **Underline**, a font or a point size. Activate the same emphasis again to remove it. **Clear text style** leaves the paragraph style in place. The selection expands to whole grapheme clusters to keep Assamese vowel signs together. Fonts come from the device. Choose an installed font that covers the document.
+2. Put the cursor on a line or select several lines. Choose a heading, a numbered or bulleted list, or normal text. Choose left, center, right or justified alignment. A line break starts a new paragraph. Numbering restarts after a different paragraph style.
+3. For a table, place the cursor and choose **Insert table**. Replace the example text in the editor, keeping the tab separators. For your own rows, type two to six cells per line, use **Insert cell separator** between cells, select the lines and choose **Table rows**. Rows are equal-width. If a row is too tall, divide it before printing. To remove the grid, select the rows and choose **Normal**.
+4. Set margins to 15, 20, 25 or 30 mm. Add an optional one-line header and footer and turn on page numbers. Each label is limited to 60 UTF-16 units and must fit the available width. Place the cursor in a paragraph after the first and choose **Toggle page break** to start it on another page. Use the same button to remove the break.
+5. Inspect the preview. Choose **Full size** to check small characters. Use Undo and Redo for both text and style changes. **Reset formatting** keeps the text and removes the styles, margins and running labels. **Clear** removes the document and its layout. Both changes can be undone while retained in history.
+6. Save a copy in the format below. Reopen it and check the first and last line, headings, table cells, page breaks and Assamese ligatures. Only then acknowledge the save. At a shared computer, use **Finish customer** to clear document state and inspect downloads, clipboard and print jobs separately.
+
+| Output | Use it for | What it preserves |
+| --- | --- | --- |
+| **Save editable file** | Later work here | A local `.lp.json` file contains text, style ranges, paragraph settings, header and footer. Use **Open editable file** to restore it. No form drafts, dictionary, history or customer session are exported. |
+| **Print A4 / Save PDF** | Paper or distribution | Choose A4, 100% scale and disable browser-generated headers and footers. Confirm the page count and margins in the print dialog. |
+| **Save DOCX** | Editing in an office suite | Text emphasis, font requests, paragraph alignment, headings, visible list labels, tables, margins, manual breaks and running fields. List labels are literal text in Word. Final line wrapping depends on the office suite and fonts. |
+| **Download TXT** | Plain text exchange | Original characters, tabs and line breaks. Styling, generated list markers, headers and footers are omitted. |
+
+The editable file is unencrypted. Store it as carefully as the customer’s other documents. Loading a valid file asks before replacing existing work. A malformed or stale read leaves the editor intact. This app has no DOCX import, automatic save or crash recovery. The project file is an explicit download.
+
+### Limits and verification
+
+The page model is bounded to 65,536 UTF-16 units, 4,096 paragraphs, 1,024 styled ranges and 100 preview pages. Keep project input and output to 1 MiB and DOCX packages to 2 MiB. For longer documents, save the source TXT and split the work into smaller parts. Formatted printing refuses an unrenderable page. Stored project data is restricted to the versioned document schema and fixed style names. No document-derived HTML, script, CSS or external URL is loaded. Layout snapshots stay in the existing bounded history.
+
+Use a fictional two-page application to test the workflow. Center and bold the title, add two numbered lines, insert a table, set a header and page numbers, and start the signature on a new page. Save and reopen the editable file. Compare the preview, browser PDF and office output. Repeat with a long paragraph, a cancelled replacement and a missing font. Check a real printer and a real phone before accepting the output for use. See the [implementation record](handoff/language-page-layout.json).
+
 ## Milestone register
 
 Implemented means a code path and regression coverage are included. Actual CI evidence belongs to the pull request and integrated commit. A trial, independent review and release each require their own observations.
@@ -64,8 +90,8 @@ Implemented means a code path and regression coverage are included. Actual CI ev
 | LP-05 | Partial | English and Assamese labels for navigation, editor and tool actions, guided fields, confirmations, counts and key warnings. Two-way switching preserves text and selection. Finish advanced help, technical errors, accessibility labels and status messages including offline operations. Review both languages with users. |
 | LP-06 | Implemented, device trial pending | Confirmed session reset independent of ordinary Clear. Test cancellation, dictionary-only edits, empty preview fields and unavailable undo/redo after reset. Run the two-customer trial below. |
 | LP-07 | Implemented, wording review pending | Four guided drafts in both languages alongside six starters. All current fields required. Test missing fields, literal content, preview invalidation, insertion, history and customer reset. Validate local wording and determine which fields should become optional after trials. |
-| LP-08 | Planned | Introduce a bounded document model with headings, paragraphs, lists, tables, page setup and A4 preview. Validate pastes, history, Assamese shaping and long text before enabling formatting. |
-| LP-09 | Plain text and browser printing available | Preserve layout across DOCX and print output. Verify selectable text, margins, fonts, multi-page breaks, Word and LibreOffice. Keep TXT as a recovery path. |
+| LP-08 | Implemented, device checks pending | Style selections, headings, lists, equal-width tables, margins, running labels, manual breaks and automatic A4 pages. Save and reopen an editable project. Check physical keyboards, printing, screen readers and font shaping. |
+| LP-09 | Formatted export implemented, interoperability review pending | Test the browser PDF and structured DOCX in Chromium and LibreOffice. Check Microsoft Word, real printers and installed fonts separately. Page breaks can vary by reader. |
 | LP-10 | Deferred for personal devices | Design explicit local recovery with consent, retention, restore preview, deletion, quota and migration tests. Keep it off by default and unavailable in shared sessions. Update privacy notices and storage tests before enabling it. |
 | LP-11 | Planned | Offer optional spelling suggestions with explanations, ignore and personal exceptions. Test names, mixed scripts, technical terms and false positives separately. |
 | LP-12 | Planned | Expand reviewed entries in stages of 2,000, 10,000 and beyond if needed. Measure memory, typing latency, quality and offline size. Compare a sorted prefix index with the bounded scan before changing algorithms. |
@@ -83,7 +109,7 @@ Implemented means a code path and regression coverage are included. Actual CI ev
 
 ## Engineering and verification
 
-Work on a topic branch of Product Platform. Keep the historical source, original repositories, scan receipts and frozen package inputs intact. The static registry includes 18 files and the offline manifest covers 15 paths. Version 31 introduced writing safety. Version 32 added guided documents and the interface switch. Version 33 adds the sound preview. For every public change, including a rollback, pick a higher generation in `public/offline-policy.js` and regenerate the manifest. From the root inside Linux use the following commands only while preparing a change.
+Work on a topic branch of Product Platform. Keep the historical source, original repositories, scan receipts and frozen package inputs intact. The static registry includes 18 files and the offline manifest covers 15 paths. Version 31 introduced writing safety. Version 32 added guided documents and the interface switch. Version 33 added the sound preview. Version 34 adds page layout, editable files and formatted exports. For every public change, including a rollback, pick a higher generation in `public/offline-policy.js` and regenerate the manifest. From the root inside Linux use the following commands only while preparing a change.
 
 ```sh
 cd apps/language-platform
@@ -99,7 +125,8 @@ For a manual development preview from an existing Ubuntu container with Node ava
 
 - [Writing changes in PR #277](https://github.com/Rofikali/product-platform/pull/277) at `0028884` passed [the unified candidate job](https://github.com/Rofikali/product-platform/actions/runs/50451191817/job/155669483085). That job passed 80 Language tests, the current writing browser check and the generation 30 to 31 cache transition. The six example phrases matched all 22 expected substitutions. Keep independent accuracy claims separate.
 - [Guided writing in PR #278](https://github.com/Rofikali/product-platform/pull/278) at `486e0c9` passed [83 Language tests and all three browser journeys](https://github.com/Rofikali/product-platform/actions/runs/50452400598/job/155673283962). The tests covered generation 31 to 32, all four schemas in both languages and a school leave application on three engines. [Merged source](https://github.com/Rofikali/product-platform/commit/dfa0d652ab1bc012beb2fc646a934b6f5a884a94).
-- For the sound preview, check generation 32 to 33, the new parser tests and all three phonetic browser markers. Each journey covers explicit activation, alternate spellings, unfinished input, confirmations, stale values, composition, custom precedence, undo, redo and customer reset. Keep independent language and physical acceptance separate.
+- [Sound preview in PR #279](https://github.com/Rofikali/product-platform/pull/279) passed [the integrated v33 job](https://github.com/Rofikali/product-platform/actions/runs/50456752029/job/155686933325) with 87 Language tests, three guided journeys and three word-builder journeys.
+- For LP-08 and LP-09, verify the v33 to v34 cache transition and `LANGUAGE_PAGE_LAYOUT_PASS` on Chromium, Firefox and WebKit. Require `LANGUAGE_FORMATTED_PDF_PASS` for browser PDF and `LANGUAGE_FORMATTED_OFFICE_PASS` for the DOCX opened in LibreOffice. Keep the original plain-text path and historical test intact. These checks do not establish physical print or Microsoft Word parity.
 
 ## Trial, cost and stop conditions
 
