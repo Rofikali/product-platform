@@ -740,6 +740,25 @@ try{
    const task=pdf.getDocument({data,disableAutoFetch:true,disableRange:true,disableStream:true,enableXfa:false,useWorkerFetch:false,useWasm:false,stopAtErrors:true,isEvalSupported:false});
    try{
      const doc=await task.promise,pages=[];
+     // Check the printed digits in the downloaded JPEGs, independently of the
+     // page count in the PDF container. Compare only local synthetic footers.
+     const strip=document.createElement('canvas');
+     strip.width=128;strip.height=64;
+     const ctx=strip.getContext('2d',{willReadFrequently:true});
+     ctx.font='32px Accounting Assamese, sans-serif';
+     const prefix='Training document · Page ';
+     const left=Math.floor(100+ctx.measureText(prefix).width)-4;
+     const mask=()=>{
+       const rgba=ctx.getImageData(0,0,strip.width,strip.height).data;
+       const ink=new Uint8Array(rgba.length/4);
+       for(let j=0;j<ink.length;j++)ink[j]=Number(rgba[4*j]<160);
+       return ink;
+     };
+     const references=Array.from({length:doc.numPages+1},(_,index)=>{
+       ctx.fillStyle='#fff';ctx.fillRect(0,0,strip.width,strip.height);
+       ctx.fillStyle='#333';ctx.fillText(prefix+(index+1),100-left,48);
+       return mask();
+     });
      for(let i=1;i<=doc.numPages;i++){
        const p=await doc.getPage(i),v=p.getViewport({scale:1});
        const ops=await p.getOperatorList();
@@ -748,6 +767,19 @@ try{
        const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
        let blue=0;
        for(let n=0;n<pixels.length;n+=4)if(pixels[n+2]>pixels[n]+35&&pixels[n+2]>pixels[n+1]+25)blue++;
+       // Original 2480 x 3508 A4 raster. The footer baseline is at y=3408.
+       await p.render({canvas:strip,viewport:v,transform:[2480/v.width,0,0,3508/v.height,-left,-3360]}).promise;
+       const observed=mask();
+       const errors=references.map(ref=>{
+         let different=0;
+         for(let j=0;j<ref.length;j++)different+=ref[j]^observed[j];
+         return different;
+       });
+       const best=errors[i-1];
+       if(!observed.some(Boolean)||best>=references[i-1].reduce((a,b)=>a+b,0)/3||
+          errors.some((error,k)=>k!==i-1&&error<=best)){
+         throw Error('Unexpected printed footer on page '+i+' of '+doc.numPages+' (pixel differences '+errors.join(',')+')');
+       }
        canvas.width=canvas.height=0;p.cleanup();
        pages.push({width:v.width,height:v.height,hasImage:ops.fnArray.includes(pdf.OPS.paintImageXObject),blue});
      }
@@ -1356,6 +1388,7 @@ try{
  const yearDraft=await readFile(await yearFile.path()),yearPages=await inspectRegisterPdf(yearDraft);
  assert.equal(yearPages.length,24);
  assert.ok(yearPages.every(p=>p.hasImage&&p.blue>20&&Math.abs(p.width-595.28)<3&&Math.abs(p.height-841.89)<3));
+ console.log('ACCOUNTING_PDF_NUMBERING_PASS — verified printed numbers on reopened monthly, single-side, summary and 24-page annual downloads');
  // Only this fixed, in-process synthetic fixture and its inspected download.
  // Use exclusive files in the temporary git archive, outside the static app.
  if(process.env.ACCOUNTING_CANDIDATE_EVIDENCE_DIR){

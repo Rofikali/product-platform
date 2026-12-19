@@ -1062,3 +1062,7 @@ See apps/accounting-platform/README.md and docs/engineering/handoff/acc-81-bank-
 ### ACC-82 · Annual practice pair · 19 December 2026
 
 See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md. Preserve the synthetic-only origin, fixed filenames, independent PDF inspection and hashes, private loopback preview and unchanged static inventory boundary. Never retain a user-selected file or an entire downloads directory.
+
+### ACC-83 · Printed page order · 19 December 2026
+
+Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.

@@ -1,10 +1,10 @@
 # Accounting Platform | From one bank statement to a reviewed cash book
 
-Engineering decision and operator guide · 19 December 2026 · SHG and VO · ACC-79–82
+Engineering decision and operator guide · 19 December 2026 · SHG and VO · ACC-79–83
 
 **Keep Vue, Nuxt and TypeScript. Read supported PDF text first. Use local OCR for scans and let the reviewer choose any image correction.** The bank workflow produces a draft. A matching balance does not establish the completeness of a statement or the existence of cash transactions.
 
-## Progress at the last verified accounting baseline
+## Progress and evidence
 
 | State | Work | Evidence or next check |
 | --- | --- | --- |
@@ -12,7 +12,9 @@ Engineering decision and operator guide · 19 December 2026 · SHG and VO · ACC
 | 🟢 Implemented | Source comparison, date and amount review, duplicate checks, opening and closing balance, weekly carry and month totals | [Accounting CI](https://github.com/Rofikali/product-platform/actions/runs/50346274714) passed 134 tests on the ACC-78 candidate. |
 | 🟢 Synthetic year verified | One digital PDF, 24 movements, April through March, both sides in Assamese, 24 A4 pages reopened | A long month can require continuation pages. Actual printed alignment still needs review. |
 | 🟢 Synthetic shadow test passed | Local correction, source comparison and undo | [ACC-80 CI](https://github.com/Rofikali/product-platform/actions/runs/50417829899) passed 136 domain tests. See the paired observation below. |
-| 🔵 New in ACC-81 | Count and locate edits on any page | Verify the 8,000-line case and a browser jump to a changed amount on line 52. |
+| 🟢 Edit review verified | Count and locate edits on any page | [ACC-81 CI](https://github.com/Rofikali/product-platform/actions/runs/50418517063) checked 8,000 lines and a browser jump to a changed amount on line 52. |
+| 🟢 Annual sample generated | A synthetic statement and the actual Assamese PDF download | [ACC-82 CI](https://github.com/Rofikali/product-platform/actions/runs/50419075122) verified both file hashes. Earlier PDFs repeated the footer on each sheet. Use the ACC-83 checks below to identify corrected builds. |
+| 🔵 ACC-83 print check | Follow printed page numbers across an entire PDF | Require ACCOUNTING_PDF_NUMBERING_PASS on the exact build. Confirm the physical order on paper. |
 | 🟠 Owner and bookkeeper checks | Representative scans, Assamese forms, real Windows Chrome and Android, offline and paper output | Follow the private acceptance procedure below. Check SHG and VO independently. |
 | 🔴 Blocked | The OpenCV.js build in [#228](https://github.com/Rofikali/product-platform/pull/228) requested dynamic JavaScript execution | [Job 154144687692](https://github.com/Rofikali/product-platform/actions/runs/50006346301/job/154144687692) stopped before OCR comparisons. Preserve the security policy. |
 | ⚪ Separate decisions | Release, public hosting, rights and operator acceptance | [Integration review](https://github.com/Rofikali/product-platform/pull/275), [#236](https://github.com/Rofikali/product-platform/issues/236) and [#88](https://github.com/Rofikali/product-platform/issues/88) record different decisions. A merge does not authorize publication. |
@@ -52,6 +54,12 @@ Open a successful Accounting candidate CI run, download the short-lived `account
 | Jan 2025 | 19–20 | ₹154 | ₹164 | ₹160 |
 | Feb | 21–22 | ₹160 | ₹170 | ₹166 |
 | Mar | 23–24 | ₹166 | ₹176 | ₹172 |
+
+### Check the order of printed pages
+
+In the full example, the first receipt footer should read **Page 1**, the first payment **Page 2**, the last receipt **Page 23** and the last payment **Page 24**. Every new file starts at 1. A selected month or a single side therefore has its own sequence.
+
+The source PDF page in the upper notes identifies the uploaded evidence. A single input page can be cited on all 24 output pages. The part number identifies a logical register section. A long section can wrap onto several physical pages. Count each printed footer once, including continuations, and compare it with the PDF viewer position. Recreate older drafts if their footers restart on each sheet.
 
 For engineering verification, compare each file's SHA-256 with both the successful job's `ACCOUNTING_SYNTHETIC_PAIR_PASS` and the `evidenceSha256` section of `accounting-release-evidence.json`. The browser test uses a fixed generated input and its inspected download. The build copies these two bounded files by exact name from the disposable archive. They stay outside the static inventory and the offline cache. Never collect customer documents, screenshot directories or arbitrary downloads.
 
@@ -93,6 +101,7 @@ Run automated checks in GitHub Actions. For an accounting-only change inspect **
 
 - Find `ACCOUNTING_BANK_OCR_BENCHMARK_PASS` and `ACCOUNTING_BANK_SHADOW_PASS`. Compare the same source digest. The known rows have two ledger dates, two value dates and six money cells including zero sides. Mismatched row counts must stay visible. Missing or extra rows cannot improve the score.
 - The fixture is a synthetic printed JPEG with a smooth brightness gradient. The test requires both rows, all four dates, all six money values, reconciliation to the independent opening and closing balances and no approval. It also checks undo against the first-pass editable cells. Record the full field count separately. A tie offers no evidence of improved accuracy.
+- Require `ACCOUNTING_PDF_NUMBERING_PASS` on the same revision. The browser reopens the downloaded bytes, renders the footer area and compares its digit pixels with numbers drawn using the same local font. This checks the synthetic exports in Chromium. It cannot verify printer margins.
 - Compare the signed tilt, deskew, annual PDF, offline, source-scan and Docker checks as well. A failed step stays failed until corrected on the current revision. A PR preview never substitutes for an exact-main artifact.
 
 ### Recorded synthetic comparison

@@ -471,3 +471,7 @@ A change is an exact text difference from the latest extraction for that line. R
 Get the `accounting-preview` artifact from a successful Accounting candidate CI run. Only the exact main push is suitable for the [Docker preview](../../docs/architecture/ACCOUNTING-PLATFORM-DOCKER-PREVIEW.md). Open the artifact's **evidence** folder. Upload **Training-bank-statement.pdf** once. Compare the downloaded draft with **Training-Assamese-cash-book.pdf**. Both are fictional training documents, independent of user uploads and outside the served website.
 
 Expected figures are ₹100 opening, 12 deposits of ₹10, 12 withdrawals of ₹4 and ₹172 closing. Check the 24 movements, both printed totals, April 2024 through March 2025, the separate date confirmation and the 24-sheet Assamese output. See the [step-by-step comparison](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#try-the-annual-example).
+
+### ACC-83 · Put printed cash-book pages in order
+
+Use the **Training document · Page** footer to sort loose pages. Numbering runs through every side and continuation in the downloaded PDF and starts at 1 for a new file. In the 24-page example, April ends on page 2 and March ends on page 24. The PDF page listed beside the source hash identifies the original statement page. Recreate older exports that repeat the same footer. See the [print check](../../docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages).

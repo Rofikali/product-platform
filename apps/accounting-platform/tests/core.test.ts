@@ -2318,3 +2318,34 @@ test('align reporting year only to unambiguous complete printed coverage',()=>{
  for(const [start,end] of [['2024-04-01','2025-03-30'],['2024-07-01','2025-06-30'],['2099-04-01','2100-03-31'],['2024-04-02','2025-03-31']] as const)
    assert.equal(printedReportingYear({...hints,periods:[{start,end,page:1}]},[{ledgerDate:start}]),null)
 })
+
+test('PDF footers include physical continuations and restart on each new download',async()=>{
+ // Exercise pagination with deterministic metrics. The browser separately
+ // verifies the digits embedded in the real downloaded JPEGs.
+ const {renderDocumentPdf,renderDocumentImages}:typeof import('../src/document-image.ts')=await import(new URL('../src/document-image.ts?pagination',import.meta.url).href)
+ const numbers:string[]=[]
+ const ctx={
+   measureText:(s:string)=>({width:s.length*20}),fillRect(){},strokeRect(){},
+   fillText(s:string){if(s.startsWith('Training document · Page '))numbers.push(s)}
+ }
+ const canvas=()=>({width:0,height:0,getContext:()=>ctx,
+   toBlob:(done:(b:Blob)=>void,type:string)=>done(new Blob([new Uint8Array(32)],{type}))})
+ const saved=['document','FontFace'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)] as const)
+ try{
+   Object.defineProperties(globalThis,{
+     document:{configurable:true,value:{fonts:{add(){}},createElement:canvas}},
+     FontFace:{configurable:true,value:class{async load(){return this}}}
+   })
+   const sheet={title:'Training',notes:[],headings:['Entry'],widths:[1],rows:[['One']]}
+   const long={...sheet,rows:Array.from({length:40},()=>['Entry'])}
+   const pdf=await renderDocumentPdf([long,sheet])
+   assert.equal(pdf.pageCount,3)
+   assert.deepEqual(numbers.splice(0),[1,2,3].map(n=>'Training document · Page '+n))
+   assert.equal((await renderDocumentPdf([sheet])).pageCount,1)
+   assert.deepEqual(numbers.splice(0),['Training document · Page 1'])
+   assert.equal((await renderDocumentImages(long,'png')).length,2)
+   assert.deepEqual(numbers,['Training document · Page 1','Training document · Page 2'])
+ }finally{
+   for(const [key,desc] of saved)if(desc)Object.defineProperty(globalThis,key,desc);else Reflect.deleteProperty(globalThis,key)
+ }
+})

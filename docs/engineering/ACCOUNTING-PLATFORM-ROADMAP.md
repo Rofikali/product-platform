@@ -707,3 +707,7 @@ Count edited cells and distinct edited lines against the latest extraction, sepa
 ### ACC-82 · Downloadable annual practice pair · 19 December 2026
 
 The browser exercise uses a labelled, generated one-page April–March statement and the application's own 24-page Assamese output. Reopen each page before retaining the sample. The preview evidence folder holds only fixed sample paths for these two documents. Require ACCOUNTING_SYNTHETIC_PAIR_PASS, the full printed-year checks and the matching file digests in the technical packet. Samples must stay outside static assets. No path to a customer document is accepted.
+
+### ACC-83 · Number physical pages in a download · 19 December 2026
+
+[PR #275](https://github.com/Rofikali/product-platform/pull/275) merged at 8b7d653 after seven successful workflows. The [ACC-82 practice pair](https://github.com/Rofikali/product-platform/actions/runs/50419075122) exposed a repeated footer even though the PDF had 24 pages. Carry the actual image count through the PDF renderer. Require the continuation and reset test, printed digit checks on reopened exports, source and sample hashes and fresh main verification. Physical acceptance remains separate.
