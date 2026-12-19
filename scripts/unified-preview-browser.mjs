@@ -1,8 +1,26 @@
 import assert from 'node:assert/strict';
-import {checkLanguageWriting} from '../tests/product-acceptance/language-current.mjs';
+import {checkLanguageWriting,checkGuidedWriting} from '../tests/product-acceptance/language-current.mjs';
 import {verifyStaticRoutes} from './static-route-acceptance.mjs';
 import {loadPortal,loadUnifiedProduct,startPreview,ports} from './product-preview.mjs';
-export async function verifyUnifiedNavigation(chromium,dir){
+async function verifyLanguageBrowser(engine){
+ const browser=await engine.launch({headless:true});
+ try{
+  const context=await browser.newContext({viewport:{width:360,height:800},serviceWorkers:'block'});
+  const page=await context.newPage(),errors=[],external=[];
+  page.on('pageerror',e=>errors.push(e.name));
+  const origin='http://127.0.0.1:'+ports['language-platform'];
+  await context.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin===origin||['blob:','data:'].includes(url.protocol))return route.continue();
+   external.push(url.origin);return route.abort();
+  });
+  assert.equal((await page.goto(origin+'/'))?.status(),200);
+  await checkGuidedWriting(page,engine.name());
+  assert.deepEqual(external,[],'unexpected external request');
+  assert.deepEqual(errors,[],'unexpected page error');
+ }finally{await browser.close();}
+}
+export async function verifyUnifiedNavigation(chromium,dir,extraLanguageEngines=[]){
  const ids=['imgengine-free','language-platform','design-platform'];
  const products=[loadPortal(),...ids.map(id=>loadUnifiedProduct(id,dir))];
  const session=await startPreview(products);let browser;
@@ -95,6 +113,7 @@ export async function verifyUnifiedNavigation(chromium,dir){
     await page.emulateMedia({colorScheme:'light'});
     console.log('LANGUAGE_SHARED_FOCUS_PASS');
     await checkLanguageWriting(page);
+    await checkGuidedWriting(page,chromium.name());
    }
    else assert.ok(await page.locator('body').innerText());
   }
@@ -106,6 +125,7 @@ export async function verifyUnifiedNavigation(chromium,dir){
   assert.deepEqual(external,[],'unexpected external request');
   assert.deepEqual(errors,[],'unexpected page error');
   await context.close();
+  for(const engine of extraLanguageEngines)await verifyLanguageBrowser(engine);
   console.log('UNIFIED_PORTAL_NAVIGATION_PASS '+JSON.stringify({products:ids,viewport:360,status:'local-only-not-release-approved'}));
  }finally{try{if(browser)await browser.close();}finally{await session.close();}}
 }

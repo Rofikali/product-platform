@@ -1,0 +1,56 @@
+{
+  "id": "language-guided-documents",
+  "date": "2026-12-19",
+  "status": "in-progress",
+  "scope": "Language Platform LP-05, LP-07 and LP-13. Current unified web app and browser checks only.",
+  "baseline": "531cf196232fcbc03425ba5441d85a69ef768ff1",
+  "objective": "Prepare an editable Assamese or English letter without changing the writer's keyboard, losing form entries or carrying information into the next session.",
+  "changes": [
+    "Add four schema-based guided documents in Assamese and English alongside six starter templates. Preserve literal input and require a fresh preview before insertion.",
+    "Add a two-way interface switch for core controls, counts, confirmations, field labels and leave warnings. Keep output language and keyboard separate.",
+    "Integrate form-only leave warnings, explicit confirmation on replacement and reset, and undoable insertion. Bump cache to v32 and regenerate integrity.",
+    "Extend the current-source checks across three browser engines using the existing lock, loopback server and synthetic fixtures."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep application state in this tab and use only the existing text export paths.",
+      "reason": "A customer can inspect and correct a document without creating a new stored copy of the form."
+    },
+    {
+      "decision": "Keep form examples separate from basic templates and treat every shown field as required in this first version.",
+      "reason": "This preserves the original templates and avoids printing unresolved slots. Review optional fields with writers."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Writing baseline in PR #277. 80 language tests and the current writing checks passed on 0028884.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50451191817/job/155669483085"
+    },
+    {
+      "status": "pending",
+      "claim": "Guided changes in this PR and integrated main",
+      "evidence": "Use the exact Actions jobs for the PR and push. Require LANGUAGE_GUIDED_WRITING_PASS for chromium, firefox and webkit plus the existing writing, offline and Office checks."
+    }
+  ],
+  "risks": [
+    "Wording needs independent review. The form accepts dates as supplied and cannot verify institutional requirements.",
+    "Technical help, some errors and status messages remain in English.",
+    "Browser tests do not establish device, printing or release acceptance."
+  ],
+  "next": [
+    {
+      "task": "Check CI and trial the bilingual forms",
+      "status": "pending",
+      "owner": "Maintainer and operator",
+      "acceptance": "Both directions preserve fields, document language and selection. Confirmation, undo, reset and printing pass on target devices."
+    },
+    {
+      "task": "Review vocabulary and translated text",
+      "status": "pending",
+      "owner": "Fluent Assamese reviewers",
+      "acceptance": "Document reviewed variants, ambiguous forms, failure examples and held-out trial counts as described in the roadmap."
+    }
+  ],
+  "rollback": "Use a reviewed revert of affected behavior, advance the cache version beyond the latest generation, regenerate integrity and run acceptance. Keep historical evidence intact. Publication remains separate under #88."
+}

@@ -68,3 +68,71 @@ export async function checkLanguageWriting(page){
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie.length]),[0,0,0]);
  console.log('LANGUAGE_CURRENT_WRITING_PASS keyboard, pointer, IME, overrides, contacts, DOCX, cancel and customer reset');
 }
+
+// Exercise the same user journey on each engine. Use synthetic input only.
+export async function checkGuidedWriting(page,engine){
+ const dialogAction=async(action,accept,pattern)=>{
+  const dialog=page.waitForEvent('dialog');
+  const operation=action();
+  const question=await dialog,message=question.message();
+  if(accept)await question.accept();else await question.dismiss();
+  await operation;
+  assert.match(message,pattern);
+ };
+ const editor=page.locator('#editor'),preview=page.locator('#guide-preview');
+ const input=id=>page.inputValue('#guide-'+id);
+ const selection=()=>editor.evaluate(e=>[e.selectionStart,e.selectionEnd]);
+ const dirty=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+ assert.equal(await page.inputValue('#interface-language'),'en');
+ await page.click('#guided summary');
+ await page.selectOption('#guide-type','leave');
+ await page.click('#guide-show');
+ assert.equal(await page.isDisabled('#guide-insert'),true);
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'guide-date');
+ const data={date:'Day 1',school:'Test school',student:'Student X',className:'V',from:'Day 2',until:'Day 3',reason:'Text $& {student}\n<example> ৰ ৱ'};
+ for(const [key,value] of Object.entries(data))await page.fill('#guide-'+key,value);
+ assert.equal(await dirty(),true,'form-only draft should activate the leave warning');
+ await page.click('#guide-show');
+ const as=await preview.inputValue();
+ assert.match(as,/ছুটীৰ বাবে আবেদন/);assert.ok(as.includes(data.reason));
+ await dialogAction(()=>page.selectOption('#guide-type','notice'),false,/Discard the typed/);
+ assert.equal(await input('type'),'leave');assert.equal(await preview.inputValue(),as);
+ await page.selectOption('#guide-output','en');
+ assert.equal(await input('student'),data.student);assert.equal(await preview.inputValue(),'');
+ assert.equal(await page.isDisabled('#guide-insert'),true);
+ await page.click('#guide-show');
+ assert.match(await preview.inputValue(),/Application for leave/);
+ await page.fill('#guide-reason',data.reason+' amended');
+ assert.equal(await preview.inputValue(),'');assert.equal(await page.isDisabled('#guide-insert'),true);
+ await page.click('#guide-show');const en=await preview.inputValue();
+ await page.selectOption('#language','en-IN');
+ await page.check('#inline-mode');await editor.pressSequentially('moi');
+ await page.locator('#inline-choices button').first().click();assert.equal(await editor.inputValue(),'মই');
+ await editor.evaluate(e=>e.setSelectionRange(0,e.value.length));
+ await page.selectOption('#interface-language','as');
+ assert.equal(await page.textContent('#guide-label-student'),'ছাত্ৰ বা ছাত্ৰীৰ নাম');
+ assert.equal(await page.textContent('#download'),'TXT ডাউনলোড কৰক');
+ assert.equal(await page.inputValue('#language'),'en-IN');assert.equal(await input('output'),'en');
+ assert.equal(await preview.inputValue(),en);assert.equal(await editor.inputValue(),'মই');
+ assert.deepEqual(await selection(),[0,2]);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Assamese controls must fit the mobile viewport');
+ await dialogAction(()=>page.click('#guide-insert'),false,/নিৰ্বাচিত/);
+ assert.equal(await editor.inputValue(),'মই');
+ await page.selectOption('#interface-language','en');
+ assert.equal(await page.textContent('#guide-label-student'),'Student name');
+ assert.equal(await page.textContent('#download'),'Download TXT');
+ assert.equal(await input('student'),data.student);assert.deepEqual(await selection(),[0,2]);
+ await dialogAction(()=>page.click('#guide-insert'),true,/Replace selected/);
+ assert.equal(await editor.inputValue(),en);assert.equal(await page.isDisabled('#guide-insert'),true);
+ await page.click('#undo');assert.equal(await editor.inputValue(),'মই');
+ await page.click('#redo');assert.equal(await editor.inputValue(),en);
+ await page.click('#guide-show');
+ await dialogAction(()=>page.click('#guide-clear'),false,/Clear these fields/);
+ assert.equal(await preview.inputValue(),en);
+ await dialogAction(()=>page.click('#finish-session'),true,/End this customer/);
+ assert.equal(await editor.inputValue(),'');assert.equal(await input('type'),'');
+ assert.equal(await preview.inputValue(),'');assert.equal(await page.locator('#guide-fields > *').count(),0);
+ assert.equal(await dirty(),false);
+ assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie.length]),[0,0,0]);
+ console.log('LANGUAGE_GUIDED_WRITING_PASS '+engine+' forms, input, interface round trip, selection, history and reset');
+}

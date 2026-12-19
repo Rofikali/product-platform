@@ -240,8 +240,8 @@ try{
   const exported=exportUnifiedProducts(join(root,'dist'),{checkoutCommit,lockSha256:digest(lock),policySha256:digest(policyBytes),manifests,currentSource,audit:report},{'language-platform':join(lang,'public'),'imgengine-free':join(img,'.output/public'),'design-platform':join(design,'.output/public')},join(temp,'design-headers.txt'));
   console.log('UNIFIED_PRODUCT_EXPORT '+JSON.stringify(exported));
   writeBundleEvidence(join(root,'dist/unified-products'),notices,join(root,'dist/bundled-notice-evidence.json'));
-  const {chromium}=await import(new URL('file://'+join(ws,'node_modules/playwright/index.mjs')));
-  await verifyUnifiedNavigation(chromium,join(root,'dist/unified-products'));
+  const {chromium,firefox,webkit}=await import(new URL('file://'+join(ws,'node_modules/playwright/index.mjs')));
+  await verifyUnifiedNavigation(chromium,join(root,'dist/unified-products'),[firefox,webkit]);
   await verifyHostedOriginBrowser(chromium,join(root,'dist/unified-products'));
  }
  verifySource();
