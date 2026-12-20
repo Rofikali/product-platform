@@ -1,0 +1,66 @@
+name: Prepare four static uploads at ab45102
+on:
+  push:
+    branches: ['release/static-packages-ab45102']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ab45102f17b46abfadd8c3a2dbae9de9a5418777
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Language Office and PDF prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core
+      - name: Verify official versioned scanner release checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXXXX")"
+          cd "$dir"
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.24.2
+          archive=gitleaks_8.24.2_linux_x64.tar.gz
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/$archive" -o "$archive"
+          curl --fail --silent --show-error --location --max-time 90 --proto '=https' "$base/gitleaks_8.24.2_checksums.txt" -o checksums.txt
+          awk -v f="$archive" '$2 == f {print}' checksums.txt > selected.sha256
+          test "$(wc -l < selected.sha256)" = 1
+          sha256sum --check --strict selected.sha256
+          tar -xzf "$archive" -- gitleaks
+          test "$(./gitleaks version)" = 8.24.2
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Build and verify four static packages without provider credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ab45102f17b46abfadd8c3a2dbae9de9a5418777
+          node scripts/prepare-four-site-review.mjs --workers-dev alirofikr
+          sha=$(sha256sum dist/workers-dev-review/receipt.json | cut -d ' ' -f1)
+          node scripts/workers-dev-local-preview.mjs check alirofikr "$sha"
+          node scripts/actual-unified-workspace.mjs --exact-target-replay=desktop-chromium --account=alirofikr --receipt-sha256="$sha"
+          node scripts/workers-dev-review.mjs verify alirofikr
+          node scripts/independent-product-release.mjs verify alirofikr
+          test "$(sha256sum dist/workers-dev-review/receipt.json | cut -d ' ' -f1)" = "$sha"
+      - name: Retain only four static targets and verification records for one day
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: static-uploads-ab45102
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            dist/workers-dev-review/
+            dist/workers-dev-http-evidence.json
+            dist/workers-dev-scan-evidence.json
+            dist/independent-product-release-plans.json
+            dist/four-site-final-review.json
+            dist/asset-rights-inventory.json
+            dist/exact-imgengine-browser-replay/
