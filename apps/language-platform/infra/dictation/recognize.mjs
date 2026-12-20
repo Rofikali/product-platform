@@ -1,3 +1,4 @@
+import {modelSource} from './model-source.mjs';
 import * as ort from './ort.wasm.min.mjs';
 import {RATE,MAX_SAMPLES,decode} from './audio.mjs';
 ort.env.wasm.numThreads=1;
@@ -6,12 +7,13 @@ ort.env.wasm.wasmPaths=new URL('./',import.meta.url).href;
 ort.env.logLevel='error';
 
 let session,tokens,busy=false;
-async function load(){
+async function load(remember){
  const response=await fetch('./id2token.json');
  if(!response.ok)throw new Error();
  tokens=await response.json();
  if(tokens[5632]!=='<blank>'||tokens[1]!=='▁ক')throw new Error();
- session=await ort.InferenceSession.create('./model_cpu_int8.onnx',
+ const source=await modelSource(remember,value=>self.postMessage({type:'progress',...value}));
+ session=await ort.InferenceSession.create(source,
   {executionProviders:['wasm'],graphOptimizationLevel:'all'});
  if(!['audio_signal','audio_length'].every(n=>session.inputNames.includes(n))||
     !['log_probs','encoded_length'].every(n=>session.outputNames.includes(n)))throw new Error();
@@ -38,7 +40,7 @@ self.onmessage=async({data})=>{
  const stage=session?'recognition':'model';
  try{
   if(!session&&data.type==='load'){
-   await load();self.postMessage({type:'ready'});
+   await load(data.remember===true);self.postMessage({type:'ready'});
   }else if(session&&data.type==='transcribe'){
    const text=await recognize(data.signal);
    self.postMessage({type:'result',text});

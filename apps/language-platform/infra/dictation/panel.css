@@ -19,3 +19,8 @@
 #voice-scores{display:block;font-weight:600}
 @media(prefers-color-scheme:dark){.voice-meta{color:#9ae3c8}#dictation .voice-primary,#speech-stop{border-color:currentColor}}
 @media print{#dictation{display:none!important}}
+#voice-download small{display:block}
+#voice-download button{margin-top:8px}
+.voice-cache{display:flex;align-items:baseline;gap:8px}
+.voice-cache input{flex:none;width:1.1rem;height:1.1rem;accent-color:#12604d}
+#speech-progress{width:100%;accent-color:#12604d}

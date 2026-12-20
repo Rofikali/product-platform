@@ -23,8 +23,8 @@ jobs:
         with:
           node-version: '24.23.0'
           package-manager-cache: false
-      - name: Run PCM, decoder, metrics and preview checks
-        run: node --test apps/language-platform/infra/dictation/dictation.test.mjs
+      - name: Check PCM, decoder, previews, model parts and writing package
+        run: node --test apps/language-platform/infra/dictation/*.test.mjs
       - name: Verify and prepare the pinned Assamese model and ONNX Runtime Web
         run: node apps/language-platform/infra/dictation/assets.mjs --prepare
       - name: Generate a synthetic Assamese fixture and check the pinned browser driver
@@ -50,5 +50,5 @@ jobs:
           sha256sum test.tsv
           curl --retry 3 -fsSL "$CDN/audio/test.tar.gz" -o as-test.tar.gz
           echo '56fad7d019b09b9efd0bbf3817c91d6f537ebe17b0f44224becc27a6a7156581  as-test.tar.gz' | sha256sum -c -
-      - name: Transcribe generated speech through WAV and a Chromium fake microphone
+      - name: Check WAV, fake microphone, static WASM parity and optional cache
         run: node apps/language-platform/infra/dictation/browser.mjs

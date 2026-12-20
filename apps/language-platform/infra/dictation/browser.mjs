@@ -130,6 +130,8 @@ try{
   await (await import('./evaluation.mjs')).evaluate(page,temp);
   assert.deepEqual(failures,[]);
  }
+ await context.close();
+ await (await import('./static-browser.mjs')).checkStatic(browser,temp,source,output);
 }catch(error){
  if(page&&!page.isClosed())console.log('SPEECH_UI_STATE',await page.getAttribute('#dictation','data-phase',{timeout:2000}).catch(()=>null),
   await page.textContent('#voice-status',{timeout:2000}).catch(()=>null),[...access],failures);

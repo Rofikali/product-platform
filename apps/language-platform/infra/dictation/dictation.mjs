@@ -1,10 +1,16 @@
 import {MAX_FILE,SECONDS,to16k,wavMono} from './audio.mjs';
+import {MODEL_CACHE} from './model-parts.mjs';
 import {capture} from './capture.mjs';
 import {score} from './measure.mjs';
 
 const messages={
  off:['Load the model to start.','আৰম্ভ কৰিবলৈ মডেল সাজু কৰক।'],
  loading:['Loading the model from this computer…','এই কম্পিউটাৰৰ পৰা মডেল লোড কৰা হৈছে…'],
+ download:['Loading and checking the Assamese model…','অসমীয়া মডেল লোড আৰু পৰীক্ষা কৰা হৈছে…'],
+ initializing:['Starting speech recognition…','কথাৰ পৰা লিখনী প্ৰস্তুত কৰাৰ সঁজুলি আৰম্ভ কৰা হৈছে…'],
+ partial:['Ready. Some parts could not be saved. Record only with permission.','সাজু। কিছুমান অংশ সংৰক্ষণ কৰিব পৰা নগ’ল। অনুমতি লৈহে ৰেকৰ্ড কৰক।'],
+ removed:['No saved model remains in this browser for this site.','এই ছাইটৰ সংৰক্ষিত মডেল এই ব্ৰাউজাৰত নাই।'],
+ storage:['Could not clear the model. Check browser site data.','মডেল আঁতৰাব পৰা নগ’ল। ব্ৰাউজাৰত ছাইটৰ ডেটা পৰীক্ষা কৰক।'],
  ready:['Ready for Assamese. Record only with permission.','অসমীয়া ক’বলৈ সাজু। অনুমতি লৈহে ৰেকৰ্ড কৰক।'],
  asking:['Waiting for microphone permission…','মাইকৰ অনুমতিৰ বাবে অপেক্ষা কৰা হৈছে…'],
  recording:['Listening in Assamese…','অসমীয়া কথা শুনি থকা হৈছে…'],
@@ -17,7 +23,7 @@ const messages={
  busy:['Another tab is using the microphone.','আন এটা টেবে মাইক ব্যৱহাৰ কৰি আছে।'],
  quiet:['No clear speech detected. Try a short phrase in a quieter place.','স্পষ্ট মাত পোৱা নগ’ল। শান্ত ঠাইত আকৌ এবাৰ কওক।'],
  audio:['Choose a 16-bit PCM WAV lasting 0.25 to 30 seconds.','০.২৫ৰ পৰা ৩০ ছেকেণ্ডৰ ১৬-বিট PCM WAV ফাইল বাছক।'],
- model:['Could not load the model. Check prepared files, browser and memory.','মডেল লোড নহ’ল। ফাইল, ব্ৰাউজাৰ আৰু মেম’ৰী পৰীক্ষা কৰক।'],
+ model:['Could not load the model. Check your connection, available memory and model files.','মডেল লোড নহ’ল। ফাইল, ব্ৰাউজাৰ আৰু মেম’ৰী পৰীক্ষা কৰক।'],
  recognition:['Transcription failed. Reload the model and try a shorter phrase.','লিখনী প্ৰস্তুত নহ’ল। মডেল আকৌ লোড কৰি চুটি বাক্য এটা কওক।'],
  insert:['Finish typing and check the cursor or selection before inserting.','লিখা শেষ কৰি কাৰ্ছৰ বা নিৰ্বাচিত পাঠ পৰীক্ষা কৰক।']
 };
@@ -25,6 +31,8 @@ export function mount({language,insert}){
  const by=id=>document.getElementById(id);
  const panel=by('dictation'),file=by('speech-file'),time=by('speech-time'),draft=by('speech-draft');
  const reference=by('voice-reference'),scores=by('voice-scores'),status=by('voice-status');
+ const remember=by('speech-remember'),progress=by('speech-progress');
+ let savedAll=true;
  const button=name=>by('speech-'+name);
  const say=(en,as)=>language.value==='as'?as:en;
  let phase='off',message='off',active=null,worker=null,watchdog,generation=0,original='',composing=false;
@@ -37,6 +45,10 @@ export function mount({language,insert}){
  }
  function render(){
   panel.dataset.phase=phase;
+  if(progress){
+   by('voice-download').hidden=phase!=='off';
+   progress.hidden=phase!=='loading';
+  }
   button('load').hidden=phase!=='off';
   button('start').hidden=phase!=='ready';
   button('stop').hidden=phase!=='recording';
@@ -46,6 +58,8 @@ export function mount({language,insert}){
   button('insert').disabled=phase!=='review'||composing||!draft.value.trim();
   if(phase!=='recording')time.textContent='';
   status.lang=language.value;status.textContent=say(...messages[message]);
+  if(progress&&message==='download'&&progress.hasAttribute('value'))
+   status.textContent+=' '+progress.value+' / '+progress.max;
   compare();
  }
  function set(next,label=next){phase=next;message=label;render();}
@@ -56,6 +70,7 @@ export function mount({language,insert}){
  function reset(label='off'){
   generation++;clearTimeout(watchdog);
   active?.cancel();active=null;worker?.terminate();worker=null;
+  if(remember)remember.checked=false;
   file.value='';clearReview();by('voice-info').open=false;set('off',label);
  }
  function cancel(){
@@ -69,22 +84,33 @@ export function mount({language,insert}){
  }
  function load(){
   if(phase!=='off'||document.hidden)return;
-  set('loading');guard('model');
+  const persist=remember?.checked===true;
+  savedAll=true;
+  progress?.removeAttribute('value');
+  set('loading',progress?'download':'loading');guard('model');
   try{
    const engine=new Worker('./recognize.mjs',{type:'module'});
    worker=engine;
    engine.onerror=()=>{if(worker===engine)reset(phase==='loading'?'model':'recognition');};
    engine.onmessage=({data})=>{
     if(worker!==engine)return;
+    if(data.type==='progress'&&progress&&phase==='loading'&&
+       Number.isInteger(data.done)&&Number.isInteger(data.total)&&
+       data.done>0&&data.done<=data.total&&data.total<=25){
+     progress.max=data.total;progress.value=data.done;
+     savedAll=!persist||data.stored===data.done;
+     set('loading',data.done===data.total?'initializing':'download');
+     guard('model');return;
+    }
     clearTimeout(watchdog);
-    if(data.type==='ready'&&phase==='loading'){set('ready');return;}
+    if(data.type==='ready'&&phase==='loading'){set('ready',savedAll?'ready':'partial');return;}
     if(data.type==='result'&&phase==='working'&&typeof data.text==='string'&&data.text.length<=4096){
      if(!data.text.trim()){set('ready','quiet');return;}
      original=data.text;draft.value=original;set('review');return;
     }
     reset(phase==='loading'?'model':'recognition');
    };
-   engine.postMessage({type:'load'});
+   engine.postMessage({type:'load',remember:persist});
   }catch{reset('model');}
  }
  async function processAudio(audio,id){
@@ -99,6 +125,16 @@ export function mount({language,insert}){
    if(id===generation){clearTimeout(watchdog);set('ready',err.message==='quiet'?'quiet':'audio');}
   }
  }
+ if(remember)button('remove').onclick=async()=>{
+  if(phase!=='off')return;
+  const id=++generation;
+  button('load').disabled=button('remove').disabled=true;
+  try{
+   await caches.delete(MODEL_CACHE);
+   if(id===generation){remember.checked=false;set('off','removed');}
+  }catch{if(id===generation)set('off','storage');}
+  finally{button('load').disabled=button('remove').disabled=false;}
+ };
  button('load').onclick=load;
  button('start').onclick=async()=>{
   if(phase!=='ready'||document.hidden)return;

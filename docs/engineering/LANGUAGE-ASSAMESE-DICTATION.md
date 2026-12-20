@@ -15,6 +15,42 @@ The first command downloads and verifies approximately **230 MB** of model, voca
 
 Open [the speech editor](http://127.0.0.1:8091/) in the same network environment. For Windows Chrome, attach the development environment to Ubuntu, forward its loopback port 8091 privately to local port 8091, then open that address in Chrome. Use the same port on both ends. The server listens only on 127.0.0.1 and checks the Host header. A container port mapping by itself cannot reach this listener. Do not expose it over a public tunnel.
 
+## Static site review
+
+The [static packaging record](handoff/language-static-assamese.json) covers two separate Workers Static Assets packages. The writing site stays microphone-free, uses the same 18 files and 15 offline paths, and needs no model download. The experimental speech site adds dictation to that editor. Give it its own origin. Sharing an origin with the writing service worker risks a stale shell, conflicting microphone rules and mixed caches.
+
+Run in Ubuntu with Node 24 and GNU tar from the repository root. Both commands require fresh output directories. Use temporary storage outside the checkout. For writing alone, stop after the first build.
+
+```sh
+review="$(mktemp -d)"
+node apps/language-platform/infra/dictation/build-static.mjs writing "$review/writing"
+```
+
+For speech, allow additional disk space for a second copy of the model and sufficient free RAM to initialize ONNX. The preparation command uses the network and reuses verified files.
+
+```sh
+node apps/language-platform/infra/dictation/assets.mjs --prepare
+node apps/language-platform/infra/dictation/build-static.mjs speech "$review/speech" --preview
+```
+
+Forward container loopback port 8092 privately to the same local port, as for 8091 above. Open [the static speech preview](http://127.0.0.1:8092/). This serves the files read back from disk, with the generated speech policy. Ctrl+C stops it. Omit `--preview` for a build only. Each output has a `public/` directory, an assets-only `wrangler.json` with routes disabled and a separate `review.json` inventory. Keep the two parent directories private. Do not commit generated files or upload the model to Actions artifacts.
+
+The build checks [Cloudflare Free limits](https://developers.cloudflare.com/workers/platform/limits/) of 20,000 files and 25 MiB per file, including the hidden policy file in the count. It uses 24 model parts of at most 8 MiB each. Only the three browser runtime files are extracted from the archive. The build reassembles the hash from the ordered disk bytes and compares it with the pinned model SHA-256. The browser verifies each part against the generated module before passing one contiguous byte array to ONNX. This detects damage and mixed versions. Trust in the JavaScript and pinned inputs still depends on source review and the hosting origin.
+
+### Check a speech download
+
+1. Open the speech site and type a sentence before loading the model. The browser should request neither model parts nor microphone access.
+2. Choose **Load Assamese model**. The displayed size covers the uncompressed model, tokenizer and selected runtime assets. Watch verified parts advance. Cancel, then retry. The editor must keep your text. A failed part must never produce a draft.
+3. To reuse model parts, check **Keep only the model in this browser for future sessions** before loading. This is opt-in each time. Only verified public model parts enter Cache Storage. Model loading can continue without persistence if storage is unavailable. The browser may evict files. The runtime and editor still require the site.
+4. Choose **Finish customer** after verifying the exported document. This ends the session and resets the checkbox. The saved model remains. Close other speech tabs and choose **Remove saved model** to clear this site's model cache. This does not remove the separate Ubuntu preparation cache.
+5. Verify the same synthetic WAV in the original preview and the static preview. Inspect GitHub Actions for both LANGUAGE_STATIC_PASS summaries and AS_STATIC_WASM_PASS. These use loopback Chromium. Repeat on real Windows and Android hardware, checking loading time, memory, low storage, cancellation, a real microphone and correct draft insertion.
+
+### Release boundary
+
+Keep the [review and rollback procedure](FOUR-SITE-PUBLICATION-RUNBOOK.md) and [issue #88](https://github.com/Rofikali/product-platform/issues/88) for the actual writing release. The standalone writing copy is a preflight. Compare its 18 paths, sizes and hashes with the selected final writing target. The combined registry still contains four sites. The speech review package has no assigned production Worker. It does not replace any of those targets.
+
+Before distributing the speech package, verify model attribution and runtime notices, review operator and privacy wording for hosted file requests, approve a distinct HTTPS origin and test actual edge headers, JavaScript and WASM MIME types, missing-file behavior and memory on supported devices. Keep the last accepted package and its hashes for rollback. Revert a failed review change through a PR. Do not reuse an earlier target approval. No deployment, paid service, remote inference, cross-origin fallback or automatic release is part of this build.
+
 ## Dictate a sentence
 
 | Assamese control | English control | What to do |
@@ -57,7 +93,7 @@ The [initial benchmark](https://github.com/Rofikali/product-platform/actions/run
 
 The small differences do not justify changing the published input scale. Keep the normal input and test on fresh speakers. One synthetic eSpeak NG sentence produced 31 word edits for 11 reference words. Use that synthetic check to exercise the pipeline. It is a poor proxy for conversational quality.
 
-The **Assamese dictation** workflow runs seven Node checks and the real WebAssembly model in Chromium, including generated speech through a WAV file and a simulated microphone. Checks include permission denial, late permission delivery, tab hiding, cancel, review, replacement cancellation, undo, redo, customer handover and the observed request allowlist. CI uses only a synthetic microphone.
+The **Assamese dictation** workflow runs the original seven Node checks, static packaging and integrity checks and the real WebAssembly model in Chromium, including generated speech through a WAV file and a simulated microphone. Checks include permission denial, late permission delivery, tab hiding, cancel, review, replacement cancellation, undo, redo, customer handover and the observed request allowlist. CI uses only a synthetic microphone.
 
 The evaluation step on PRs and manual runs uses a separate set of **24** distinct prompts from the FLEURS Assamese test split. It takes the first eligible recording of each prompt up to 16 seconds, converts to 16 kHz mono PCM16 with SoX, then selects it in the editor. No reference is supplied to the model. Look for `AS_FLEURS_TEST` in the job for aggregate counts, elapsed time and audio duration. The fixed sample tests regression and is too small to predict a customer's experience. Future algorithm choices require fresh test material. The benchmark downloads stay in the temporary runner. No audio files or transcriptions are retained as artifacts.
 
