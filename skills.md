@@ -2,6 +2,8 @@
 
 ## Language Platform · writing quality and shared computers
 
+Use the [writing release checks](docs/engineering/LANGUAGE-WRITING-RELEASE.md) to compare the standalone receipt, static tree and final target. Verify the existing Worker version, actual HTTP responses, saved exports, customer reset and offline upgrades separately. Recheck a restored site against its own retained package. A documentation-only change leaves the cache generation unchanged.
+
 For [Assamese dictation](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md), verify pinned assets, 16 kHz mono input, CTC decoding, microphone cancellation, review, insertion, undo and session reset. Exercise the actual browser model. Report synthetic checks separately from human accuracy. Record only aggregate measurements.
 
 For [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-site-review), verify the 18-file writing contract, both LANGUAGE_STATIC_PASS records and AS_STATIC_WASM_PASS. Exercise a corrupt download, explicit cache reuse, deletion and equivalent drafts in both speech previews.

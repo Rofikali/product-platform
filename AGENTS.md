@@ -2,6 +2,8 @@
 
 ## Language Platform · LP-01 to LP-15
 
+For writing updates follow the [release guide](docs/engineering/LANGUAGE-WRITING-RELEASE.md). The first deployment covered the writing edition at 9915ec1 only. Keep the existing Worker and its approved settings. Report changes to the public package, check the intended main commit, and obtain specific authority for the next upload, rollback or tag. Keep private release evidence out of Git.
+
 Prioritize [Assamese speech-to-text](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md) before English and later languages. Keep local inference, microphone permission and model files isolated from the public writing package. No remote speech fallback or private audio in CI. Require a stopped microphone, visible draft and explicit insertion. Clear speech state at customer handover. Preserve the approved writing-only headers, offline contract and release tests.
 
 Keep the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-site-review) separate from publication. The voice package uses its own origin, verified model parts and explicit model-only caching. Keep generated files outside Git and CI artifacts. Preserve the four-site release registry.

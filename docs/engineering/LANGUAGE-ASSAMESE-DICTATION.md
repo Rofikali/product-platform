@@ -2,6 +2,8 @@
 
 **Speak in Assamese, correct the draft, then add it to a document.** The separate local speech edition uses the Language Platform editor, so the character palette, Roman suggestions, guided documents, A4 formatting, undo and exports remain available. The English interface changes the labels. The recognizer currently handles Assamese only.
 
+**Updating the public site?** Use the [writing release guide](LANGUAGE-WRITING-RELEASE.md). The first public build was writing v34 only. The speech build below remains a separate preview.
+
 ## Run in Ubuntu
 
 Use the Product Platform checkout inside your existing Ubuntu container. Use Node 24 and GNU tar. Keep at least 500 MB of free disk space for preparation and additional free memory for inference. Run these commands from the repository root.

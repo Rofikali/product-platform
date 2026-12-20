@@ -2,6 +2,8 @@
 
 ## Language Platform · active milestone registry
 
+**Writing operations** · [Release and recovery guide](docs/engineering/LANGUAGE-WRITING-RELEASE.md) · [Handoff](docs/engineering/handoff/language-writing-release-guide.json). Writing v34 went live from 9915ec1 on 20 December 2026. Record a disconnected restart, then check an upgrade from an installed copy on the next public change. Retain the last working package and actual version privately. Continue independent word and form review. A merge does not publish the next build.
+
 The [Assamese speech-to-text plan](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md) now leads Language Platform work. Evaluate the local Assamese path with consenting speakers before English, then evaluate each additional language independently. Preserve writing and export behavior. Track [engineering evidence](docs/engineering/handoff/language-assamese-dictation.json) and keep publication separate under #88.
 
 Run the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-site-review) for writing and speech. Compare the exact writing files with the release target. Record real device memory, model load time, microphone and storage behavior before considering speech distribution.
