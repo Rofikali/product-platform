@@ -1,6 +1,6 @@
 {
   "id": "language-assamese-dictation",
-  "date": "2026-12-19",
+  "date": "2026-12-20",
   "status": "in-progress",
   "scope": "Assamese-first local speech edition of apps/language-platform",
   "baseline": "4df45ccf34e1154f518e4d9bcd408fb240ebec0e",
@@ -9,7 +9,8 @@
     "Review the raw-audio Assamese IndicConformer CTC browser package and verify artifact hashes.",
     "Add an Assamese-first panel, a verified loopback preview, capture worklet and ONNX worker with a 30-second limit. Keep browser audio processing local.",
     "Use the same editor history and export controls. Review and correct before insertion, retain the original draft for optional scoring and clear speech state on customer handover.",
-    "Add real model checks for a generated WAV and fake Chromium microphone and a 24-clip public FLEURS test sample through the UI. Prioritize Assamese speech before English and additional languages."
+    "Add real model checks for a generated WAV and fake Chromium microphone and a 24-clip public FLEURS test sample through the UI. Prioritize Assamese speech before English and additional languages.",
+    "Add an isolated static speech package with 24 verified model parts and explicit cache controls. Check the unchanged writing package separately. See LANGUAGE-ASSAMESE-DICTATION.md for preparation, acceptance and rollback."
   ],
   "decisions": [
     {
@@ -36,6 +37,11 @@
       "status": "pending",
       "claim": "Review the final 24-prompt test split through the editor and all current PR and main checks.",
       "evidence": "Read the AS_FLEURS_TEST aggregate in the final pull request run and the integrated model checks. Record the final evidence on https://github.com/Rofikali/product-platform/pull/282."
+    },
+    {
+      "status": "pending",
+      "claim": "Static voice WAV parity, cold download, corruption rejection, cache reuse and removal on the current PR and integrated commit.",
+      "evidence": "Review LANGUAGE_STATIC_PASS for each package and AS_STATIC_WASM_PASS in the Assamese dictation job."
     }
   ],
   "risks": [

@@ -6,6 +6,8 @@
 
 Start with the [Assamese speech guide](LANGUAGE-ASSAMESE-DICTATION.md) and [engineering record](handoff/language-assamese-dictation.json). The local speech edition uses the existing editor with a separate model and optional microphone access. The public writing edition continues to require neither a microphone nor a model. Its release approval remains separate.
 
+Use the [static site review](LANGUAGE-ASSAMESE-DICTATION.md#static-site-review) for a writing preflight and a separate speech build on port 8092. Its optional model cache is independent of the writing service worker.
+
 ## Speech priorities
 
 | Order | Result | Acceptance |

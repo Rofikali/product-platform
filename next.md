@@ -4,6 +4,8 @@
 
 The [Assamese speech-to-text plan](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md) now leads Language Platform work. Evaluate the local Assamese path with consenting speakers before English, then evaluate each additional language independently. Preserve writing and export behavior. Track [engineering evidence](docs/engineering/handoff/language-assamese-dictation.json) and keep publication separate under #88.
 
+Run the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-site-review) for writing and speech. Compare the exact writing files with the release target. Record real device memory, model load time, microphone and storage behavior before considering speech distribution.
+
 [LP-01 to LP-15](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) and [current handoff](docs/engineering/handoff/language-writing-safety.json). Validate the PR and integrated main records for the editor changes, then collect independent Assamese vocabulary review and physical-device evidence using synthetic tasks. Keep the production decision separate under #88.
 
 Review the [guided document handoff](docs/engineering/handoff/language-guided-documents.json) and check all three current browser journeys. Complete remaining Assamese help and status coverage, obtain wording review, test real phones and printers, and continue the phonetic design from the registry.
