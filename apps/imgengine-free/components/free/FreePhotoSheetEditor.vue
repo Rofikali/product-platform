@@ -5,7 +5,7 @@ import FreeEditorFeedback from './FreeEditorFeedback.vue'
 import FreeLocalFilePicker from './FreeLocalFilePicker.vue'
 import { useLocalSheet } from '../../composables/useLocalSheet'
 import { planPhotoSheet } from '../../utils/local-sheet'
-import { defaultSheetFields, parseSheetFields, SHEET_PAPERS } from '../../utils/local-sheet-settings'
+import { defaultSheetFields, parseSheetFields, SHEET_PAPERS, PHOTO_SIZES, matchingPhotoSize } from '../../utils/local-sheet-settings'
 
 const guide = 'Arrange copies of one image on a sheet using physical dimensions, then download a PNG created on your device.'
 useSeoMeta({ title: 'Photo Sheet Maker locally — IMGENGINE', description: guide })
@@ -35,6 +35,12 @@ function applyPaper(value: string) {
     fields.paperWidth = String(dimensions[0])
     fields.paperHeight = String(dimensions[1])
   }
+}
+function applyPhoto(value: string) {
+  if (!Object.hasOwn(PHOTO_SIZES, value)) return
+  const [width, height] = PHOTO_SIZES[value as keyof typeof PHOTO_SIZES]
+  fields.photoWidth = width
+  fields.photoHeight = height
 }
 function choose(file: File) { pickerError.value = ''; void select(file) }
 function remove() { pickerError.value = ''; reset(); input.value?.focus() }
@@ -66,6 +72,13 @@ function submit() {
               </label>
               <label>Paper width (mm)<input v-model="fields.paperWidth" inputmode="decimal" :readonly="paper !== 'custom'"></label>
               <label>Paper height (mm)<input v-model="fields.paperHeight" inputmode="decimal" :readonly="paper !== 'custom'"></label>
+              <label class="layout-note">Photo size preset
+                <select :value="matchingPhotoSize(fields)" @change="applyPhoto(($event.target as HTMLSelectElement).value)">
+                  <option value="" disabled>Custom dimensions</option>
+                  <option v-for="([w, h], id) in PHOTO_SIZES" :key="id" :value="id">{{ w }} × {{ h }} mm{{ id === '2x2in' ? ' (2 × 2 inches)' : '' }}</option>
+                </select>
+              </label>
+              <p class="help layout-note">Edit either dimension below for a custom size. Check the size requested by the receiving office.</p>
               <label>Photo width (mm)<input v-model="fields.photoWidth" inputmode="decimal"></label>
               <label>Photo height (mm)<input v-model="fields.photoHeight" inputmode="decimal"></label>
               <label>Margin (mm)<input v-model="fields.margin" inputmode="decimal"></label>
@@ -93,6 +106,7 @@ function submit() {
           <div v-if="validation.plan" class="result">
             <h3>Layout guide</h3>
             <p class="help">{{ validation.plan.width }} × {{ validation.plan.height }} pixels · {{ validation.plan.placements.length }} copies. Schematic only.</p>
+            <p class="help">Each photo at {{ fields.dpi }} DPI is {{ validation.plan.placements[0]!.width }} × {{ validation.plan.placements[0]!.height }} pixels. Print at 100% and measure a test copy against {{ fields.photoWidth }} × {{ fields.photoHeight }} mm.</p>
             <svg class="sheet-layout" :viewBox="'0 0 ' + validation.plan.width + ' ' + validation.plan.height" role="img" aria-label="Planned photo positions on white paper">
               <rect :width="validation.plan.width" :height="validation.plan.height" fill="#ffffff" />
               <rect v-for="placement in validation.plan.placements" :key="placement.id" :x="placement.x" :y="placement.y" :width="placement.width" :height="placement.height" fill="#b6cbe5" />

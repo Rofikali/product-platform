@@ -1,10 +1,10 @@
 name: Imported IMGENGINE Free static acceptance
 on:
   pull_request:
-    paths: ['apps/imgengine-free/**', '.github/workflows/imported-imgengine-static.yml', 'scripts/public-imgengine-free-baseline.mjs', 'scripts/historical-source-snapshot*', 'migration/public-imgengine-free-baseline.json']
+    paths: ['apps/imgengine-free/**', '.github/workflows/imported-imgengine-static.yml', 'scripts/public-imgengine-free-baseline.mjs', 'scripts/historical-source-snapshot*', 'migration/public-imgengine-free-baseline.json', 'scripts/product-workspace.mjs', 'engineering/security-overlays/imgengine-vite.*', 'engineering/product-workspace.json']
   push:
     branches: [main]
-    paths: ['apps/imgengine-free/**', '.github/workflows/imported-imgengine-static.yml', 'scripts/public-imgengine-free-baseline.mjs', 'scripts/historical-source-snapshot*', 'migration/public-imgengine-free-baseline.json']
+    paths: ['apps/imgengine-free/**', '.github/workflows/imported-imgengine-static.yml', 'scripts/public-imgengine-free-baseline.mjs', 'scripts/historical-source-snapshot*', 'migration/public-imgengine-free-baseline.json', 'scripts/product-workspace.mjs', 'engineering/security-overlays/imgengine-vite.*', 'engineering/product-workspace.json']
 permissions:
   contents: read
 jobs:
@@ -46,12 +46,26 @@ jobs:
       - name: Rescan actual imported source including corrected test
         run: |
           node --input-type=module -e "import {mkdtempSync,cpSync,rmSync} from 'node:fs';import {join} from 'node:path';import {tmpdir} from 'node:os';import {verifyScannerVersion,scanSnapshot} from './scripts/scoped-transfer-scanner.mjs';const w=mkdtempSync(join(tmpdir(),'img-import-scan-'));try{const stage=join(w,'snapshot');cpSync(join(process.env.RUNNER_TEMP,'img-import/frontend'),stage,{recursive:true});verifyScannerVersion();scanSnapshot(w,stage);console.log('Actual restored 134-file source scan clean');}finally{rmSync(w,{recursive:true,force:true});}"
+      - name: Apply the reviewed IMGENGINE dependency fixes to the isolated copy
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          import { join } from 'node:path'
+          import { applyHistoricalImgengineManifestOverlay, applyHistoricalImgengineSecurityOverlay } from './scripts/product-workspace.mjs'
+          const stage = join(process.env.RUNNER_TEMP, 'img-import', 'frontend')
+          const lock = join(stage, 'pnpm-lock.yaml')
+          const manifest = join(stage, 'package.json')
+          const patchedLock = applyHistoricalImgengineSecurityOverlay(readFileSync(lock))
+          const patchedManifest = applyHistoricalImgengineManifestOverlay(readFileSync(manifest))
+          writeFileSync(lock, patchedLock)
+          writeFileSync(manifest, patchedManifest)
+          NODE
       - name: Frozen install, prepare static types, original retained unit and guard tests
         env:
           IMGENGINE_FREE_STATIC_BUILD: '1'
         run: |
           cd "$RUNNER_TEMP/img-import/frontend"
-          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
           pnpm exec nuxt prepare
           pnpm exec vitest run
           node --test scripts/*.node-check.mjs scripts/run-free-static-browser-parallel-experiment.node-test.mjs

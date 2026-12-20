@@ -1,5 +1,9 @@
 # Product Platform task registry
 
+## IMGENGINE Free · Shop tools and release
+
+Track [P0 through P3](docs/engineering/IMGENGINE-FREE-RELEASE.md#7-next-milestones) and the [handoff](docs/engineering/handoff/imgengine-free-release.json). Check release reproducibility, measured prints and the new customer flow before changing phone memory limits.
+
 ## Language Platform · active milestone registry
 
 **Writing operations** · [Release and recovery guide](docs/engineering/LANGUAGE-WRITING-RELEASE.md) · [Handoff](docs/engineering/handoff/language-writing-release-guide.json). Writing v34 went live from 9915ec1 on 20 December 2026. Record a disconnected restart, then check an upgrade from an installed copy on the next public change. Retain the last working package and actual version privately. Continue independent word and form review. A merge does not publish the next build.

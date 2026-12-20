@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
@@ -87,7 +88,7 @@ test('tampered CSP is rejected even if other artifact files are safe', () => {
 })
 
 
-test('Free static matrix runs 89 independent Firefox and WebKit test shards with both Chromium projects', () => {
+test('Free static matrix runs 90 independent Firefox and WebKit test shards with both Chromium projects', () => {
   const invocations = []
   const result = runFreeStaticBrowserMatrix((command, args, options) => {
     invocations.push({ command, args, options })
@@ -95,7 +96,7 @@ test('Free static matrix runs 89 independent Firefox and WebKit test shards with
   })
   assert.equal(result, 0)
   assert.equal(FREE_STATIC_BROWSER_PROJECTS.length, 4)
-  assert.equal(ISOLATED_BROWSER_TEST_SHARDS, 89)
+  assert.equal(ISOLATED_BROWSER_TEST_SHARDS, 90)
   assert.equal(invocations.length, 2 + ISOLATED_BROWSER_TEST_SHARDS * 2)
   assert.deepEqual(invocations.map(({ args }) => args[5]), [
     '--project=desktop-chromium',
@@ -109,7 +110,7 @@ test('Free static matrix runs 89 independent Firefox and WebKit test shards with
     assert.equal(args[5].startsWith('--project='), true)
     assert.equal(options.stdio, 'inherit')
     assert.equal(options.env.IMGENGINE_STATIC_E2E, '1')
-    assert.match(options.cwd, /frontend\/?$/)
+    assert.equal(options.cwd, fileURLToPath(new URL("../", import.meta.url)))
     const isFirefox = i >= 2 && i < ISOLATED_BROWSER_TEST_SHARDS + 2
     const isWebKit = i >= ISOLATED_BROWSER_TEST_SHARDS + 2
     assert.equal(options.env.IMGENGINE_STATIC_TEST_DIAGNOSTICS, isFirefox || isWebKit ? '1' : '0')
@@ -134,9 +135,9 @@ test('Free static matrix fails closed on a failing Firefox shard, never skipping
   assert.deepEqual(executed, [
     '--project=desktop-chromium',
     '--project=mobile-chromium',
-    '--shard=1/89',
-    '--shard=2/89',
-    '--shard=3/89',
+    '--shard=1/90',
+    '--shard=2/90',
+    '--shard=3/90',
   ])
 })
 
@@ -144,13 +145,13 @@ test('Free static matrix fails closed on a failed WebKit shard, never ignoring o
   const executed = []
   const code = runFreeStaticBrowserMatrix((_command, args) => {
     executed.push(args)
-    if (args[5] === '--project=desktop-webkit' && args.at(-1) === '--shard=4/89') return { status: 3 }
+    if (args[5] === '--project=desktop-webkit' && args.at(-1) === '--shard=4/90') return { status: 3 }
     return { status: 0 }
   })
   assert.equal(code, 3)
   assert.deepEqual(
     executed.filter(args => args[5] === '--project=desktop-webkit').map(args => args.at(-1)),
-    ['--shard=1/89', '--shard=2/89', '--shard=3/89', '--shard=4/89'],
+    ['--shard=1/90', '--shard=2/90', '--shard=3/90', '--shard=4/90'],
   )
 })
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { expectedLocalToolOrigin, isApprovedStaticNuxtPayload } from './static-payload'
+import { expectedLocalToolOrigin, isApprovedStaticNuxtPayload, waitForFreeVueHydration } from './static-payload'
 
 async function choose(page: Page) {
   const fixture = Buffer.from(await page.evaluate(() => {
@@ -113,4 +113,44 @@ test('A4 300 DPI uses exact dimensions and embedded physical density on a real w
   expect(result.bytes).toBeGreaterThan(0)
   expect(result.bytes).toBeLessThanOrEqual(48 * 1024 * 1024)
   console.log('FREE_SHEET_A4_SYNTHETIC ' + JSON.stringify({ project: test.info().project.name, elapsedMs: Date.now() - started, bytes: result.bytes }))
+})
+
+test('shop presets, custom sizing and confirmed customer reset cancel the active sheet worker', async ({ page }) => {
+  await page.addInitScript(() => {
+    let active = 0
+    window.Worker = class {
+      constructor() { active++ }
+      postMessage() {}
+      terminate() { active-- }
+    } as unknown as typeof Worker
+    Object.defineProperty(window, 'activeSheetWorkers', { get: () => active })
+  })
+  await page.goto('/photo-sheet', { waitUntil: 'domcontentloaded' })
+  await waitForFreeVueHydration(page)
+  const workers = () => page.evaluate(() => (window as unknown as { activeSheetWorkers: number }).activeSheetWorkers)
+  const preset = page.getByLabel('Photo size preset')
+  await page.getByText('Phone photo too large or sideways?', { exact: true }).click()
+  await expect(page.getByText(/Keep the original\./)).toBeVisible()
+  await choose(page)
+  await preset.selectOption('2x2in')
+  await expect(page.getByLabel('Photo width (mm)')).toHaveValue('50.8')
+  await expect(page.getByText(/600 × 600 pixels/)).toBeVisible()
+  await page.getByLabel('Photo height (mm)').fill('37.5')
+  await expect(preset).toHaveValue('')
+  await page.getByRole('button', { name: 'Create sheet locally' }).click()
+  await expect.poll(workers).toBe(1)
+  const finish = page.getByRole('button', { name: 'Finish customer' })
+  await finish.click()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByLabel('Photo height (mm)')).toHaveValue('37.5')
+  await expect(page.getByAltText('Local source image')).toBeVisible()
+  await finish.click()
+  await page.getByRole('button', { name: 'Reset this tool' }).click()
+  await expect.poll(workers).toBe(0)
+  await expect(page.getByAltText('Local source image')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Download PNG' })).toHaveCount(0)
+  await expect(preset).toHaveValue('35x45')
+  await expect(page.getByRole('button', { name: 'Create sheet locally' })).toBeDisabled()
+  await expect(finish).toBeFocused()
+  await choose(page)
 })

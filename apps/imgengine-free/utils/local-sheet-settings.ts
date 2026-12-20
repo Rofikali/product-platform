@@ -31,3 +31,16 @@ export function parseSheetFields(fields: SheetFields): SheetSpec {
   planPhotoSheet(spec)
   return Object.freeze(spec)
 }
+
+// Physical dimensions only. Application authorities choose their own requirements.
+export const PHOTO_SIZES = Object.freeze({
+  '35x45': Object.freeze(['35', '45'] as const),
+  '30x40': Object.freeze(['30', '40'] as const),
+  '25x35': Object.freeze(['25', '35'] as const),
+  '2x2in': Object.freeze(['50.8', '50.8'] as const),
+})
+
+export function matchingPhotoSize(fields: Pick<SheetFields, 'photoWidth' | 'photoHeight'>): string {
+  return Object.entries(PHOTO_SIZES).find(([, [width, height]]) =>
+    fields.photoWidth === width && fields.photoHeight === height)?.[0] ?? ''
+}

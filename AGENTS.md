@@ -1,5 +1,9 @@
 # Global engineering instructions
 
+## IMGENGINE Free · Shop tools and release
+
+Follow the [IMGENGINE Free operator guide](docs/engineering/IMGENGINE-FREE-RELEASE.md). Use the merged candidate inventory, preserve nested assets and verify the named Worker before retiring its predecessor. Keep owner evidence private.
+
 ## Language Platform · LP-01 to LP-15
 
 For writing updates follow the [release guide](docs/engineering/LANGUAGE-WRITING-RELEASE.md). The first deployment covered the writing edition at 9915ec1 only. Keep the existing Worker and its approved settings. Report changes to the public package, check the intended main commit, and obtain specific authority for the next upload, rollback or tag. Keep private release evidence out of Git.
