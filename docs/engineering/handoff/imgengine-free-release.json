@@ -8,7 +8,8 @@
   "changes": [
     "Bind the IMGENGINE build environment to the checkout and fail independent replays on output drift.",
     "Add editable photo size presets, phone file guidance, a confirmed per-tool reset and regression coverage.",
-    "Document maintenance, publication, rollback and the migration sequence."
+    "Document maintenance, publication, rollback and the migration sequence.",
+    "Apply the repository's pinned IMGENGINE security overlay to the disposable import job as well as the historical workspace job. Keep the frozen install, source verification and strict advisory check."
   ],
   "decisions": [
     {
@@ -35,6 +36,11 @@
       "status": "pending",
       "claim": "Merged main inventory, browser matrix, owner acceptance of the specific package and live readback.",
       "evidence": "Use the release guide and issue #88. The owner reports existing nine-tool checks complete and retains the private record."
+    },
+    {
+      "status": "failed",
+      "claim": "The original unpatched archive failed the strict registry audit.",
+      "evidence": "PR #285, run 50632563944. Resolve the Vite and semver advisories with the existing verified overlay. Preserve the historical snapshot."
     }
   ],
   "risks": [

@@ -36,6 +36,8 @@ On Docker Desktop publish only `127.0.0.1:4101:4101` when creating the developme
 
 Use fictional images. Review the diff and update the four root guides and a new engineering handoff. Submit a PR, examine its checks and resolve findings. Merge the reviewed head only. Wait for the matching main run. The PR merge simulation and the final merge can have different IDs. Never promote a PR hash or an offline target fixture as production evidence.
 
+The separate import test verifies the original archived source, then checks the pinned manifest and lock from the security overlay before installing the isolated copy. The main release uses the current monorepo lock. Keep both audits strict. If advisories change, refresh and verify the affected lock through review.
+
 ## 3. Reproduce the release
 
 Use a fresh checkout of the selected main SHA. Follow [the unified CI workflow](../../.github/workflows/actual-unified-workspace.yml) for the pinned scanner, browser dependencies and other runner prerequisites. Agree the private account label and exact destination with the operator. The following routine prepares local packages for the registry without publishing any of them.
