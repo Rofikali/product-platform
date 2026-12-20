@@ -1,0 +1,69 @@
+{
+  "id": "language-writing-release-guide",
+  "date": "2026-12-20",
+  "status": "verified",
+  "scope": "Documentation and read-only release rehearsal for the Language Platform writing edition",
+  "baseline": "9915ec170d9fb4b7a7221fc4b265b49c339a48e9",
+  "objective": "Help an owner and a future maintainer update a writing build, verify public assets and recover the previous version without changing other sites.",
+  "changes": [
+    "Add docs/engineering/LANGUAGE-WRITING-RELEASE.md with the v34 reference, change matrix, Ubuntu commands, dashboard update procedure, evidence form, optional tags and incident recovery.",
+    "Connect README.md, AGENTS.md, skills.md, next.md, the LP-14 milestone, speech guide and four-site runbook. No product, CI, registry, cache generation or deployment changes."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the existing writing Worker and a separate speech preview.",
+      "reason": "Writing denies microphone access and has an independent offline cache. Speech evaluation and distribution need separate review."
+    },
+    {
+      "decision": "Keep sensitive owner records and the real target details in private storage.",
+      "reason": "The public repository needs reproducible commands and sanitized evidence only."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "The first writing publication used the writing-only v34 package from the integrated PR #283 revision. Earlier test counts refer to that build.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50602229820/job/156139583244 and https://github.com/Rofikali/product-platform/actions/runs/50602229853/job/156139583053"
+    },
+    {
+      "status": "passed",
+      "claim": "The guide’s standalone build and readback on the reference writing source reproduced 18 files and 183457 bytes. A modified index was rejected. ZIP extraction matched the original files.",
+      "evidence": "Node 24 local rehearsal of sections 3 and 4 on the writing source subset. Tree SHA-256 d94a61a97aba20a600a4d2e237c54431da0452817523906f92a07df756e439ad. All Bash examples parsed. The optional tag commands were syntax checked only."
+    },
+    {
+      "status": "passed",
+      "claim": "The section 7 read-only comparison matched the 17 public responses and all six expected headers. Six missing or hidden routes returned 404.",
+      "evidence": "20 December 2026. Direct public readback against the original writing package. The private deployment record contains the actual destination and provider evidence."
+    },
+    {
+      "status": "not-run",
+      "claim": "Full provider target rebuild, new publication, rollback and release tag.",
+      "evidence": "Documentation-only change. No new release or provider write is required."
+    }
+  ],
+  "risks": [
+    "Real offline restart and upgrade evidence must be kept separate from cache activation. The owner reported completing initial rights, privacy and device checks. The underlying private record was not independently reviewed.",
+    "Worker settings and dashboard controls can change. Verify the active version, paid-service boundary and rollback options before each release."
+  ],
+  "next": [
+    {
+      "task": "Test a disconnected restart and the next customer handover with fictional data.",
+      "owner": "Owner and device tester",
+      "status": "pending",
+      "acceptance": "Record actual device, install state, export, reopen and reset outcomes privately. On the next update compare fresh and previously installed profiles."
+    },
+    {
+      "task": "Prepare the next approved public change only when writing assets or settings change.",
+      "owner": "Maintainer and release owner",
+      "status": "pending",
+      "acceptance": "Match integrated CI, exact files, approval and destination. Retain working rollback evidence and verify the actual deployment."
+    },
+    {
+      "task": "Continue AS-03 and AS-04 independently.",
+      "owner": "Assamese speech reviewers",
+      "status": "pending",
+      "acceptance": "Measure quality, correction effort and memory on supported devices and review distribution separately before considering public speech."
+    }
+  ],
+  "rollback": "Revert the documentation through a reviewed PR if inaccurate. Production recovery is an independent authorized operation described in section 9. This documentation change needs no provider rollback."
+}

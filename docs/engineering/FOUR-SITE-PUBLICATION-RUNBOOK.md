@@ -2,6 +2,8 @@
 
 Status: review-only. Active gate: [issue #88](https://github.com/Rofikali/product-platform/issues/88). This document is not authorization to publish, acquire services, modify a provider account, or remove candidate noindex controls. The original repositories remain intact; the active monorepo is public.
 
+**Writing site update, 20 December 2026** · The owner separately approved the first writing-only upload from 9915ec1 to the existing Cloudflare account. For routine updates see [Language Platform writing](LANGUAGE-WRITING-RELEASE.md). That deployment used dashboard static files. The combined four-site procedure and proposed versions below remain subject to separate decisions.
+
 ## Cloudflare Workers Free quick start
 
 Use a clean checkout in Ubuntu 24.04 inside Docker Desktop, with the prerequisites in section 3. Check the actual Free plan, the account's workers.dev subdomain and all four name assignments before choosing targets. No Cloudflare login or API key is needed to build. Run from the repository root, replacing `ACCOUNT_SUBDOMAIN` with the single label shown in Workers & Pages.

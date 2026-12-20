@@ -2,6 +2,8 @@
 
 ## Language Platform · Assamese writing
 
+**Writing is live on Cloudflare Workers Free.** [How to update, publish, verify and roll back the writing site](docs/engineering/LANGUAGE-WRITING-RELEASE.md). Merging a PR changes the source. Updating the existing Worker is a separate manual step. Documentation alone needs no deployment.
+
 **Assamese speech-to-text is the first product goal.** Open the [local dictation guide](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md) to prepare the speech model and use the same document editor. Speak a short phrase or select a recording, correct the draft, then insert it into the document. English speech and other languages follow separate evaluation. The public writing package stays microphone-free.
 
 For Cloudflare preparation, use the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-site-review). Build the writing site alone or try the separate Assamese speech package on port 8092. Downloads start only when you choose to load the speech model.
