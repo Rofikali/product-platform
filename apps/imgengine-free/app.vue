@@ -1,14 +1,24 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+import { tools } from './free-static/config/tools'
+import CustomerSession from './free-static/site/CustomerSession.vue'
 import './assets/css/tokens.css'
 import FreeSiteFooter from './free-static/site/FreeSiteFooter.vue'
 import FreeSiteHeader from './free-static/site/FreeSiteHeader.vue'
 const showFreeNotices = useRuntimeConfig().public.imgengineFreeStatic === true
+const route = useRoute()
+const isTool = computed(() => tools.some(tool => tool.path === route.path.replace(/\/$/, '')))
+const session = ref(0)
 </script>
 
 <template>
   <div class="pp-ui" data-theme="dark">
     <FreeSiteHeader v-if="showFreeNotices" :key="$route.path" />
-    <div v-if="showFreeNotices" id="free-content" tabindex="-1"><NuxtPage /></div>
+    <div v-if="showFreeNotices" id="free-content" tabindex="-1">
+      <CustomerSession v-if="isTool" :key="$route.path" @finish="session++" />
+      <!-- Remounting invokes each editor's own worker and object URL cleanup. -->
+      <NuxtPage :key="session" />
+    </div>
     <NuxtPage v-else />
     <FreeSiteFooter v-if="showFreeNotices" />
   </div>

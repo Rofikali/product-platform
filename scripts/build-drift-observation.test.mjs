@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {makeBuildInventory,compareBuildInventories,writeBuildInventory,readBuildInventory,validateBuildInventory} from './build-drift-observation.mjs';
+import {imgengineBuildEnvironment,makeBuildInventory,compareBuildInventories,writeBuildInventory,readBuildInventory,validateBuildInventory} from './build-drift-observation.mjs';
 const inputs={checkoutCommit:'a'.repeat(40),lockSha256:'b'.repeat(64),node:'v24.23.0',pnpm:'12.26.0',currentSource:Object.fromEntries(['design-platform','imgengine-free','language-platform'].map(id=>[id,{files:1,bytes:1,inventorySha256:'c'.repeat(64)}]))};
 test('same input exact row drift classified without normalizing or claiming reproducibility',()=>{
  const root=mkdtempSync(join(tmpdir(),'pp-build-drift-'));
@@ -24,4 +24,13 @@ test('same input exact row drift classified without normalizing or claiming repr
   mkdirSync(join(a,'foo'));writeFileSync(join(a,'foo','entry'),'nested');writeFileSync(join(a,'foo.txt'),'sibling');
   const nested=makeBuildInventory(a,inputs);assert.deepEqual(validateBuildInventory(nested,inputs),nested);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('Free metadata uses the selected commit and seconds, rejecting malformed inputs',()=>{
+ const sha='b'.repeat(40);
+ const env=imgengineBuildEnvironment(sha,'1796649596');
+ assert.deepEqual(env,{IMGENGINE_FREE_STATIC_BUILD:'1',IMGENGINE_FREE_SOURCE_SHA:sha,SOURCE_DATE_EPOCH:'1796649596'});
+ assert.ok(Object.isFrozen(env));
+ for(const bad of ['HEAD','f'.repeat(39),'g'.repeat(40),sha+' '])assert.throws(()=>imgengineBuildEnvironment(bad,'1796649596'));
+ for(const bad of ['','0','-1','1.1','012','Infinity','1e9','9999999999999'])assert.throws(()=>imgengineBuildEnvironment(sha,bad));
 });

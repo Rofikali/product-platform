@@ -1,5 +1,9 @@
 # Engineering skills and verification
 
+## IMGENGINE Free · Shop tools and release
+
+Follow the [IMGENGINE Free checks](docs/engineering/IMGENGINE-FREE-RELEASE.md) for independent build comparison, static browser replay, physical print size, active worker cancellation and public readback.
+
 ## Language Platform · writing quality and shared computers
 
 Use the [writing release checks](docs/engineering/LANGUAGE-WRITING-RELEASE.md) to compare the standalone receipt, static tree and final target. Verify the existing Worker version, actual HTTP responses, saved exports, customer reset and offline upgrades separately. Recheck a restored site against its own retained package. A documentation-only change leaves the cache generation unchanged.

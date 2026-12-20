@@ -24,7 +24,7 @@ import {loadWorkspaceProfile} from './durable-workspace-profile.mjs';
 import {copyTrackedPackages,verifyCanonicalRoot,maintainableWorkspace} from './canonical-root-workspace.mjs';
 import {readCurrentApps,summarizeCurrentApps,copyCurrentApps,verifyCopiedCurrentApps} from './current-app-source.mjs';
 import {readReplayLock,parseReplayProject,browserInstallArgs,browserInstallTimeoutMs} from './mixed-lock-replay.mjs';
-import {makeBuildInventory,compareBuildInventories,writeBuildInventory,readBuildInventory,writeBuildObservation} from './build-drift-observation.mjs';
+import {imgengineBuildEnvironment,makeBuildInventory,compareBuildInventories,writeBuildInventory,readBuildInventory,writeBuildObservation} from './build-drift-observation.mjs';
 import {parseExactImgengineReplay,loadExactImgengineReplay,stageExactImgengineReplay,verifyExactImgengineReplay,exactReplayEvidencePath,makeExactReplayEvidence,writeExactReplayEvidence} from './exact-imgengine-replay.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const json=p=>JSON.parse(readFileSync(p));
@@ -138,15 +138,19 @@ try{
  for(const n of notices.filter(x=>!x.notices.length))console.log('UNIFIED_NOTICE_LEAD '+JSON.stringify({name:n.name,version:n.version,license:n.license,status:n.status}));
  const node=(args,cwd,extra={})=>checked(process.execPath,args,cwd,extra);
  const pm=(args,cwd,extra={})=>checked('pnpm',args,cwd,extra);
+ // A single git read keeps the commit ID and committer timestamp paired.
+ const [sourceCommit,epochSeconds]=checked('git',['--no-replace-objects','show','-s','--format=%H:%ct','HEAD'],root,{},true).split(':');
+ const imgBuildEnv=imgengineBuildEnvironment(sourceCommit,epochSeconds);
+ const assertSourceCommit=()=>assert.equal(checked('git',['rev-parse','HEAD'],root,{},true),sourceCommit,'checkout changed during build');
  if(exactReplay){
-  const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'},out=join(img,'.output','public');
+  const img=join(ws,paths[0]),im=imgBuildEnv,out=join(img,'.output','public');
   // Playwright resolves the app tsconfig, which extends .nuxt/tsconfig.json.
   // Prepare only test metadata before staging; never generate or overwrite public bytes.
   pm(['exec','nuxt','prepare'],img,im);
   assert.ok(!existsSync(out),'prepare must not produce static output in exact replay');
   mkdirSync(join(img,'.output'),{recursive:true,mode:0o700});
   stageExactImgengineReplay(exactTarget,out);
-  node(['scripts/verify-free-static.mjs'],img,im);
+  node(['scripts/verify-free-static.mjs'],img,im);assertSourceCommit();
   const installProject=exactReplay.project==='desktop-chromium'?'mobile-chromium':exactReplay.project;
   checked('pnpm',browserInstallArgs(installProject),ws,{},false,browserInstallTimeoutMs);
   const entry="import {runFreeStaticBrowserMatrix} from './scripts/run-free-static-browser-matrix.mjs';process.exitCode=runFreeStaticBrowserMatrix(undefined,["+JSON.stringify(exactReplay.project)+"]);";
@@ -171,10 +175,10 @@ try{
   const evidenceFile=writeExactReplayEvidence(root,exactReplay,evidence);
   console.log('EXACT_IMGENGINE_BROWSER_REPLAY '+JSON.stringify({...evidence,evidenceFile}));
  }else if(replay){
-  const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
+  const img=join(ws,paths[0]),im=imgBuildEnv;
   pm(['exec','nuxt','prepare'],img,im);
   pm(['exec','vitest','run'],img,im);
-  pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);
+  pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);assertSourceCommit();
   checked('pnpm',browserInstallArgs(replay),ws,{},false,browserInstallTimeoutMs);
   const entry="import {runFreeStaticBrowserMatrix} from './scripts/run-free-static-browser-matrix.mjs';process.exitCode=runFreeStaticBrowserMatrix(undefined,["+JSON.stringify(replay)+"]);";
   checked(process.execPath,['--input-type=module','-e',entry],img,im,false,2400000);
@@ -187,14 +191,15 @@ try{
   const comparison=compareBuildInventories(first,again,inputs,replay);
   writeBuildObservation(join(root,'dist','build-drift-observation'),comparison);
   console.log('UNIFIED_BUILD_DRIFT '+JSON.stringify({project:replay,identical:comparison.identical,counts:comparison.counts,unchanged:comparison.unchanged,candidateTree:comparison.candidateTree,replayTree:comparison.replayTree,publicationAuthorized:false}));
+  assert.ok(comparison.identical,'IMGENGINE Free output differs from the candidate. Inspect the inventory before release.');
   console.log('UNIFIED_FROZEN_BROWSER_PASS '+JSON.stringify({project:replay,lockSha256:digest(lock),...inventory(join(img,'.output/public')),status:'diagnostic-not-approved'}));
  }else{
  const lang=join(ws,paths[2]);node(['--test',...readdirSync(join(lang,'tests')).filter(x=>x.endsWith('.test.js')).map(x=>'tests/'+x)],lang);node(['infra/http-smoke.mjs'],lang);
  node(['--input-type=module','-e',"import {checkIntegrity} from './infra/shell-integrity.mjs';await checkIntegrity()"],lang);
  console.log('UNIFIED_PRODUCT '+JSON.stringify({name:'language-platform',...inventory(join(lang,'public'))}));
- const img=join(ws,paths[0]),im={IMGENGINE_FREE_STATIC_BUILD:'1'};
+ const img=join(ws,paths[0]),im=imgBuildEnv;
  pm(['exec','nuxt','prepare'],img,im);pm(['exec','vitest','run'],img,im);
- pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);
+ pm(['exec','nuxt','generate'],img,im);node(['scripts/prepare-free-static.mjs'],img,im);node(['scripts/verify-free-static.mjs'],img,im);assertSourceCommit();
  console.log('UNIFIED_PRODUCT '+JSON.stringify({name:'imgengine-free',...inventory(join(img,'.output/public'))}));
  const design=join(ws,paths[1]),dp={DP_BUILD_PROFILE:'static'};
  // The verified canonical Design page and notice configuration are copied unchanged.

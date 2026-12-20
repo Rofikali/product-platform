@@ -1,5 +1,9 @@
 # Product Platform
 
+## IMGENGINE Free · Shop tools and release
+
+For image tools, photo sheets and local PDF export, see the [IMGENGINE Free release guide](docs/engineering/IMGENGINE-FREE-RELEASE.md). It covers the app structure, shared computers, checks and rollback.
+
 ## Language Platform · Assamese writing
 
 **Writing is live on Cloudflare Workers Free.** [How to update, publish, verify and roll back the writing site](docs/engineering/LANGUAGE-WRITING-RELEASE.md). Merging a PR changes the source. Updating the existing Worker is a separate manual step. Documentation alone needs no deployment.

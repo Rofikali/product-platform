@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { defaultSheetFields, parseSheetFields, SHEET_PAPERS } from './local-sheet-settings'
+import { defaultSheetFields, parseSheetFields, SHEET_PAPERS, PHOTO_SIZES, matchingPhotoSize } from './local-sheet-settings'
 import { planPhotoSheet } from './local-sheet'
 
 it('defaults to a valid twelve-copy A4 sheet at 300 DPI', () => {
@@ -30,4 +30,15 @@ it('keeps all paper presets immutable and usable with a single photo', () => {
   }
   expect(Object.isFrozen(SHEET_PAPERS)).toBe(true)
   expect(Object.values(SHEET_PAPERS).every(Object.isFrozen)).toBe(true)
+})
+
+it('keeps physical presets editable and computes actual print pixels', () => {
+  const expected = { '35x45': [413, 531], '30x40': [354, 472], '25x35': [295, 413], '2x2in': [600, 600] }
+  for (const [name, [photoWidth, photoHeight]] of Object.entries(PHOTO_SIZES)) {
+    const fields = { ...defaultSheetFields(), photoWidth, photoHeight, copies: '1' }
+    expect(matchingPhotoSize(fields)).toBe(name)
+    const photo = planPhotoSheet(parseSheetFields(fields)).placements[0]!
+    expect([photo.width, photo.height]).toEqual(expected[name as keyof typeof expected])
+    expect(matchingPhotoSize({ ...fields, photoHeight: '37.5' })).toBe('')
+  }
 })
