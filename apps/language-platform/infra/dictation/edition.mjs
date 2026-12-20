@@ -29,6 +29,11 @@ export async function edition({downloadMB}={}){
   const controls=(await local('download.html')).replaceAll('MODEL_MB',String(downloadMB));
   const marker='<button type="button" class="voice-primary" id="speech-load"';
   page=replaceOnce(page,'<div class="toolbar">\n'+marker,controls+'<div class="toolbar">\n'+marker);
+  page=replaceOnce(page,'AI4Bharat IndicConformer · Assam AI Initiative (AAII) INT8 ONNX conversion · CC BY 4.0 · ONNX Runtime Web 1.24.3',
+   '<a href="https://huggingface.co/ai4bharat/IndicConformer" target="_blank" rel="noopener noreferrer">AI4Bharat IndicConformer</a> · '+
+   '<a href="https://huggingface.co/aaiiaxom/indicconformer-assamese-onnx-int8/tree/171389d94c147c2af165ba2e34e52c1d6457e0c0" target="_blank" rel="noopener noreferrer">Assam AI Initiative INT8 ONNX conversion</a> · '+
+   '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Split for download. Model weights unchanged. '+
+   '<a href="https://www.npmjs.com/package/onnxruntime-web/v/1.24.3" target="_blank" rel="noopener noreferrer">ONNX Runtime Web 1.24.3</a>');
   page=replaceOnce(page,'LOCAL SPEECH PREVIEW','SPEECH BETA');
   page=replaceOnce(page,'local preview · no account','on-device recognition · no account');
  }

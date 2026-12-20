@@ -17,7 +17,7 @@ Open [the speech editor](http://127.0.0.1:8091/) in the same network environment
 
 ## Static site review
 
-Prepare two separate Workers Static Assets packages. The writing site stays microphone-free, uses the same 18 files and 15 offline paths, and needs no model download. The experimental speech site adds dictation to that editor. Give it its own origin. Sharing an origin with the writing service worker risks a stale shell, conflicting microphone rules and mixed caches.
+The [static packaging record](handoff/language-static-assamese.json) covers two separate Workers Static Assets packages. The writing site stays microphone-free, uses the same 18 files and 15 offline paths, and needs no model download. The experimental speech site adds dictation to that editor. Give it its own origin. Sharing an origin with the writing service worker risks a stale shell, conflicting microphone rules and mixed caches.
 
 Run in Ubuntu with Node 24 and GNU tar from the repository root. Both commands require fresh output directories. Use temporary storage outside the checkout. For writing alone, stop after the first build.
 

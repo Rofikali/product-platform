@@ -1,0 +1,53 @@
+{
+  "id": "language-static-assamese",
+  "date": "2026-12-20",
+  "status": "in-progress",
+  "scope": "Language Platform static packaging for writing and a separate Assamese speech preview",
+  "baseline": "b94fc32f3860cda3dd60c0f8570cd3b10bdaaa9b",
+  "objective": "Keep the writing edition small and enable browser-local dictation using files below the Workers Free per-file limit.",
+  "changes": [
+    "Check the 18 writing files, shell integrity, header policy and exact readback. Keep the v34 writing source and four-site release registry unchanged.",
+    "Build a distinct voice package from the pinned artifacts. Split the ONNX model into 24 parts and verify each part at use. Support explicit model caching and removal.",
+    "Check the staged speech files with the same generated WAV as the local preview. Add network, corruption, cache and parity assertions."
+  ],
+  "decisions": [
+    {
+      "decision": "Only a dedicated voice origin may request the microphone and execute WASM.",
+      "reason": "The writing shell has its own offline cache and denies microphone use."
+    },
+    {
+      "decision": "Store only opted-in model parts in a separate named cache.",
+      "reason": "A user can avoid repeated model downloads. No audio, recognized text, references or customer state belongs there."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "11 Node checks on the initial PR source. The writing package has 18 files totaling 183457 bytes.",
+      "evidence": "node --test apps/language-platform/infra/dictation/*.test.mjs on the verified source subset, with the v34 public files unchanged."
+    },
+    {
+      "status": "passed",
+      "claim": "PR #283 initial head 62ea7af ran real Chromium ONNX inference on the static readback. All 24 model parts passed validation. The generated WAV matched the original preview. Reuse and deletion passed. The largest asset was 12361745 bytes. Check the final head again after attribution changes.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/50600591279/job/156134392621"
+    },
+    {
+      "status": "pending",
+      "claim": "Verify independent writing and speech builds and real Chromium WASM behavior on the final PR and integrated main.",
+      "evidence": "Review both LANGUAGE_STATIC_PASS records and AS_STATIC_WASM_PASS in the Assamese dictation job for PR #283 and its merge."
+    }
+  ],
+  "risks": [
+    "Browser memory during assembly and inference, mobile data cost, quota, eviction and device acceptance remain subject to field trials.",
+    "The review directories have no approved live targets. Source attribution, notices, redistribution rights, real provider checks and issue #88 remain open."
+  ],
+  "next": [
+    {
+      "task": "Verify target, rollback, operator, distribution and real devices",
+      "owner": "Maintainer and release owner",
+      "status": "pending",
+      "acceptance": "Use the static review in LANGUAGE-ASSAMESE-DICTATION.md. Keep separate origins and document actual Windows and Android trials and release decisions without private content."
+    }
+  ],
+  "rollback": "Revert the package changes in a reviewed PR. Preserve writing files and customer exports. Remove any saved voice model using the speech UI before retiring that preview."
+}
