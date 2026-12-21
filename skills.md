@@ -1,5 +1,9 @@
 # Engineering skills and verification
 
+## Shared workspace · UI review
+
+Follow the [workspace guide](docs/engineering/SHARED-WORKSPACE.md) for the shared HTML and CSS, review assembly, tool routing, phone checks and browser verification.
+
 ## IMGENGINE Free · Shop tools and release
 
 Follow the [IMGENGINE Free checks](docs/engineering/IMGENGINE-FREE-RELEASE.md) for independent build comparison, static browser replay, physical print size, active worker cancellation and public readback.

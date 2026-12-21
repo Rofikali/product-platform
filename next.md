@@ -1,5 +1,9 @@
 # Product Platform task registry
 
+## Shared workspace · UI review
+
+Review [Gallery and Compact](docs/engineering/SHARED-WORKSPACE.md), test both product round trips and plan the independently verified production integration.
+
 ## IMGENGINE Free · Shop tools and release
 
 Track [P0 through P3](docs/engineering/IMGENGINE-FREE-RELEASE.md#7-next-milestones) and the [handoff](docs/engineering/handoff/imgengine-free-release.json). Check release reproducibility, measured prints and the new customer flow before changing phone memory limits.

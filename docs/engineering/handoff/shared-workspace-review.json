@@ -1,0 +1,59 @@
+{
+  "id": "shared-workspace-review",
+  "date": "2026-12-21",
+  "status": "in-progress",
+  "scope": "Shared design system and opt-in two-product review",
+  "baseline": "79fddcdba0601411605a83195dfba44915395779",
+  "objective": "Review a common Home, product navigation and controls using the current image tools and writing editor.",
+  "changes": [
+    "Provide shared static UI and scoped styles, including Gallery and Compact layouts, an About page and a UI kit.",
+    "Build into an empty directory from an audited image export and allowlisted editor assets.",
+    "Add contract tests and a review and adoption guide."
+  ],
+  "decisions": [
+    {
+      "decision": "Render outside the Vue mount with native HTML and JavaScript.",
+      "reason": "The writing edition has no Vue runtime."
+    },
+    {
+      "decision": "Keep production artifacts separate and omit offline installation from the review.",
+      "reason": "The existing service worker has its own origin and integrity policy."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Shared package graph and pins verified.",
+      "evidence": "node scripts/verify-shared-workspace.mjs"
+    },
+    {
+      "status": "passed",
+      "claim": "Five review tests passed with the audited 80-file IMGENGINE source.",
+      "evidence": "WORKSPACE_REVIEW_INPUT set for node --test scripts/build-workspace-review.test.mjs"
+    },
+    {
+      "status": "pending",
+      "claim": "Public multi-origin release",
+      "evidence": "The review makes no public routing or deployment changes."
+    }
+  ],
+  "risks": [
+    "Future export markup or asset changes may require an adapter update.",
+    "Product navigation can discard unsaved work. Keep existing warning and download behavior."
+  ],
+  "next": [
+    {
+      "task": "Review both layouts and select the preferred default.",
+      "owner": "Product owner",
+      "status": "pending",
+      "acceptance": "Test phone and desktop navigation and sample-file controls."
+    },
+    {
+      "task": "Plan production integration separately.",
+      "owner": "Maintainer",
+      "status": "pending",
+      "acceptance": "Verify offline behavior, routes, headers, approvals and recovery for all affected origins."
+    }
+  ],
+  "rollback": "Discard the disposable review or revert its change. Standalone product outputs and live Workers are unchanged."
+}

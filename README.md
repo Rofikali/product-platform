@@ -1,5 +1,9 @@
 # Product Platform
 
+## Shared workspace · UI review
+
+Explore the [shared workspace](docs/engineering/SHARED-WORKSPACE.md) with a searchable Home, product menus, Gallery and Compact layouts, and a UI kit for the image and writing tools.
+
 ## IMGENGINE Free · Shop tools and release
 
 For image tools, photo sheets and local PDF export, see the [IMGENGINE Free release guide](docs/engineering/IMGENGINE-FREE-RELEASE.md). It covers the app structure, shared computers, checks and rollback.
