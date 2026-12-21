@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import FreeAdjustment from '~/components/free/FreeAdjustment.vue'
+import { useSurfaceDrag } from '~/composables/useSurfaceDrag'
+import { shiftPercent } from '~/utils/visual-edit'
 import FreeLocalFilePicker from '~/components/free/FreeLocalFilePicker.vue'
 import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import { createSheetSourceOwner, type SheetSource } from '~/utils/local-sheet-source'
@@ -20,6 +23,16 @@ const settings = computed(() => {
   catch(cause) { return {spec:undefined,error:cause instanceof Error ? cause.message : 'Invalid settings.'} }
 })
 const crop = computed(() => source.value && settings.value.spec ? applicationCrop(source.value.width,source.value.height,settings.value.spec) : undefined)
+const { down, cancel: stopDrag } = useSurfaceDrag(bounds => {
+  const rect = crop.value, image = source.value, spec = settings.value.spec
+  if (busy.value || !rect || !image || !spec) return
+  return (dx, dy) => {
+    if (busy.value || source.value !== image) return
+    fields.x = String(shiftPercent(spec.x, dx * image.width / bounds.width, image.width - rect.width))
+    fields.y = String(shiftPercent(spec.y, dy * image.height / bounds.height, image.height - rect.height))
+  }
+})
+watch([busy, source], stopDrag)
 const message = computed(() => selecting.value ? 'Opening image locally…' : rendering.value ? 'Preparing photo locally…' : result.value ? 'Photo ready. Check the result before submitting.' : 'Choose an image and enter your requirements.')
 function invalidate() {
   generation++; worker.cancel(); rendering.value=false
@@ -59,7 +72,7 @@ onBeforeUnmount(() => { disposed=true; reset() })
     <div class="editor-workspace">
       <section class="editor-controls" aria-labelledby="application-settings"><h2 id="application-settings">Photo requirements</h2>
         <form class="render-form" @submit.prevent="generate">
-          <FreeLocalFilePicker ref="picker" input-id="application-file" :disabled="selecting" @select="select" @reject="error=$event" />
+          <FreeLocalFilePicker :image="source" ref="picker" input-id="application-file" :disabled="selecting" @select="select" @reject="error=$event" />
           <fieldset class="layout-fields" :disabled="busy"><legend>Dimensions, size and framing</legend>
             <label>Width (pixels)<input v-model="fields.width" inputmode="numeric"></label>
             <label>Height (pixels)<input v-model="fields.height" inputmode="numeric"></label>
@@ -67,6 +80,7 @@ onBeforeUnmount(() => { disposed=true; reset() })
             <label>Horizontal position (%)<input v-model="fields.x" inputmode="numeric"></label>
             <label>Vertical position (%)<input v-model="fields.y" inputmode="numeric"></label>
             <label>Zoom (%)<input v-model="fields.zoom" inputmode="numeric"></label>
+            <FreeAdjustment label="Adjust magnification" :min="100" :max="400" :value="fields.zoom" @adjust="fields.zoom = $event" />
             <p class="help layout-note">Output up to 4096 pixels per side and 4 megapixels. 1–4096 KB (decimal), position 0–100, zoom 100–400%. Crops without stretching; white behind transparency.</p>
           </fieldset>
           <p v-if="settings.error" class="error" role="alert">{{ settings.error }}</p>
@@ -80,14 +94,14 @@ onBeforeUnmount(() => { disposed=true; reset() })
       </section>
       <section class="editor-previews" aria-labelledby="application-preview"><h2 id="application-preview">Photo previews</h2>
         <div v-if="source" class="result"><h3>Source image and crop guide</h3>
-          <div class="application-frame">
-            <img :src="source.url" alt="Local source image">
+          <div class="application-frame" @pointerdown="down" :style="{ aspectRatio: source.width + ' / ' + source.height, width: `min(100%, ${24 * source.width / source.height}rem)` }">
+            <img :src="source.url" alt="Local source image" draggable="false">
             <svg v-if="crop" :viewBox="'0 0 '+source.width+' '+source.height" aria-hidden="true" class="application-overlay">
               <rect :x="crop.x" :y="crop.y" :width="crop.width" :height="crop.height" fill="none" stroke="#ffffff" stroke-width="2" vector-effect="non-scaling-stroke"/>
               <rect :x="crop.x" :y="crop.y" :width="crop.width" :height="crop.height" fill="none" stroke="#000000" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
             </svg>
           </div>
-          <p class="help">{{ source.width }} × {{ source.height }} pixels. Adjust crop position and zoom to keep the required content.</p>
+          <p class="help">{{ source.width }} × {{ source.height }} pixels. Drag the frame or enter positions. Zoom in to make room to move on both axes.</p>
         </div>
         <section v-if="result" class="result" aria-label="Prepared photo"><h3>Prepared JPEG</h3>
           <p class="help">{{ result.width }} × {{ result.height }} pixels · {{ result.bytes }} bytes · JPEG quality {{ result.quality }}.</p>
@@ -101,7 +115,7 @@ onBeforeUnmount(() => { disposed=true; reset() })
 </template>
 
 <style scoped>
-.application-frame { position: relative; width: fit-content; max-width: 100%; }
-.application-frame img { display: block; max-width: 100%; height: auto; }
+.application-frame { position: relative; touch-action: none; cursor: move; user-select: none; max-width: 100%; }
+.application-frame img { display: block; max-width: 100%; height: 100%; max-height: none; pointer-events: none; }
 .application-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 </style>

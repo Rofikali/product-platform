@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { planPhotoSheet, sheetPixels, SHEET_MAX_COPIES, SHEET_MAX_PIXELS, type SheetSpec } from './local-sheet'
+import { moveSheet, sheetBounds, sheetCrop, planPhotoSheet, sheetPixels, SHEET_MAX_COPIES, SHEET_MAX_PIXELS, type SheetSpec } from './local-sheet'
 
 const a4: SheetSpec = {
   paperWidthUm: 210_000, paperHeightUm: 297_000,
@@ -59,4 +59,44 @@ it('keeps all accepted placements inside rounded margins, nonoverlapping and exa
       }
     }
   }
+})
+
+it('anchors a shorter last row at the chosen margin, changes columns and retains full sheets', () => {
+  const p = planPhotoSheet({ ...a4, copies: 5, columns: 3, startAtMargin: true })
+  expect(p.placements.map(c => [c.x, c.y])).toEqual([[59,59],[496,59],[933,59],[59,614],[496,614]])
+  expect(() => planPhotoSheet({ ...a4, columns: 1 })).toThrow('more columns')
+  expect(() => planPhotoSheet({ ...a4, columns: 6 })).toThrow('column count')
+  expect(() => planPhotoSheet({ ...a4, columns: 2.1 })).toThrow('column count')
+})
+
+it('clamps drag, rejects invalid typed positions, overlap and missing copies', () => {
+  const p = planPhotoSheet(a4)
+  const positions = moveSheet(a4, p, 0, -1e6, 1e6, true)
+  expect(sheetBounds(planPhotoSheet({ ...a4, positions }), 0)).toMatchObject({ x:59, bottom:3449 })
+  expect(() => moveSheet(a4,p,0,-1000,0,false)).toThrow('left position')
+  expect(() => moveSheet(a4,p,1,1,0,true)).toThrow('gap')
+  expect(() => moveSheet(a4,p,1,0,1,true)).toThrow('gap')
+  expect(() => moveSheet(a4,p,65,0,0,true)).toThrow('Unknown copy')
+  expect(() => planPhotoSheet({ ...a4, positions: positions.slice(1) })).toThrow('count')
+  expect(() => planPhotoSheet({ ...a4, positions: positions.map(() => ({ x:NaN,y:10 })) })).toThrow()
+  expect(() => planPhotoSheet({ ...a4, positions: new Array(12) })).toThrow()
+})
+
+it('moves one copy independently and keeps the custom group rigid at 150 and 300 dpi', () => {
+  for (const dpi of [150,300] as const) {
+    const spec = { ...a4, dpi, copies: 3 }
+    const p = planPhotoSheet(spec)
+    const positions = moveSheet(spec, p, 2, 0, -300, false)
+    const moved = planPhotoSheet({ ...spec, positions })
+    expect(moved.placements[0]).toEqual(p.placements[0])
+    expect(moved.placements[1]!.y).toBe(p.placements[1]!.y - 300)
+    expect(moveSheet(spec, moved, 0, 20, -19, false)).toEqual(positions.map(({x,y}) => ({ x:x+20, y:y-19 })))
+  }
+})
+
+it('calculates a common zoomed crop and rejects unsafe framing', () => {
+  expect(sheetCrop(800,400,{width:150,height:150},{ zoom:200, horizontal:100, vertical:0 }))
+    .toEqual({ x:600,y:0,width:200,height:200 })
+  for (const zoom of [99,401,NaN,100.5]) expect(() => planPhotoSheet({ ...a4,frame:{zoom,horizontal:0,vertical:0} })).toThrow()
+  expect(() => planPhotoSheet({ ...a4,frame:{zoom:100,horizontal:101,vertical:0} })).toThrow()
 })

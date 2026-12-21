@@ -13,7 +13,7 @@ export type SheetFields = {
 export function defaultSheetFields(): SheetFields {
   return { paperWidth: '210', paperHeight: '297', photoWidth: '35', photoHeight: '45', margin: '5', gap: '2', dpi: '300', copies: '12' }
 }
-function micrometres(value: string) {
+export function micrometres(value: string) {
   // At most three fractional digits; decimal text is converted exactly.
   if (!/^\d{1,4}(?:\.\d{1,3})?$/.test(value)) throw Error('Use millimetres with up to three decimal places.')
   const [whole, fraction = ''] = value.split('.')

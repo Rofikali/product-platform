@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FreeAdjustment from '~/components/free/FreeAdjustment.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import FreeLocalFilePicker from '~/components/free/FreeLocalFilePicker.vue'
@@ -183,13 +184,14 @@ onBeforeUnmount(() => { disposed = true; clear(); if (pad.value) pad.value.width
               <label class="layout-note"><span id="signature-source-label">Source mode</span><select aria-labelledby="signature-source-label" :value="mode" @change="changeMode(($event.target as HTMLSelectElement).value === 'import' ? 'import' : 'draw')"><option value="draw">Draw</option><option value="import">Import image</option></select></label>
               <label>Width (pixels)<input v-model="width" inputmode="numeric"></label>
               <label>Height (pixels)<input v-model="height" inputmode="numeric"></label>
+              <FreeAdjustment label="Adjust background removal" :value="cutoff" :min="128" :max="255" @adjust="cutoff = $event" />
               <label>Background cutoff<input v-model="cutoff" inputmode="numeric"></label>
               <label><span id="signature-format-label">Format</span><select aria-labelledby="signature-format-label" v-model="format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
               <label v-if="format === 'png'"><span id="signature-background-label">Background</span><select aria-labelledby="signature-background-label" v-model="background"><option value="transparent">Transparent</option><option value="white">White</option></select></label>
               <label v-if="format === 'jpeg'">Maximum size (KB, optional)<input v-model="target" inputmode="numeric"></label>
               <p class="help layout-note">Up to 2048 pixels per side and 1 megapixel. Near-white pixels are removed; ink becomes black. Cutoff 128–255. JPEG uses white, optional 1–4096 decimal KB.</p>
             </fieldset>
-            <FreeLocalFilePicker v-if="mode === 'import'" input-id="signature-file" :disabled="busy" @select="select" @reject="error = $event" />
+            <FreeLocalFilePicker :image="preview" v-if="mode === 'import'" input-id="signature-file" :disabled="busy" @select="select" @reject="error = $event" />
             <div class="selection-actions">
               <button class="primary" type="submit" :disabled="busy || (mode === 'draw' ? !strokeCount : !preview)">Create signature locally</button>
               <button v-if="busy" class="secondary" type="button" @click="invalidate">Cancel</button>

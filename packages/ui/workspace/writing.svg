@@ -1,0 +1,34 @@
+<svg viewBox="0 0 292 250" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="pad" x2=".8" y2="1"><stop stop-color="#48dacc"/><stop offset="1" stop-color="#098f7c"/></linearGradient>
+    <linearGradient id="paper" x2=".7" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#f4fffc"/></linearGradient>
+    <filter id="shade" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="1" dy="9" stdDeviation="7" flood-color="#0c7766" flood-opacity=".23"/></filter>
+    <path id="spark" d="M0-15Q1-2 12 0 1 2 0 15-2 2-12 0-2-2 0-15"/>
+  </defs>
+  <circle cx="151" cy="125" r="93" fill="#bbf1e2"/>
+  <path d="M71 193C-48 123 164-57 235 89s-123 155-110 121" fill="none" stroke="#5bc8b4" stroke-dasharray="5 6" stroke-width="1.5"/>
+  <g transform="rotate(10 154 125)" filter="url(#shade)">
+    <rect x="90" y="43" width="135" height="166" rx="14" fill="url(#pad)"/>
+    <path d="M97 194h121" stroke="white" opacity=".6" stroke-width="4"/>
+  </g>
+  <g transform="rotate(-9 140 116)" filter="url(#shade)">
+    <rect x="70" y="37" width="140" height="170" rx="13" fill="url(#paper)"/>
+    <path d="M92 140h95m-95 17h80m-80 17h57" stroke="#9bdccb" stroke-width="7" stroke-linecap="round"/>
+    <g stroke="#047463" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M91 66h59m-9 0v48L95 87c27 5 35-16 18-21m4 25q26-17 24 23"/>
+    </g>
+    <path d="M156 112 171 74l14 38m-24-11h19" stroke="#34b49d" stroke-linejoin="round" stroke-linecap="round" stroke-width="5" fill="none"/>
+  </g>
+  <g transform="translate(230 73) rotate(34)" filter="url(#shade)">
+    <rect x="-12" y="-15" width="24" height="30" rx="7" fill="#ff806f"/>
+    <path d="M-12 8h24v100l-12 27-12-27z" fill="#ffce8d"/>
+    <path d="M-12 8h24v100l-8-4-8 4-8-4z" fill="#ffb020"/>
+    <path d="M-12 12h8v96l-8-4z" fill="#ffe56b"/>
+    <path d="M4 12h8v96l-8-4z" fill="#ee8817"/>
+    <path d="M-12 1h24v12h-24z" fill="#565873"/><path d="M-12 3h24" stroke="#aba8bb" stroke-width="3"/>
+    <path d="M-5 124H5l-5 11z" fill="#273452"/>
+  </g>
+  <use href="#spark" x="39" y="80" fill="#09a58b"/><use href="#spark" x="213" y="31" fill="#ffaf35"/>
+  <use href="#spark" transform="translate(243 171)scale(.8)" fill="#16af95"/>
+  <circle cx="43" cy="154" r="4" fill="white"/><circle cx="254" cy="61" r="3.5" fill="white"/>
+</svg>

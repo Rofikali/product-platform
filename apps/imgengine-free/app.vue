@@ -6,6 +6,10 @@ import './assets/css/tokens.css'
 import FreeSiteFooter from './free-static/site/FreeSiteFooter.vue'
 import FreeSiteHeader from './free-static/site/FreeSiteHeader.vue'
 const showFreeNotices = useRuntimeConfig().public.imgengineFreeStatic === true
+if (showFreeNotices) {
+  useHead({ htmlAttrs: { lang: 'en' } })
+  useSeoMeta({ ogSiteName: 'IMGENGINE Free', ogType: 'website' })
+}
 const route = useRoute()
 const isTool = computed(() => tools.some(tool => tool.path === route.path.replace(/\/$/, '')))
 const session = ref(0)
