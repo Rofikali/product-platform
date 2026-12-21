@@ -39,7 +39,7 @@ export const fieldGuides = {
   },
   '/photo-sheet': {
     title: 'Check photo sizes before printing a full sheet',
-    example: 'Set the paper size to the paper in your printer. Choose the required photo size, then check the margins, spacing and copy count in the preview. Leave room for the printer’s non-printing edges.',
+    example: 'Set the paper size to the paper in your printer. Choose the required photo size and copy count. Select Start at top left for a fresh sheet, or drag the block to unused paper. For one copy choose its number, then set Left and Top from the paper edges. Leave room for the printer’s non-printing edges.',
     check: 'Print one test sheet at actual size. Turn off fit-to-page scaling. Measure a single photo with a ruler before printing the batch and adjust the print settings if necessary.'
   },
   '/image-to-pdf': {

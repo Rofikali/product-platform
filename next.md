@@ -1,5 +1,9 @@
 # Product Platform task registry
 
+## Photo sheets and shared navigation
+
+Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WORKSPACE.md) for manual positioning, print checks, the public build adapter and recovery. Keep the two origins independent. Reserve writing cache v35 for the shared release.
+
 ## Shared workspace · UI review
 
 See [IMGENGINE editing and growth](docs/engineering/IMGENGINE-EDITING-AND-GROWTH.md) for touch and mouse editing, exact fields, browser tests, search readiness and the future advertising decision.

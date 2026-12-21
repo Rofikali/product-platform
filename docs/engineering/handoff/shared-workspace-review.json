@@ -11,7 +11,9 @@
     "Build into an empty directory from an audited image export and allowlisted editor assets.",
     "Add contract tests and a review and adoption guide.",
     "Pair touch and pointer editing with exact keyboard controls across resize, crop, application photos, compression and signatures.",
-    "Add nine tool examples, an offline discovery audit, a draft sitemap generator and a staged advertising review."
+    "Add nine tool examples, an offline discovery audit, a draft sitemap generator and a staged advertising review.",
+    "Move a grid or individual copy in print coordinates and share one crop between the worker and paper preview.",
+    "Build and check separate gallery and writing packages with regenerated headers and v35 offline integrity."
   ],
   "decisions": [
     {
@@ -47,6 +49,11 @@
       "status": "pending",
       "claim": "Public multi-origin release",
       "evidence": "The review makes no public routing or deployment changes."
+    },
+    {
+      "status": "passed",
+      "claim": "190 Chromium tests, 157 unit tests and 68 Node checks passed with sheet placement. Fictional two-origin check passed at three widths.",
+      "evidence": "See docs/engineering/PHOTO-SHEET-WORKSPACE.md and scripts/check-workspace-release.mjs."
     }
   ],
   "risks": [
@@ -55,16 +62,16 @@
   ],
   "next": [
     {
-      "task": "Review both layouts and select the preferred default.",
+      "task": "Use the approved shared design, starting in Gallery.",
+      "status": "completed",
       "owner": "Product owner",
-      "status": "pending",
-      "acceptance": "Test phone and desktop navigation and sample-file controls."
+      "acceptance": "Owner liked the design and requested the Cloudflare update."
     },
     {
-      "task": "Plan production integration separately.",
-      "owner": "Maintainer",
+      "task": "Verify the two real release packages, both origins and exact private deployment scope.",
       "status": "pending",
-      "acceptance": "Verify offline behavior, routes, headers, approvals and recovery for all affected origins."
+      "owner": "Maintainer",
+      "acceptance": "Record candidate bytes, live checks, print status and recovery details."
     },
     {
       "task": "Check candidate on physical devices and choose a canonical public origin.",

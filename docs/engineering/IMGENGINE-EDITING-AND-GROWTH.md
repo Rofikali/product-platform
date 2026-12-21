@@ -12,6 +12,8 @@ This change is for review. The composite preview is private and the existing pub
 | Compress | Move the JPEG detail slider or choose a target size. | Enter quality from 40 to 95 or specify a maximum KB value in target mode. |
 | Signature | Draw with a pen, finger or mouse, or import an image. Adjust the near-white cutoff with the slider. | Enter a cutoff from 128 to 255 and the output dimensions. Check thin strokes. |
 
+For [Photo Sheet](PHOTO-SHEET-WORKSPACE.md), position the whole layout or one copy, set exact millimetres and reframe inside the print area.
+
 Make a new output after each change. Inspect the actual download, including dimensions and readability. On a shared PC, save authorized work, use **Finish customer** and manage downloads separately. Use only synthetic images during testing. The signature feature creates an image. The application photo tool cannot decide whether an authority will accept a photo.
 
 ## Engineering and release

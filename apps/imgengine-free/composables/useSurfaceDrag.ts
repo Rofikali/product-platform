@@ -2,7 +2,7 @@ import { onBeforeUnmount } from 'vue'
 import { edges, type Edge } from '~/utils/visual-edit'
 
 type Update = (dx: number, dy: number) => void
-type Start = (bounds: DOMRect, edge?: Edge) => Update | undefined
+type Start = (bounds: DOMRect, edge: Edge | undefined, pointer: PointerEvent) => Update | undefined
 
 export function useSurfaceDrag(start: Start) {
   let active: { id: number, node: HTMLElement, x: number, y: number, update: Update } | undefined
@@ -34,7 +34,7 @@ export function useSurfaceDrag(start: Start) {
     const rect = node.getBoundingClientRect()
     if (!rect.width || !rect.height) return
     const tag = (event.target as HTMLElement).closest<HTMLElement>('[data-edge]')?.dataset.edge
-    const update = start(rect, edges.find(value => value === tag))
+    const update = start(rect, edges.find(value => value === tag), event)
     if (!update) return
     event.preventDefault()
     node.focus({ preventScroll: true })
