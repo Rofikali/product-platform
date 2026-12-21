@@ -2,13 +2,15 @@
   "id": "shared-workspace-review",
   "date": "2026-12-21",
   "status": "in-progress",
-  "scope": "Shared design system and opt-in two-product review",
+  "scope": "Shared UI review, IMGENGINE Free visual editing and search readiness",
   "baseline": "79fddcdba0601411605a83195dfba44915395779",
   "objective": "Review a common Home, product navigation and controls using the current image tools and writing editor.",
   "changes": [
     "Provide shared static UI and scoped styles, including Gallery and Compact layouts, an About page and a UI kit.",
     "Build into an empty directory from an audited image export and allowlisted editor assets.",
-    "Add contract tests and a review and adoption guide."
+    "Add contract tests and a review and adoption guide.",
+    "Pair touch and pointer editing with exact keyboard controls across resize, crop, application photos, compression and signatures.",
+    "Add nine tool examples, an offline discovery audit, a draft sitemap generator and a staged advertising review."
   ],
   "decisions": [
     {
@@ -18,6 +20,10 @@
     {
       "decision": "Keep production artifacts separate and omit offline installation from the review.",
       "reason": "The existing service worker has its own origin and integrity policy."
+    },
+    {
+      "decision": "Keep public indexing and ads disabled.",
+      "reason": "Production URLs, approval, notices, consent and editorial isolation need a separate review."
     }
   ],
   "verification": [
@@ -28,8 +34,13 @@
     },
     {
       "status": "passed",
-      "claim": "Five review tests passed with the audited 80-file IMGENGINE source.",
+      "claim": "All five shared review tests passed on the 84-file image build.",
       "evidence": "WORKSPACE_REVIEW_INPUT set for node --test scripts/build-workspace-review.test.mjs"
+    },
+    {
+      "status": "passed",
+      "claim": "188 browser tests on desktop and mobile Chromium, 153 Vitest tests, and the discovery review of 15 routes passed.",
+      "evidence": "The editing and growth guide lists reproducible commands. The mobile run uses emulation."
     },
     {
       "status": "pending",
@@ -53,7 +64,13 @@
       "owner": "Maintainer",
       "status": "pending",
       "acceptance": "Verify offline behavior, routes, headers, approvals and recovery for all affected origins."
+    },
+    {
+      "task": "Check candidate on physical devices and choose a canonical public origin.",
+      "owner": "Product owner",
+      "status": "pending",
+      "acceptance": "Review exports, printing, routes, indexing and privacy before public deployment."
     }
   ],
-  "rollback": "Discard the disposable review or revert its change. Standalone product outputs and live Workers are unchanged."
+  "rollback": "Remove the composite review. Revert the scoped editor changes if needed. No public Worker or indexing changes were made."
 }

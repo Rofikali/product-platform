@@ -137,7 +137,7 @@ body.ws-review {
 .ws-box h3 { font-size: 18px; font-weight: 700 }
 .ws-box p { margin: 10px 0 20px; color: var(--ws-body) }
 .ws-box label { display: block; font-weight: 620; margin: 14px 0 }
-.ws-box form :is(input,select), .ws-review #__nuxt :is(input,select):not([type=file],[type=radio],[type=checkbox]),
+.ws-box form :is(input,select), .ws-review #__nuxt :is(input,select):not([type=file],[type=radio],[type=checkbox],[type=range]),
 .ws-review[data-app=writing] main :is(select,textarea,input[type=text]) {
   display: block; width: 100%; max-width: 100%; color: var(--ws-ink); font: inherit; padding: 10px 12px;
   background: #fff; border: 1px solid #9495aa; border-radius: 10px; margin-top: 6px; min-height: 44px;
@@ -310,3 +310,6 @@ body.ws-review {
   .ws-main :is(.ws-panel,.ws-card) { transition: none }
   .ws-main .ws-panel:hover { transform: none }
 }
+.ws-review #__nuxt input[type=range] { accent-color: var(--ws-purple); background: transparent; border: 0; padding: 0; }
+.ws-review #__nuxt .percentages .secondary { padding-inline: 6px; }
+.ws-review #__nuxt .field-guide { border-color: var(--ws-line); }

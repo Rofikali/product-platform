@@ -19,7 +19,8 @@ function replaceOnce(source, pattern, value) {
 }
 
 function wrap(html, page, target) {
-  const head = replaceOnce(html, '</head>', assets + '</head>')
+  const robots = html.includes('name="robots"') ? '' : '<meta name="robots" content="noindex,nofollow">'
+  const head = replaceOnce(html, '</head>', robots + assets + '</head>')
   const body = replaceOnce(head, '<body>', `<body class="pp-ui ws-review" data-app="${page}">${header(page, target)}`)
   return replaceOnce(body, '</body>', footer() + '</body>')
 }

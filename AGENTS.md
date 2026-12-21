@@ -2,6 +2,8 @@
 
 ## Shared workspace · UI review
 
+See [IMGENGINE editing and growth](docs/engineering/IMGENGINE-EDITING-AND-GROWTH.md) for touch and mouse editing, exact fields, browser tests, search readiness and the future advertising decision.
+
 Build the [shared workspace review](docs/engineering/SHARED-WORKSPACE.md) in a separate empty directory. Keep the standalone releases, notices and offline integrity checks independent.
 
 ## IMGENGINE Free · Shop tools and release

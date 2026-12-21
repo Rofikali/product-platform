@@ -1,14 +1,31 @@
 <script setup lang="ts">
 import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import FreeLocalFilePicker from '~/components/free/FreeLocalFilePicker.vue'
-import { ref } from 'vue'
+import FreeResizeSurface from '~/components/free/FreeResizeSurface.vue'
+import type { RasterSize } from '~/utils/local-crop'
+import { linkedSize } from '~/utils/visual-edit'
+import { computed, ref } from 'vue'
 import { useLocalResize } from '~/composables/useLocalResize'
-const { source, result, width, height, locked, busy, error, message, dimensionsError, select, change, toggleLock, resize, cancel, reset } = useLocalResize()
+const { source, result, width, height, locked, busy, error, message, dimensionsError, select, change, toggleLock, resize, cancel, reset, invalidate } = useLocalResize()
 const input = ref<InstanceType<typeof FreeLocalFilePicker> | null>(null)
 const pickerError = ref('')
 function choose(file: File) { pickerError.value = ''; void select(file) }
 function remove() { pickerError.value = ''; reset(); input.value?.focus() }
-const guide = 'Choose a JPEG or PNG, set its width and height in pixels, then download the resized PNG. Your browser processes the image on your device.'
+const pixels = computed(() => ({ width: Number(width.value), height: Number(height.value) }))
+function setSize(size: RasterSize) {
+  if (!busy.value && source.value && (width.value !== String(size.width) || height.value !== String(size.height))) {
+    // A drag is an atomic pair. Never round the second dimension twice.
+    invalidate()
+    width.value = String(size.width)
+    height.value = String(size.height)
+  }
+}
+function preset(percent: number) {
+  if (!source.value) return
+  const axis = source.value.width >= source.value.height ? 'width' : 'height'
+  setSize(linkedSize(source.value, axis, source.value[axis] * percent / 100))
+}
+const guide = 'Resize a JPEG or PNG by dragging the handles or entering exact dimensions, then download the PNG on your device.'
 useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide })
 </script>
 
@@ -30,7 +47,10 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
               <label>Width <input :value="width" inputmode="numeric" aria-describedby="size-help" @input="change('width', ($event.target as HTMLInputElement).value)"></label>
               <label>Height <input :value="height" inputmode="numeric" aria-describedby="size-help" @input="change('height', ($event.target as HTMLInputElement).value)"></label>
               <label class="layout-note"><span><input type="checkbox" :checked="locked" @change="toggleLock(($event.target as HTMLInputElement).checked)"> Maintain aspect ratio</span></label>
-              <p id="size-help" class="help layout-note">1–4096 pixels per side, up to 4 megapixels. Aspect lock rounds to the nearest pixel.</p>
+              <div class="layout-note percentages" role="group" aria-label="Scale from the original">
+                <button v-for="value in [25, 50, 75, 100]" :key="value" type="button" class="secondary" @click="preset(value)">{{ value }}%</button>
+              </div>
+              <p id="size-help" class="help layout-note">1–4096 pixels per side, up to 4 megapixels. Aspect lock rounds to the nearest pixel. Presets use the original proportions and stop at the output limit.</p>
             </fieldset>
             <p v-if="dimensionsError" class="error" role="alert">{{ dimensionsError }}</p>
             <div class="selection-actions">
@@ -44,11 +64,8 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
         <section class="editor-previews" aria-labelledby="resize-previews-title">
           <h2 id="resize-previews-title">Image previews</h2>
           <p v-if="!source" class="help editor-empty">Choose a local image to see its preview here.</p>
-          <div v-if="source" class="result">
-            <h3>Source image</h3>
-            <p class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p>
-            <img :src="source.url" alt="Local source image">
-          </div>
+          <FreeResizeSurface v-if="source" :source="source" :size="dimensionsError ? source : pixels" :disabled="busy || !!dimensionsError" :locked="locked" @change="setSize" />
+          <p v-if="source" class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p>
           <section v-if="result" class="result" aria-label="Resized image">
             <h3>Resized output</h3>
             <img :src="result" alt="Resized PNG preview">
@@ -64,4 +81,6 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
 <style scoped>
 .local-resize > .help { margin-top: 1rem; }
 input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
+.percentages { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: .4rem; }
+.percentages .secondary { padding: .5rem .25rem; min-width: 0; }
 </style>

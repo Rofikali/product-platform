@@ -63,6 +63,8 @@ test('composite output contains real tools and resolves all shell links', { skip
     assert.doesNotMatch(file, /(?:^|\/)(?:_headers|sw\.js|offline\.js|\.env|wrangler.*|.*\.map)$/)
     if (!file.endsWith('.html')) continue
     const html = read(file)
+    assert.match(html, /<meta name="robots" content="noindex,nofollow">/)
+    assert.doesNotMatch(html, /adsbygoogle|googlesyndication|ca-pub-\d/)
     assert.equal(html.split('id="ws-nav"').length, 2)
     for (const [, url] of html.matchAll(/(?:href|src)="(\/[^"]+)"/g)) {
       const path = url.split(/[?#]/)[0].slice(1)
