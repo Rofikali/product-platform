@@ -7,6 +7,7 @@
   "objective": "Review a common Home, product navigation and controls using the current image tools and writing editor.",
   "changes": [
     "Provide shared static UI and scoped styles, including Gallery and Compact layouts, an About page and a UI kit.",
+    "Show loaded dimensions for local files without retaining names in the input.",
     "Build into an empty directory from an audited image export and allowlisted editor assets.",
     "Add contract tests and a review and adoption guide.",
     "Pair touch and pointer editing with exact keyboard controls across resize, crop, application photos, compression and signatures.",

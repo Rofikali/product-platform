@@ -58,7 +58,7 @@ useSeoMeta({ title: 'Crop an image locally — IMGENGINE', description: guide })
       <section class="editor-controls" aria-labelledby="crop-settings-title">
         <h2 id="crop-settings-title">Image settings</h2>
         <form class="render-form" @submit.prevent="resize">
-          <FreeLocalFilePicker ref="input" input-id="crop-file" @select="choose" @reject="pickerError = $event" />
+          <FreeLocalFilePicker :image="source" ref="input" input-id="crop-file" @select="choose" @reject="pickerError = $event" />
           <fieldset v-if="source" class="layout-fields" :disabled="busy"><legend>Crop selection in pixels</legend>
             <label v-for="axis in (['x', 'y', 'width', 'height'] as const)" :key="axis">{{ { x: 'Left', y: 'Top', width: 'Width', height: 'Height' }[axis] }}<input :value="fields[axis]" inputmode="numeric" aria-describedby="crop-help" @input="edit(axis, ($event.target as HTMLInputElement).value)"></label>
             <label>Aspect ratio<select :value="square ? 'square' : 'free'" @change="aspect"><option value="free">Free</option><option value="square">Square</option></select></label>

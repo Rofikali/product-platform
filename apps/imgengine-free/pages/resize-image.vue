@@ -41,7 +41,7 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
         <section class="editor-controls" aria-labelledby="resize-settings-title">
           <h2 id="resize-settings-title">Image settings</h2>
           <form class="render-form" @submit.prevent="resize">
-            <FreeLocalFilePicker ref="input" input-id="local-file" @select="choose" @reject="pickerError = $event" />
+            <FreeLocalFilePicker :image="source" ref="input" input-id="local-file" @select="choose" @reject="pickerError = $event" />
             <fieldset v-if="source" class="layout-fields" :disabled="busy">
               <legend>Output size in pixels</legend>
               <label>Width <input :value="width" inputmode="numeric" aria-describedby="size-help" @input="change('width', ($event.target as HTMLInputElement).value)"></label>

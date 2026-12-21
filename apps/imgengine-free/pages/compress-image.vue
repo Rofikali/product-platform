@@ -24,7 +24,7 @@ useSeoMeta({ title: 'Compress an image locally — IMGENGINE', description: guid
       <section class="editor-controls" aria-labelledby="compress-settings-title">
         <h2 id="compress-settings-title">Image settings</h2>
         <form class="render-form" @submit.prevent="compress">
-          <FreeLocalFilePicker ref="input" input-id="compress-file" @select="choose" @reject="pickerError = $event" />
+          <FreeLocalFilePicker :image="source" ref="input" input-id="compress-file" @select="choose" @reject="pickerError = $event" />
           <fieldset v-if="source" class="layout-fields" :disabled="busy"><legend>JPEG compression</legend>
             <label class="layout-note">Compression mode <select :value="mode" @change="changeMode(($event.target as HTMLSelectElement).value === 'target' ? 'target' : 'quality')"><option value="quality">JPEG quality</option><option value="target">Target file size</option></select></label>
             <label v-if="mode === 'quality'">Quality <input :value="quality" inputmode="numeric" aria-describedby="quality-help" @input="changeQuality(($event.target as HTMLInputElement).value)"></label>

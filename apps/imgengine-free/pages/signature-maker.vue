@@ -191,7 +191,7 @@ onBeforeUnmount(() => { disposed = true; clear(); if (pad.value) pad.value.width
               <label v-if="format === 'jpeg'">Maximum size (KB, optional)<input v-model="target" inputmode="numeric"></label>
               <p class="help layout-note">Up to 2048 pixels per side and 1 megapixel. Near-white pixels are removed; ink becomes black. Cutoff 128–255. JPEG uses white, optional 1–4096 decimal KB.</p>
             </fieldset>
-            <FreeLocalFilePicker v-if="mode === 'import'" input-id="signature-file" :disabled="busy" @select="select" @reject="error = $event" />
+            <FreeLocalFilePicker :image="preview" v-if="mode === 'import'" input-id="signature-file" :disabled="busy" @select="select" @reject="error = $event" />
             <div class="selection-actions">
               <button class="primary" type="submit" :disabled="busy || (mode === 'draw' ? !strokeCount : !preview)">Create signature locally</button>
               <button v-if="busy" class="secondary" type="button" @click="invalidate">Cancel</button>

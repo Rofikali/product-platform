@@ -61,7 +61,7 @@ function submit() {
         <section class="editor-controls" aria-labelledby="sheet-settings-title">
           <h2 id="sheet-settings-title">Sheet settings</h2>
           <form class="render-form" @submit.prevent="submit">
-            <FreeLocalFilePicker ref="input" input-id="sheet-file" :disabled="selecting" @select="choose" @reject="pickerError = $event" />
+            <FreeLocalFilePicker :image="source" ref="input" input-id="sheet-file" :disabled="selecting" @select="choose" @reject="pickerError = $event" />
             <fieldset class="layout-fields" :disabled="busy">
               <legend>Paper and photo dimensions</legend>
               <label class="layout-note">Paper size

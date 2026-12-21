@@ -72,7 +72,7 @@ onBeforeUnmount(() => { disposed=true; reset() })
     <div class="editor-workspace">
       <section class="editor-controls" aria-labelledby="application-settings"><h2 id="application-settings">Photo requirements</h2>
         <form class="render-form" @submit.prevent="generate">
-          <FreeLocalFilePicker ref="picker" input-id="application-file" :disabled="selecting" @select="select" @reject="error=$event" />
+          <FreeLocalFilePicker :image="source" ref="picker" input-id="application-file" :disabled="selecting" @select="select" @reject="error=$event" />
           <fieldset class="layout-fields" :disabled="busy"><legend>Dimensions, size and framing</legend>
             <label>Width (pixels)<input v-model="fields.width" inputmode="numeric"></label>
             <label>Height (pixels)<input v-model="fields.height" inputmode="numeric"></label>

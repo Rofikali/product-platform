@@ -22,7 +22,7 @@ useSeoMeta({ title: 'Convert an image locally — IMGENGINE', description: guide
     <div class="editor-workspace">
       <section class="editor-controls" aria-labelledby="convert-settings-title">
         <h2 id="convert-settings-title">Image settings</h2>
-        <form class="render-form" @submit.prevent="convert"><FreeLocalFilePicker ref="input" input-id="convert-file" :disabled="!ready" @select="choose" @reject="pickerError = $event" />
+        <form class="render-form" @submit.prevent="convert"><FreeLocalFilePicker :image="source" ref="input" input-id="convert-file" :disabled="!ready" @select="choose" @reject="pickerError = $event" />
           <fieldset v-if="source" class="layout-fields" :disabled="busy"><legend>Output format</legend><label>Format <select aria-label="Format" :value="format" aria-describedby="convert-help" @change="changeFormat(($event.target as HTMLSelectElement).value)"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option></select></label><p id="convert-help" class="help layout-note">Conversion re-encodes the image locally; EXIF and other source metadata are not preserved.</p></fieldset>
           <div class="selection-actions"><button v-if="source" type="submit" class="primary" :disabled="busy">Convert locally</button><button v-if="busy" type="button" class="secondary" @click="cancel">Cancel</button><button v-if="source || busy || error || pickerError" type="button" class="secondary" @click="remove">Remove image</button></div>
         </form>

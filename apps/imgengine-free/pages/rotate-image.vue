@@ -26,7 +26,7 @@ useSeoMeta({ title: 'Rotate an image locally — IMGENGINE', description: guide 
       <section class="editor-controls" aria-labelledby="rotate-settings-title">
         <h2 id="rotate-settings-title">Image settings</h2>
         <form class="render-form" @submit.prevent="resize">
-          <FreeLocalFilePicker ref="input" input-id="rotate-file" @select="choose" @reject="pickerError = $event" />
+          <FreeLocalFilePicker :image="source" ref="input" input-id="rotate-file" @select="choose" @reject="pickerError = $event" />
           <fieldset v-if="source" class="layout-fields" :disabled="busy"><legend>Right-angle rotation</legend>
             <div class="rotation-options" role="group" aria-label="Rotation angle">
               <button v-for="angle in RIGHT_ANGLE_ROTATIONS" :key="angle" type="button" class="secondary" :aria-pressed="rotation === angle" @click="chooseRotation(angle)">{{ angle === 0 ? 'Keep orientation' : `Rotate ${angle}° clockwise` }}</button>

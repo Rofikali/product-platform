@@ -15,10 +15,14 @@ async function open(page: Page, path: string) {
     context.fillRect(200, 0, 200, 200)
     return canvas.toDataURL().split(',')[1]!
   })
+  const picker = page.getByRole('group', { name: 'Local image selection' })
+  await expect(picker).toContainText('Drop one image here')
   await page.getByLabel('Choose a JPEG or PNG', { exact: true }).setInputFiles({
     name: 'test.png', mimeType: 'image/png', buffer: Buffer.from(pixels, 'base64')
   })
   await expect(page.getByAltText('Local source image')).toBeVisible()
+  await expect(picker).toContainText('Image loaded · 400 × 200 px')
+  await expect(picker).not.toContainText('test.png')
 }
 
 async function drag(page: Page, handle: Locator, dx: number, dy: number, touch: boolean) {
