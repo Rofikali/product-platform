@@ -12,7 +12,7 @@ Follow the [workspace guide](docs/engineering/SHARED-WORKSPACE.md) for the share
 
 ## IMGENGINE Free · Shop tools and release
 
-Follow the [IMGENGINE Free checks](docs/engineering/IMGENGINE-FREE-RELEASE.md) for independent build comparison, static browser replay, physical print size, active worker cancellation and public readback.
+Follow the [IMGENGINE Free checks](docs/engineering/IMGENGINE-FREE-RELEASE.md) for independent build comparison, static browser replay, physical print size, active worker cancellation and public readback. After pointer edits and after undo or redo, use retrying DOM assertions for exact coordinate bounds so the test waits for Vue to render.
 
 ## Language Platform · writing quality and shared computers
 

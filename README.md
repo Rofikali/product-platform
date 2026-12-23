@@ -12,7 +12,7 @@ Explore the [shared workspace](docs/engineering/SHARED-WORKSPACE.md) with a sear
 
 ## IMGENGINE Free · Shop tools and release
 
-For image tools, photo sheets and local PDF export, see the [IMGENGINE Free release guide](docs/engineering/IMGENGINE-FREE-RELEASE.md). It covers the app structure, shared computers, checks and rollback.
+For image tools, photo sheets and local PDF export, see the [IMGENGINE Free release guide](docs/engineering/IMGENGINE-FREE-RELEASE.md). It covers the app structure, shared computers, checks and rollback. Current Firefox photo-sheet test evidence is in [the handoff](docs/engineering/handoff/imgengine-firefox-sheet-placement-assertion.json).
 
 ## Language Platform · Assamese writing
 

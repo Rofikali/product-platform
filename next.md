@@ -12,7 +12,7 @@ Review [Gallery and Compact](docs/engineering/SHARED-WORKSPACE.md), test both pr
 
 ## IMGENGINE Free · Shop tools and release
 
-Track [P0 through P3](docs/engineering/IMGENGINE-FREE-RELEASE.md#7-next-milestones) and the [handoff](docs/engineering/handoff/imgengine-free-release.json). Check release reproducibility, measured prints and the new customer flow before changing phone memory limits.
+Track [P0 through P3](docs/engineering/IMGENGINE-FREE-RELEASE.md#7-next-milestones) and the [handoff](docs/engineering/handoff/imgengine-free-release.json). Check release reproducibility, measured prints and the new customer flow before changing phone memory limits. Current gate: [exact-main run 50787687334](https://github.com/Rofikali/product-platform/actions/runs/50787687334) failed twice at the Firefox photo-sheet movement assertion. The test now waits for the same coordinate threshold; verify the PR and merged-main checks before release.
 
 ## Language Platform · active milestone registry
 

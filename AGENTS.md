@@ -12,7 +12,7 @@ Build the [shared workspace review](docs/engineering/SHARED-WORKSPACE.md) in a s
 
 ## IMGENGINE Free · Shop tools and release
 
-Follow the [IMGENGINE Free operator guide](docs/engineering/IMGENGINE-FREE-RELEASE.md). Use the merged candidate inventory, preserve nested assets and verify the named Worker before retiring its predecessor. Keep owner evidence private.
+Follow the [IMGENGINE Free operator guide](docs/engineering/IMGENGINE-FREE-RELEASE.md). Use the merged candidate inventory, preserve nested assets and verify the named Worker before retiring its predecessor. Keep owner evidence private. For pointer-driven position tests, wait for rendered coordinate fields after drag, undo and redo with retrying expectations; keep the exact movement bounds.
 
 ## Language Platform · LP-01 to LP-15
 
