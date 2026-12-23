@@ -1,0 +1,60 @@
+{
+  "id": "imgengine-firefox-sheet-placement-assertion",
+  "date": "2026-12-23",
+  "status": "in-progress",
+  "scope": "IMGENGINE Free browser test synchronization for photo-sheet pointer movement and redo. No application behavior, release output, dependency or deployment configuration changed.",
+  "baseline": "Exact main d9fb2fb9aa773459592509a948be0d4ac5f3c79e; accounting candidate workflow run 50787687334, rerun job 158580336539.",
+  "objective": "Resolve the repeated Firefox assertion failure so the current main release candidate can reach exact-head and merged-main verification.",
+  "changes": [
+    "Replace immediate coordinate input reads after pointer drag and redo with Playwright polling that retains the exact greater-than-2.54 mm conditions.",
+    "Document the browser assertion pattern and the current exact-main blocker in root guidance."
+  ],
+  "decisions": [
+    {
+      "decision": "Wait for the rendered coordinate fields before evaluating the existing movement threshold.",
+      "reason": "The failed CI read returned the unchanged 2.54 value immediately after drag. Polling preserves the same assertion and allows the reactive field to render; whether the CI observation was solely a render-timing race remains to be confirmed by exact-head CI."
+    }
+  ],
+  "verification": [
+    {
+      "status": "failed",
+      "claim": "Exact-main candidate rerun still fails the photo-sheet drag assertion in desktop Firefox.",
+      "evidence": "GitHub run 50787687334, attempt 2, candidate job 158580336539; at local-visual-edit.spec.ts:132, expected Left (mm) > 2.54 and received 2.54. Attempt 1 failed at the same assertion."
+    },
+    {
+      "status": "passed",
+      "claim": "After the assertion change, all five local visual-edit browser cases pass in desktop Firefox.",
+      "evidence": "Ubuntu 24.04 Docker container; exact main IMGENGINE app source staged by file comparison; Node 24.23.0; Playwright Firefox 159.0 revision 1572; local static build and static verification passed; local-visual-edit.spec.ts 5/5 passed."
+    },
+    {
+      "status": "pending",
+      "claim": "Exact PR-head and merged-main required workflows pass.",
+      "evidence": "Pending GitHub checks for the proposed test-only correction."
+    },
+    {
+      "status": "not-run",
+      "claim": "Production Worker update and live edge verification.",
+      "evidence": "No Cloudflare deployment token or authenticated provider connection is configured; no provider request was made."
+    }
+  ],
+  "risks": [
+    "The local Firefox run does not replace the complete exact-head CI and browser matrix.",
+    "Application movement behavior is unchanged; the poll retains the existing strict movement threshold.",
+    "The two-site Cloudflare release remains pending the exact release gates and a securely stored scoped deployment token."
+  ],
+  "rollback": "Revert this test-only assertion and associated guidance changes. No deployed bytes or production state are affected.",
+  "next": [
+    {
+      "task": "Review the PR and require passing exact-head checks, then confirm the merged-main push checks.",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "All applicable exact PR-head and main-push workflows pass without weakening browser assertions."
+    },
+    {
+      "task": "Prepare and publish the exact approved IMGENGINE Free and Language Platform candidates through GitHub.",
+      "status": "blocked",
+      "owner": "Release operator and owner",
+      "acceptance": "Exact candidate, notices/rights and release checks reviewed; existing Worker settings verified; scoped Cloudflare token securely present in GitHub; both deployments and live checks recorded."
+    }
+  ]
+}
