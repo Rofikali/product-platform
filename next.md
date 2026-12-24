@@ -8,7 +8,7 @@ Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WO
 
 See [IMGENGINE editing and growth](docs/engineering/IMGENGINE-EDITING-AND-GROWTH.md) for touch and mouse editing, exact fields, browser tests, search readiness and the future advertising decision.
 
-Review [Gallery and Compact](docs/engineering/SHARED-WORKSPACE.md), complete the release workflow PR, and finish issue #88 owner evidence before using the [manual one-site-at-a-time Cloudflare release](docs/engineering/TWO-SITE-CLOUDFLARE-RELEASE.md). Keep the two origins independent.
+The two-site release workflow is merged. Review its exact-main check correction and finish issue #88 owner evidence before using the [manual one-site-at-a-time Cloudflare release](docs/engineering/TWO-SITE-CLOUDFLARE-RELEASE.md). The GitHub environment now requires owner approval and allows main only; its Cloudflare secrets still need to be added by the owner. Keep the two origins independent.
 
 ## IMGENGINE Free · Shop tools and release
 

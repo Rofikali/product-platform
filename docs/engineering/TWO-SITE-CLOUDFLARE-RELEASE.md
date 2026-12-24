@@ -9,7 +9,7 @@ It does not include Design Platform, the portal, a new Worker, or a release tag.
 
 ## How the GitHub release works
 
-The Two-site Cloudflare release workflow is manual and accepts dispatches from main only. It updates one selected Worker per dispatch. Before accessing Cloudflare credentials, it verifies that main still points to the dispatch commit, all six required main workflows passed for that exact SHA, and release gate issue #88 is closed.
+The Two-site Cloudflare release workflow is manual and accepts dispatches from main only. It updates one selected Worker per dispatch. Before accessing Cloudflare credentials, it verifies that main still points to the dispatch commit, all four always-on main workflows passed for that exact SHA, any applicable product-specific acceptance workflows emitted for that SHA passed, and release gate issue #88 is closed.
 
 Issue #88 remains open until the owner and rights evidence, account checks, exact artifact review and deployment authorization are recorded. The workflow refuses to start while that issue is open.
 
@@ -22,7 +22,7 @@ The workflow checks the account API for the selected existing Worker and require
 Do not send a Cloudflare token in chat or add one to Git.
 
 1. In GitHub, open Settings > Environments and create cloudflare-production.
-2. Add an owner as a required reviewer.
+2. Add an owner as a required reviewer and restrict deployment branches to main.
 3. Add environment secrets named CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.
 4. In Manage Account > Account API Tokens, create an account-owned token with Workers > Individual Workers > Editor, scoped to only the existing imgengine-free and language-platform Workers. Do not add Workers Routes permissions or account-wide Workers Editor. The selected-Worker Editor role can deploy those Workers without permission to create or delete them.
 

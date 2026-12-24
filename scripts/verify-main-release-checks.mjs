@@ -3,10 +3,13 @@ import { pathToFileURL } from 'node:url'
 
 export const REQUIRED_MAIN_WORKFLOWS = Object.freeze([
   'Actual single-lock workspace candidate',
-  'Product workspace acceptance',
   'Shared workspace CI',
   'Engineering continuity',
-  'Migration bootstrap',
+  'Migration bootstrap'
+])
+
+export const OPTIONAL_MAIN_WORKFLOWS = Object.freeze([
+  'Product workspace acceptance',
   'Imported IMGENGINE Free static acceptance'
 ])
 
@@ -20,7 +23,13 @@ export function verifyPassingMainRuns(sha, runs) {
   assert.match(sha, /^[a-f0-9]{40}$/)
   assert.ok(Array.isArray(runs))
   const selected = []
-  for (const name of REQUIRED_MAIN_WORKFLOWS) {
+  const names = [
+    ...REQUIRED_MAIN_WORKFLOWS,
+    ...OPTIONAL_MAIN_WORKFLOWS.filter(name => runs.some(run =>
+      run.name === name && run.event === 'push' && run.head_branch === 'main' && run.head_sha === sha
+    ))
+  ]
+  for (const name of names) {
     const matching = runs
       .filter(run => run.name === name && run.event === 'push' && run.head_branch === 'main' && run.head_sha === sha)
       .sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
