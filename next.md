@@ -8,11 +8,11 @@ Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WO
 
 See [IMGENGINE editing and growth](docs/engineering/IMGENGINE-EDITING-AND-GROWTH.md) for touch and mouse editing, exact fields, browser tests, search readiness and the future advertising decision.
 
-Review [Gallery and Compact](docs/engineering/SHARED-WORKSPACE.md), test both product round trips and plan the independently verified production integration.
+Review [Gallery and Compact](docs/engineering/SHARED-WORKSPACE.md), complete the release workflow PR, and finish issue #88 owner evidence before using the [manual one-site-at-a-time Cloudflare release](docs/engineering/TWO-SITE-CLOUDFLARE-RELEASE.md). Keep the two origins independent.
 
 ## IMGENGINE Free · Shop tools and release
 
-Track [P0 through P3](docs/engineering/IMGENGINE-FREE-RELEASE.md#7-next-milestones) and the [handoff](docs/engineering/handoff/imgengine-free-release.json). Check release reproducibility, measured prints and the new customer flow before changing phone memory limits. Current gate: [exact-main run 50787687334](https://github.com/Rofikali/product-platform/actions/runs/50787687334) failed twice at the Firefox photo-sheet movement assertion. The test now waits for the same coordinate threshold; verify the PR and merged-main checks before release.
+Track [P0 through P3](docs/engineering/IMGENGINE-FREE-RELEASE.md#7-next-milestones) and the [handoff](docs/engineering/handoff/imgengine-free-release.json). The Firefox placement wait fix merged in #287 at 6f43e4f1; the exact-main candidate and product acceptance passed ([candidate](https://github.com/Rofikali/product-platform/actions/runs/51340973169), [product acceptance](https://github.com/Rofikali/product-platform/actions/runs/51340973154)). Continue with the shared two-site release PR and exact public readback.
 
 ## Language Platform · active milestone registry
 

@@ -38,6 +38,8 @@ The last builder argument puts Home at the image site's root and image tools at 
 
 ## Cloudflare release and rollback
 
+For the shared Home update, use the [manual two-site Cloudflare workflow](TWO-SITE-CLOUDFLARE-RELEASE.md). It updates one existing Worker per dispatch and refuses to run until issue #88 is closed after the required owner and rights review.
+
 Verify the current owner approval, target names, Workers Free plan, previous versions, recovered bytes, new checks and review scope. Preserve existing assets-only settings and account controls. Deploy the contents of the image directory first, including nested assets and _headers. Verify Home and all tool routes, the writing link, a direct cold load of /photo-sheet/, 404 and response headers. Then deploy only the contents of the writing directory. Verify writing, return Home, offline registration, a v34 upgrade on a fresh test profile, a clean profile, TXT export and the print view. Old tabs may need to be closed after saving drafts. Compare served bytes, redirects and headers to the inventory. Keep a private record with commit, inventories, checks, exceptions, physical-test status, deployment IDs and times.
 
 Stop on mismatch. Never create another Worker or remove history for an update. Restore only an affected site with approval for its exact known-good version. If the new offline cache has already activated, provide a reviewed forward cache generation for recovery and test it. Never clear a customer's browser storage. See [Cloudflare headers](https://developers.cloudflare.com/workers/static-assets/headers/) and [rollback guidance](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/).

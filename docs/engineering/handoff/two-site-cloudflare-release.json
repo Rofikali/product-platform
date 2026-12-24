@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "two-site-cloudflare-release",
+  "date": "2026-12-24",
+  "status": "workflow-prepared-not-deployed",
+  "sourceBase": "6f43e4f1f68ccc3091b077584eb963d6d221f703",
+  "scope": {
+    "workers": [
+      "imgengine-free",
+      "language-platform"
+    ],
+    "origins": [
+      "https://imgengine-free.alirofikr.workers.dev/",
+      "https://language-platform.alirofikr.workers.dev/"
+    ],
+    "designPlatform": false,
+    "portal": false,
+    "newWorkers": false,
+    "releaseTags": false
+  },
+  "implementation": {
+    "trigger": "manual workflow_dispatch from current main only; one selected Worker per dispatch",
+    "build": "rebuild unified products, then build and browser-check the shared two-site package",
+    "uploadOrder": [
+      "imgengine-free",
+      "language-platform"
+    ],
+    "liveReadback": "exact public asset bytes, routes and security headers",
+    "languageOfflineGeneration": "v35",
+    "wrangler": "4.177.0",
+    "tokenScope": "Individual Workers Editor scoped to the two existing Workers only"
+  },
+  "verified": {
+    "mainCommit": "6f43e4f1f68ccc3091b077584eb963d6d221f703",
+    "mainWorkflows": [
+      51340973169,
+      51340973154,
+      51340973142,
+      51340973022,
+      51340973069,
+      51340973316
+    ],
+    "dockerReleaseControlTests": "7 passed",
+    "actionlint": "1.7.12 passed",
+    "publicationGate": "workflow fails closed unless issue 88 is closed; observed open on 2026-12-24"
+  },
+  "notVerified": [
+    "Fresh two-site package build from the workflow branch",
+    "Cloudflare account API access and existing Worker settings",
+    "Live deployment and public byte readback",
+    "Issue #88 release evidence and exact deployment authorization; issue was open on 2026-12-24"
+  ],
+  "next": [
+    "Complete review and exact-head CI for the workflow PR",
+    "Merge only after required review and checks",
+    "Complete the private evidence and exact deployment approval required by issue #88, then close it",
+    "Add Cloudflare account ID and a narrowly scoped token to the GitHub cloudflare-production environment; require owner review",
+    "Dispatch one selected Worker at a time from current main and retain private deployment evidence"
+  ],
+  "publicationStatus": "not-deployed",
+  "credentialsInGit": false
+}

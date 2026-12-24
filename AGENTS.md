@@ -8,7 +8,7 @@ Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WO
 
 See [IMGENGINE editing and growth](docs/engineering/IMGENGINE-EDITING-AND-GROWTH.md) for touch and mouse editing, exact fields, browser tests, search readiness and the future advertising decision.
 
-Build the [shared workspace review](docs/engineering/SHARED-WORKSPACE.md) in a separate empty directory. Keep the standalone releases, notices and offline integrity checks independent.
+Build the [shared workspace review](docs/engineering/SHARED-WORKSPACE.md) in a separate empty directory. Keep the standalone releases, notices and offline integrity checks independent. For the two existing Workers, use the [manual two-site Cloudflare release](docs/engineering/TWO-SITE-CLOUDFLARE-RELEASE.md); require exact-main checks, a closed issue #88 release gate, existing-target confirmation, v35 preservation and public byte readback.
 
 ## IMGENGINE Free · Shop tools and release
 
