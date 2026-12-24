@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { assertMainRef, REQUIRED_MAIN_WORKFLOWS, verifyPassingMainRuns, verifyPublicationGate } from '../scripts/verify-main-release-checks.mjs'
+import { assertMainRef, REQUIRED_MAIN_WORKFLOWS, OPTIONAL_MAIN_WORKFLOWS, verifyPassingMainRuns, verifyPublicationGate } from '../scripts/verify-main-release-checks.mjs'
 import { prepareWorkerConfigs, workerConfig, inspectWorker, RELEASE_PRODUCTS } from '../scripts/workspace-worker-release.mjs'
 
 const sha = '6f43e4f1f68ccc3091b077584eb963d6d221f703'
@@ -76,6 +76,29 @@ test('publication is blocked until issue 88 records the completed release gate',
   await assert.rejects(verifyPublicationGate({ repository: 'Rofikali/product-platform', token: 'x'.repeat(32) }, async () =>
     new Response(JSON.stringify({ number: 87, state: 'closed' }), { status: 200 })
   ), /different release gate/)
+})
+
+test('requires current core checks and validates optional product checks when emitted', () => {
+  assert.deepEqual(REQUIRED_MAIN_WORKFLOWS, [
+    'Actual single-lock workspace candidate',
+    'Shared workspace CI',
+    'Engineering continuity',
+    'Migration bootstrap'
+  ])
+  assert.deepEqual(OPTIONAL_MAIN_WORKFLOWS, [
+    'Product workspace acceptance',
+    'Imported IMGENGINE Free static acceptance'
+  ])
+  const core = REQUIRED_MAIN_WORKFLOWS.map((name, i) => ({
+    id: i + 1, name, event: 'push', head_branch: 'main', head_sha: sha, status: 'completed', conclusion: 'success'
+  }))
+  assert.equal(verifyPassingMainRuns(sha, core).length, 4)
+  const optional = {
+    id: 20, name: OPTIONAL_MAIN_WORKFLOWS[0], event: 'push', head_branch: 'main', head_sha: sha,
+    status: 'completed', conclusion: 'success'
+  }
+  assert.equal(verifyPassingMainRuns(sha, [...core, optional]).length, 5)
+  assert.throws(() => verifyPassingMainRuns(sha, [...core, { ...optional, conclusion: 'failure' }]), /failed/)
 })
 
 test('main workflow checks must be latest exact-main push successes', () => {

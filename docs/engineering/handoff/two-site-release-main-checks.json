@@ -1,0 +1,132 @@
+{
+  "id": "two-site-release-main-checks",
+  "date": "2026-12-24",
+  "status": "in-progress",
+  "scope": "Correct the manual two-site Cloudflare workflow exact-main CI gate for current main. No provider deployment.",
+  "baseline": "Product Platform main 1de45f37c3a3e3e50890f1b6ace12343c20d6546 after PR #288 merged.",
+  "objective": "Require four always-on exact-main push workflows and require product-specific acceptance workflows when emitted for the same commit.",
+  "changes": [
+    "Keep Actual single-lock workspace candidate, Shared workspace CI, Engineering continuity and Migration bootstrap mandatory.",
+    "Check Product workspace acceptance and Imported IMGENGINE Free static acceptance when either emits a push run for the exact main commit.",
+    "Update tests, release instructions and root guidance."
+  ],
+  "decisions": [
+    {
+      "decision": "Treat the two product-specific acceptance workflows as conditional checks.",
+      "reason": "The exact main commit after PR #288 emitted four always-on workflows. Missing conditional workflows must not block every release, but any emitted failure must block."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Exact main had four completed successful push workflows.",
+      "evidence": "Run IDs 51595867064, 51595867080, 51595867224 and 51595867525."
+    },
+    {
+      "status": "passed",
+      "claim": "Both existing worker.dev URLs returned HTTP 200 from Ubuntu Docker.",
+      "evidence": "Read-only GETs; no Cloudflare API credential or provider write."
+    },
+    {
+      "status": "passed",
+      "claim": "GitHub cloudflare-production environment has required reviewer, main-only branch policy and zero secrets.",
+      "evidence": "Read-only GitHub environment inspection."
+    },
+    {
+      "status": "pending",
+      "claim": "Follow-up PR checks and review.",
+      "evidence": "Exact-head CI and owner review must pass before merge."
+    },
+    {
+      "status": "pending",
+      "claim": "Issue #88 evidence and Cloudflare publication.",
+      "evidence": "Issue #88 open; environment has no Cloudflare secrets."
+    }
+  ],
+  "risks": [
+    "Release remains blocked until issue #88 records owner, rights, account, exact artifact and deployment evidence.",
+    "No Cloudflare account ID or API token is configured.",
+    "HTTP 200 does not verify billing, Worker configuration, deployed asset parity or owner acceptance."
+  ],
+  "rollback": "No Worker changed. GitHub environment settings are reversible; no Cloudflare rollback is needed.",
+  "next": [
+    {
+      "task": "Review follow-up PR and confirm exact-head CI passes.",
+      "status": "pending",
+      "owner": "Repository owner",
+      "acceptance": "PR approved and all applicable checks pass."
+    },
+    {
+      "task": "Complete issue #88 evidence and exact deployment authorization.",
+      "status": "blocked",
+      "owner": "Owner and rights reviewer",
+      "acceptance": "Issue #88 closed after required evidence is recorded."
+    },
+    {
+      "task": "Add CLOUDFLARE_ACCOUNT_ID and narrowly scoped CLOUDFLARE_API_TOKEN as environment secrets.",
+      "status": "blocked",
+      "owner": "Owner",
+      "acceptance": "Set in GitHub; never shared in chat or committed."
+    },
+    {
+      "task": "Dispatch IMGENGINE Free, verify it, then dispatch Language Platform.",
+      "status": "blocked",
+      "owner": "Release operator",
+      "acceptance": "Both independent Workers pass preflight and exact byte/header readback."
+    }
+  ],
+  "publicationStatus": "not-deployed",
+  "credentialsInGit": false,
+  "implementation": {
+    "workflow": ".github/workflows/two-site-cloudflare-release.yml",
+    "coreExactMainWorkflows": [
+      "Actual single-lock workspace candidate",
+      "Shared workspace CI",
+      "Engineering continuity",
+      "Migration bootstrap"
+    ],
+    "conditionalExactMainWorkflows": [
+      "Product workspace acceptance",
+      "Imported IMGENGINE Free static acceptance"
+    ],
+    "cloudflareEnvironment": "cloudflare-production; required reviewer; main only; no secrets",
+    "uploadOrder": [
+      "imgengine-free",
+      "language-platform"
+    ],
+    "languageOfflineGeneration": "v35"
+  },
+  "verified": {
+    "mainCommit": "1de45f37c3a3e3e50890f1b6ace12343c20d6546",
+    "mainWorkflows": [
+      {
+        "name": "Engineering continuity",
+        "runId": 51595867064,
+        "conclusion": "success"
+      },
+      {
+        "name": "Migration bootstrap",
+        "runId": 51595867080,
+        "conclusion": "success"
+      },
+      {
+        "name": "Shared workspace CI",
+        "runId": 51595867224,
+        "conclusion": "success"
+      },
+      {
+        "name": "Actual single-lock workspace candidate",
+        "runId": 51595867525,
+        "conclusion": "success"
+      }
+    ],
+    "publicationGate": "issue 88 open",
+    "cloudflareEnvironment": "configured; required reviewer; main only; zero secrets"
+  },
+  "notVerified": [
+    "Follow-up PR exact-head checks and review",
+    "Issue #88 owner/right evidence",
+    "Cloudflare API target settings or billing",
+    "Cloudflare deployment and byte/header readback"
+  ]
+}

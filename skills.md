@@ -8,7 +8,7 @@ Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WO
 
 See [IMGENGINE editing and growth](docs/engineering/IMGENGINE-EDITING-AND-GROWTH.md) for touch and mouse editing, exact fields, browser tests, search readiness and the future advertising decision.
 
-Follow the [workspace guide](docs/engineering/SHARED-WORKSPACE.md) for the shared HTML and CSS, review assembly, tool routing, phone checks and browser verification. For production, use the [manual two-site Cloudflare workflow](docs/engineering/TWO-SITE-CLOUDFLARE-RELEASE.md), require a closed issue #88, verify exact-main checks, preserve independent origins and v35, and compare every live asset and header.
+Follow the [workspace guide](docs/engineering/SHARED-WORKSPACE.md) for the shared HTML and CSS, review assembly, tool routing, phone checks and browser verification. For production, use the [manual two-site Cloudflare workflow](docs/engineering/TWO-SITE-CLOUDFLARE-RELEASE.md), require a closed issue #88, verify the four always-on exact-main checks plus any emitted product acceptance runs, preserve independent origins and v35, and compare every live asset and header.
 
 ## IMGENGINE Free · Shop tools and release
 
