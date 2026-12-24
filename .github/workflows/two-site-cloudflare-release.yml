@@ -1,0 +1,109 @@
+name: Two-site Cloudflare release
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: One existing Worker to update in this dispatch
+        required: true
+        default: imgengine-free
+        type: choice
+        options:
+          - imgengine-free
+          - language-platform
+permissions:
+  actions: read
+  contents: read
+  issues: read
+concurrency:
+  group: cloudflare-two-site-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: cloudflare-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Verify current main, exact checks and closed issue 88 release gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-main-release-checks.mjs
+      - name: Install pinned pnpm and frozen workspace dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund pnpm@12.26.0
+          echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
+          test "$("$RUNNER_TEMP/pnpm-tool/node_modules/.bin/pnpm" --version)" = 12.26.0
+          "$RUNNER_TEMP/pnpm-tool/node_modules/.bin/pnpm" install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
+      - name: Install pinned static build prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core
+      - name: Build and verify the exact main product sources
+        run: |
+          node scripts/actual-unified-workspace.mjs --export-products
+          node scripts/unified-product-export.mjs
+      - name: Build and browser-check the two-site shared workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/dist/workspace-release"
+          test ! -e "$out"
+          node scripts/build-workspace-release.mjs "$GITHUB_WORKSPACE/dist/unified-products/imgengine-free/public" "$out" alirofikr /
+          node scripts/check-workspace-release.mjs "$out" alirofikr
+          node scripts/workspace-worker-release.mjs prepare "$out"
+      - name: Prepare isolated Wrangler tool directory
+        run: mkdir -p "$RUNNER_TEMP/product-platform-wrangler"
+      - name: Confirm existing IMGENGINE Free target
+        if: inputs.site == 'imgengine-free'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/workspace-worker-release.mjs inspect imgengine-free
+      - name: Confirm existing Language Platform target
+        if: inputs.site == 'language-platform'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/workspace-worker-release.mjs inspect language-platform
+      - name: Deploy IMGENGINE Free
+        if: inputs.site == 'imgengine-free'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
+          wranglerVersion: '4.177.0'
+          workingDirectory: ${{ runner.temp }}/product-platform-wrangler
+          command: deploy --config ${{ github.workspace }}/dist/workspace-release/workers-imgengine-free.json
+      - name: Verify IMGENGINE Free live bytes and headers
+        if: inputs.site == 'imgengine-free'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/workspace-worker-release.mjs verify "$GITHUB_WORKSPACE/dist/workspace-release" imgengine-free
+      - name: Deploy Language Platform
+        if: inputs.site == 'language-platform'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
+          wranglerVersion: '4.177.0'
+          workingDirectory: ${{ runner.temp }}/product-platform-wrangler
+          command: deploy --config ${{ github.workspace }}/dist/workspace-release/workers-language-platform.json
+      - name: Verify Language Platform live bytes and headers
+        if: inputs.site == 'language-platform'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/workspace-worker-release.mjs verify "$GITHUB_WORKSPACE/dist/workspace-release" language-platform

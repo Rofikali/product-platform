@@ -1,0 +1,117 @@
+{
+  "id": "two-site-cloudflare-release",
+  "date": "2026-12-24",
+  "status": "in-progress",
+  "scope": "Manual Cloudflare updates for the existing IMGENGINE Free and Language Platform workers, one worker per dispatch; no Design Platform, portal, new Worker, or release tag.",
+  "baseline": "Product Platform main 6f43e4f1f68ccc3091b077584eb963d6d221f703; six exact-main workflows passed with run IDs 51340973169, 51340973154, 51340973142, 51340973022, 51340973069 and 51340973316.",
+  "objective": "Provide a GitHub-hosted manual release workflow that rebuilds the shared two-site candidate, protects the independent origins, checks the existing Worker and verifies deployed bytes and headers.",
+  "changes": [
+    "Add one-worker-per-dispatch Cloudflare release workflow using pinned GitHub Actions and Wrangler.",
+    "Add exact-main and issue #88 closed-state guards.",
+    "Add asset inventory verification, existing Worker preflight and live public byte/header readback.",
+    "Document the GitHub environment, scoped token and owner review sequence."
+  ],
+  "decisions": [
+    {
+      "decision": "Update one selected Worker per dispatch and verify it before starting the other site.",
+      "reason": "The two origins are independent and Cloudflare updates are not atomic."
+    },
+    {
+      "decision": "Require issue #88 closed before the workflow can use Cloudflare credentials.",
+      "reason": "The active repository release gate still records owner, rights, account and exact-deployment evidence as pending."
+    },
+    {
+      "decision": "Scope the token to Individual Workers Editor for only the two existing Workers.",
+      "reason": "The workflow needs deployment access without account-wide Worker or route administration."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Docker Ubuntu 24.04 release-control tests, Node syntax checks, actionlint and handoff JSON validation pass.",
+      "evidence": "7 tests passed; actionlint 1.7.12 passed for both changed workflow files; git diff checks passed."
+    },
+    {
+      "status": "failed",
+      "claim": "Initial exact-head documentation check rejected the new handoff schema.",
+      "evidence": "PR #288 workflow run 51565691868, job 159371645151; fixed by converting the record to the required structured schema."
+    },
+    {
+      "status": "pending",
+      "claim": "Corrected exact-head PR CI and required review.",
+      "evidence": "PR #288; rerun starts after the structured handoff fix is pushed."
+    },
+    {
+      "status": "pending",
+      "claim": "Issue #88 owner and rights evidence, account review, exact artifact approval and actual Cloudflare deployment.",
+      "evidence": "Issue #88 was open at this observation. No Cloudflare API request or deployment was made."
+    }
+  ],
+  "risks": [
+    "Issue #88 remains open and publication is blocked until the owner records the required evidence and exact deployment authorization.",
+    "No Cloudflare account ID or API token is present in GitHub environment secrets.",
+    "The fresh workflow build and live Cloudflare byte readback have not run.",
+    "A later single-site deployment can still require an explicitly reviewed rollback if its live readback fails."
+  ],
+  "rollback": "No deployment occurred. For a later failed existing-Worker update, stop, retain the previous Worker version and use the product-specific recovery guide only after separate exact-version approval.",
+  "next": [
+    {
+      "task": "Push the structured handoff fix and rerun PR checks.",
+      "status": "pending",
+      "owner": "Product Platform engineer",
+      "acceptance": "All exact-head checks pass and the PR receives required review."
+    },
+    {
+      "task": "Complete and record the private release evidence and exact deployment authorization under issue #88.",
+      "status": "blocked",
+      "owner": "Owner and rights reviewer",
+      "acceptance": "Issue #88 is closed after its required evidence and two-site scope are recorded."
+    },
+    {
+      "task": "Configure the protected GitHub environment after the release gate is complete.",
+      "status": "pending",
+      "owner": "Owner",
+      "acceptance": "cloudflare-production has a required reviewer, account ID secret and a token scoped to the two existing Workers."
+    },
+    {
+      "task": "Dispatch one Worker at a time from current main and retain private deployment evidence.",
+      "status": "blocked",
+      "owner": "Release operator",
+      "acceptance": "Each selected Worker passes its exact-main checks, target preflight and public byte/header readback."
+    }
+  ],
+  "publicationStatus": "not-deployed",
+  "credentialsInGit": false,
+  "implementation": {
+    "trigger": "manual workflow_dispatch from current main only; one selected Worker per dispatch",
+    "build": "rebuild unified products, then build and browser-check the shared two-site package",
+    "uploadOrder": [
+      "imgengine-free",
+      "language-platform"
+    ],
+    "liveReadback": "exact public asset bytes, routes and security headers",
+    "languageOfflineGeneration": "v35",
+    "wrangler": "4.177.0",
+    "tokenScope": "Individual Workers Editor scoped to the two existing Workers only"
+  },
+  "verified": {
+    "mainCommit": "6f43e4f1f68ccc3091b077584eb963d6d221f703",
+    "mainWorkflows": [
+      51340973169,
+      51340973154,
+      51340973142,
+      51340973022,
+      51340973069,
+      51340973316
+    ],
+    "dockerReleaseControlTests": "7 passed",
+    "actionlint": "1.7.12 passed",
+    "publicationGate": "workflow fails closed unless issue 88 is closed; observed open on 2026-12-24"
+  },
+  "notVerified": [
+    "Fresh two-site package build from the workflow branch",
+    "Cloudflare account API access and existing Worker settings",
+    "Live deployment and public byte readback",
+    "Issue #88 release evidence and exact deployment authorization; issue was open on 2026-12-24"
+  ]
+}
