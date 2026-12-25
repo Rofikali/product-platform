@@ -51,13 +51,23 @@
     },
     {
       "status": "unavailable",
-      "claim": "The product acceptance runner did not finish the DOCX office conversion check because bundled LibreOffice crashed at its initial --version call with DeploymentException.",
-      "evidence": "Local Docker acceptance output; the DOCX office round trip has not been verified."
+      "claim": "The local Docker helper did not finish DOCX office conversion because bundled LibreOffice crashed on its initial --version call; separate exact-head GitHub Language acceptance subsequently passed Office prerequisites, historical snapshot acceptance, and actual candidate export verification.",
+      "evidence": "Local Docker acceptance output; exact-head CI job https://github.com/Rofikali/product-platform/actions/runs/51802264757/job/160148048255."
+    },
+    {
+      "status": "passed",
+      "claim": "The complete exact-head PR check set passed for source commit bbc66aadd7369cbda0eb496a4431c3b5a672ef6a, including product matrix, candidate, frozen replay, dictation, documentation, scope, shared-workspace, and verify jobs.",
+      "evidence": "GitHub PR #290 runs: product https://github.com/Rofikali/product-platform/actions/runs/51802264757 ; candidate and Firefox/WebKit/mobile frozen replay https://github.com/Rofikali/product-platform/actions/runs/51802264713 ; dictation https://github.com/Rofikali/product-platform/actions/runs/51802264736 ; documentation https://github.com/Rofikali/product-platform/actions/runs/51802264781 ; shared workspace https://github.com/Rofikali/product-platform/actions/runs/51802264755 ; verify https://github.com/Rofikali/product-platform/actions/runs/51802264825 ."
+    },
+    {
+      "status": "passed",
+      "claim": "The exact-head Language CI job passed its browser and Office prerequisites, historical snapshot acceptance, and actual candidate export verification.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/51802264757/job/160148048255"
     },
     {
       "status": "pending",
-      "claim": "Exact PR checks, review, integrated-main checks, and owner device review.",
-      "evidence": "Not yet available."
+      "claim": "Required PR review and owner device review remain; integrated-main checks can only be observed after an approved merge.",
+      "evidence": "PR #290 is open; no merge or publication has occurred."
     }
   ],
   "risks": [
@@ -67,16 +77,16 @@
   ],
   "next": [
     {
-      "task": "Run and review exact PR checks, including the current Language browser matrix.",
+      "task": "Obtain required PR review, then verify the approved merge and exact integrated-main checks.",
       "status": "pending",
       "owner": "Maintainer",
-      "acceptance": "All applicable PR workflows pass against the exact head and required review is recorded."
+      "acceptance": "PR #290 review is recorded; after merge, the exact main push checks pass and the full commit SHA is recorded."
     },
     {
       "task": "Verify the DOCX office smoke in a healthy matching CI environment.",
-      "status": "pending",
+      "status": "completed",
       "owner": "Maintainer",
-      "acceptance": "The existing LibreOffice text and PDF round-trip assertions pass without modifying the product test."
+      "acceptance": "Exact-head GitHub Language CI passed its Office prerequisites, historical snapshot acceptance, and actual candidate export verification: https://github.com/Rofikali/product-platform/actions/runs/51802264757/job/160148048255"
     },
     {
       "task": "Review the bilingual workspace and customer handover on a shared computer and narrow phone.",
