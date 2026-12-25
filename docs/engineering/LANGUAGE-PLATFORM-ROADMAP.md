@@ -195,6 +195,21 @@ Each pair of links opens the corresponding GitHub Actions jobs. For each change,
 
 In the first A4 run, normal paragraphs incorrectly occupied a full page. The fix separates the height of a sheet from the height of each paragraph. The regression checks seven short paragraphs on one page, a manual break across two printed pages and a long paragraph that continues without losing text. The three browser engines also reopened an editable file and cleared the customer session. LibreOffice opened a structured two-page DOCX with a table and running labels. Physical print, Word and independent Assamese review remain open.
 
+## Writing workspace UX candidate · 2026-12-25
+
+The current candidate reduces the work needed to understand where to start and how to keep or hand off a document.
+
+- Put the Assamese editor first, make it wider on desktop, and provide more writing room while retaining a responsive, resizable textarea.
+- Keep interface language and typing language distinct. Keep Roman suggestions beside keyboard selection.
+- Provide six shortcuts: Editor, Character keys, Roman tools, Offline tools, Formatting and A4 preview, and Templates. Keep the original four shortcuts in their existing navigation landmark and place the two new document shortcuts in a second landmark; this preserves the pinned historical browser suite.
+- Move the no-autosave and current handover state next to the editable document. The source remains a single plain textarea; text, dictionary drafts, and history are not automatically persisted.
+- Group undo/redo, copy/download/print, and file-open actions. Visually separate Clear and Finish customer, while retaining confirmation and the existing reset behavior.
+- Add a visible-on-focus skip link, descriptive landmarks, bilingual group names, and responsive action groups. Existing focus rings, forced-colors behavior, native controls, and the independent product brand remain in place.
+
+The candidate keeps the 18-file static registry and 15-path offline contract. It advances the Language writing shell from v34 to v36, leaving v35 for the shared release. The integrity manifest is regenerated from the final assets. Local evidence: all 94 Language tests and HTTP smoke passed; pinned Chromium and offline-update acceptance passed; current writing, guided writing, phonetic word, and page-layout browser journeys passed in Chromium, Firefox, and WebKit. The local product acceptance stopped at the DOCX office check because the bundled LibreOffice crashed during its initial --version call; the office round trip is not claimed as passed. Exact PR checks and review remain pending. No public Worker update, tag, merge, or deployment is implied.
+
+Next review: verify the PR and integrated main checks, run office conversion in a healthy matching CI environment, and ask the owner to review the visible English/Assamese hierarchy on a shared device and a narrow phone. Keep this source UX review separate from publication under #88.
+
 ## Trial, cost and stop conditions
 
 Use five independent writers with fictional data. Ask them to write a leave application containing an English email, prepare a two-page notice or meeting record, and export an offline letter with a custom dictionary. Run a second customer session on the same device. Check ctrl/command undo and redo, regular Clear, the personal dictionary, file fields, reopening online and offline, and the print dialog. Compare the printed result and exported text for ৰ, ৱ, ক্ষ, জ্ঞ, vowel signs, numbers and line breaks.

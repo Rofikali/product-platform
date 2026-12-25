@@ -24,6 +24,10 @@ For [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-
 
 [Use the LP-01 to LP-15 guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) for dictionary format, review, preview, CI, offline updates and rollback. Test synthetic bilingual input, caret/selection changes, IME, protected spans, dictionary edits, undo boundaries and export limits. Measure real language quality separately from regression fixtures. Distinguish the unified current build from the historical toolchain diagnostic. [Handoff](docs/engineering/handoff/language-writing-safety.json).
 
+### Workspace UX review · 2026-12-25
+
+Check the [writing workspace UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json): editor-first hierarchy; six valid task shortcuts across two nav landmarks; an honest no-autosave status immediately below the editor; separate editing, export, and shared-device handover actions; visible keyboard focus; 320/390 px layout; and light/dark contrast. Verify current writing, guided, phonetic, and page-layout journeys in Chromium, Firefox, and WebKit. Preserve the pinned original browser suite and the 18-file/15-path package. v36 is the candidate writing cache; v35 stays reserved. Browser checks are not physical-device, language-quality, or full accessibility certification. Publication remains separate.
+
 Follow the [guided writing checks](docs/engineering/handoff/language-guided-documents.json). Exercise all four forms in both output languages. Check the three guided browser markers, missing fields, selection replacement, undo, stale preview rejection, bilingual controls and reset. Keep the original Chromium offline and Office evidence.
 
 For the [word builder](docs/engineering/handoff/language-phonetic-word.json), verify independent and dependent vowels, uppercase distinctions, incomplete joins and the dictionary precedence example. Check LANGUAGE_PHONETIC_WORD_PASS for three browser engines.

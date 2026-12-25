@@ -1,0 +1,100 @@
+{
+  "id": "language-writing-workspace-ux",
+  "date": "2026-12-25",
+  "status": "in-progress",
+  "scope": "Language Platform writing workspace UX; existing standalone static writing product only",
+  "baseline": "24fe64b74893fc578dc74ce9f714e3dff78bcd3c",
+  "branch": "ux/language-writing-workspace-20261225",
+  "objective": "Make the Assamese-first writing workflow easier to start, navigate, export, and hand over on shared devices while preserving browser-local behavior.",
+  "changes": [
+    "Expanded the editor workspace and writing area, grouped the keyboard locale and Roman suggestion options, and added a skip-to-writing link.",
+    "Added direct Format and print and Templates shortcuts in a separate navigation landmark while retaining the pinned four-link navigation.",
+    "Moved the truthful no-autosave status beside the editable text and grouped editing, exports, and session handover actions.",
+    "Separated Clear and Finish customer visually without changing their confirmation, undo, or customer reset behavior.",
+    "Advanced the offline shell from v34 to v36 and regenerated the integrity manifest; v35 remains reserved for the shared release.",
+    "Added current browser assertions for shortcut targets, navigation grouping, action grouping, session handover, and no-autosave visibility."
+  ],
+  "decisions": [
+    {
+      "decision": "Retain one editable plain textarea and do not introduce autosave, accounts, remote inference, external fonts, or runtime dependencies.",
+      "reason": "The product remains browser-local and safe for a shared computer, with an explicit export under customer control."
+    },
+    {
+      "decision": "Keep the original four shortcut links in their existing navigation landmark and add two document shortcuts in a second landmark.",
+      "reason": "The pinned historical browser suite is immutable and expects the existing four-link contract; the current browser suite checks all six destinations."
+    },
+    {
+      "decision": "Use cache v36 for this writing candidate.",
+      "reason": "v35 is reserved for the existing shared release, and writing cache generations must increase monotonically."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "All 94 Language Platform Node tests passed in the Ubuntu Docker workspace on Node 24.23.0.",
+      "evidence": "Local container run: cd apps/language-platform && node --test tests/*.test.js."
+    },
+    {
+      "status": "passed",
+      "claim": "Language Platform HTTP smoke passed, including asset allowlist, headers, denied routes, and request framing.",
+      "evidence": "Local container run: node infra/http-smoke.mjs."
+    },
+    {
+      "status": "passed",
+      "claim": "Current writing, guided writing, phonetic word, and page-layout journeys passed on Chromium, Firefox, and WebKit using the repository’s Playwright 1.65.2 browser set.",
+      "evidence": "Local Docker run of tests/product-acceptance/language-current.mjs against the static Language Platform preview."
+    },
+    {
+      "status": "passed",
+      "claim": "Pinned Chromium browser smoke and offline update smoke passed; the four-link historical navigation contract remains unchanged.",
+      "evidence": "Local Docker run of node scripts/product-workspace.mjs accept language-platform with the installed Chrome-for-Testing executable."
+    },
+    {
+      "status": "unavailable",
+      "claim": "The local Docker helper did not finish DOCX office conversion because bundled LibreOffice crashed on its initial --version call; separate exact-head GitHub Language acceptance subsequently passed Office prerequisites, historical snapshot acceptance, and actual candidate export verification.",
+      "evidence": "Local Docker acceptance output; exact-head CI job https://github.com/Rofikali/product-platform/actions/runs/51802264757/job/160148048255."
+    },
+    {
+      "status": "passed",
+      "claim": "The complete exact-head PR check set passed for source commit bbc66aadd7369cbda0eb496a4431c3b5a672ef6a, including product matrix, candidate, frozen replay, dictation, documentation, scope, shared-workspace, and verify jobs.",
+      "evidence": "GitHub PR #290 runs: product https://github.com/Rofikali/product-platform/actions/runs/51802264757 ; candidate and Firefox/WebKit/mobile frozen replay https://github.com/Rofikali/product-platform/actions/runs/51802264713 ; dictation https://github.com/Rofikali/product-platform/actions/runs/51802264736 ; documentation https://github.com/Rofikali/product-platform/actions/runs/51802264781 ; shared workspace https://github.com/Rofikali/product-platform/actions/runs/51802264755 ; verify https://github.com/Rofikali/product-platform/actions/runs/51802264825 ."
+    },
+    {
+      "status": "passed",
+      "claim": "The exact-head Language CI job passed its browser and Office prerequisites, historical snapshot acceptance, and actual candidate export verification.",
+      "evidence": "https://github.com/Rofikali/product-platform/actions/runs/51802264757/job/160148048255"
+    },
+    {
+      "status": "pending",
+      "claim": "Required PR review and owner device review remain; integrated-main checks can only be observed after an approved merge.",
+      "evidence": "PR #290 is open; no merge or publication has occurred."
+    }
+  ],
+  "risks": [
+    "English and Assamese visual copy and action prominence need owner review on a shared device and narrow phone.",
+    "No physical-device, screen-reader, independent Assamese language-quality, Microsoft Word, or print certification is claimed.",
+    "The existing deployed Worker remains unchanged; this candidate is not a public release."
+  ],
+  "next": [
+    {
+      "task": "Obtain required PR review, then verify the approved merge and exact integrated-main checks.",
+      "status": "pending",
+      "owner": "Maintainer",
+      "acceptance": "PR #290 review is recorded; after merge, the exact main push checks pass and the full commit SHA is recorded."
+    },
+    {
+      "task": "Verify the DOCX office smoke in a healthy matching CI environment.",
+      "status": "completed",
+      "owner": "Maintainer",
+      "acceptance": "Exact-head GitHub Language CI passed its Office prerequisites, historical snapshot acceptance, and actual candidate export verification: https://github.com/Rofikali/product-platform/actions/runs/51802264757/job/160148048255"
+    },
+    {
+      "task": "Review the bilingual workspace and customer handover on a shared computer and narrow phone.",
+      "status": "pending",
+      "owner": "Product owner and testers",
+      "acceptance": "Review visual hierarchy, keyboard focus, export comprehension, and customer reset with synthetic text."
+    }
+  ],
+  "release_authorized": false,
+  "rollback": "For a reviewed source rollback, restore the desired public behavior on a new change, select an unused generation higher than v36, regenerate integrity and rerun acceptance. Provider rollback and publication remain separately authorized actions."
+}

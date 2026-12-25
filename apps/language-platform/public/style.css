@@ -107,3 +107,25 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
  #print-document .lp-sheet{page:lpA4;break-after:page;break-inside:avoid}
  #print-document .lp-sheet:last-child{break-after:auto}
 }
+
+/* Writing workspace refresh: primary editor, clear exports, separate handover. */
+:root{--workspace-accent:#0b6b56;--workspace-accent-strong:#075440;--workspace-soft:#e7f4ee;--workspace-warn:#fff4dc;--workspace-warn-border:#8a4b00;--workspace-danger:#a42332}
+@media(prefers-color-scheme:dark){:root{--workspace-accent:#56d6ac;--workspace-accent-strong:#075440;--workspace-soft:#183b31;--workspace-warn:#3d2d16;--workspace-warn-border:#f4bd62;--workspace-danger:#8b1e2a}}
+.skip-link{position:absolute;z-index:10;top:8px;left:8px;transform:translateY(-160%);padding:10px 14px;border:2px solid currentColor;border-radius:8px;background:#fff;color:#10251f;font-weight:700}.skip-link:focus{transform:translateY(0)}
+main{max-width:1120px}header{padding-top:8px}header>p:not(.eyebrow){max-width:58rem}.eyebrow{margin-bottom:8px}
+.workspace-links,.workspace-extras{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:10px}.workspace-links a,.workspace-extras a{background:var(--workspace-soft);text-decoration:none;font-weight:650}.workspace-links a:hover,.workspace-extras a:hover{background:var(--control-hover);text-decoration:underline}
+.writing-workspace{padding:clamp(16px,3vw,30px)}.workspace-description{max-width:62ch;margin:0 0 16px;color:#435c50}@media(prefers-color-scheme:dark){.workspace-description{color:#c1d4ca}}
+.editor-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));align-items:end;gap:4px 22px;margin:8px 0}.editor-options>.editor-option{min-width:0}.editor-option select{width:100%;max-width:20rem}#language{min-width:min(100%,13rem)}
+#editor{min-height:clamp(260px,36vh,430px);padding:16px;font-size:1.25rem;line-height:1.7;border-radius:10px}
+.save-state{min-height:1.6em;margin:12px 0 4px;padding:9px 12px;border-inline-start:4px solid var(--workspace-accent);border-radius:4px;background:var(--workspace-soft);font-size:.95rem;font-weight:600}
+.editor-actions{display:grid;gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--control-border)}.action-groups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.action-group{display:flex;align-items:center;align-content:start;flex-wrap:wrap;gap:8px;min-width:0;padding:10px;border:1px solid var(--control-border);border-radius:10px}.action-group p{flex-basis:100%;margin:0;font-size:.88rem;color:#435c50}@media(prefers-color-scheme:dark){.action-group p{color:#c1d4ca}}
+.action-group label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0}.action-group input[type=file]{max-width:15rem;min-height:44px}
+#download-docx{background:var(--workspace-accent-strong);border-color:var(--workspace-accent-strong);color:#fff;font-weight:700}#download-docx:hover:not(:disabled){background:var(--workspace-accent);color:#fff}
+.document-count{justify-self:end;margin:0;font-size:.9rem;font-variant-numeric:tabular-nums}
+.session-actions{padding:12px 14px;border:1px solid var(--workspace-warn-border);border-radius:10px;background:var(--workspace-warn)}.session-actions h3{margin:0 0 4px;font-size:1rem}.session-actions p{max-width:78ch;margin:4px 0;font-size:.92rem}
+.button-caution{border-color:var(--workspace-warn-border)}.button-danger{border-color:var(--workspace-danger);background:var(--workspace-danger);color:#fff;font-weight:700}.button-danger:hover:not(:disabled){background:#7f1724;color:#fff}
+#history-status{margin:0}#finish-session{border-style:solid}
+@media(max-width:700px){main{padding:14px}.action-groups{grid-template-columns:minmax(0,1fr)}.document-count{justify-self:start}.action-group{padding:9px}.action-group label{width:100%}.action-group input[type=file]{max-width:100%}}
+@media(max-width:420px){#editor{min-height:230px;font-size:1.12rem;padding:12px}.workspace-links a,.workspace-extras a{flex:1 1 auto;justify-content:center}}
+@media(forced-colors:active){.save-state,.session-actions,.action-group,.workspace-links a{border:1px solid CanvasText}.button-danger,#download-docx{forced-color-adjust:auto}}
