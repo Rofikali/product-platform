@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 
 export async function checkLanguageWriting(page){
+ const sectionLinks=await page.locator('.workspace-links a, .workspace-extras a').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')));
+ assert.deepEqual(sectionLinks,['#editor','#keyboard-heading','#translit-heading','#offline-heading','#layout-tools','#templates']);
+ for(const target of sectionLinks)assert.equal(await page.locator(target).count(),1,'shortcut target '+target);
+ assert.equal(await page.locator('.action-group').count(),2,'edit and export controls stay grouped');
+ assert.equal(await page.locator('.session-actions[role="group"]').count(),1,'customer handover is separate');
+ assert.match(await page.textContent('#unsaved-status'),/autosave/i,'save behavior is clear beside the editor');
  const editor=page.locator('#editor'),mode=page.locator('#inline-mode');
  const choices=page.locator('#inline-choices button');
  const dirty=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));

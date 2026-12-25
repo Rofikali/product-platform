@@ -24,6 +24,10 @@ Run the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#sta
 
 [LP-01 to LP-15](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) and [current handoff](docs/engineering/handoff/language-writing-safety.json). Validate the PR and integrated main records for the editor changes, then collect independent Assamese vocabulary review and physical-device evidence using synthetic tasks. Keep the production decision separate under #88.
 
+### LP-16 · Writing workspace UX refresh · candidate 2026-12-25
+
+See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json), [roadmap](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md), and [release procedure](docs/engineering/LANGUAGE-WRITING-RELEASE.md). The editor-first hierarchy, direct document shortcuts, grouped export actions, and separated session handover are implemented on branch ux/language-writing-workspace-20261225. Local Language unit, HTTP, pinned Chromium, offline-update, and current Chromium/Firefox/WebKit journeys passed. Local DOCX office conversion remains unverified because the bundled LibreOffice process crashed on --version. Next: exact PR checks and review, resolve or independently verify that office prerequisite in CI, then evaluate real shared-device and phone use. No merge or publication has happened.
+
 Review the [guided document handoff](docs/engineering/handoff/language-guided-documents.json) and check all three current browser journeys. Complete remaining Assamese help and status coverage, obtain wording review, test real phones and printers, and continue the phonetic design from the registry.
 
 [Phonetic preview handoff](docs/engineering/handoff/language-phonetic-word.json) covers the initial one-word scheme. Review its vowel, conjunct and punctuation rules with fluent writers on real keyboards before extending it to continuous typing.

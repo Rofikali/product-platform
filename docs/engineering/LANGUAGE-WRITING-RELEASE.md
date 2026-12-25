@@ -38,6 +38,14 @@ The owner reported completing rights, privacy and physical-device checks and app
 
 The site is public to anyone with its address. `noindex, nofollow` requests search-engine exclusion and provides no access control. Keep all support notices and the microphone restriction in place. Keep account details, real origins, approval records, logs, archives, target receipts, customer files and credentials outside public Git and PR comments.
 
+### Writing workspace UX candidate · 2026-12-25
+
+Candidate source is based on Product Platform 24fe64b74893fc578dc74ce9f714e3dff78bcd3c, on branch ux/language-writing-workspace-20261225. It keeps the standalone Worker and its settings unchanged. The editor hierarchy, shortcuts, action groups, and handover cues changed under apps/language-platform/public/; the static inventory remains 18 files with 15 offline paths. Cache v36 is selected because v35 is reserved for the shared release. The generated integrity manifest matches v36.
+
+Local Docker evidence: 94 Language tests, HTTP smoke, the pinned Chromium browser smoke and offline-update smoke passed. Current writing, guided writing, phonetic word, and page-layout journeys passed in Chromium, Firefox, and WebKit. The acceptance runner then failed before its DOCX office conversion because the container’s bundled LibreOffice crashed on the initial --version command with DeploymentException; do not report the office round trip as passed. Exact PR CI and review remain pending. This is a source candidate only; it does not update Cloudflare, create a tag, authorize a release, or change issue #88.
+
+See the [workspace UX handoff](handoff/language-writing-workspace-ux.json) for decisions and follow-up.
+
 ## 1. Edit in Ubuntu
 
 Make changes in **Product Platform**. Preserve the historical import. On Windows 11 start Docker Desktop, start your Ubuntu 24.04 container and attach VS Code to the running container. Run Bash inside Ubuntu. Use the repository’s pinned toolchain (Node 24.23.0 and pnpm 12.26.0 at this baseline). Check the current workflow if the pins have moved. No Windows development install is required.
