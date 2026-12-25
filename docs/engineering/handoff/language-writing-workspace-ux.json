@@ -50,7 +50,7 @@
       "evidence": "Local Docker run of node scripts/product-workspace.mjs accept language-platform with the installed Chrome-for-Testing executable."
     },
     {
-      "status": "blocked",
+      "status": "unavailable",
       "claim": "The product acceptance runner did not finish the DOCX office conversion check because bundled LibreOffice crashed at its initial --version call with DeploymentException.",
       "evidence": "Local Docker acceptance output; the DOCX office round trip has not been verified."
     },
