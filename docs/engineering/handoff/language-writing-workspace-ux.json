@@ -136,6 +136,7 @@
       }
     ],
     "release_authorized": false,
-    "preview": "http://127.0.0.1:4173/"
+    "preview": "http://127.0.0.1:4173/",
+    "source_commit": "16909e35cdb12a9697803c212740b2b50878f94e"
   }
 }
