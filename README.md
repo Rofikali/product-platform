@@ -26,6 +26,10 @@ For Cloudflare preparation, use the [static site review](docs/engineering/LANGUA
 
 **Writing workspace UX candidate:** The editor now leads the page, typing options are grouped, common document sections have direct shortcuts, and copy/export actions are separated from customer handover. The one-tab, no-autosave model stays explicit. See the [UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json); source checks and publication status are recorded separately.
 
+### Voice-first Assamese dictation UX candidate · 2026-12-26
+
+The local speech edition now has a proposed **Load model → Speak → Review and insert** first screen, with the document beneath it and additional writing tools collapsed. Review the [candidate handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). In the Ubuntu Docker workspace, open `http://127.0.0.1:8091/` for voice and `http://127.0.0.1:4173/` for the writing comparison. This is local-only, not a Worker update. On Windows Chrome, Record requests the Windows microphone. Using a phone microphone requires opening an HTTPS speech page on the phone and allowing mic access; the local 127.0.0.1 preview cannot be reached from a phone. The public writing package remains unchanged. Monetization is only a future hypothesis until usage and willingness to pay are measured; no ads or payment code is included.
+
 Enable **Roman suggestions** to choose Assamese words in the editor. Use the separate phrase preview for longer text. Review contact details, export your work, then choose **Finish customer** before handing a shared computer to someone else. The experimental dictionary requires independent language review. The optional offline cache holds application assets. No automatic draft storage, accounts or network inference.
 
 Use **Guided documents** for school leave applications, business letters, public notices or SHG/VO meeting minutes. Change the interface language and document language independently. Fill the fields, preview the wording and insert it before export. [Guided writing handoff](docs/engineering/handoff/language-guided-documents.json).

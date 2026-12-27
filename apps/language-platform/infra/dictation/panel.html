@@ -1,40 +1,53 @@
-<section id="dictation" aria-labelledby="dictate-title" lang="en" data-phase="off">
-<div class="voice-meta"><span>অসমীয়া · as-IN</span><span data-as="নিজৰ ডিভাইচত">On this device</span></div>
-<h2 id="dictate-title" data-as="কথাৰ পৰা লিখনী">Assamese speech to text</h2>
-<p data-as="প্ৰথমে অসমীয়া মডেল সাজু কৰক। ৩০ ছেকেণ্ডলৈকে কওক বা WAV ফাইল এটা বাছক। পাঠ পৰীক্ষা কৰাৰ পিছতহে লিখনীত সুমুৱাওক।">Load the Assamese model. Speak for up to 30 seconds or choose a WAV file. Review the words before inserting them.</p>
+<section id="dictation" class="voice-workspace" aria-labelledby="dictate-title" lang="en" data-phase="off">
+<div class="voice-heading">
+<div>
+<p class="voice-kicker" data-as="অসমীয়া · আপোনাৰ ডিভাইচত">ASSAMESE · ON THIS DEVICE</p>
+<h2 id="dictate-title" data-as="অসমীয়াত কথা কওক">Speak Assamese</h2>
+<p data-as="কওক, খচৰা পৰীক্ষা কৰক, তাৰ পিছত লিখনীত সুমুৱাওক।">Speak, review the draft, then add it to your document.</p>
+</div>
+<p class="voice-privacy" data-as="আপোনাৰ অডিঅ’ এই ডিভাইচতে থাকে।">Your audio stays on this device.</p>
+</div>
+<ol class="voice-flow" aria-label="Dictation steps">
+<li><span class="voice-step-number">1</span><span><strong data-as="মডেল সাজু কৰক">Load model</strong><small data-as="মডেল ফাইল সাজু কৰক">Prepare the model files</small></span></li>
+<li><span class="voice-step-number">2</span><span><strong data-as="কথা কওক">Speak</strong><small data-as="ফোন বা কম্পিউটাৰৰ মাইকেৰে · ৩০ ছেকেণ্ডলৈকে">Phone or computer mic · up to 30 seconds</small></span></li>
+<li><span class="voice-step-number">3</span><span><strong data-as="পৰীক্ষা কৰি সুমুৱাওক">Review and insert</strong><small data-as="সুমুৱাৰ আগতে শুধৰাওক">Edit before adding</small></span></li>
+</ol>
 <div class="toolbar">
 <button type="button" class="voice-primary" id="speech-load" data-as="অসমীয়া মডেল সাজু কৰক">Load Assamese model</button>
-<button type="button" class="voice-primary" id="speech-start" data-as="ৰেকৰ্ড কৰক" hidden>Record</button>
+<button type="button" class="voice-primary" id="speech-start" data-as="এই ডিভাইচৰ মাইক ব্যৱহাৰ কৰক" hidden>Use this device's microphone</button>
 <button type="button" id="speech-stop" data-as="বন্ধ কৰি লিখনীলৈ আনক" hidden>Stop and transcribe</button>
 <button type="button" id="speech-cancel" data-as="বাতিল কৰক" hidden>Cancel</button>
 <output id="speech-time" aria-live="off"></output>
 </div>
-<div id="wave-input" hidden>
-<label for="speech-file" data-as="বা WAV ফাইল বাছক">Or choose a WAV file</label>
+<details id="wave-input" class="voice-alternative" hidden>
+<summary data-as="WAV ফাইলৰ পৰা লিখনী সাজক">Use a WAV file instead</summary>
+<label for="speech-file" data-as="WAV ফাইল বাছক">Choose a WAV file</label>
 <input type="file" id="speech-file" accept=".wav,audio/wav" aria-describedby="wave-help">
-<small id="wave-help" data-as="১৬-বিট PCM, ম’ন’ বা ষ্টেৰিঅ’, ৮–৪৮ kHz, ০.২৫–৩০ ছেকেণ্ড।">16-bit PCM, mono or stereo, 8–48 kHz, 0.25–30 seconds.</small>
-</div>
+<small id="wave-help" data-as="১৬-বিট PCM, ম’ন’, ৮–৪৮ kHz, ০.২৫–৩০ ছেকেণ্ড।">16-bit PCM, mono, 8–48 kHz, 0.25–30 seconds.</small>
+</details>
 <p id="voice-status" role="status" aria-live="polite"></p>
-<div id="voice-review" hidden>
-<label for="speech-draft" data-as="খচৰা পৰীক্ষা কৰি শুধৰাওক">Review and correct the draft</label>
-<textarea id="speech-draft" lang="as" rows="3" spellcheck="false" autocomplete="off" maxlength="4096"></textarea>
-<p data-as="কিছুমান শব্দ ভুল হ’ব পাৰে। বিশেষকৈ নাম, তাৰিখ, সংখ্যা আৰু নঞৰ্থক শব্দ পৰীক্ষা কৰক।">Words may be wrong or missing. Check names, dates, numbers and words such as “no” or “never”.</p>
+<div id="voice-review" class="voice-review" hidden>
+<h3 data-as="খচৰা পৰীক্ষা কৰক">Review your draft</h3>
+<label for="speech-draft" data-as="প্ৰয়োজন অনুসৰি শুধৰাওক">Correct anything that needs it</label>
+<textarea id="speech-draft" lang="as" rows="4" spellcheck="false" autocomplete="off" maxlength="4096"></textarea>
+<p data-as="নাম, তাৰিখ, সংখ্যা আৰু নঞৰ্থক শব্দ ভালদৰে পৰীক্ষা কৰক। মূল নথি এতিয়াও সলনি হোৱা নাই।">Check names, dates, numbers and words such as “no” or “never”. Your document is still unchanged.</p>
 <p data-as="মূল লিখনীত য’ত সুমুৱাব খোজে তাত টিপক।">Place the cursor in the document where you want the text.</p>
 <div class="toolbar">
 <button type="button" id="speech-insert" class="voice-primary" data-as="লিখনীত সুমুৱাওক">Insert into document</button>
 <button type="button" id="speech-discard" data-as="খচৰা মচক">Discard draft</button>
 </div>
 <details id="voice-evaluation">
-<summary data-as="মূল ফলাফলৰ ভুল জোখক">Measure recognition errors</summary>
+<summary data-as="চিনাক্তকৰণৰ ফল জোখক">Measure recognition errors</summary>
 <label for="voice-reference" data-as="আপুনি কোৱা কথাখিনি শুদ্ধকৈ লিখক">Type exactly what you said</label>
 <textarea id="voice-reference" lang="as" rows="2" maxlength="1024" spellcheck="false" autocomplete="off"></textarea>
-<p data-as="সংশোধনৰ আগৰ ফলাফলৰ লগত তুলনা কৰা হয়। যতি চিহ্ন আৰু ফাঁকো গণনা কৰা হয়।">Compared with the original result before edits. Punctuation and spaces count in character scoring.</p>
+<p data-as="সংশোধনৰ আগৰ ফলাফলৰ লগত তুলনা কৰা হয়।">Compared with the original result before edits.</p>
 <output id="voice-scores" role="status"></output>
 </details>
 </div>
 <details id="voice-info">
-<summary data-as="গোপনীয়তা আৰু মডেলৰ তথ্য">Privacy and model details</summary>
-<p data-as="অনুমতি লৈহে ৰেকৰ্ড কৰক। কেৱল ৰেকৰ্ড বুটাম টিপিলেহে মাইক ব্যৱহাৰ কৰা হয়। অডিঅ’ এই সঁজুলিয়ে ছাৰ্ভাৰলৈ নপঠিয়ায়। নিজে সংৰক্ষণ কৰা ফাইল ডিভাইচত থাকিব।">Get consent before recording. Only Record requests the microphone. This app processes audio in your browser and sends no audio to the server. Files you save remain on your device.</p>
+<summary data-as="মাইক আৰু গোপনীয়তা">Microphone and privacy</summary>
+<p data-as="কেৱল ৰেকৰ্ড বুটাম টিপিলেহে মাইকৰ অনুমতি বিচৰা হয়। অডিঅ’ এই ব্ৰাউজাৰত প্ৰক্ৰিয়া হয় আৰু ছাৰ্ভাৰলৈ নাযায়।">The microphone is requested only when you press Record. Audio is processed in this browser and is not sent to the server.</p>
+<p data-as="সাধাৰণ লিখনীৰ বাবে তলৰ নথিখন ব্যৱহাৰ কৰক।">Use the document below for regular typing and editing.</p>
 <p>AI4Bharat IndicConformer · Assam AI Initiative (AAII) INT8 ONNX conversion · CC BY 4.0 · ONNX Runtime Web 1.24.3</p>
 </details>
 </section>

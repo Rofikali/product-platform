@@ -28,6 +28,10 @@ Run the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#sta
 
 See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json), [roadmap](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md), and [release procedure](docs/engineering/LANGUAGE-WRITING-RELEASE.md). The editor-first hierarchy, direct document shortcuts, grouped export actions, and separated session handover are implemented on branch ux/language-writing-workspace-20261225. Local Language unit, HTTP, pinned Chromium, offline-update, and current Chromium/Firefox/WebKit journeys passed. All exact-head PR #290 checks passed on source commit bbc66aadd7369cbda0eb496a4431c3b5a672ef6a, including the Language CI office prerequisites, historical snapshot acceptance, and candidate export verification. Required PR review and owner shared-device and phone review remain; integrated-main checks follow only after an approved merge. No merge or publication has happened.
 
+### LP-17 · Voice-first Assamese speech UX · candidate 2026-12-26
+
+Use the [voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Finish model-backed browser acceptance, then get owner Chrome review on the local 8091 preview. Keep the microphone-free public writing package unchanged. The next product slice should follow owner feedback, not add more controls preemptively. Check repeat-use, model-download completion and device performance with aggregate, content-free observations before choosing any sponsorship or paid experiment. No monetization implementation or publication is authorized by this candidate.
+
 Review the [guided document handoff](docs/engineering/handoff/language-guided-documents.json) and check all three current browser journeys. Complete remaining Assamese help and status coverage, obtain wording review, test real phones and printers, and continue the phonetic design from the registry.
 
 [Phonetic preview handoff](docs/engineering/handoff/language-phonetic-word.json) covers the initial one-word scheme. Review its vowel, conjunct and punctuation rules with fluent writers on real keyboards before extending it to continuous typing.

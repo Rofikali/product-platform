@@ -24,6 +24,10 @@ For [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-
 
 [Use the LP-01 to LP-15 guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) for dictionary format, review, preview, CI, offline updates and rollback. Test synthetic bilingual input, caret/selection changes, IME, protected spans, dictionary edits, undo boundaries and export limits. Measure real language quality separately from regression fixtures. Distinguish the unified current build from the historical toolchain diagnostic. [Handoff](docs/engineering/handoff/language-writing-safety.json).
 
+### Voice-first Assamese workspace review · 2026-12-26
+
+Check the [voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Run the generated speech-page checks and the model-backed static browser acceptance in Ubuntu Docker; verify the voice page on 360 px and desktop, disclosure states, light/dark focus, the WAV path, model failure/retry, microphone cancellation, editable draft, explicit insertion, undo and customer reset. Keep the writing package and offline receipt unchanged. Record the owner's Chrome review separately; local browser checks do not establish hosted, physical-device or language-quality acceptance.
+
 ### Workspace UX review · 2026-12-25
 
 Check the [writing workspace UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json): editor-first hierarchy; six valid task shortcuts across two nav landmarks; an honest no-autosave status immediately below the editor; separate editing, export, and shared-device handover actions; visible keyboard focus; 320/390 px layout; and light/dark contrast. Verify current writing, guided, phonetic, and page-layout journeys in Chromium, Firefox, and WebKit. Preserve the pinned original browser suite and the 18-file/15-path package. v36 is the candidate writing cache; v35 stays reserved. Browser checks are not physical-device, language-quality, or full accessibility certification. Publication remains separate.

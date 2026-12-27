@@ -28,6 +28,10 @@ Use [the current roadmap and acceptance guide](docs/engineering/LANGUAGE-PLATFOR
 
 Use [the workspace UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json) and [roadmap](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md). Keep the existing four primary shortcuts and add document shortcuts in their own navigation landmark so the pinned original browser suite remains unchanged. Keep the no-autosave status beside the one editable document source, group copy/export actions, and isolate customer reset. Public files use cache v36 because v35 remains reserved for the shared release. Treat local checks as candidate evidence only; require exact PR and main checks, review, and separate release approval before any publication.
 
+### Language voice-first workspace UX candidate · 2026-12-26
+
+Use [the voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json) and [dictation guide](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md). Change only the separate speech edition under apps/language-platform/infra/dictation: make Load → Speak → Review & insert the first task, keep the editable document below, and place secondary writing tools behind native disclosures. Preserve local inference, a stopped microphone outside recording, review before insertion, the public writing package's 18-file/15-path contract and v36 cache. No Web Speech, remote transcription, ads, analytics, or paid services. This owner-requested candidate is local for Chrome review; do not push or publish until the owner asks.
+
 For [guided writing](docs/engineering/handoff/language-guided-documents.json), use literal, single-pass substitution and an explicit preview. Keep interface, output and keyboard independent. Preserve drafts on cancellation and remove them on confirmed customer reset. Exercise the unified static editor in Chromium, Firefox and WebKit.
 
 Keep the [experimental word builder](docs/engineering/handoff/language-phonetic-word.json) separate from normal dictionary, inline and phrase behavior. Use the shared key table for the reference and parser. Require an explicit selection and reject stale previews.

@@ -17,7 +17,11 @@ test('writing keeps its 18 files and microphone denial, refuses overwrite and re
  assert.equal((await edition()).get('/').includes('speech-remember'),false);
  const page=(await edition({downloadMB:211})).get('/');
  assert.match(page,/211 MB/);assert.match(page,/id="speech-remember"/);
- assert.doesNotMatch(page,/LOCAL SPEECH PREVIEW|offline\.js/);
+ assert.match(page,/id="voice-navigation"/);assert.match(page,/id="voice-more-tools"/);
+ assert.match(page,/Use a WAV file instead/);assert.match(page,/Use this device's microphone/);
+ assert.ok(page.indexOf('id="speech-load"')<page.indexOf('id="speech-start"'));
+ assert.ok(page.indexOf('id="speech-start"')<page.indexOf('id="speech-insert"'));
+ assert.doesNotMatch(page,/LOCAL SPEECH PREVIEW|offline\.js|SpeechRecognition|webkitSpeechRecognition/);
  const receipt=JSON.parse(await readFile(join(target,'review.json')));
  const config=JSON.parse(await readFile(join(target,'wrangler.json')));
  assert.ok(!config.main&&!config.workers_dev&&!config.preview_urls);

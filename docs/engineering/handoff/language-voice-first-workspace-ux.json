@@ -1,0 +1,85 @@
+{
+  "id": "language-voice-first-workspace-ux",
+  "date": "2026-12-26",
+  "status": "local-candidate",
+  "scope": "Assamese speech edition UI only; apps/language-platform/infra/dictation",
+  "baseline": "5644b5363dee494507714b8cb894480b40e2fc15",
+  "branch": "ux/language-voice-first-20261226",
+  "objective": "Make the local Assamese speech edition immediately understandable while keeping writing and its safety boundary intact.",
+  "changes": [
+    "Put a three-step Load model, Speak, Review and insert flow above the same editable document.",
+    "Move WAV input, evaluation and model/privacy details behind native disclosures where they are secondary.",
+    "Collapse the navigation shortcuts and additional writing tools in the voice edition; keep Roman word suggestions and the existing writing features available.",
+    "Use the actual verified model/runtime bytes to show the download size in the local preview.",
+    "Add static and browser acceptance assertions for initial hierarchy, collapsed tools and the hidden WAV alternative.",
+    "Clarify that Record uses the browser device microphone, including phones, rather than a remote speech service."
+  ],
+  "decisions": [
+    {
+      "decision": "Change only the separately generated speech edition.",
+      "reason": "The public writing origin remains microphone-free, does not load model assets and keeps its existing 18-file, 15-path offline contract."
+    },
+    {
+      "decision": "Require explicit model load, recording, draft correction and insertion.",
+      "reason": "Speech output is uncertain and must not silently change the customer document."
+    },
+    {
+      "decision": "Keep monetization out of this candidate.",
+      "reason": "There is no usage or willingness-to-pay evidence, and ads or paid services need separate policy and owner review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "The pinned model, vocabulary and ONNX runtime were prepared in Ubuntu Docker and the repository SHA-256 checks passed.",
+      "evidence": "node apps/language-platform/infra/dictation/assets.mjs --prepare; the command verified all three cache files."
+    },
+    {
+      "status": "passed",
+      "claim": "All 11 focused dictation and static package Node tests passed.",
+      "evidence": "node --test apps/language-platform/infra/dictation/dictation.test.mjs apps/language-platform/infra/dictation/static.test.mjs in Ubuntu Docker."
+    },
+    {
+      "status": "passed",
+      "claim": "Chromium model-backed smoke in 390x844 mobile emulation loaded the model, requested the fake device microphone once after Record, reached draft review, and had no horizontal overflow.",
+      "evidence": "Local Ubuntu Docker run with Playwright 1.65.2. This is not real-phone or language-accuracy evidence."
+    },
+    {
+      "status": "pending",
+      "claim": "Owner reviews the updated preview in Windows Chrome.",
+      "evidence": "Open http://127.0.0.1:8091/ after the preview container is restarted with the committed local candidate."
+    },
+    {
+      "status": "pending",
+      "claim": "Owner confirms the real microphone flow on an Android or iPhone over HTTPS; localhost Docker preview exposes only the Windows browser device microphone.",
+      "evidence": "No phone HTTPS origin or physical-device session is configured for this local candidate."
+    }
+  ],
+  "risks": [
+    "Model plus browser runtime require roughly 230 MB and may feel slow on limited data or low-memory devices.",
+    "This local preview does not prove hosted edge headers, performance or release readiness.",
+    "Recognition accuracy, Assamese interface wording, phone usability and speech quality need real consenting speakers and device testing.",
+    "The private Docker localhost preview cannot be opened from a phone; phone microphone acceptance waits for a separately authorized HTTPS preview or release."
+  ],
+  "next": [
+    {
+      "task": "Owner reviews the voice-first hierarchy, mobile layout and model-loading experience in Chrome.",
+      "owner": "Product owner",
+      "status": "pending",
+      "acceptance": "Confirm the three-step speech flow and secondary tool placement; report any confusing labels or controls."
+    },
+    {
+      "task": "Use real consenting Assamese speakers to assess transcription quality and model performance without retaining private audio.",
+      "owner": "Product owner and Assamese reviewers",
+      "status": "pending",
+      "acceptance": "Record aggregate accuracy, device, load time and memory observations only."
+    },
+    {
+      "task": "Evaluate a funding experiment after usage validation and explicit owner approval.",
+      "owner": "Product owner",
+      "status": "deferred",
+      "acceptance": "Compare sponsorship, school/coaching-center practice material and unobtrusive ads using demand and cost evidence; implement none in this candidate."
+    }
+  ],
+  "rollback": "Revert the local candidate commit; writing package and existing Worker remain unchanged."
+}

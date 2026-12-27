@@ -47,6 +47,9 @@ export async function checkStatic(browser,temp,wav,expected){
   assert.equal(response.headers()['x-robots-tag'],'noindex, nofollow');
   assert.match(response.headers()['permissions-policy'],/microphone=\(self\)/);
   await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.length>0);
+  assert.equal(await page.locator('#voice-more-tools').getAttribute('open'),null);
+  assert.equal(await page.locator('#voice-navigation').getAttribute('open'),null);
+  assert.equal(await page.locator('#wave-input').isVisible(),false);
   assert.ok(!await page.isChecked('#speech-remember'));
   assert.ok(!seen.has('/recognize.mjs')&&!seen.has('/ort-wasm-simd-threaded.wasm'));
   assert.equal(attempts.length,0);

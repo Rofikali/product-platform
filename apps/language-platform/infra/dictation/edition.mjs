@@ -11,6 +11,7 @@ function replaceOnce(source,marker,value){
 // or present the writing release's microphone-free notice in the voice UI.
 export async function edition({downloadMB}={}){
  let page=await local('../../public/index.html');
+ page=replaceOnce(page,'<section aria-labelledby="offline-heading"','</details><section aria-labelledby="offline-heading"');
  const begin='<section aria-labelledby="offline-heading"',end='<p id="status"';
  const cutoff=page.indexOf(begin),tail=page.indexOf(end);
  if(cutoff<0||tail<=cutoff)throw new Error('Recheck the writing editor sections');
@@ -19,11 +20,16 @@ export async function edition({downloadMB}={}){
  page=replaceOnce(page,'<script type="module" src="/offline.js"></script>','');
  page=replaceOnce(page,'<a href="#offline-heading" data-as="অফলাইন সঁজুলি">Offline tools</a>',
   '<a href="#dictation" data-as="কথাৰ পৰা লিখনী">Dictation</a>');
+ page=replaceOnce(page,'<nav class="workspace-links"','<details id="voice-navigation" class="voice-more-navigation"><summary data-as="অধিক লিখনীৰ সঁজুলি">More writing tools</summary><nav class="workspace-links"');
+ page=replaceOnce(page,'</nav></header>','</nav></details></header>');
+ page=replaceOnce(page,'<details id="guided" lang="en">','<details id="voice-more-tools" class="voice-more-tools"><summary data-as="অধিক লিখনীৰ সঁজুলি">More writing tools</summary>\n<details id="guided" lang="en">');
  const selector='<select id="interface-language" autocomplete="off"><option value="en" lang="en">English</option><option value="as" lang="as"';
  page=replaceOnce(page,selector+'>',selector+' selected>');
  page=replaceOnce(page,'LANGUAGE PLATFORM · DEVELOPMENT PROTOTYPE','LANGUAGE PLATFORM · LOCAL SPEECH PREVIEW');
- page=replaceOnce(page,'অসমীয়া লিখন</h1>','অসমীয়া কথাৰ পৰা লিখনী</h1>');
- page=replaceOnce(page,'Assamese-first writing workspace · free · no account','Assamese dictation · local preview · no account');
+ page=replaceOnce(page,'অসমীয়া লিখন</h1>','অসমীয়া কথন</h1>');
+ page=replaceOnce(page,'Assamese-first writing workspace · free · no account','Speak, review and add Assamese speech to your document.');
+ page=replaceOnce(page,'<h2 id="editor-heading">লিখনী <span lang="en">/ Editor</span></h2><p class="workspace-description" lang="en" data-as="ইয়াত লিখক। কীবৰ্ডৰ ভাষা বাছক; লিখনী এই টেবত থাকে।">Write here. Choose a keyboard language; your text stays in this tab.</p>', '<h2 id="editor-heading">নথি <span lang="en">/ Document</span></h2><p class="workspace-description" lang="en" data-as="কথাৰ খচৰা সুমুৱাওক, লিখক বা সলনি কৰক।">Insert a speech draft, type, or edit your text here.</p>');
+ page=replaceOnce(page,'Roman suggestions <span lang="as">/ অসমীয়া পৰামৰ্শ</span>','Roman word suggestions <span lang="as">/ অসমীয়া পৰামৰ্শ</span>');
  page=replaceOnce(page,'</header>','</header>\n'+await local('panel.html'));
  if(downloadMB){
   const controls=(await local('download.html')).replaceAll('MODEL_MB',String(downloadMB));
@@ -35,7 +41,7 @@ export async function edition({downloadMB}={}){
    '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Split for download. Model weights unchanged. '+
    '<a href="https://www.npmjs.com/package/onnxruntime-web/v/1.24.3" target="_blank" rel="noopener noreferrer">ONNX Runtime Web 1.24.3</a>');
   page=replaceOnce(page,'LOCAL SPEECH PREVIEW','SPEECH BETA');
-  page=replaceOnce(page,'local preview · no account','on-device recognition · no account');
+  page=replaceOnce(page,'Speak, review and add Assamese speech to your document.','On-device Assamese speech · no account');
  }
  const [body,rest]=page.split('<footer lang="en">');
  if(!rest||!rest.includes('</footer>'))throw new Error('Missing editor footer');

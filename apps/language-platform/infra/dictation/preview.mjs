@@ -3,8 +3,10 @@ import {readAssets} from './assets.mjs';
 
 const port=8091;
 try{
- const assets=await edition();
- for(const [path,bytes] of await readAssets())assets.set(path,bytes);
+ const binaries=await readAssets();
+ const downloadMB=Math.ceil([...binaries.values()].reduce((total,bytes)=>total+bytes.length,0)/1_000_000);
+ const assets=await edition({downloadMB});
+ for(const [path,bytes] of binaries)assets.set(path,bytes);
  const preview=server(assets);
  preview.on('error',()=>{console.error('Could not open local port 8091. Close the other preview and retry.');process.exitCode=1;});
  preview.listen(port,'127.0.0.1',()=>console.log('Assamese dictation · http://127.0.0.1:'+port+'/ · Ctrl+C to stop'));

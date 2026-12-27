@@ -4,6 +4,20 @@
 
 **Updating the public site?** Use the [writing release guide](LANGUAGE-WRITING-RELEASE.md). The first public build was writing v34 only. The speech build below remains a separate preview.
 
+## Voice-first workspace UX candidate · 2026-12-26
+
+See the [voice-first workspace handoff](handoff/language-voice-first-workspace-ux.json). This local review candidate presents one path first: load the Assamese model, speak, then review and insert. The existing editable document remains below the speech panel. WAV files, scoring and model details use native disclosures; character palette, templates, formatting, Roman tools and the rest of the editor stay available under **More writing tools**. Roman word suggestions stay available with the document.
+
+This work changes only the separate speech edition assembled by `infra/dictation/edition.mjs`. It does not alter `apps/language-platform/public/`, the microphone-free writing package, its 18-file/15-path offline contract, its v36 cache, or any Worker. The local port 8091 preview reports the byte size of the pinned local model and runtime assets. It is not a hosted or release check.
+
+**Phone microphone:** the Record action uses the microphone on the device whose browser opened the speech page. On your Windows Chrome preview it asks for the Windows computer's microphone. To use an Android or iPhone microphone, open the speech site on that phone in a supported browser, grant microphone permission and tap Record; the page must be on HTTPS (or that same phone's localhost). The Docker preview at 127.0.0.1 is private to the Windows browser and cannot be opened as 127.0.0.1 from a phone. A real phone test therefore needs an approved HTTPS preview origin; do not use a public tunnel for this candidate.
+
+### Sustainable funding hypotheses
+
+No revenue or demand data is available, so do not project income. First learn whether Assamese writers, students, teachers, coaching centers and print shops return to use the tool and which jobs they need most. The model download is about 230 MB, so measure load completion, repeat use and bandwidth before scaling a public voice origin.
+
+Possible later experiments are sponsor-supported lessons or exam-practice pages, a school/coaching-center practice pack, or carefully placed ads outside the editor and microphone flow. Ads add privacy disclosures and placement obligations. Any paid service or monetization code needs separate owner and policy approval; this candidate adds none. Measure aggregate task completion and model errors without collecting document text or audio.
+
 ## Run in Ubuntu
 
 Use the Product Platform checkout inside your existing Ubuntu container. Use Node 24 and GNU tar. Keep at least 500 MB of free disk space for preparation and additional free memory for inference. Run these commands from the repository root.

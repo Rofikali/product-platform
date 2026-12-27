@@ -1,26 +1,42 @@
-#dictation{border-top:4px solid #178668;overflow-wrap:anywhere}
-.voice-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.85rem;font-weight:700;color:#19624d;margin-bottom:8px}
-#dictation h2{font-size:1.55rem;line-height:1.4}
-#dictation p{margin:8px 0}
-#dictation button{font-weight:600}
-#dictation .voice-primary{background:#12604d;color:#fff;border-color:#12604d}
-#dictation .voice-primary:hover:enabled{background:#0a4738}
+#dictation{margin:22px 0 18px;border:1px solid var(--control-border);border-top:5px solid #12604d;border-radius:14px;background:#f0f8f5;padding:clamp(16px,3vw,26px);overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){#dictation{background:#1d3029;border-color:#91b4a2;border-top-color:#58d4a7}}
+.voice-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.voice-kicker{margin:0 0 4px;color:#075440;font-size:.78rem;font-weight:800;letter-spacing:.1em}
+@media(prefers-color-scheme:dark){.voice-kicker{color:#a5edcf}}
+#dictate-title{font-size:clamp(1.55rem,3vw,2.15rem);line-height:1.25;margin:0 0 6px}
+.voice-heading p:not(.voice-kicker){margin:0;max-width:58ch}
+.voice-privacy{margin:3px 0 0!important;padding:7px 11px;border:1px solid var(--control-border);border-radius:999px;font-size:.88rem;font-weight:650}
+.voice-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:18px 0 10px}
+.voice-flow li{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid var(--control-border);border-radius:10px;background:#fff}
+@media(prefers-color-scheme:dark){.voice-flow li{background:#15241f}}
+.voice-step-number{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#d6f0e5;color:#074c3b;font-weight:800}
+.voice-flow li strong,.voice-flow li small{display:block}
+.voice-flow li small{font-size:.82rem;color:#435c50}
+@media(prefers-color-scheme:dark){.voice-flow li small{color:#c1d4ca}}
+#dictation .toolbar{margin-top:12px}
+#dictation button{font-weight:650}
+#dictation .voice-primary{background:#12604d;color:#fff;border-color:#12604d;font-weight:750}
+#dictation .voice-primary:hover:enabled{background:#0a4738;color:#fff}
+#dictation button:focus-visible,#dictation summary:focus-visible,#dictation textarea:focus-visible,#dictation input:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+#speech-stop{background:#a41924;border-color:#a41924;color:#fff}
 #dictation[data-phase=recording]{border-top-color:#b62c34}
-#speech-stop{background:#a41924;border-color:#a41924;color:white}
-#speech-time{font-weight:700;font-variant-numeric:tabular-nums}
-#wave-input{margin:14px 0 6px;border-top:1px solid var(--control-border);padding-top:6px}
-#speech-file{min-height:44px;max-width:100%}
-#voice-status{font-weight:600;padding:8px 0;min-height:44px}
-#dictation summary{cursor:pointer;min-height:44px;padding:10px 0}
-#dictation details{border-top:1px solid var(--control-border);margin-top:12px}
-#dictation summary:focus-visible{outline:3px solid var(--focus-ring)}
-#dictation textarea{min-height:88px;color:inherit}
+#speech-time{font-weight:750;font-variant-numeric:tabular-nums;min-height:44px;display:inline-flex;align-items:center}
+#voice-status{margin:12px 0 0;min-height:44px;padding:9px 12px;border-inline-start:4px solid #12604d;border-radius:4px;background:#dcefe7;font-weight:650}
+@media(prefers-color-scheme:dark){#voice-status{background:#183b31;border-inline-start-color:#58d4a7}}
+#dictation[data-phase=recording] #voice-status{border-inline-start-color:#b62c34;background:#fff0f0}
+@media(prefers-color-scheme:dark){#dictation[data-phase=recording] #voice-status{background:#3b2022}}
 #dictation [hidden]{display:none!important}
-#voice-scores{display:block;font-weight:600}
-@media(prefers-color-scheme:dark){.voice-meta{color:#9ae3c8}#dictation .voice-primary,#speech-stop{border-color:currentColor}}
+#dictation details{margin-top:12px;padding:0 12px;border:1px solid var(--control-border);border-radius:9px}
+#dictation summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}
+#dictation textarea{min-height:100px;color:inherit}
+#dictation input[type=file]{min-height:44px;max-width:100%}
+#voice-review{margin-top:14px;padding:14px;border:1px solid var(--control-border);border-radius:10px;background:#fff}
+@media(prefers-color-scheme:dark){#voice-review{background:#15241f}}
+#voice-review h3{margin:0 0 4px}
+#voice-review p{margin:8px 0}
+#voice-evaluation{margin-top:14px}
+#voice-scores{display:block;font-weight:650}
+#voice-info{margin-top:14px}
+@media(max-width:600px){.voice-flow{grid-template-columns:1fr;gap:7px}.voice-flow li{padding:8px}.voice-privacy{border-radius:8px}#dictation .toolbar>*{flex:1 1 auto}#speech-time{flex:0 0 auto}}
+@media(forced-colors:active){#dictation,.voice-flow li,#voice-status,#voice-review{border:1px solid CanvasText}#dictation{border-top:5px solid CanvasText}}
 @media print{#dictation{display:none!important}}
-#voice-download small{display:block}
-#voice-download button{margin-top:8px}
-.voice-cache{display:flex;align-items:baseline;gap:8px}
-.voice-cache input{flex:none;width:1.1rem;height:1.1rem;accent-color:#12604d}
-#speech-progress{width:100%;accent-color:#12604d}
