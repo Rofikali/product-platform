@@ -3,7 +3,7 @@ const closeTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
 
 // A pending browser permission dialog cannot be dismissed by the page. Keep
 // the lease until its result drains, and close any stream arriving after cancel.
-export function capture({onStart,onTick}){
+export function capture({onStart,onTick,onPhrase}){
  let stream,context,node,source,timer,deadline,bail,resolve,reject,stopped=false,cancelled=false;
  function release(){
   clearInterval(timer);clearTimeout(deadline);clearTimeout(bail);
@@ -46,13 +46,19 @@ export function capture({onStart,onTick}){
     processorOptions:{seconds:SECONDS}
    });
    const result=new Promise((yes,no)=>{resolve=yes;reject=no;});
-   node.port.onmessage=({data})=>resolve({mono:data,rate});
+   node.port.onmessage=({data})=>{
+    if(cancelled)return;
+    if(data?.type==='phrase'&&data.audio instanceof Float32Array&&
+       data.audio.length<=rate*SECONDS){
+     try{onPhrase(data.audio,data.rate);}catch{cancel('microphone');}
+    }else if(data?.type==='done')resolve();
+   };
    node.onprocessorerror=()=>cancel('microphone');
    source.connect(node);node.connect(context.destination);
    const start=performance.now();onStart();
    timer=setInterval(()=>onTick(Math.min(SECONDS,Math.floor((performance.now()-start)/1000))),250);
    deadline=setTimeout(stop,SECONDS*1000+250);
-   return await result;
+   await result;
   }finally{release();}
  }
  const result=navigator.locks?.request?

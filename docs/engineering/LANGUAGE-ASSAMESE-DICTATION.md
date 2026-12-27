@@ -18,6 +18,14 @@ No revenue or demand data is available, so do not project income. First learn wh
 
 Possible later experiments are sponsor-supported lessons or exam-practice pages, a school/coaching-center practice pack, or carefully placed ads outside the editor and microphone flow. Ads add privacy disclosures and placement obligations. Any paid service or monetization code needs separate owner and policy approval; this candidate adds none. Measure aggregate task completion and model errors without collecting document text or audio.
 
+## Near-live phrase draft · candidate 2026-12-27
+
+During microphone recording, a local pause detector looks for at least 0.25 seconds of voice and then 0.9 seconds of quiet. It sends that finished phrase to the existing on-device CTC model while the microphone keeps recording. The result is appended to a read-only draft so the speaker can see it before pressing Stop. Stop waits for any queued phrase, then unlocks the complete draft for correction. Insert remains explicit and is the only action that changes the document.
+
+This is phrase-at-a-pause transcription, not word-by-word streaming. The current ONNX model takes a complete audio buffer for each inference. Phrase boundaries can split context, and voice activity thresholds can miss a quiet speaker or classify background noise as speech. Treat interim words as a rough draft. No Web Speech API or remote audio service is used. Cancellation clears pending speech and terminates an inference worker when a phrase is in flight.
+
+The local pause detector and the same-browser model path need testing with real Assamese speakers, varied speaking rates, room noise and phone microphones. Chromium fake microphone checks prove the UI path only, not recognition quality or real-device performance.
+
 ## Run in Ubuntu
 
 Use the Product Platform checkout inside your existing Ubuntu container. Use Node 24 and GNU tar. Keep at least 500 MB of free disk space for preparation and additional free memory for inference. Run these commands from the repository root.
@@ -73,7 +81,7 @@ Before distributing the speech package, verify model attribution and runtime not
 | --- | --- | --- |
 | অসমীয়া মডেল সাজু কৰক | Load Assamese model | Load the model from the local computer. Wait for the ready message. |
 | ৰেকৰ্ড কৰক | Record | Ask the speaker first. Allow microphone access when prompted. Say one short sentence. |
-| বন্ধ কৰি লিখনীলৈ আনক | Stop and transcribe | Stop after the sentence. The recording limit is 30 seconds. Keep the tab visible during transcription. |
+| ৰখাই শেষৰ খচৰা চাওক | Stop and review | Pause briefly to see phrase drafts while recording. Stop to edit the complete draft. The recording limit is 30 seconds. |
 | খচৰা পৰীক্ষা কৰি শুধৰাওক | Review and correct the draft | Compare the draft with what was said. Correct mistakes, especially names, negation, dates and amounts. |
 | লিখনীত সুমুৱাওক | Insert into document | Place the cursor in the document, then insert. Replacing selected text asks for confirmation. Undo reverses one insertion. |
 

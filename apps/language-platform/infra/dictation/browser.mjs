@@ -13,6 +13,7 @@ const temp=process.env.RUNNER_TEMP;
 if(process.env.GITHUB_ACTIONS!=='true'||!temp)throw new Error('Use the Assamese dictation workflow');
 const {chromium}=await import(pathToFileURL(join(temp,'playwright-core','index.mjs')).href);
 const fixture=join(temp,'as-test.wav');
+const liveFixture=join(temp,'as-live.wav');
 const source=await readFile(fixture);
 const assets=await edition();
 for(const [path,data] of await readAssets())assets.set(path,data);
@@ -23,7 +24,7 @@ let browser,page;
 const failures=[],access=new Set();
 try{
  browser=await chromium.launch({channel:'chrome',args:[
-  '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+fixture
+  '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+liveFixture
  ]});
  const context=await browser.newContext({viewport:{width:360,height:800},serviceWorkers:'block'});
  await context.route('**/*',route=>{
@@ -110,8 +111,13 @@ try{
  });
  await phase('ready');assert.ok(await ended());
  await click('start');await phase('recording');
+ await page.waitForFunction(()=>document.querySelector('#speech-draft').value.length>0,null,{timeout:30000});
+ assert.equal(await page.evaluate(()=>document.querySelector('#speech-draft').readOnly),true);
+ assert.equal(await page.locator('#speech-draft-review-help').isVisible(),false);
+ assert.equal(await editor.inputValue(),'Meeting নমস্কাৰ অসম');
  await page.waitForFunction(()=>parseInt(document.querySelector('#speech-time').textContent,10)>=6);
  await click('stop');await phase('review');
+ assert.equal(await page.locator('#speech-draft-review-help').isVisible(),true);
  assert.ok(await ended());assert.match(await draft(),/\p{Script=Bengali}/u);
  assert.equal(await editor.inputValue(),'Meeting নমস্কাৰ অসম');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

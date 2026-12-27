@@ -13,15 +13,19 @@ const messages={
  storage:['Could not clear the model. Check browser site data.','মডেল আঁতৰাব পৰা নগ’ল। ব্ৰাউজাৰত ছাইটৰ ডেটা পৰীক্ষা কৰক।'],
  ready:['Ready. Record with this device’s microphone.','সাজু। এই ডিভাইচৰ মাইকেৰে ৰেকৰ্ড কৰক।'],
  asking:['Waiting for this device’s microphone permission…','এই ডিভাইচৰ মাইকৰ অনুমতিৰ বাবে অপেক্ষা কৰা হৈছে…'],
- recording:['Listening in Assamese…','অসমীয়া কথা শুনি থকা হৈছে…'],
+ recording:['Listening. Text appears after a brief pause.','শুনি থকা হৈছে। অলপ বিৰতিৰ পিছত লিখনী দেখা যাব।'],
+ live:['Draft updated on this device. Keep speaking; review it after Stop.','এই ডিভাইচতে খচৰা সলনি হ’ল। কথা কৈ থাকক; Stop কৰাৰ পিছত পৰীক্ষা কৰক।'],
+ finishing:['Transcribing the last phrase on this device…','শেষৰ কথাখিনি এই ডিভাইচতে লিখনী কৰা হৈছে…'],
  reading:['Preparing audio…','অডিঅ’ সাজু কৰা হৈছে…'],
  working:['Transcribing on this device…','এই ডিভাইচতে লিখনী প্ৰস্তুত কৰা হৈছে…'],
  review:['Check this draft. Your document has not changed.','খচৰাখন চাওক। মূল লিখনী সলনি হোৱা নাই।'],
  inserted:['Inserted. Use Undo to reverse it.','সুমুওৱা হ’ল। পূৰ্বৰ অৱস্থালৈ ঘূৰিবলৈ Undo ব্যৱহাৰ কৰক।'],
- cancelled:['Cancelled. No text inserted.','বাতিল কৰা হ’ল। লিখনীত একো সুমুওৱা নাই।'],
+ cancelled:['Cancelled. No text inserted.','বাতিল কৰা হ’ল। লিখনীত একো সুমুৱাই নাই।'],
  microphone:['Cannot use the microphone. Check permission or use WAV.','মাইক ব্যৱহাৰ কৰিব পৰা নাই। অনুমতি পৰীক্ষা কৰক বা WAV ব্যৱহাৰ কৰক।'],
  busy:['Another tab is using the microphone.','আন এটা টেবে মাইক ব্যৱহাৰ কৰি আছে।'],
  quiet:['No clear speech detected. Try a short phrase in a quieter place.','স্পষ্ট মাত পোৱা নগ’ল। শান্ত ঠাইত আকৌ এবাৰ কওক।'],
+ phraseError:['One phrase could not be transcribed. Keep speaking or stop and review.','এটা কথাখিনি লিখিব পৰা নগ’ল। কথা কৈ থাকক বা Stop কৰি পৰীক্ষা কৰক।'],
+ limit:['Draft reached its text limit. Stop and review it before continuing.','খচৰাৰ লিখনীৰ সীমা হ’ল। Stop কৰি পৰীক্ষা কৰক।'],
  audio:['Choose a 16-bit PCM WAV lasting 0.25 to 30 seconds.','০.২৫ৰ পৰা ৩০ ছেকেণ্ডৰ ১৬-বিট PCM WAV ফাইল বাছক।'],
  model:['Could not load the model. Check your connection, available memory and model files.','মডেল লোড নহ’ল। ফাইল, ব্ৰাউজাৰ আৰু মেম’ৰী পৰীক্ষা কৰক।'],
  recognition:['Transcription failed. Reload the model and try a shorter phrase.','লিখনী প্ৰস্তুত নহ’ল। মডেল আকৌ লোড কৰি চুটি বাক্য এটা কওক।'],
@@ -36,6 +40,7 @@ export function mount({language,insert}){
  const button=name=>by('speech-'+name);
  const say=(en,as)=>language.value==='as'?as:en;
  let phase='off',message='off',active=null,worker=null,watchdog,generation=0,original='',composing=false;
+ let phraseQueue=Promise.resolve(),pendingPhrases=0,captureDone=false,nextRequestId=0;
  const pending=()=>!['off','ready','review'].includes(phase);
  function compare(){
   const pair=score(reference.value,original);
@@ -54,7 +59,18 @@ export function mount({language,insert}){
   button('stop').hidden=phase!=='recording';
   button('cancel').hidden=!pending();
   by('wave-input').hidden=phase!=='ready';file.disabled=phase!=='ready';
-  by('voice-review').hidden=phase!=='review';
+  const live=phase==='recording'||phase==='finishing';
+  by('voice-review').hidden=!(live||phase==='review');
+  by('speech-draft-live-title').hidden=!live;
+  by('speech-draft-review-title').hidden=phase!=='review';
+  by('speech-draft-live-label').hidden=!live;
+  by('speech-draft-review-label').hidden=phase!=='review';
+  by('speech-live-note').hidden=!live;
+  by('speech-draft-review-help').hidden=phase!=='review';
+  draft.readOnly=phase!=='review';
+  by('voice-evaluation').hidden=phase!=='review';
+  button('insert').hidden=phase!=='review';
+  button('discard').hidden=phase!=='review';
   button('insert').disabled=phase!=='review'||composing||!draft.value.trim();
   if(phase!=='recording')time.textContent='';
   status.lang=language.value;status.textContent=say(...messages[message]);
@@ -71,22 +87,75 @@ export function mount({language,insert}){
   generation++;clearTimeout(watchdog);
   active?.cancel();active=null;worker?.terminate();worker=null;
   if(remember)remember.checked=false;
-  file.value='';clearReview();by('voice-info').open=false;set('off',label);
+  file.value='';clearReview();by('voice-info').open=false;
+  phraseQueue=Promise.resolve();pendingPhrases=0;captureDone=false;
+  set('off',label);
  }
  function cancel(){
-  if(phase==='loading'||phase==='working'){reset('cancelled');return;}
-  generation++;active?.cancel();active=null;file.value='';clearReview();
+  if(!pending())return;
+  const keepWorker=!['loading','working'].includes(phase)&&pendingPhrases===0;
+  generation++;clearTimeout(watchdog);active?.cancel();active=null;
+  file.value='';clearReview();by('voice-info').open=false;
+  phraseQueue=Promise.resolve();pendingPhrases=0;captureDone=false;
+  if(!keepWorker){worker?.terminate();worker=null;}
   set(worker?'ready':'off','cancelled');
  }
  function guard(label){
   clearTimeout(watchdog);
   watchdog=setTimeout(()=>reset(label),120000);
  }
+ function finishIfIdle(id){
+  if(id!==generation||phase!=='finishing'||!captureDone||pendingPhrases)return;
+  clearTimeout(watchdog);
+  if(draft.value.trim())set('review');
+  else set('ready','quiet');
+ }
+ function appendPhrase(text,id){
+  if(id!==generation||!['recording','finishing'].includes(phase))return;
+  const value=text.trim();
+  if(!value)return;
+  const separator=draft.value&&!/\s$/u.test(draft.value)?' ':'';
+  if(draft.value.length+separator.length+value.length>4096){
+   message='limit';render();
+   if(phase==='recording'){set('finishing','limit');active?.stop();}
+   return;
+  }
+  draft.value+=separator+value;
+  original+=separator+value;
+  message=phase==='recording'?'live':'finishing';
+  render();
+ }
+ function queuePhrase(audio,rate,id){
+  pendingPhrases++;
+  phraseQueue=phraseQueue.then(async()=>{
+   if(id!==generation)return;
+   let signal;
+   try{
+    signal=await to16k({mono:audio,rate});
+    if(id!==generation){signal.fill(0);return;}
+    if(signal!==audio)audio.fill(0);
+    guard('recognition');
+    const requestId=++nextRequestId;
+    worker.postMessage({type:'transcribe',kind:'live',requestId,generation:id,signal},[signal.buffer]);
+   }catch{
+    try{audio.fill(0);}catch{}
+    if(signal&&signal!==audio)try{signal.fill(0);}catch{}
+    if(id===generation){
+     pendingPhrases=Math.max(0,pendingPhrases-1);
+     message='phraseError';render();finishIfIdle(id);
+    }
+   }
+  }).catch(()=>{
+   if(id===generation){
+    pendingPhrases=Math.max(0,pendingPhrases-1);
+    message='phraseError';render();finishIfIdle(id);
+   }
+  });
+ }
  function load(){
   if(phase!=='off'||document.hidden)return;
   const persist=remember?.checked===true;
-  savedAll=true;
-  progress?.removeAttribute('value');
+  savedAll=true;progress?.removeAttribute('value');
   set('loading',progress?'download':'loading');guard('model');
   try{
    const engine=new Worker('./recognize.mjs',{type:'module'});
@@ -102,9 +171,27 @@ export function mount({language,insert}){
      set('loading',data.done===data.total?'initializing':'download');
      guard('model');return;
     }
+    if(data.type==='ready'&&phase==='loading'){
+     clearTimeout(watchdog);set('ready',savedAll?'ready':'partial');return;
+    }
+    if(data.type==='result'&&data.kind==='live'){
+     if(data.generation===generation){
+      pendingPhrases=Math.max(0,pendingPhrases-1);
+      if(typeof data.text==='string'&&data.text.length<=4096)appendPhrase(data.text,generation);
+      finishIfIdle(generation);
+     }
+     return;
+    }
+    if(data.type==='error'&&data.kind==='live'){
+     if(data.generation===generation){
+      pendingPhrases=Math.max(0,pendingPhrases-1);
+      message='phraseError';render();finishIfIdle(generation);
+     }
+     return;
+    }
     clearTimeout(watchdog);
-    if(data.type==='ready'&&phase==='loading'){set('ready',savedAll?'ready':'partial');return;}
-    if(data.type==='result'&&phase==='working'&&typeof data.text==='string'&&data.text.length<=4096){
+    if(data.type==='result'&&data.kind==='final'&&phase==='working'&&
+       data.generation===generation&&typeof data.text==='string'&&data.text.length<=4096){
      if(!data.text.trim()){set('ready','quiet');return;}
      original=data.text;draft.value=original;set('review');return;
     }
@@ -120,7 +207,8 @@ export function mount({language,insert}){
    const signal=await to16k(audio);
    if(id!==generation||document.hidden){signal.fill(0);if(id===generation)cancel();return;}
    set('working');guard('recognition');
-   worker.postMessage({type:'transcribe',signal},[signal.buffer]);
+   const requestId=++nextRequestId;
+   worker.postMessage({type:'transcribe',kind:'final',requestId,generation:id,signal},[signal.buffer]);
   }catch(err){
    if(id===generation){clearTimeout(watchdog);set('ready',err.message==='quiet'?'quiet':'audio');}
   }
@@ -138,23 +226,31 @@ export function mount({language,insert}){
  button('load').onclick=load;
  button('start').onclick=async()=>{
   if(phase!=='ready'||document.hidden)return;
-  const id=++generation;set('asking');
+  const id=++generation;
+  phraseQueue=Promise.resolve();pendingPhrases=0;captureDone=false;
+  clearReview();set('asking');guard('microphone');
   try{
    active=capture({
-    onStart(){if(id===generation){set('recording');time.textContent='0 / '+SECONDS+' s';}},
-    onTick(seconds){if(id===generation)time.textContent=seconds+' / '+SECONDS+' s';}
+    onStart(){if(id===generation){set('recording');guard('microphone');time.textContent='0 / '+SECONDS+' s';}},
+    onTick(seconds){if(id===generation)time.textContent=seconds+' / '+SECONDS+' s';},
+    onPhrase(audio,rate){queuePhrase(audio,rate,id);}
    });
-   const audio=await active.result;
+   await active.result;
    if(id!==generation)return;
-   active=null;await processAudio(audio,id);
+   active=null;captureDone=true;
+   if(phase==='recording')set('finishing');
+   finishIfIdle(id);
   }catch(err){
    if(id!==generation)return;
-   active=null;set('ready',err.message==='busy'?'busy':'microphone');
+   active=null;clearTimeout(watchdog);
+   if(err.message==='busy')set('ready','busy');
+   else if(err.message==='cancelled')set('ready','cancelled');
+   else set('ready','microphone');
   }
  };
  button('stop').onclick=()=>{
   if(phase!=='recording')return;
-  set('reading');active.stop();
+  set('finishing');active?.stop();
  };
  file.onchange=async()=>{
   const selected=file.files?.[0];file.value='';
@@ -168,7 +264,7 @@ export function mount({language,insert}){
    await processAudio(wavMono(bytes),id);
   }catch{if(id===generation)set('ready','audio');}
  };
- button('cancel').onclick=()=>{if(pending())cancel();};
+ button('cancel').onclick=cancel;
  draft.addEventListener('compositionstart',()=>{composing=true;render();});
  draft.addEventListener('compositionend',()=>{composing=false;render();});
  draft.oninput=render;reference.oninput=compare;

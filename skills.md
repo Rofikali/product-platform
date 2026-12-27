@@ -28,6 +28,10 @@ For [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-
 
 Check the [voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Run the generated speech-page checks and the model-backed static browser acceptance in Ubuntu Docker; verify the voice page on 360 px and desktop, disclosure states, light/dark focus, the WAV path, model failure/retry, microphone cancellation, editable draft, explicit insertion, undo and customer reset. Keep the writing package and offline receipt unchanged. Record the owner's Chrome review separately; local browser checks do not establish hosted, physical-device or language-quality acceptance.
 
+### Near-live Assamese phrase draft · 2026-12-27
+
+Check the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). Run dictation and static tests plus the model-backed browser suite. Confirm the draft updates before Stop, remains read-only while capturing, waits for queued phrases, stays separate from the document and inserts only after click. Exercise threshold/noise/quiet cases, delayed permission, cancel during inference, tab hiding and customer reset. Current phrase inference is not a streaming model; require real Assamese and phone evidence before claiming real-time quality.
+
 ### Workspace UX review · 2026-12-25
 
 Check the [writing workspace UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json): editor-first hierarchy; six valid task shortcuts across two nav landmarks; an honest no-autosave status immediately below the editor; separate editing, export, and shared-device handover actions; visible keyboard focus; 320/390 px layout; and light/dark contrast. Verify current writing, guided, phonetic, and page-layout journeys in Chromium, Firefox, and WebKit. Preserve the pinned original browser suite and the 18-file/15-path package. v36 is the candidate writing cache; v35 stays reserved. Browser checks are not physical-device, language-quality, or full accessibility certification. Publication remains separate.

@@ -1,0 +1,78 @@
+{
+  "id": "language-live-assamese-draft",
+  "date": "2026-12-27",
+  "status": "local-candidate",
+  "scope": "Near-live Assamese phrase transcription in apps/language-platform/infra/dictation only",
+  "baseline": "8fe1e30afef26e898a6107af76904f6ca7f53989",
+  "branch": "ux/language-voice-first-20261226",
+  "objective": "Show locally transcribed phrase drafts during microphone capture while keeping customer text unchanged until explicit insertion.",
+  "changes": [
+    "Add a bounded 100 ms RMS pause detector with 200 ms voice onset, a 0.25 second minimum phrase and a 0.9 second silence boundary.",
+    "Send completed phrases to a serialized same-origin model worker while capture continues; append returned text to a read-only draft.",
+    "On Stop, wait for captured and queued phrases, then let the owner edit the whole draft and explicitly insert it.",
+    "Zero audio segments in the recorder after transfer and zero model input after each inference.",
+    "Extend the real Chromium fake-microphone workflow to assert that text appears before Stop using generated Assamese speech with a trailing pause."
+  ],
+  "decisions": [
+    {
+      "decision": "Use phrase-at-a-pause decoding with the existing on-device model.",
+      "reason": "The existing ONNX CTC package runs on completed waveform buffers and is already wired into the isolated browser edition."
+    },
+    {
+      "decision": "Do not promise word-by-word captions.",
+      "reason": "The current model does not expose a browser streaming state. The separately published streaming model has a Python runtime and needs independent browser, footprint, device and rights review."
+    },
+    {
+      "decision": "Keep transcript output in a read-only draft during recording.",
+      "reason": "Interim phrase boundaries can be wrong; the user should stop, review and correct the full result before insertion."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "All 12 focused dictation and static tests passed, including segmented VAD input across irregular audio frame sizes.",
+      "evidence": "node --test apps/language-platform/infra/dictation/dictation.test.mjs apps/language-platform/infra/dictation/static.test.mjs in Ubuntu Docker."
+    },
+    {
+      "status": "passed",
+      "claim": "Model-backed Chromium mobile emulation received a phrase before Stop, kept the document unchanged, unlocked the draft after Stop and inserted only after an explicit click. The synthetic tone decoded to one character; this does not establish language accuracy.",
+      "evidence": "Local Ubuntu Docker Playwright 1.65.2 run at 390x844 with a generated PCM test signal, fake microphone and the pinned real model."
+    },
+    {
+      "status": "pending",
+      "claim": "Run the updated generated-Assamese fake microphone journey in the exact GitHub workflow and review the Docker Chrome page.",
+      "evidence": "Local branch only; exact PR checks and owner review have not occurred."
+    },
+    {
+      "status": "pending",
+      "claim": "Check VAD and model quality with consenting Assamese speakers and a real phone microphone over HTTPS.",
+      "evidence": "No physical device or HTTPS preview is configured."
+    }
+  ],
+  "risks": [
+    "The current batch model still waits for a brief pause and may take additional inference time; it does not reveal each word as it is spoken.",
+    "VAD can miss quiet speech, split a sentence at a natural pause or pass background noise into recognition.",
+    "The fake microphone test checks timing and insertion safety, not transcription quality, mobile latency, battery or memory."
+  ],
+  "next": [
+    {
+      "task": "Owner reviews the draft arriving before Stop and the read-only-to-editable transition.",
+      "owner": "Product owner",
+      "status": "pending",
+      "acceptance": "No document edit occurs before explicit Insert; Cancel and customer reset clear visible draft and stop capture."
+    },
+    {
+      "task": "Review real Assamese phrases, quiet voices and pauses on Windows and Android/iPhone.",
+      "owner": "Product owner and consenting Assamese reviewers",
+      "status": "pending",
+      "acceptance": "Record aggregate phrase timing and error notes without private audio or text retention."
+    },
+    {
+      "task": "Evaluate a true streaming browser runtime only after model-size, licensing, browser support and phone performance review.",
+      "owner": "Maintainer",
+      "status": "deferred",
+      "acceptance": "Preserve local inference and the microphone-free writing package; no remote SpeechRecognition fallback."
+    }
+  ],
+  "rollback": "Revert the candidate commit; writing package and existing public Worker remain unchanged."
+}

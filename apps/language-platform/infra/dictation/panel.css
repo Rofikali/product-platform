@@ -33,6 +33,7 @@
 #voice-review{margin-top:14px;padding:14px;border:1px solid var(--control-border);border-radius:10px;background:#fff}
 @media(prefers-color-scheme:dark){#voice-review{background:#15241f}}
 #voice-review h3{margin:0 0 4px}
+#speech-draft[readonly]{background:var(--workspace-soft)}
 #voice-review p{margin:8px 0}
 #voice-evaluation{margin-top:14px}
 #voice-scores{display:block;font-weight:650}

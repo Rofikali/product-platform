@@ -39,6 +39,7 @@ jobs:
           mkdir "$RUNNER_TEMP/playwright-core"
           tar -xzf "$DRIVER" --strip-components=1 -C "$RUNNER_TEMP/playwright-core"
           espeak-ng -v as -s 122 -w "$RUNNER_TEMP/as-test.wav" "$SYNTHETIC_TEXT"
+          sox "$RUNNER_TEMP/as-test.wav" "$RUNNER_TEMP/as-live.wav" pad 0 1.2
       - name: Prepare public FLEURS Assamese test set for PR or manual measurement
         if: env.EVALUATE_AS == 'yes'
         shell: bash

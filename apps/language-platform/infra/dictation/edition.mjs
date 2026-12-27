@@ -56,7 +56,7 @@ export async function edition({downloadMB}={}){
  ]);
  for(const name of ['text.js','transliteration.js','documents.js','docx-export.js','document-templates.js',
   'document-search.js','keyboard.js','icon.svg'])assets.set('/'+name,await local('../../public/'+name));
- for(const name of ['dictation.mjs','audio.mjs','capture.mjs','recorder.mjs','recognize.mjs','measure.mjs','model-source.mjs','model-parts.mjs'])
+ for(const name of ['dictation.mjs','audio.mjs','capture.mjs','recorder.mjs','voice-activity.mjs','recognize.mjs','measure.mjs','model-source.mjs','model-parts.mjs'])
   assets.set('/'+name,await local(name));
  return assets;
 }

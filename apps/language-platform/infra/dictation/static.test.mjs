@@ -19,6 +19,7 @@ test('writing keeps its 18 files and microphone denial, refuses overwrite and re
  assert.match(page,/211 MB/);assert.match(page,/id="speech-remember"/);
  assert.match(page,/id="voice-navigation"/);assert.match(page,/id="voice-more-tools"/);
  assert.match(page,/Use a WAV file instead/);assert.match(page,/Use this device's microphone/);
+ assert.match(page,/Text appears after a short pause/);assert.match(page,/speech-draft-live-title/);
  assert.ok(page.indexOf('id="speech-load"')<page.indexOf('id="speech-start"'));
  assert.ok(page.indexOf('id="speech-start"')<page.indexOf('id="speech-insert"'));
  assert.doesNotMatch(page,/LOCAL SPEECH PREVIEW|offline\.js|SpeechRecognition|webkitSpeechRecognition/);

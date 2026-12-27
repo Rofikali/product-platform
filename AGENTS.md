@@ -32,6 +32,10 @@ Use [the workspace UX handoff](docs/engineering/handoff/language-writing-workspa
 
 Use [the voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json) and [dictation guide](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md). Change only the separate speech edition under apps/language-platform/infra/dictation: make Load → Speak → Review & insert the first task, keep the editable document below, and place secondary writing tools behind native disclosures. Preserve local inference, a stopped microphone outside recording, review before insertion, the public writing package's 18-file/15-path contract and v36 cache. No Web Speech, remote transcription, ads, analytics, or paid services. This owner-requested candidate is local for Chrome review; do not push or publish until the owner asks.
 
+### Language near-live Assamese dictation · 2026-12-27
+
+Use [the live phrase draft handoff](docs/engineering/handoff/language-live-assamese-draft.json) and [dictation guide](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md). Keep phrase recognition in the existing isolated on-device ONNX worker. The draft may update after a short pause while recording, remains read-only until Stop, and requires review plus explicit insertion. Keep audio bounded in memory, clear/terminate pending inference on cancel or customer reset, and test VAD with real Assamese speakers and devices. This is not word-by-word streaming; do not use Web Speech or remote audio. The public writing contract and v36 cache remain unchanged.
+
 For [guided writing](docs/engineering/handoff/language-guided-documents.json), use literal, single-pass substitution and an explicit preview. Keep interface, output and keyboard independent. Preserve drafts on cancellation and remove them on confirmed customer reset. Exercise the unified static editor in Chromium, Firefox and WebKit.
 
 Keep the [experimental word builder](docs/engineering/handoff/language-phonetic-word.json) separate from normal dictionary, inline and phrase behavior. Use the shared key table for the reference and parser. Require an explicit selection and reject stale previews.

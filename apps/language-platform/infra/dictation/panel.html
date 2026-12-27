@@ -15,7 +15,7 @@
 <div class="toolbar">
 <button type="button" class="voice-primary" id="speech-load" data-as="অসমীয়া মডেল সাজু কৰক">Load Assamese model</button>
 <button type="button" class="voice-primary" id="speech-start" data-as="এই ডিভাইচৰ মাইক ব্যৱহাৰ কৰক" hidden>Use this device's microphone</button>
-<button type="button" id="speech-stop" data-as="বন্ধ কৰি লিখনীলৈ আনক" hidden>Stop and transcribe</button>
+<button type="button" id="speech-stop" data-as="ৰখাই শেষৰ খচৰা চাওক" hidden>Stop and review</button>
 <button type="button" id="speech-cancel" data-as="বাতিল কৰক" hidden>Cancel</button>
 <output id="speech-time" aria-live="off"></output>
 </div>
@@ -27,11 +27,16 @@
 </details>
 <p id="voice-status" role="status" aria-live="polite"></p>
 <div id="voice-review" class="voice-review" hidden>
-<h3 data-as="খচৰা পৰীক্ষা কৰক">Review your draft</h3>
-<label for="speech-draft" data-as="প্ৰয়োজন অনুসৰি শুধৰাওক">Correct anything that needs it</label>
-<textarea id="speech-draft" lang="as" rows="4" spellcheck="false" autocomplete="off" maxlength="4096"></textarea>
+<h3 id="speech-draft-live-title" data-as="সজীৱ খচৰা" hidden>Live draft</h3>
+<h3 id="speech-draft-review-title" data-as="খচৰা পৰীক্ষা কৰক" hidden>Review your draft</h3>
+<label id="speech-draft-live-label" for="speech-draft" data-as="অলপ বিৰতিৰ পিছত পাঠ দেখা যাব" hidden>Text appears after a short pause</label>
+<label id="speech-draft-review-label" for="speech-draft" data-as="প্ৰয়োজন অনুসৰি শুধৰাওক" hidden>Correct anything that needs it</label>
+<textarea id="speech-draft" lang="as" rows="4" spellcheck="false" autocomplete="off" maxlength="4096" readonly></textarea>
+<p id="speech-live-note" data-as="শেষত Stop টিপি সম্পূৰ্ণ খচৰা পৰীক্ষা কৰক। নথিত এতিয়াও একো সুমুৱা হোৱা নাই।" hidden>Pause briefly between phrases. Press Stop to review the full draft. Nothing has been inserted into your document.</p>
+<div id="speech-draft-review-help" hidden>
 <p data-as="নাম, তাৰিখ, সংখ্যা আৰু নঞৰ্থক শব্দ ভালদৰে পৰীক্ষা কৰক। মূল নথি এতিয়াও সলনি হোৱা নাই।">Check names, dates, numbers and words such as “no” or “never”. Your document is still unchanged.</p>
 <p data-as="মূল লিখনীত য’ত সুমুৱাব খোজে তাত টিপক।">Place the cursor in the document where you want the text.</p>
+</div>
 <div class="toolbar">
 <button type="button" id="speech-insert" class="voice-primary" data-as="লিখনীত সুমুৱাওক">Insert into document</button>
 <button type="button" id="speech-discard" data-as="খচৰা মচক">Discard draft</button>

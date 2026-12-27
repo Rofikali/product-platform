@@ -28,6 +28,10 @@ Run the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#sta
 
 See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json), [roadmap](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md), and [release procedure](docs/engineering/LANGUAGE-WRITING-RELEASE.md). The editor-first hierarchy, direct document shortcuts, grouped export actions, and separated session handover are implemented on branch ux/language-writing-workspace-20261225. Local Language unit, HTTP, pinned Chromium, offline-update, and current Chromium/Firefox/WebKit journeys passed. All exact-head PR #290 checks passed on source commit bbc66aadd7369cbda0eb496a4431c3b5a672ef6a, including the Language CI office prerequisites, historical snapshot acceptance, and candidate export verification. Required PR review and owner shared-device and phone review remain; integrated-main checks follow only after an approved merge. No merge or publication has happened.
 
+### LP-18 · Near-live Assamese phrase draft · candidate 2026-12-27
+
+See the [live phrase handoff](docs/engineering/handoff/language-live-assamese-draft.json). Verify current exact-head checks and the generated-speech CI path; then owner-review text arriving during capture and confirm Stop/edit/Insert behavior. Measure pause timing, real Assamese quality and Android/iPhone resource use before considering a true streaming model. Keep the microphone-free writing package and local-only inference boundary intact.
+
 ### LP-17 · Voice-first Assamese speech UX · candidate 2026-12-26
 
 Use the [voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Finish model-backed browser acceptance, then get owner Chrome review on the local 8091 preview. Keep the microphone-free public writing package unchanged. The next product slice should follow owner feedback, not add more controls preemptively. Check repeat-use, model-download completion and device performance with aggregate, content-free observations before choosing any sponsorship or paid experiment. No monetization implementation or publication is authorized by this candidate.
