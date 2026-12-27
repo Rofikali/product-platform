@@ -24,7 +24,7 @@ For Cloudflare preparation, use the [static site review](docs/engineering/LANGUA
 
 [Roadmap, user guide and release checklist](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) · [Current source](apps/language-platform) · [Handoff](docs/engineering/handoff/language-writing-safety.json)
 
-**Writing workspace UX candidate:** The editor now leads the page, typing options are grouped, common document sections have direct shortcuts, and copy/export actions are separated from customer handover. The one-tab, no-autosave model stays explicit. See the [UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json); source checks and publication status are recorded separately.
+**Writing workspace UX candidate:** The editor leads the page, the live count sits beside it and counts Assamese grapheme clusters, and TXT download is easier to reach. Shared-device clearing is collapsed until needed. The one-tab, no-autosave model stays explicit. See the [UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json); source checks and publication status are recorded separately.
 
 ### Voice-first Assamese dictation UX candidate · 2026-12-26
 

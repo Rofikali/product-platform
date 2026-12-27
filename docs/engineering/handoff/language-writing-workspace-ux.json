@@ -96,5 +96,46 @@
     }
   ],
   "release_authorized": false,
-  "rollback": "For a reviewed source rollback, restore the desired public behavior on a new change, select an unused generation higher than v36, regenerate integrity and rerun acceptance. Provider rollback and publication remain separately authorized actions."
+  "rollback": "For a reviewed source rollback, restore the desired public behavior on a new change, select an unused generation higher than v36, regenerate integrity and rerun acceptance. Provider rollback and publication remain separately authorized actions.",
+  "follow_up": {
+    "date": "2026-12-27",
+    "status": "local-preview-ready-owner-review-pending",
+    "branch": "ux/language-voice-first-20261226",
+    "scope": "Focused writing workspace refinement in the existing writing-only package.",
+    "changes": [
+      "Moved undo and copy/export actions directly below the editor.",
+      "Placed live word, grapheme-character and line counts alongside the explicit no-autosave status.",
+      "Promoted Download TXT and collapsed shared-device clear/finish controls into a labelled disclosure. A confirmed customer finish closes the disclosure, returns focus to the editor and retains the existing confirmation/reset contract.",
+      "Advanced the writing shell cache from v36 to v37 and regenerated its asset integrity manifest."
+    ],
+    "verification": [
+      {
+        "status": "passed",
+        "claim": "The current Language Platform Chromium journeys passed for writing, guided documents, phonetic word building, page layout and shared-device reset. The writing check verified Assamese grapheme counts for কি and ত, action placement, and the collapsed handover disclosure.",
+        "evidence": "Ubuntu Docker preview, Chrome for Testing 159.0.8154.6, 390×850 CSS px; tests/product-acceptance/language-current.mjs markers LANGUAGE_CURRENT_WRITING_PASS, LANGUAGE_GUIDED_WRITING_PASS, LANGUAGE_PHONETIC_WORD_PASS and LANGUAGE_PAGE_LAYOUT_PASS."
+      },
+      {
+        "status": "passed",
+        "claim": "The standalone Chromium writing browser smoke passed including accessible control tree, 320/390 px layout, keyboard focus, light/dark contrast, exact offline shell bytes, reset and no document persistence.",
+        "evidence": "Ubuntu Docker Chromium 159.0.8154.6 against the current writing source. PDF binary/event checks passed; optional pdftotext extraction was unavailable."
+      },
+      {
+        "status": "passed",
+        "claim": "The offline update smoke passed for synthetic v36-to-v37 generations, including integrity mismatch rejection, old client/cache preservation and later activation.",
+        "evidence": "Ubuntu Docker Chromium 159.0.8154.6; synthetic same-origin generations only."
+      },
+      {
+        "status": "passed",
+        "claim": "All 94 Language Platform Node tests passed; HTTP smoke and generated shell-integrity check passed.",
+        "evidence": "Ubuntu Docker, Node 24.23.0."
+      },
+      {
+        "status": "pending",
+        "claim": "Owner Chrome review of visual hierarchy and wording remains pending. Hosted, physical-device, screen-reader and Assamese recognition quality are not established by this candidate.",
+        "evidence": "Local preview at http://127.0.0.1:4173/."
+      }
+    ],
+    "release_authorized": false,
+    "preview": "http://127.0.0.1:4173/"
+  }
 }

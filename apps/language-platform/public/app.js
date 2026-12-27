@@ -63,13 +63,18 @@ $('acknowledge-saved').onclick=()=>{
  unsaved.acknowledge(token);dictionaryEdits.acknowledge(dictToken);guidedEdits.acknowledge(guideToken);
  unsavedControls();status.textContent=ui('Leave warning acknowledged. No file was saved by this action.','সতৰ্কবাণী গ্ৰহণ কৰা হৈছে। এই কাৰ্যই ফাইল সংৰক্ষণ কৰা নাই।');
 };
+const graphemeSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('as',{granularity:'grapheme'}):null;
+function graphemeCount(value){if(!graphemeSegmenter)return null;let total=0;for(const _part of graphemeSegmenter.segment(value))total++;return total;}
 function count(){
  const value=editor.value,m=value.length<=MAX_LIVE_METRIC_UNITS?textMetrics(value):null;
  const warning=docxSizeWarning(value,m?.lines);
  display($('export-limit'),warning?warning+' Use Download TXT or Print / Save PDF instead.':'',
   warning?'DOCX সীমা অতিক্ৰম কৰিছে (65,536 UTF-16 একক বা 4,096 অনুচ্ছেদ)। TXT বা PDF বাছি লওক।':'');
- display($('count'),m?m.points+' code points · '+m.words+' whitespace words · '+m.lines+' lines':'Live counts paused above 1,048,576 UTF-16 units.',
-  m?m.points+' কোড পইণ্ট · '+m.words+' খালী ঠাইৰে পৃথক কৰা শব্দ · '+m.lines+' শাৰী':'1,048,576 UTF-16 এককৰ ওপৰত গণনা স্থগিত থাকে।');
+ const characters=m?(graphemeCount(value)??m.points):0;
+ const characterName=graphemeSegmenter?'character':'Unicode code point';
+ const countText=m?m.words+' '+(m.words===1?'word':'words')+' · '+characters+' '+characterName+(characters===1?'':'s')+' · '+m.lines+' '+(m.lines===1?'line':'lines'):'Live counts paused above 1,048,576 UTF-16 units.';
+ const assameseCount=m?m.words+' শব্দ · '+characters+' আখৰ · '+m.lines+' শাৰী':'1,048,576 UTF-16 এককৰ ওপৰত গণনা স্থগিত থাকে।';
+ display($('count'),countText,assameseCount);
 }
 function clearInspection(){ $('inspection-rows').replaceChildren();$('inspection-status').textContent='Select text, then inspect.'; }
 $('clear-inspection').onclick=clearInspection;
@@ -428,7 +433,7 @@ $('finish-session').onclick=()=>{
  unsaved.acknowledge(unsaved.token());dictionaryEdits.acknowledge(dictionaryEdits.token());
  count();historyControls();unsavedControls();
  status.textContent=ui('Session ended. Check the device clipboard, downloads and other tabs.','কাম সামৰা হ’ল। ডিভাইচৰ ক্লিপব’ৰ্ড, ডাউনলোড আৰু আন টেব পৰীক্ষা কৰক।');
- editor.focus();
+ document.querySelector('.session-disclosure').open=false;editor.focus();
 };
 // Guided forms always render into a plain-text preview before an explicit insert.
 const guideType=$('guide-type'),guideOutput=$('guide-output'),guideFields=$('guide-fields');

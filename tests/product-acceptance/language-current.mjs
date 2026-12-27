@@ -8,11 +8,16 @@ export async function checkLanguageWriting(page){
  for(const target of sectionLinks)assert.equal(await page.locator(target).count(),1,'shortcut target '+target);
  assert.equal(await page.locator('.action-group').count(),2,'edit and export controls stay grouped');
  assert.equal(await page.locator('.session-actions[role="group"]').count(),1,'customer handover is separate');
+ assert.equal(await page.locator('.session-disclosure').evaluate(node=>node.open),false,'rare shared-device controls start collapsed');
+ assert.ok(await page.locator('#count').evaluate(node=>node.closest('.writing-workspace')===document.querySelector('.writing-workspace')),'live counts stay beside the document');
  assert.match(await page.textContent('#unsaved-status'),/autosave/i,'save behavior is clear beside the editor');
  const editor=page.locator('#editor'),mode=page.locator('#inline-mode');
+ await editor.fill('কি ৰৱ');assert.equal(await page.textContent('#count'),'2 words · 4 characters · 1 line','Assamese vowel signs count with their visible character');
+ await editor.fill('ত');assert.equal(await page.textContent('#count'),'1 word · 1 character · 1 line');
  const choices=page.locator('#inline-choices button');
  const dirty=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
  const finish=async accept=>{
+  if(!(await page.locator('.session-disclosure').evaluate(node=>node.open)))await page.locator('.session-disclosure > summary').click();
   const dialog=page.waitForEvent('dialog');
   const click=page.locator('#finish-session').click();
   const question=await dialog;
@@ -20,6 +25,7 @@ export async function checkLanguageWriting(page){
   if(accept)await question.accept();else await question.dismiss();
   await click;
   assert.match(message,/End this customer session/);
+  if(accept)assert.equal(await page.locator('.session-disclosure').evaluate(node=>node.open),false,'confirmed handover closes shared-device controls');
  };
  assert.equal(await mode.isChecked(),false);
  await editor.pressSequentially('moi');
@@ -136,6 +142,8 @@ export async function checkGuidedWriting(page,engine){
  await page.click('#guide-show');
  await dialogAction(()=>page.click('#guide-clear'),false,/Clear these fields/);
  assert.equal(await preview.inputValue(),en);
+ await page.locator('.session-disclosure > summary').click();
+ if(!(await page.locator('.session-disclosure').evaluate(node=>node.open)))await page.locator('.session-disclosure > summary').click();
  await dialogAction(()=>page.click('#finish-session'),true,/End this customer/);
  assert.equal(await editor.inputValue(),'');assert.equal(await input('type'),'');
  assert.equal(await preview.inputValue(),'');assert.equal(await page.locator('#guide-fields > *').count(),0);
@@ -182,6 +190,8 @@ export async function checkPhoneticWord(page,engine){
  assert.equal(await page.textContent('#candidate'),'ঘৰ');assert.equal(await word.textContent(),'');
  assert.equal(await insert.isDisabled(),true);
  await page.click('#clear-dictionary');await check('দুৱাৰ');
+ await page.locator('.session-disclosure > summary').click();
+ if(!(await page.locator('.session-disclosure').evaluate(node=>node.open)))await page.locator('.session-disclosure > summary').click();
  const done=page.waitForEvent('dialog'),finish=page.click('#finish-session');
  const confirmation=await done;await confirmation.accept();await finish;
  assert.match(confirmation.message(),/End this customer/);
@@ -204,6 +214,7 @@ export async function checkPageLayout(page,engine){
  const select=async(start,end=start)=>editor.evaluate((e,pair)=>e.setSelectionRange(...pair),[start,end]);
  const finish=async()=>{
   page.once('dialog',q=>q.accept());
+  if(!(await page.locator('.session-disclosure').evaluate(node=>node.open)))await page.locator('.session-disclosure > summary').click();
   await page.click('#finish-session');
   assert.equal(await editor.inputValue(),'');
   assert.equal(await page.inputValue('#page-header'),'');
