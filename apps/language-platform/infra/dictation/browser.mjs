@@ -69,12 +69,15 @@ try{
  await phase('off');assert.equal(await page.inputValue('#interface-language'),'as');
  const currentStep=()=>page.locator('.voice-flow [aria-current=step]').getAttribute('data-voice-step');
  assert.equal(await currentStep(),'load');
+ assert.equal(await page.getAttribute('#speech-type-link','href'),'#editor');
+ assert.equal(await page.locator('#speech-type-link').isVisible(),true);
  assert.equal(await page.evaluate(()=>window.probe.calls),0);
  assert.ok(!access.has('/model_cpu_int8.onnx'));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.selectOption('#interface-language','en');
  await editor.fill('Meeting ');
  await click('load');await phase('ready');assert.equal(await currentStep(),'speak');
+ assert.equal(await page.locator('#speech-type-link').isVisible(),true);
  assert.ok(access.has('/model_cpu_int8.onnx')&&access.has('/ort-wasm-simd-threaded.wasm'));
  await upload(Buffer.alloc(44));await phase('ready');assert.match(await page.textContent('#voice-status'),/PCM/);
  await upload(source);
@@ -107,6 +110,7 @@ try{
  await page.waitForFunction(()=>window.probe.tracks.every(t=>t.readyState==='ended'));
  await page.evaluate(()=>{window.probe.mode='normal';});
  await click('start');await phase('recording');assert.equal(await currentStep(),'speak');
+ assert.equal(await page.locator('#speech-type-link').isVisible(),false);
  await page.evaluate(()=>{
   Object.defineProperty(document,'hidden',{configurable:true,value:true});
   document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;
@@ -119,6 +123,7 @@ try{
  assert.equal(await editor.inputValue(),'Meeting নমস্কাৰ অসম');
  await page.waitForFunction(()=>parseInt(document.querySelector('#speech-time').textContent,10)>=6);
  await click('stop');await phase('review');assert.equal(await currentStep(),'review');
+ assert.equal(await page.locator('#speech-type-link').isVisible(),false);
  assert.equal(await page.locator('#speech-draft-review-help').isVisible(),true);
  assert.ok(await ended());assert.match(await draft(),/\p{Script=Bengali}/u);
  assert.equal(await editor.inputValue(),'Meeting নমস্কাৰ অসম');

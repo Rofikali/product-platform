@@ -64,6 +64,7 @@ export function mount({language,insert}){
   button('start').hidden=phase!=='ready';
   button('stop').hidden=phase!=='recording';
   button('cancel').hidden=!pending();
+  by('speech-type-link').hidden=!['off','ready'].includes(phase);
   by('wave-input').hidden=phase!=='ready';file.disabled=phase!=='ready';
   const live=phase==='recording'||phase==='finishing';
   by('voice-review').hidden=!(live||phase==='review');

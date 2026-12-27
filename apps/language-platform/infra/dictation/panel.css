@@ -46,3 +46,7 @@
 #dictation .voice-flow li[aria-current=step] .voice-step-number{background:#12604d;color:#fff}
 @media(prefers-color-scheme:dark){#dictation .voice-flow li[aria-current=step]{border-color:#58d4a7;background:#203c31;box-shadow:inset 0 0 0 1px #58d4a7}#dictation .voice-flow li[aria-current=step] .voice-step-number{background:#58d4a7;color:#10231a}}
 @media(forced-colors:active){#dictation .voice-flow li[aria-current=step]{outline:2px solid Highlight;outline-offset:1px}}
+
+.voice-type-option{margin:4px 0 0}
+.voice-type-link{display:inline-flex;align-items:center;min-height:44px;color:#0b5743;font-weight:650;text-underline-offset:.18em}
+@media(prefers-color-scheme:dark){.voice-type-link{color:#a5edcf}}

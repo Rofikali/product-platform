@@ -12,7 +12,8 @@
     "On Stop, wait for captured and queued phrases, then let the owner edit the whole draft and explicitly insert it.",
     "Zero audio segments in the recorder after transfer and zero model input after each inference.",
     "Extend the real Chromium fake-microphone workflow to assert that text appears before Stop using generated Assamese speech with a trailing pause.",
-    "Highlight the active Load, Speak or Review step visually and expose it as aria-current=step."
+    "Highlight the active Load, Speak or Review step visually and expose it as aria-current=step.",
+    "Offer a visible jump to the existing document while speech is idle; hide it during capture and review."
   ],
   "decisions": [
     {
@@ -51,7 +52,7 @@
     },
     {
       "status": "passed",
-      "claim": "Model-backed Chromium mobile emulation confirmed Load, Speak during recording and Review after Stop; phrase text appeared before Stop and the document stayed unchanged.",
+      "claim": "Model-backed Chromium mobile emulation confirmed Load, Speak during recording and Review after Stop; the phrase appeared before Stop, the idle typing link hid during recording/review, and the document stayed unchanged.",
       "evidence": "Ubuntu Docker Playwright 1.65.2, 390x844, pinned real model, generated tone through fake microphone. Tone exercises timing and state only; it is not speech-quality evidence."
     }
   ],
