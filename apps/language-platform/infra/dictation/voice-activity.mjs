@@ -2,8 +2,8 @@ export const PAUSE_VAD=Object.freeze({
  windowMs:100,
  pauseMs:900,
  minimumSeconds:0.25,
- startRms:0.012,
- continueRms:0.006,
+ startRms:0.006,
+ continueRms:0.003,
  startWindows:2
 });
 

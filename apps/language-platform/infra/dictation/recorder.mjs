@@ -6,7 +6,7 @@ class PhraseRecorder extends AudioWorkletProcessor{
   super();
   this.limit=Math.round(sampleRate*processorOptions.seconds);
   this.pcm=new Float32Array(this.limit);this.used=0;
-  this.vad=new PauseDetector(sampleRate);this.phraseStart=-1;
+  this.vad=new PauseDetector(sampleRate);this.phraseStart=-1;this.sent=0;
   this.port.onmessage=({data})=>{if(data==='stop')this.finish();};
  }
  emit(end){
@@ -15,13 +15,22 @@ class PhraseRecorder extends AudioWorkletProcessor{
   this.phraseStart=-1;
   if(stop-start>=sampleRate*PAUSE_VAD.minimumSeconds){
    const audio=this.pcm.slice(start,stop);
+   this.sent++;
    this.port.postMessage({type:'phrase',audio,rate:sampleRate},[audio.buffer]);
+   this.pcm.fill(0,start,stop);
   }
-  this.pcm.fill(0,start,stop);
  }
  finish(){
   if(!this.pcm)return;
   if(this.vad.speaking)this.emit(this.used);
+  if(!this.sent&&this.used>=sampleRate*PAUSE_VAD.minimumSeconds){
+   const audio=this.pcm.slice(0,this.used);
+   let power=0;for(const value of audio)power+=value*value;
+   if(power>=audio.length*1e-8){
+    this.sent++;
+    this.port.postMessage({type:'phrase',audio,rate:sampleRate},[audio.buffer]);
+   }
+  }
   const pcm=this.pcm;this.pcm=null;pcm.fill(0);
   this.port.postMessage({type:'done'});
  }

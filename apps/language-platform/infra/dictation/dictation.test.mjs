@@ -41,10 +41,36 @@ test('local pause detector emits phrase boundaries, ignores quiet, and honors sp
  for(let at=0;at<silence.length;at+=311)end.push(...detector.push(silence.subarray(at,Math.min(silence.length,at+311))));
  assert.deepEqual(end,[{type:'end',sample:rate+speech.length}]);
  assert.equal(detector.speaking,false);
- const low=new PauseDetector(rate);
- assert.deepEqual(low.push(new Float32Array(window*4).fill(0.008)),[]);
+ const quiet=new PauseDetector(rate);
+ assert.deepEqual(quiet.push(new Float32Array(window*4).fill(0.004)),[]);
+ const soft=new PauseDetector(rate);
+ assert.deepEqual(soft.push(new Float32Array(rate*0.4).fill(0.008)),[{type:'start',sample:0}]);
 });
 const tokens={0:'<unk>',1:'▁আ',2:'মি',3:'▁ক',4:'থা',5:'া'};
+test('stop submits bounded quiet mic audio when the live detector found no phrase',async()=>{
+ const previous=new Map(['AudioWorkletProcessor','sampleRate','registerProcessor'].map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));
+ const messages=[];let Recorder;
+ class TestProcessor{constructor(){this.port={onmessage:null,postMessage:data=>messages.push(data)};}}
+ Object.defineProperty(globalThis,'AudioWorkletProcessor',{configurable:true,writable:true,value:TestProcessor});
+ Object.defineProperty(globalThis,'sampleRate',{configurable:true,writable:true,value:16000});
+ globalThis.registerProcessor=(name,processor)=>{if(name==='phrase-recorder')Recorder=processor;};
+ try{
+  await import('./recorder.mjs?quiet-stop-test');
+  const recorder=new Recorder({processorOptions:{seconds:2}});
+  recorder.process([[new Float32Array(16000).fill(0.001)]]);
+  recorder.port.onmessage({data:'stop'});
+  assert.deepEqual(messages.map(x=>x.type),['phrase','done']);
+  assert.equal(messages[0].audio.length,16000);
+  messages.length=0;
+  const silent=new Recorder({processorOptions:{seconds:2}});
+  silent.process([[new Float32Array(16000)]]);
+  silent.port.onmessage({data:'stop'});
+  assert.deepEqual(messages.map(x=>x.type),['done']);
+ }finally{
+  for(const [name,descriptor] of previous){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}
+ }
+});
+
 function logits(ids){
  const data=new Float32Array(ids.length*ASSAMESE.classes).fill(-30);
  ids.forEach((id,i)=>{const base=i*ASSAMESE.classes;data[base+ASSAMESE.blank]=-2;data[base+id]=0;data[base+300]=1;});

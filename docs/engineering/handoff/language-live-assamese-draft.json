@@ -14,7 +14,8 @@
     "Extend the real Chromium fake-microphone workflow to assert that text appears before Stop using generated Assamese speech with a trailing pause.",
     "Highlight the active Load, Speak or Review step visually and expose it as aria-current=step.",
     "Offer a visible jump to the existing document while speech is idle; hide it during capture and review.",
-    "Give the voice workspace a compact horizontal mobile stage rail and keep optional model caching/removal in a collapsed disclosure."
+    "Give the voice workspace a compact horizontal mobile stage rail and keep optional model caching/removal in a collapsed disclosure.",
+    "Lower the microphone voice threshold and submit the bounded recording once on Stop when no live phrase was emitted."
   ],
   "decisions": [
     {
@@ -42,6 +43,16 @@
       "evidence": "Local Ubuntu Docker Playwright 1.65.2 run at 390x844 with a generated PCM test signal, fake microphone and the pinned real model."
     },
     {
+      "status": "passed",
+      "claim": "The voice detector accepts lower-level input, and a worklet test confirms Stop sends non-silent bounded audio once when no live phrase was emitted while suppressing fully silent fallback.",
+      "evidence": "Ubuntu Docker node --test dictation.test.mjs static.test.mjs; 13/13 passed."
+    },
+    {
+      "status": "passed",
+      "claim": "Low-level Chromium fake-microphone PCM produced draft text during capture and completed review after Stop with the bounded fallback; no JavaScript errors occurred.",
+      "evidence": "Ubuntu Docker Playwright 1.65.2 at 390x844 with the pinned model and a generated low-amplitude tone plus silence. This verifies capture timing only, not real Assamese accuracy or a physical microphone."
+    },
+    {
       "status": "pending",
       "claim": "Run the updated generated-Assamese fake microphone journey in the exact GitHub workflow and review the Docker Chrome page.",
       "evidence": "Local branch only; exact PR checks and owner review have not occurred."
@@ -65,7 +76,8 @@
   "risks": [
     "The current batch model still waits for a brief pause and may take additional inference time; it does not reveal each word as it is spoken.",
     "VAD can miss quiet speech, split a sentence at a natural pause or pass background noise into recognition.",
-    "The fake microphone test checks timing and insertion safety, not transcription quality, mobile latency, battery or memory."
+    "The fake microphone test checks timing and insertion safety, not transcription quality, mobile latency, battery or memory.",
+    "The lower voice threshold can segment more room noise; drafts still require review and explicit insertion."
   ],
   "next": [
     {
