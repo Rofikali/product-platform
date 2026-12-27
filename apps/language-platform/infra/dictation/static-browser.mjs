@@ -48,6 +48,8 @@ export async function checkStatic(browser,temp,wav,expected){
   assert.match(response.headers()['permissions-policy'],/microphone=\(self\)/);
   await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.length>0);
   assert.equal(await page.locator('#voice-more-tools').getAttribute('open'),null);
+  assert.equal(await page.locator('#voice-cache-tools').getAttribute('open'),null);
+  assert.equal(await page.locator('#speech-remove').isVisible(),false);
   assert.equal(await page.locator('#voice-navigation').getAttribute('open'),null);
   assert.equal(await page.locator('#wave-input').isVisible(),false);
   assert.ok(!await page.isChecked('#speech-remember'));
@@ -62,6 +64,7 @@ export async function checkStatic(browser,temp,wav,expected){
   assert.equal(await page.inputValue('#editor'),'Keep');
   assert.deepEqual(await page.evaluate(()=>caches.keys()),[]);
   damage=false;attempts.length=0;
+  await page.locator('#voice-cache-tools summary').click();
   await page.check('#speech-remember');await load();await phase('ready');
   assert.deepEqual(attempts,parts);
   assert.ok(seen.has('/ort-wasm-simd-threaded.wasm'));

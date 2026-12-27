@@ -50,3 +50,34 @@
 .voice-type-option{margin:4px 0 0}
 .voice-type-link{display:inline-flex;align-items:center;min-height:44px;color:#0b5743;font-weight:650;text-underline-offset:.18em}
 @media(prefers-color-scheme:dark){.voice-type-link{color:#a5edcf}}
+
+/* Voice studio: a compact stage rail and quiet violet focus keep the recording task distinct. */
+#dictation{border:1px solid #ded9f1;border-top:5px solid #5542ae;border-radius:18px;background:linear-gradient(145deg,#f7f5ff 0%,#f2f8f5 70%,#fffaf0 100%);box-shadow:0 12px 34px rgba(37,31,68,.07)}
+@media(prefers-color-scheme:dark){#dictation{background:linear-gradient(145deg,#28233f 0%,#1d3029 72%,#312920 100%);border-color:#746aa0;border-top-color:#afa1ff}}
+#dictation .voice-primary{background:#4936a2;color:#fff;border-color:#4936a2}
+#dictation .voice-primary:hover:enabled{background:#37277f;color:#fff}
+#dictation .voice-flow{display:flex;align-items:stretch;gap:7px;margin:16px 0 8px}
+#dictation .voice-flow li{flex:1;justify-content:center;gap:7px;min-height:44px;padding:6px 9px;border:1px solid #e0dcef;border-radius:12px;background:rgba(255,255,255,.76)}
+#dictation .voice-flow li strong{font-size:.88rem;line-height:1.2}
+#dictation .voice-flow li small{display:none}
+#dictation .voice-step-number{flex-basis:25px;width:25px;height:25px;background:#ece9f8;color:#43317f;font-size:.78rem}
+#dictation .voice-flow li[aria-current=step]{border-color:#6552ba;background:#eeeaff;box-shadow:0 0 0 1px #6552ba}
+#dictation .voice-flow li[aria-current=step] .voice-step-number{background:#5542ae;color:#fff}
+@media(prefers-color-scheme:dark){#dictation .voice-flow li{background:rgba(20,24,29,.48);border-color:#5e586f}#dictation .voice-flow li[aria-current=step]{border-color:#afa1ff;background:#352c55;box-shadow:0 0 0 1px #afa1ff}#dictation .voice-flow li[aria-current=step] .voice-step-number{background:#afa1ff;color:#18142a}}
+#voice-download>p{margin:8px 0;color:#42435b;font-size:.92rem}
+@media(prefers-color-scheme:dark){#voice-download>p{color:#e0dcef}}
+#voice-cache-tools{margin-top:4px!important;padding:0 10px;border-color:#d8d3e7}
+#voice-cache-tools .voice-cache{display:flex;align-items:flex-start;gap:9px;min-height:44px;padding:7px 0;font-weight:600}
+#voice-cache-tools .voice-cache input{flex:0 0 auto;margin-top:5px}
+#voice-cache-tools small{display:block;margin:0 0 8px}
+#speech-type-link{color:#4936a2}
+@media(prefers-color-scheme:dark){#speech-type-link{color:#d0c8ff}}
+@media(max-width:600px){
+ #dictation{padding:14px;margin:16px 0 14px}
+ #dictation .voice-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:14px 0 7px}
+ #dictation .voice-flow li{flex-direction:column;gap:4px;min-width:0;min-height:58px;padding:5px 3px;text-align:center}
+ #dictation .voice-flow li>span:last-child{min-width:0}
+ #dictation .voice-flow li strong{font-size:.76rem;overflow-wrap:anywhere}
+ #dictation .toolbar>*{flex:1 1 auto}
+ #speech-time{flex:0 0 auto}
+}

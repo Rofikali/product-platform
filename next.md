@@ -30,7 +30,7 @@ See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json
 
 ### LP-18 · Near-live Assamese phrase draft · candidate 2026-12-27
 
-See the [live phrase handoff](docs/engineering/handoff/language-live-assamese-draft.json). Verify current exact-head checks and the generated-speech CI path; then owner-review the active Load/Speak/Review indicator, the idle-only Type shortcut, text arriving during capture and Stop/edit/Insert behavior. Measure pause timing, real Assamese quality and Android/iPhone resource use before considering a true streaming model. Keep the microphone-free writing package and local-only inference boundary intact.
+See the [live phrase handoff](docs/engineering/handoff/language-live-assamese-draft.json). Verify current exact-head checks and the generated-speech CI path; then owner-review the active Load/Speak/Review indicator, the idle-only Type shortcut, compact mobile stage rail, visible model-size estimate, collapsed storage controls, text arriving during capture and Stop/edit/Insert behavior. Measure pause timing, real Assamese quality and Android/iPhone resource use before considering a true streaming model. Keep the microphone-free writing package and local-only inference boundary intact.
 
 ### LP-17 · Voice-first Assamese speech UX · candidate 2026-12-26
 
