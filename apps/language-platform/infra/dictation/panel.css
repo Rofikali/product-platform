@@ -41,3 +41,8 @@
 @media(max-width:600px){.voice-flow{grid-template-columns:1fr;gap:7px}.voice-flow li{padding:8px}.voice-privacy{border-radius:8px}#dictation .toolbar>*{flex:1 1 auto}#speech-time{flex:0 0 auto}}
 @media(forced-colors:active){#dictation,.voice-flow li,#voice-status,#voice-review{border:1px solid CanvasText}#dictation{border-top:5px solid CanvasText}}
 @media print{#dictation{display:none!important}}
+
+#dictation .voice-flow li[aria-current=step]{border-color:#12604d;background:#e0f1e9;box-shadow:inset 0 0 0 1px #12604d}
+#dictation .voice-flow li[aria-current=step] .voice-step-number{background:#12604d;color:#fff}
+@media(prefers-color-scheme:dark){#dictation .voice-flow li[aria-current=step]{border-color:#58d4a7;background:#203c31;box-shadow:inset 0 0 0 1px #58d4a7}#dictation .voice-flow li[aria-current=step] .voice-step-number{background:#58d4a7;color:#10231a}}
+@media(forced-colors:active){#dictation .voice-flow li[aria-current=step]{outline:2px solid Highlight;outline-offset:1px}}

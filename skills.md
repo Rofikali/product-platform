@@ -30,7 +30,7 @@ Check the [voice-first handoff](docs/engineering/handoff/language-voice-first-wo
 
 ### Near-live Assamese phrase draft · 2026-12-27
 
-Check the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). Run dictation and static tests plus the model-backed browser suite. Confirm the draft updates before Stop, remains read-only while capturing, waits for queued phrases, stays separate from the document and inserts only after click. Exercise threshold/noise/quiet cases, delayed permission, cancel during inference, tab hiding and customer reset. Current phrase inference is not a streaming model; require real Assamese and phone evidence before claiming real-time quality.
+Check the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). Run dictation and static tests plus the model-backed browser suite. Confirm the Load/Speak/Review strip tracks state with the aria-current step attribute; the draft updates before Stop, remains read-only while capturing, waits for queued phrases, stays separate from the document and inserts only after click. Exercise threshold/noise/quiet cases, delayed permission, cancel during inference, tab hiding and customer reset. Current phrase inference is not a streaming model; require real Assamese and phone evidence before claiming real-time quality.
 
 ### Workspace UX review · 2026-12-25
 

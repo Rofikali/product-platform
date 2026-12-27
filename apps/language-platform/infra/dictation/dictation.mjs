@@ -50,6 +50,12 @@ export function mount({language,insert}){
  }
  function render(){
   panel.dataset.phase=phase;
+  by('voice-flow').setAttribute('aria-label',say('Dictation steps','কথনৰ পদক্ষেপ'));
+  const currentStep=phase==='review'?'review':(['off','loading'].includes(phase)?'load':'speak');
+  for(const step of panel.querySelectorAll('[data-voice-step]')){
+   if(step.dataset.voiceStep===currentStep)step.setAttribute('aria-current','step');
+   else step.removeAttribute('aria-current');
+  }
   if(progress){
    by('voice-download').hidden=phase!=='off';
    progress.hidden=phase!=='loading';

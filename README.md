@@ -32,7 +32,7 @@ The local speech edition now has a proposed **Load model → Speak → Review an
 
 ### Near-live Assamese speech draft · local candidate 2026-12-27
 
-While you keep recording, a completed phrase appears in the read-only draft after a short pause. Stop to edit the full draft; **Insert into document** is still a separate action. This is local phrase-by-phrase transcription, not word-by-word streaming. See the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). The public writing package remains microphone-free.
+While you keep recording, a completed phrase appears in the read-only draft after a short pause. The three-step strip highlights Load, Speak or Review as you move through them. Stop to edit the full draft; **Insert into document** is still a separate action. This is local phrase-by-phrase transcription, not word-by-word streaming. See the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). The public writing package remains microphone-free.
 
 Enable **Roman suggestions** to choose Assamese words in the editor. Use the separate phrase preview for longer text. Review contact details, export your work, then choose **Finish customer** before handing a shared computer to someone else. The experimental dictionary requires independent language review. The optional offline cache holds application assets. No automatic draft storage, accounts or network inference.
 
