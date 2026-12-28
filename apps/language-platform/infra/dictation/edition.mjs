@@ -45,10 +45,17 @@ export async function edition({downloadMB}={}){
  const matraHtml=matras.map(([glyph,label])=>button(glyph,label)).join('');
  const conjunctHtml=conjuncts.map(glyph=>button(glyph,'conjunct')).join('');
  const dock='<aside id="script-dock" class="script-dock" aria-labelledby="script-dock-heading">'+
-  '<div class="dock-heading"><p class="dock-kicker" lang="en">ASSAMESE SCRIPT</p><h2 id="script-dock-heading">Smart Script &amp; Matra Dock</h2><p>Tap a character to insert it at the editor cursor.</p></div>'+
-  '<section class="dock-section" aria-labelledby="matra-heading"><h3 id="matra-heading">Quick matras</h3><div id="quick-matra-grid" class="quick-matra-grid" role="group" aria-label="Assamese vowel signs and marks">'+matraHtml+'</div><h3>Common conjuncts</h3><div id="quick-conjunct-grid" class="quick-conjunct-grid" role="group" aria-label="Common Assamese conjuncts">'+conjunctHtml+'</div></section>'+
+  '<div class="dock-heading"><p class="dock-kicker" lang="en">ASSAMESE SCRIPT</p><h2 id="script-dock-heading">Smart Script &amp; Matra Dock</h2><p>Write, build a personal dictionary, or open the character palette.</p></div>'+
+  '<div class="script-dock-tabs" role="tablist" aria-label="Script tools">'+
+  '<button type="button" id="dock-tab-matras" role="tab" aria-selected="true" aria-controls="dock-panel-matras" tabindex="0">Matras &amp; conjuncts</button>'+
+  '<button type="button" id="dock-tab-dictionary" role="tab" aria-selected="false" aria-controls="dock-panel-dictionary" tabindex="-1">Dictionary</button>'+
+  '<button type="button" id="dock-tab-keyboard" role="tab" aria-selected="false" aria-controls="dock-panel-keyboard" tabindex="-1">Keyboard</button></div>'+
+  '<section id="dock-panel-matras" class="dock-tab-panel" role="tabpanel" aria-labelledby="dock-tab-matras" tabindex="0">'+
+  '<div class="dock-section" aria-labelledby="matra-heading"><h3 id="matra-heading">Quick matras</h3><div id="quick-matra-grid" class="quick-matra-grid" role="group" aria-label="Assamese vowel signs and marks">'+matraHtml+'</div><h3 id="conjunct-heading">Common conjuncts</h3><div id="quick-conjunct-grid" class="quick-conjunct-grid" role="group" aria-label="Common Assamese conjuncts">'+conjunctHtml+'</div></div></section>'+
+  '<section id="dock-panel-dictionary" class="dock-tab-panel" role="tabpanel" aria-labelledby="dock-tab-dictionary" tabindex="0" hidden><p class="dock-panel-intro">Custom Roman mappings are checked and kept in this tab only. Use Apply dictionary to activate your changes.</p></section>'+
+  '<section id="dock-panel-keyboard" class="dock-tab-panel" role="tabpanel" aria-labelledby="dock-tab-keyboard" tabindex="0" hidden><p class="dock-panel-intro">Use the existing Assamese character palette and its keyboard controls.</p></section>'+
   '<p id="script-dock-status" class="dock-status" role="status">Characters insert at the current selection.</p>'+
-  '<nav class="dock-links" aria-label="More writing tools"><a href="#translit-heading">Roman tools and custom dictionary</a><a href="#keyboard-heading">Open the full character palette</a><a href="#layout-tools">Format for A4</a></nav>'+
+  '<nav class="dock-links" aria-label="More writing tools"><a href="#translit-heading">Roman tools</a><a href="#keyboard-heading">Open the full character palette</a><a href="#layout-tools">Format for A4</a></nav>'+
   '<p class="dock-privacy">Text stays in this tab. Export a copy before closing it.</p></aside>';
  const writingStart=page.indexOf('<section class="writing-workspace"');
  const writingEnd=page.indexOf('</section>',writingStart)+10;

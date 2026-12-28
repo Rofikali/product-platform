@@ -19,6 +19,14 @@
 <button type="button" id="speech-cancel" data-as="বাতিল কৰক" hidden>Cancel</button>
 <output id="speech-time" aria-live="off"></output><div id="speech-waveform" class="speech-waveform" aria-hidden="true" hidden></div>
 </div>
+<div id="voice-quick-actions" class="voice-quick-actions" role="group" aria-label="Quick document actions">
+<span class="quick-actions-label">Quick edits</span>
+<button type="button" id="voice-newline" data-document-action="line" data-as="নতুন শাৰী">New line ↵</button>
+<button type="button" id="voice-danda" data-document-action="danda" data-as="দাৰি">Danda ।</button>
+<button type="button" id="voice-undo" data-document-action="undo" disabled data-as="পূৰ্বৰ সম্পাদনা ঘূৰাই লওক">Undo document edit</button>
+</div>
+<p id="voice-quick-status" class="voice-quick-status" role="status">Quick edits apply at the document cursor; speech stays a separate draft.</p>
+
 <p class="voice-type-option"><a id="speech-type-link" class="voice-type-link" href="#editor" data-as="টাইপ কৰিব খোজে? লিখনীলৈ যাওক">Prefer to type? Go to the editor</a></p>
 <details id="wave-input" class="voice-alternative" hidden>
 <summary data-as="WAV ফাইলৰ পৰা লিখনী সাজক">Use a WAV file instead</summary>

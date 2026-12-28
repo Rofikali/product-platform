@@ -30,7 +30,7 @@ Check the [voice-first handoff](docs/engineering/handoff/language-voice-first-wo
 
 ### Kotha-Lipi voice-studio visual review · 2026-12-28
 
-Review the separate speech edition at 1440x900 and 390x844 in Ubuntu Docker. Check Kotha-Lipi metadata, real navigation targets, document and script-dock fit, all 14 matra and 11 conjunct controls, insertion at the caret, undo, and the 24-bar locally sampled microphone display. Confirm it is hidden when capture is idle and that synthetic waveform evidence is not reported as Assamese recognition evidence. Keep the public writing package, its 18-file/15-path contract, and its receipt unchanged. Do not add ads or public routes through the design brief; leave the owner Chrome review and any publication as separate decisions.
+Review the separate speech edition at 1440x900 and 390x844 in Ubuntu Docker. Check all three dock tabs by mouse and Arrow/Home/End keys, verify navigation into the hidden Keyboard panel activates it, confirm the existing custom dictionary and full character palette still work after moving into the dock, and exercise New line, Danda, and history-synced Undo. Check Kotha-Lipi metadata, real navigation targets, document and script-dock fit, all 14 matra and 11 conjunct controls, insertion at the caret, undo, and the 24-bar locally sampled microphone display. Confirm it is hidden when capture is idle and that synthetic waveform evidence is not reported as Assamese recognition evidence. Keep the public writing package, its 18-file/15-path contract, and its receipt unchanged. Do not add ads or public routes through the design brief; leave the owner Chrome review and any publication as separate decisions.
 
 ### Docker-to-Windows voice preview · 2026-12-28
 

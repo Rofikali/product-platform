@@ -21,7 +21,8 @@ test('writing keeps its 18 files and microphone denial, refuses overwrite and re
  assert.match(page,/id="voice-navigation"/);assert.match(page,/id="voice-more-tools"/);
  assert.match(page,/KOTHA-LIPI · LOCAL VOICE STUDIO/);assert.match(page,/aria-label="Studio tools"/);
  assert.match(page,/id="script-dock"/);assert.match(page,/data-script-insert="া"/);assert.match(page,/data-script-insert="ক্ষ"/);
- assert.match(page,/id="speech-waveform"/);assert.doesNotMatch(page,/Leaderboard Ad|AdSense|728x90/);
+ assert.match(page,/id="dock-tab-matras"/);assert.match(page,/id="dock-tab-dictionary"/);assert.match(page,/id="dock-tab-keyboard"/);assert.match(page,/id="dock-panel-dictionary"/);assert.match(page,/id="dock-panel-keyboard"/);
+ assert.match(page,/id="speech-waveform"/);assert.match(page,/id="voice-newline"/);assert.match(page,/id="voice-danda"/);assert.match(page,/id="voice-undo"/);assert.doesNotMatch(page,/Leaderboard Ad|AdSense|728x90/);
  assert.match(page,/Use a WAV file instead/);assert.match(page,/Use this device's microphone/);assert.match(page,/Prefer to type\? Go to the editor/);assert.match(page,/href="#editor"/);
  assert.match(page,/Text appears after a short pause/);assert.match(page,/speech-draft-live-title/);assert.match(page,/data-voice-step="load"/);assert.match(page,/data-voice-step="speak"/);assert.match(page,/data-voice-step="review"/);
  assert.ok(page.indexOf('id="speech-load"')<page.indexOf('id="speech-start"'));

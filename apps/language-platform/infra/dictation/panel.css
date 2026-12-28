@@ -171,3 +171,36 @@ header>.interface-choice select{min-width:135px}
  .dock-heading,.dock-links{border-color:#3a514b}
 }
 @media(forced-colors:active){.kotha-studio-nav a,.script-dock,.quick-matra-grid button,.quick-conjunct-grid button{border:1px solid CanvasText}#speech-waveform{border:1px solid CanvasText}}
+
+
+/* Advanced local studio controls */
+.voice-quick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0 0}
+.quick-actions-label{margin-right:4px;color:#506260;font-size:.84rem;font-weight:700}
+.voice-quick-actions button{min-height:40px;padding:6px 12px;border:1px solid #d3ddd6;border-radius:999px;background:#f6f8f4;color:#18312f;font-weight:650}
+.voice-quick-actions button:hover:enabled{border-color:#0d4f4f;background:#e9f1ed;color:#0d4f4f}
+.voice-quick-actions button:disabled{opacity:.55}
+.voice-quick-status{min-height:1.25em;margin:5px 0 0;color:#506260;font-size:.82rem}
+.script-dock-tabs{display:flex;gap:4px;overflow-x:auto;margin:12px 0 9px;border-bottom:1px solid #e4e8e2;scrollbar-width:thin}
+.script-dock-tabs [role=tab]{flex:1 0 auto;min-height:42px;padding:7px 9px;border:0;border-bottom:3px solid transparent;border-radius:7px 7px 0 0;background:transparent;color:#506260;font-size:.82rem;font-weight:700;white-space:nowrap}
+.script-dock-tabs [role=tab][aria-selected=true]{border-bottom-color:#0d4f4f;background:#e9f1ed;color:#0d4f4f}
+.script-dock-tabs [role=tab]:focus-visible{outline:3px solid #d97706;outline-offset:2px}
+.dock-tab-panel[hidden]{display:none!important}
+.dock-tab-panel{min-width:0}
+.dock-panel-intro{margin:8px 0;color:#506260;font-size:.86rem;line-height:1.5}
+#dock-panel-dictionary .phrase-tools{margin:0;padding:12px 10px;border:1px solid #d9ded8;border-radius:10px;background:#fff}
+#dock-panel-dictionary .phrase-tools p{font-size:.84rem}
+#dock-panel-dictionary .phrase-tools textarea{min-height:120px}
+#dock-panel-keyboard{max-height:55vh;overflow:auto}
+#dock-panel-keyboard>section{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#dock-panel-keyboard h2{margin:0 0 8px;font-size:1rem}
+#dock-panel-keyboard .keyboard-groups{gap:5px}
+@media(max-width:520px){.voice-quick-actions{gap:5px}.voice-quick-actions button{min-height:42px;padding-inline:10px}.script-dock-tabs [role=tab]{padding-inline:7px;font-size:.78rem}}
+@media(prefers-color-scheme:dark){
+ .quick-actions-label,.voice-quick-status,.dock-panel-intro{color:#bfd0c8}
+ .voice-quick-actions button{background:#142522;color:#e6efeb;border-color:#47665b}
+ .voice-quick-actions button:hover:enabled{background:#274840;color:#fff;border-color:#a5d7c1}
+ .script-dock-tabs{border-color:#3a514b}
+ .script-dock-tabs [role=tab]{color:#bfd0c8}
+ .script-dock-tabs [role=tab][aria-selected=true]{border-bottom-color:#a5d7c1;background:#203d36;color:#a5d7c1}
+ #dock-panel-dictionary .phrase-tools{background:#142522;border-color:#47665b;color:#e6efeb}
+}

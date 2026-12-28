@@ -119,6 +119,23 @@
       ],
       "owner_review": "Pending Windows Chrome reload after the bind-address fix.",
       "publication": "Not pushed and not deployed."
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Interactive local studio dock and document actions in the isolated speech edition",
+      "changes": [
+        "Add keyboard-operable Matras & conjuncts, Dictionary, and Keyboard tabs.",
+        "Move the existing custom-dictionary fieldset and existing full character palette into their dock panels after application initialization, preserving their existing validation and event handlers.",
+        "Add New line, Danda, and Undo document actions that use the existing editor and edit history.",
+        "Make Studio and dock links activate a hidden dock panel before navigating to its target."
+      ],
+      "verification": [
+        "Focused dictation and static tests passed 13/13; the writing-only static receipt remained the same 18-file result.",
+        "Local Chromium verified tab switching, ArrowRight navigation, the moved dictionary and keyboard controls, navigation into the Keyboard panel, New line and Danda insertion with Undo, mobile and desktop overflow, and the local waveform callback.",
+        "Synthetic audio tests only the waveform callback and does not establish Assamese transcription quality."
+      ],
+      "owner_review": "Pending Windows Chrome review at http://127.0.0.1:8091/.",
+      "publication": "Not pushed and not deployed."
     }
   ]
 }

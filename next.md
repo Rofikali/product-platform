@@ -28,6 +28,10 @@ Run the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#sta
 
 See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json), [roadmap](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md), and [release procedure](docs/engineering/LANGUAGE-WRITING-RELEASE.md). The editor-first hierarchy, direct document shortcuts, grouped export actions, and separated session handover are implemented on branch ux/language-writing-workspace-20261225. Local Language unit, HTTP, pinned Chromium, offline-update, and current Chromium/Firefox/WebKit journeys passed. All exact-head PR #290 checks passed on source commit bbc66aadd7369cbda0eb496a4431c3b5a672ef6a, including the Language CI office prerequisites, historical snapshot acceptance, and candidate export verification. Required PR review and owner shared-device and phone review remain; integrated-main checks follow only after an approved merge. No merge or publication has happened.
 
+### LP-21 · Interactive Kotha-Lipi studio dock · candidate 2026-12-28
+
+Use the follow-up in the [voice-studio handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Review the Matras & conjuncts, Dictionary, and Keyboard tabs with mouse and keyboard. Confirm the existing dictionary validation, palette insertion, reset, quick New line/Danda edits, and Undo remain on the single editor source and its history. Speech quality remains separate. Keep this local candidate out of GitHub and Cloudflare until owner review and explicit publication direction.
+
 ### LP-20 · Kotha-Lipi local voice-studio UI · candidate 2026-12-28
 
 Review the voice-only Kotha-Lipi layout in Windows Chrome at http://127.0.0.1:8091/. Confirm the task navigation, document/script-dock balance and mobile fit, and report any confusing labels. The local test covers layout, character insertion/undo and synthetic waveform levels; transcription quality is still a separate open issue. Keep the microphone-free writing package unchanged. No push, public route, monetization or Cloudflare deployment is included in this candidate.
