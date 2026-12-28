@@ -1,7 +1,7 @@
 {
   "id": "language-live-assamese-draft",
   "date": "2026-12-27",
-  "status": "local-candidate",
+  "status": "in-progress",
   "scope": "Near-live Assamese phrase transcription in apps/language-platform/infra/dictation only",
   "baseline": "8fe1e30afef26e898a6107af76904f6ca7f53989",
   "branch": "ux/language-voice-first-20261226",
@@ -95,7 +95,7 @@
     {
       "task": "Evaluate a true streaming browser runtime only after model-size, licensing, browser support and phone performance review.",
       "owner": "Maintainer",
-      "status": "deferred",
+      "status": "pending",
       "acceptance": "Preserve local inference and the microphone-free writing package; no remote SpeechRecognition fallback."
     }
   ],

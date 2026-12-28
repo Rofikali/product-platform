@@ -1,7 +1,7 @@
 {
   "id": "language-voice-first-workspace-ux",
   "date": "2026-12-26",
-  "status": "local-candidate",
+  "status": "in-progress",
   "scope": "Assamese speech edition UI only; apps/language-platform/infra/dictation",
   "baseline": "5644b5363dee494507714b8cb894480b40e2fc15",
   "branch": "ux/language-voice-first-20261226",
@@ -83,7 +83,7 @@
     {
       "task": "Evaluate a funding experiment after usage validation and explicit owner approval.",
       "owner": "Product owner",
-      "status": "deferred",
+      "status": "pending",
       "acceptance": "Compare sponsorship, school/coaching-center practice material and unobtrusive ads using demand and cost evidence; implement none in this candidate."
     }
   ],
