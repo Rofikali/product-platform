@@ -61,10 +61,15 @@ try{
  const upload=buffer=>page.setInputFiles('#speech-file',{name:'test.wav',mimeType:'audio/wav',buffer});
  const editor=page.locator('#editor');
  const confirmClick=async(selector,yes)=>{
+  if(selector==='#finish-session'&&!(await page.locator('#session-disclosure').evaluate(node=>node.open)))await page.locator('#session-disclosure > summary').click();
   const answer=page.waitForEvent('dialog'),action=page.click(selector);
   const dialog=await answer;if(yes)await dialog.accept();else await dialog.dismiss();await action;
  };
  await page.goto(origin+'/');
+ await page.locator('.kotha-studio-nav a[href="#templates"]').click();
+ assert.equal(await page.locator('#templates').isVisible(),true);
+ assert.equal(await page.locator('#voice-more-tools').evaluate(node=>node.open),true);
+ await page.locator('.kotha-studio-nav a[href="#dictation"]').click();
  await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.length>0);
  await phase('off');assert.equal(await page.inputValue('#interface-language'),'as');
  const currentStep=()=>page.locator('.voice-flow [aria-current=step]').getAttribute('data-voice-step');
@@ -76,6 +81,10 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.selectOption('#interface-language','en');
  await editor.fill('Meeting ');
+ await page.locator('#script-dock [data-script-insert="ক্ষ"]').click();
+ assert.equal(await editor.inputValue(),'Meeting ক্ষ');
+ assert.match(await page.textContent('#script-dock-status'),/Inserted ক্ষ/);
+ await page.click('#undo');assert.equal(await editor.inputValue(),'Meeting ');
  await click('load');await phase('ready');assert.equal(await currentStep(),'speak');
  assert.equal(await page.locator('#speech-type-link').isVisible(),true);
  assert.ok(access.has('/model_cpu_int8.onnx')&&access.has('/ort-wasm-simd-threaded.wasm'));
@@ -110,12 +119,15 @@ try{
  await page.waitForFunction(()=>window.probe.tracks.every(t=>t.readyState==='ended'));
  await page.evaluate(()=>{window.probe.mode='normal';});
  await click('start');await phase('recording');assert.equal(await currentStep(),'speak');
+ assert.equal(await page.locator('#speech-waveform').isVisible(),true);
+ assert.equal(await page.locator('#speech-waveform span').count(),24);
+ await page.waitForFunction(()=>[...document.querySelectorAll('#speech-waveform span')].some(bar=>parseInt(bar.style.height,10)>4),null,{timeout:5000});
  assert.equal(await page.locator('#speech-type-link').isVisible(),false);
  await page.evaluate(()=>{
   Object.defineProperty(document,'hidden',{configurable:true,value:true});
   document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;
  });
- await phase('ready');assert.ok(await ended());
+ await phase('ready');assert.ok(await ended());assert.equal(await page.locator('#speech-waveform').isVisible(),false);
  await click('start');await phase('recording');
  await page.waitForFunction(()=>document.querySelector('#speech-draft').value.length>0,null,{timeout:30000});
  assert.equal(await page.evaluate(()=>document.querySelector('#speech-draft').readOnly),true);

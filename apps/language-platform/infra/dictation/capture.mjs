@@ -3,12 +3,12 @@ const closeTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
 
 // A pending browser permission dialog cannot be dismissed by the page. Keep
 // the lease until its result drains, and close any stream arriving after cancel.
-export function capture({onStart,onTick,onPhrase}){
- let stream,context,node,source,timer,deadline,bail,resolve,reject,stopped=false,cancelled=false;
+export function capture({onStart,onTick,onPhrase,onLevel}){
+ let stream,context,node,source,analyser,levelSamples,timer,deadline,bail,resolve,reject,stopped=false,cancelled=false;
  function release(){
   clearInterval(timer);clearTimeout(deadline);clearTimeout(bail);
   if(node){node.port.onmessage=null;node.port.close();node.disconnect();}
-  source?.disconnect();closeTracks(stream);stream=null;
+  source?.disconnect();analyser?.disconnect();closeTracks(stream);stream=null;
   if(context&&context.state!=='closed')context.close().catch(()=>{});
  }
  function cancel(code='cancelled'){
@@ -41,6 +41,8 @@ export function capture({onStart,onTick,onPhrase}){
    const rate=context.sampleRate;
    if(rate<8000||rate>192000)throw new Error('microphone');
    source=context.createMediaStreamSource(stream);
+   analyser=context.createAnalyser();analyser.fftSize=128;analyser.smoothingTimeConstant=.45;
+   levelSamples=new Uint8Array(analyser.fftSize);source.connect(analyser);
    node=new AudioWorkletNode(context,'phrase-recorder',{
     channelCount:1,channelCountMode:'explicit',numberOfOutputs:1,outputChannelCount:[1],
     processorOptions:{seconds:SECONDS}
@@ -56,7 +58,18 @@ export function capture({onStart,onTick,onPhrase}){
    node.onprocessorerror=()=>cancel('microphone');
    source.connect(node);node.connect(context.destination);
    const start=performance.now();onStart();
-   timer=setInterval(()=>onTick(Math.min(SECONDS,Math.floor((performance.now()-start)/1000))),250);
+   timer=setInterval(()=>{
+    onTick(Math.min(SECONDS,Math.floor((performance.now()-start)/1000)));
+    if(onLevel&&analyser&&levelSamples){
+     analyser.getByteTimeDomainData(levelSamples);
+     const levels=Array.from({length:24},(_,bar)=>{
+      const from=Math.floor(bar*levelSamples.length/24),to=Math.max(from+1,Math.floor((bar+1)*levelSamples.length/24));
+      let power=0;for(let i=from;i<to;i++){const delta=levelSamples[i]-128;power+=delta*delta;}
+      return Math.min(1,Math.sqrt(power/(to-from))/28);
+     });
+     onLevel(levels);
+    }
+   },100);
    deadline=setTimeout(stop,SECONDS*1000+250);
    await result;
   }finally{release();}

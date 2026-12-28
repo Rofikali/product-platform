@@ -12,12 +12,12 @@
 <li data-voice-step="speak"><span class="voice-step-number">2</span><span><strong data-as="কথা কওক">Speak</strong><small data-as="ফোন বা কম্পিউটাৰৰ মাইকেৰে · ৩০ ছেকেণ্ডলৈকে">Phone or computer mic · up to 30 seconds</small></span></li>
 <li data-voice-step="review"><span class="voice-step-number">3</span><span><strong data-as="পৰীক্ষা কৰি সুমুৱাওক">Review and insert</strong><small data-as="সুমুৱাৰ আগতে শুধৰাওক">Edit before adding</small></span></li>
 </ol>
-<div class="toolbar">
+<div class="toolbar voice-command-controls">
 <button type="button" class="voice-primary" id="speech-load" data-as="অসমীয়া মডেল সাজু কৰক">Load Assamese model</button>
 <button type="button" class="voice-primary" id="speech-start" data-as="এই ডিভাইচৰ মাইক ব্যৱহাৰ কৰক" hidden>Use this device's microphone</button>
 <button type="button" id="speech-stop" data-as="ৰখাই শেষৰ খচৰা চাওক" hidden>Stop and review</button>
 <button type="button" id="speech-cancel" data-as="বাতিল কৰক" hidden>Cancel</button>
-<output id="speech-time" aria-live="off"></output>
+<output id="speech-time" aria-live="off"></output><div id="speech-waveform" class="speech-waveform" aria-hidden="true" hidden></div>
 </div>
 <p class="voice-type-option"><a id="speech-type-link" class="voice-type-link" href="#editor" data-as="টাইপ কৰিব খোজে? লিখনীলৈ যাওক">Prefer to type? Go to the editor</a></p>
 <details id="wave-input" class="voice-alternative" hidden>

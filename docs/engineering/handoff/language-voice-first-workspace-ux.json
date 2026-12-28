@@ -63,6 +63,12 @@
   ],
   "next": [
     {
+      "task": "Owner reviews Kotha-Lipi studio visual hierarchy and labels in Windows Chrome.",
+      "owner": "Product owner",
+      "status": "pending",
+      "acceptance": "Review desktop and mobile layout, navigation, document and script dock. Keep transcription quality review separate."
+    },
+    {
       "task": "Owner reviews the voice-first hierarchy, mobile layout and model-loading experience in Chrome.",
       "owner": "Product owner",
       "status": "pending",
@@ -81,5 +87,23 @@
       "acceptance": "Compare sponsorship, school/coaching-center practice material and unobtrusive ads using demand and cost evidence; implement none in this candidate."
     }
   ],
-  "rollback": "Revert the local candidate commit; writing package and existing Worker remain unchanged."
+  "rollback": "Revert the local candidate commit; writing package and existing Worker remain unchanged.",
+  "follow_ups": [
+    {
+      "date": "2026-12-28",
+      "scope": "Kotha-Lipi visual studio in apps/language-platform/infra/dictation only",
+      "changes": [
+        "Use Kotha-Lipi title and description in the speech edition without changing the public writing metadata.",
+        "Add task navigation, a document and script-dock layout, 14 matra and 11 conjunct insertion buttons, and a 24-bar local microphone-level view.",
+        "Keep model, microphone, recognition, insertion confirmation, and shared-device reset within the existing speech-edition boundary."
+      ],
+      "verification": [
+        "Ubuntu Docker dictation and static Node checks passed 13/13; the writing integrity receipt remained the same 18-file result.",
+        "Chromium checked desktop 1440x900 and mobile 390x844 without horizontal overflow, all task-navigation targets and opening the collapsed Templates section, Assamese insertion and undo, a 24-value local audio-level callback, and no page errors.",
+        "Synthetic fake-microphone audio checked waveform sampling only; it did not test or improve Assamese transcription quality."
+      ],
+      "owner_review": "Pending Windows Chrome review at http://127.0.0.1:8091/.",
+      "publication": "Not pushed and not deployed."
+    }
+  ]
 }

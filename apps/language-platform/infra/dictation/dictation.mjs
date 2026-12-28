@@ -33,7 +33,8 @@ const messages={
 };
 export function mount({language,insert}){
  const by=id=>document.getElementById(id);
- const panel=by('dictation'),file=by('speech-file'),time=by('speech-time'),draft=by('speech-draft');
+ const panel=by('dictation'),file=by('speech-file'),time=by('speech-time'),draft=by('speech-draft'),waveform=by('speech-waveform');
+ if(waveform&&!waveform.childElementCount)for(let i=0;i<24;i++){const bar=document.createElement('span');bar.style.height='4px';waveform.append(bar);}
  const reference=by('voice-reference'),scores=by('voice-scores'),status=by('voice-status');
  const remember=by('speech-remember'),progress=by('speech-progress');
  let savedAll=true;
@@ -50,6 +51,7 @@ export function mount({language,insert}){
  }
  function render(){
   panel.dataset.phase=phase;
+  if(waveform)waveform.hidden=phase!=='recording';
   by('voice-flow').setAttribute('aria-label',say('Dictation steps','কথনৰ পদক্ষেপ'));
   const currentStep=phase==='review'?'review':(['off','loading'].includes(phase)?'load':'speak');
   for(const step of panel.querySelectorAll('[data-voice-step]')){
@@ -240,6 +242,7 @@ export function mount({language,insert}){
    active=capture({
     onStart(){if(id===generation){set('recording');guard('microphone');time.textContent='0 / '+SECONDS+' s';}},
     onTick(seconds){if(id===generation)time.textContent=seconds+' / '+SECONDS+' s';},
+    onLevel(levels){if(id===generation&&waveform)for(const [index,level] of levels.entries()){const bar=waveform.children[index];if(bar)bar.style.height=(4+Math.round(Math.max(0,Math.min(1,level))*42))+'px';}},
     onPhrase(audio,rate){queuePhrase(audio,rate,id);}
    });
    await active.result;

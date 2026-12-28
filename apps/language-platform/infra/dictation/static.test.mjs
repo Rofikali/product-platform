@@ -16,8 +16,12 @@ test('writing keeps its 18 files and microphone denial, refuses overwrite and re
  assert.doesNotMatch(snapshot.get('/').toString(),/speech-load/);
  assert.equal((await edition()).get('/').includes('speech-remember'),false);
  const page=(await edition({downloadMB:211})).get('/');
+ assert.match(page,/<title>.*Kotha-Lipi Assamese Voice Studio<\/title>/);assert.doesNotMatch(page,/Prototype|prototype/);assert.ok(page.includes('কথা-লিপি | Kotha-Lipi Assamese Voice Studio'));
  assert.match(page,/211 MB/);assert.match(page,/id="speech-remember"/);assert.match(page,/id="voice-cache-tools"/);
  assert.match(page,/id="voice-navigation"/);assert.match(page,/id="voice-more-tools"/);
+ assert.match(page,/KOTHA-LIPI · LOCAL VOICE STUDIO/);assert.match(page,/aria-label="Studio tools"/);
+ assert.match(page,/id="script-dock"/);assert.match(page,/data-script-insert="া"/);assert.match(page,/data-script-insert="ক্ষ"/);
+ assert.match(page,/id="speech-waveform"/);assert.doesNotMatch(page,/Leaderboard Ad|AdSense|728x90/);
  assert.match(page,/Use a WAV file instead/);assert.match(page,/Use this device's microphone/);assert.match(page,/Prefer to type\? Go to the editor/);assert.match(page,/href="#editor"/);
  assert.match(page,/Text appears after a short pause/);assert.match(page,/speech-draft-live-title/);assert.match(page,/data-voice-step="load"/);assert.match(page,/data-voice-step="speak"/);assert.match(page,/data-voice-step="review"/);
  assert.ok(page.indexOf('id="speech-load"')<page.indexOf('id="speech-start"'));
