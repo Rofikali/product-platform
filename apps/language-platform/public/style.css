@@ -60,6 +60,15 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .sound-keys code{font-size:1em;font-weight:bold}
 
 /* LP-08. Measure at physical A4 size, then scale only the on-screen copy. */
+.editor-format-tools{border:1px solid var(--control-border);border-radius:10px;margin:10px 0 14px;padding:10px 12px;background:var(--workspace-soft)}
+.editor-format-tools h3{margin:0 0 3px;font-size:1rem}
+.editor-format-tools>p{margin:4px 0 9px;font-size:.9rem}
+.editor-format-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.editor-format-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:7px 10px;margin-top:8px}
+.editor-format-fields>div{min-width:0}
+.editor-format-fields label{display:block;margin-bottom:3px;font-size:.9rem}
+.editor-format-fields select{box-sizing:border-box;width:100%;min-height:42px;padding:7px;font:inherit}
+.editor-format-help{font-size:.86rem!important;color:inherit;opacity:.88}
 #layout-tools{border:1px solid var(--control-border);border-radius:10px;margin:12px 0;min-width:0}
 #layout-tools>summary{padding:12px 14px;min-height:44px;cursor:pointer;font-weight:700}
 #layout-tools>summary:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
@@ -76,6 +85,8 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .paper-check{min-height:44px;align-self:end;margin:0}
 .paper-check input{width:20px;height:20px;flex:none}
 #format-bold{font-weight:800}#format-italic{font-style:italic}#format-underline{text-decoration:underline}
+#format-highlight{background:#fff2a8;color:#2d2a13;border-color:#b79b25}
+ .lp-highlight{background:#fff2a8;color:#2d2a13;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 #layout-print{background:#135e50;color:white}
 #layout-message:empty{display:none}
 #page-frame{max-height:76vh;min-width:0;overflow:auto;background:#dfe6e5;padding:10px;overscroll-behavior:contain;border-radius:0 0 7px 7px}
@@ -129,3 +140,15 @@ main{max-width:1120px}header{padding-top:8px}header>p:not(.eyebrow){max-width:58
 @media(max-width:700px){main{padding:14px}.action-groups{grid-template-columns:minmax(0,1fr)}.document-count{justify-self:start}.action-group{padding:9px}.action-group label{width:100%}.action-group input[type=file]{max-width:100%}}
 @media(max-width:420px){#editor{min-height:230px;font-size:1.12rem;padding:12px}.workspace-links a,.workspace-extras a{flex:1 1 auto;justify-content:center}}
 @media(forced-colors:active){.save-state,.session-actions,.action-group,.workspace-links a{border:1px solid CanvasText}.button-danger,#download-docx{forced-color-adjust:auto}}
+
+
+/* Writing workspace refinement: keep the document and its quick actions together. */
+.editor-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:10px 0 4px;padding:8px 12px;border:1px solid var(--control-border);border-radius:10px;background:var(--workspace-soft)}
+.editor-status-row .save-state{flex:1 1 22rem;min-height:0;margin:0;padding:2px 0 2px 10px;border:0;border-inline-start:3px solid var(--workspace-accent);border-radius:0;background:transparent}
+.editor-status-row .document-count{flex:0 1 auto;margin:0;font-size:.9rem;font-weight:650;color:var(--workspace-accent-strong);font-variant-numeric:tabular-nums}
+.action-groups{grid-template-columns:minmax(0,1fr) minmax(0,2.3fr)}
+.action-group--exports #download{border-color:var(--workspace-accent-strong);background:var(--workspace-accent-strong);color:#fff;font-weight:700}
+.action-group--exports #download:hover:not(:disabled){border-color:var(--workspace-accent);background:var(--workspace-accent);color:#fff}
+@media(max-width:700px){.editor-status-row{align-items:flex-start;flex-direction:column;gap:6px}.editor-status-row .save-state{flex-basis:auto}.editor-status-row .document-count{align-self:flex-start}}
+@media(prefers-color-scheme:dark){.editor-status-row .document-count{color:var(--workspace-accent)}}
+@media(forced-colors:active){.editor-status-row{border:1px solid CanvasText}.editor-status-row .save-state{border-inline-start:3px solid CanvasText}}

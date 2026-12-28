@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { assertMainRef, REQUIRED_MAIN_WORKFLOWS, OPTIONAL_MAIN_WORKFLOWS, verifyPassingMainRuns, verifyPublicationGate } from '../scripts/verify-main-release-checks.mjs'
 import { prepareWorkerConfigs, workerConfig, inspectWorker, RELEASE_PRODUCTS } from '../scripts/workspace-worker-release.mjs'
+import { reserveSharedWritingCache } from '../scripts/build-workspace-release.mjs'
 
 const sha = '6f43e4f1f68ccc3091b077584eb963d6d221f703'
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -29,6 +30,15 @@ function releaseFixture() {
   }))
   return base
 }
+
+test('shared release reserves v35 from exactly one current writing cache generation', () => {
+  for (const version of [34, 36, 38]) {
+    const source = "export const CACHE_NAME=CACHE_PREFIX+'v" + version + "';"
+    assert.equal(reserveSharedWritingCache(source), "export const CACHE_NAME=CACHE_PREFIX+'v35';")
+  }
+  assert.throws(() => reserveSharedWritingCache('no cache expression'), /exactly one/)
+  assert.throws(() => reserveSharedWritingCache("CACHE_PREFIX+'v36' + CACHE_PREFIX+'v38'"), /exactly one/)
+})
 
 test('release configs name only the two existing static Workers', () => {
   assert.deepEqual(RELEASE_PRODUCTS, ['imgengine-free', 'language-platform'])

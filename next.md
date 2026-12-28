@@ -28,6 +28,30 @@ Run the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#sta
 
 See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json), [roadmap](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md), and [release procedure](docs/engineering/LANGUAGE-WRITING-RELEASE.md). The editor-first hierarchy, direct document shortcuts, grouped export actions, and separated session handover are implemented on branch ux/language-writing-workspace-20261225. Local Language unit, HTTP, pinned Chromium, offline-update, and current Chromium/Firefox/WebKit journeys passed. All exact-head PR #290 checks passed on source commit bbc66aadd7369cbda0eb496a4431c3b5a672ef6a, including the Language CI office prerequisites, historical snapshot acceptance, and candidate export verification. Required PR review and owner shared-device and phone review remain; integrated-main checks follow only after an approved merge. No merge or publication has happened.
 
+### LP-22 · Inline document formatting · candidate 2026-12-28
+
+See [toolbar handoff](docs/engineering/handoff/language-document-toolbar.json) and the [A4 writing guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document). The inline toolbar is in place beside the one document textarea: emphasis, highlight, font and size, paragraph/list, alignment, table and page-break tools; A4 settings and preview stay in their disclosure. Review selection, undo, project, DOCX/PDF and TXT behavior on mobile and desktop. Writing cache v39. The pinned historical browser suite remains unchanged; shared-device actions are visible in a labelled group and retain confirmation. Push/merge/release each remain governed by exact checks, review and #88.
+
+### LP-21 · Interactive Kotha-Lipi studio dock · candidate 2026-12-28
+
+Use the follow-up in the [voice-studio handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Review the Matras & conjuncts, Dictionary, and Keyboard tabs with mouse and keyboard. Confirm the existing dictionary validation, palette insertion, reset, quick New line/Danda edits, and Undo remain on the single editor source and its history. Speech quality remains separate. Keep this local candidate out of GitHub and Cloudflare until owner review and explicit publication direction.
+
+### LP-20 · Kotha-Lipi local voice-studio UI · candidate 2026-12-28
+
+Review the voice-only Kotha-Lipi layout in Windows Chrome at http://127.0.0.1:8091/. Confirm the task navigation, document/script-dock balance and mobile fit, and report any confusing labels. The local test covers layout, character insertion/undo and synthetic waveform levels; transcription quality is still a separate open issue. Keep the microphone-free writing package unchanged. No push, public route, monetization or Cloudflare deployment is included in this candidate.
+
+### LP-19 · Focused writing workspace · candidate 2026-12-27
+
+See the follow-up in the [writing workspace handoff](docs/engineering/handoff/language-writing-workspace-ux.json). The editor now shows readable word, grapheme-character and line counts beside the document, promotes TXT download, and keeps shared-device reset actions visible in a labelled group. Check one Assamese grapheme and combination, mobile layout, keyboard access and reset confirmation. Candidate cache v39; verify generated integrity. Keep publication separate under #88.
+
+### LP-18 · Near-live Assamese phrase draft · candidate 2026-12-27
+
+See the [live phrase handoff](docs/engineering/handoff/language-live-assamese-draft.json). Verify current exact-head checks and the generated-speech CI path; then owner-review the active Load/Speak/Review indicator, the idle-only Type shortcut, compact mobile stage rail, visible model-size estimate, collapsed storage controls, text arriving during capture and Stop/edit/Insert behavior, including the bounded fallback when live detection misses a quiet phrase. Measure pause timing, real Assamese quality and Android/iPhone resource use before considering a true streaming model. Keep the microphone-free writing package and local-only inference boundary intact.
+
+### LP-17 · Voice-first Assamese speech UX · candidate 2026-12-26
+
+Use the [voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Finish model-backed browser acceptance, then get owner Chrome review on the local 8091 preview. Keep the microphone-free public writing package unchanged. The next product slice should follow owner feedback, not add more controls preemptively. Check repeat-use, model-download completion and device performance with aggregate, content-free observations before choosing any sponsorship or paid experiment. No monetization implementation or publication is authorized by this candidate.
+
 Review the [guided document handoff](docs/engineering/handoff/language-guided-documents.json) and check all three current browser journeys. Complete remaining Assamese help and status coverage, obtain wording review, test real phones and printers, and continue the phonetic design from the registry.
 
 [Phonetic preview handoff](docs/engineering/handoff/language-phonetic-word.json) covers the initial one-word scheme. Review its vowel, conjunct and punctuation rules with fluent writers on real keyboards before extending it to continuous typing.

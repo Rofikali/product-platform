@@ -24,6 +24,30 @@ For [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#static-
 
 [Use the LP-01 to LP-15 guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) for dictionary format, review, preview, CI, offline updates and rollback. Test synthetic bilingual input, caret/selection changes, IME, protected spans, dictionary edits, undo boundaries and export limits. Measure real language quality separately from regression fixtures. Distinguish the unified current build from the historical toolchain diagnostic. [Handoff](docs/engineering/handoff/language-writing-safety.json).
 
+### Voice-first Assamese workspace review · 2026-12-26
+
+Check the [voice-first handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Run the generated speech-page checks and the model-backed static browser acceptance in Ubuntu Docker; verify the voice page on 360 px and desktop, disclosure states, light/dark focus, the WAV path, model failure/retry, microphone cancellation, editable draft, explicit insertion, undo and customer reset. Keep the writing package and offline receipt unchanged. Record the owner's Chrome review separately; local browser checks do not establish hosted, physical-device or language-quality acceptance.
+
+### Kotha-Lipi voice-studio visual review · 2026-12-28
+
+Review the separate speech edition at 1440x900 and 390x844 in Ubuntu Docker. Check all three dock tabs by mouse and Arrow/Home/End keys, verify navigation into the hidden Keyboard panel activates it, confirm the existing custom dictionary and full character palette still work after moving into the dock, and exercise New line, Danda, and history-synced Undo. Check Kotha-Lipi metadata, real navigation targets, document and script-dock fit, all 14 matra and 11 conjunct controls, insertion at the caret, undo, and the 24-bar locally sampled microphone display. Confirm it is hidden when capture is idle and that synthetic waveform evidence is not reported as Assamese recognition evidence. Keep the public writing package, its 18-file/15-path contract, and its receipt unchanged. Do not add ads or public routes through the design brief; leave the owner Chrome review and any publication as separate decisions.
+
+### Docker-to-Windows voice preview · 2026-12-28
+
+For Windows localhost access through Docker Desktop, bind the server to 0.0.0.0 inside the container and publish the host port only as 127.0.0.1:8091. Verify the response using the container network address as well as container loopback. Keep the preview script default bound to 127.0.0.1 for direct local use.
+
+### Near-live Assamese phrase draft · 2026-12-27
+
+Check the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). Run dictation and static tests plus the model-backed browser suite. Confirm the Load/Speak/Review strip tracks state with the aria-current step attribute; the draft updates before Stop, remains read-only while capturing, waits for queued phrases, stays separate from the document and inserts only after click; the direct Type link is available while idle and hidden during capture and review. Keep the mobile stage rail compact and verify storage controls begin collapsed while the model-size estimate stays visible. Exercise low-level microphone input and the bounded Stop fallback, threshold/noise/quiet cases, delayed permission, cancel during inference, tab hiding and customer reset. Current phrase inference is not a streaming model; require real Assamese and phone evidence before claiming real-time quality.
+
+### Language document toolbar · 2026-12-28
+
+Check selection formatting beside the textarea, highlight toggling and clear style; verify grapheme-safe selection, layout undo/redo, editable project round-trip, DOCX XML highlight, A4 preview/print, TXT stripping and 360 px layout. Keep the pinned historical browser suite byte-identical and add current checks beside it. No new editor source, arbitrary HTML/colors, line spacing or indentation. Candidate cache v39 with regenerated 18-file/15-path integrity. See [handoff](docs/engineering/handoff/language-document-toolbar.json); exact PR/main checks and publication under #88 remain separate.
+
+### Writing workspace follow-up · 2026-12-27
+
+Review the nearby live count with Assamese combining marks (one visible grapheme), primary TXT action placement, visible shared-device controls and confirmation/reset behavior. Keep the writing-only origin and contract independent from speech. Cache v39 must have regenerated integrity. Local browser evidence is candidate evidence; do not infer hosted or language-quality approval.
+
 ### Workspace UX review · 2026-12-25
 
 Check the [writing workspace UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json): editor-first hierarchy; six valid task shortcuts across two nav landmarks; an honest no-autosave status immediately below the editor; separate editing, export, and shared-device handover actions; visible keyboard focus; 320/390 px layout; and light/dark contrast. Verify current writing, guided, phonetic, and page-layout journeys in Chromium, Firefox, and WebKit. Preserve the pinned original browser suite and the 18-file/15-path package. v36 is the candidate writing cache; v35 stays reserved. Browser checks are not physical-device, language-quality, or full accessibility certification. Publication remains separate.

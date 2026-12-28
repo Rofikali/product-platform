@@ -6,7 +6,7 @@ ort.env.wasm.proxy=false;
 ort.env.wasm.wasmPaths=new URL('./',import.meta.url).href;
 ort.env.logLevel='error';
 
-let session,tokens,busy=false;
+let session,tokens,queue=Promise.resolve();
 async function load(remember){
  const response=await fetch('./id2token.json');
  if(!response.ok)throw new Error();
@@ -34,17 +34,19 @@ async function recognize(signal){
  }
 }
 
-self.onmessage=async({data})=>{
- if(busy)return;
- busy=true;
+async function run(data){
  const stage=session?'recognition':'model';
  try{
   if(!session&&data.type==='load'){
    await load(data.remember===true);self.postMessage({type:'ready'});
-  }else if(session&&data.type==='transcribe'){
+  }else if(session&&data.type==='transcribe'&&
+   (data.kind==='live'||data.kind==='final')&&Number.isSafeInteger(data.requestId)&&
+   Number.isSafeInteger(data.generation)){
    const text=await recognize(data.signal);
-   self.postMessage({type:'result',text});
+   self.postMessage({type:'result',text,kind:data.kind,requestId:data.requestId,generation:data.generation});
   }else throw new Error();
- }catch{self.postMessage({type:'error',stage});}
- finally{busy=false;}
-};
+ }catch{
+  self.postMessage({type:'error',stage,kind:data.kind,requestId:data.requestId,generation:data.generation});
+ }
+}
+self.onmessage=({data})=>{queue=queue.then(()=>run(data));};

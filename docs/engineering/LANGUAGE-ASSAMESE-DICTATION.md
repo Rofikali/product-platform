@@ -4,6 +4,28 @@
 
 **Updating the public site?** Use the [writing release guide](LANGUAGE-WRITING-RELEASE.md). The first public build was writing v34 only. The speech build below remains a separate preview.
 
+## Voice-first workspace UX candidate · 2026-12-26
+
+See the [voice-first workspace handoff](handoff/language-voice-first-workspace-ux.json). This local review candidate presents one path first: load the Assamese model, speak, then review and insert. The existing editable document remains below the speech panel. WAV files, scoring and model details use native disclosures; character palette, templates, formatting, Roman tools and the rest of the editor stay available under **More writing tools**. Roman word suggestions stay available with the document.
+
+This work changes only the separate speech edition assembled by `infra/dictation/edition.mjs`. It does not alter `apps/language-platform/public/`, the microphone-free writing package, its 18-file/15-path offline contract, its v36 cache, or any Worker. The local port 8091 preview reports the byte size of the pinned local model and runtime assets. It is not a hosted or release check.
+
+**Phone microphone:** the Record action uses the microphone on the device whose browser opened the speech page. On your Windows Chrome preview it asks for the Windows computer's microphone. To use an Android or iPhone microphone, open the speech site on that phone in a supported browser, grant microphone permission and tap Record; the page must be on HTTPS (or that same phone's localhost). The Docker preview at 127.0.0.1 is private to the Windows browser and cannot be opened as 127.0.0.1 from a phone. A real phone test therefore needs an approved HTTPS preview origin; do not use a public tunnel for this candidate.
+
+### Sustainable funding hypotheses
+
+No revenue or demand data is available, so do not project income. First learn whether Assamese writers, students, teachers, coaching centers and print shops return to use the tool and which jobs they need most. The model download is about 230 MB, so measure load completion, repeat use and bandwidth before scaling a public voice origin.
+
+Possible later experiments are sponsor-supported lessons or exam-practice pages, a school/coaching-center practice pack, or carefully placed ads outside the editor and microphone flow. Ads add privacy disclosures and placement obligations. Any paid service or monetization code needs separate owner and policy approval; this candidate adds none. Measure aggregate task completion and model errors without collecting document text or audio.
+
+## Near-live phrase draft · candidate 2026-12-27
+
+During microphone recording, a local pause detector looks for at least 0.25 seconds of voice and then 0.9 seconds of quiet. It sends that finished phrase to the existing on-device CTC model while the microphone keeps recording. The result is appended to a read-only draft so the speaker can see it before pressing Stop. Stop waits for any queued phrase, then unlocks the complete draft for correction. Insert remains explicit and is the only action that changes the document. The three-step strip highlights the current Load, Speak or Review stage and marks it with the aria-current step attribute. The idle speech screen also offers a direct jump to the same document for keyboard typing. Hide that link during capture and review to avoid switching context mid-task. On narrow screens the stage rail stays horizontal. The required first-load estimate stays visible; optional model caching and removal are behind a collapsed storage disclosure.
+
+This is phrase-at-a-pause transcription, not word-by-word streaming. The current ONNX model takes a complete audio buffer for each inference. Phrase boundaries can split context. The more sensitive detector accepts quieter input; if it emits no live phrase, Stop submits the bounded capture once. This fallback may include background noise, so all output remains a review-only draft. Treat interim words as a rough draft. No Web Speech API or remote audio service is used. Cancellation clears pending speech and terminates an inference worker when a phrase is in flight.
+
+The local pause detector and the same-browser model path need testing with real Assamese speakers, varied speaking rates, room noise and phone microphones. Chromium fake microphone checks prove the UI path only, not recognition quality or real-device performance.
+
 ## Run in Ubuntu
 
 Use the Product Platform checkout inside your existing Ubuntu container. Use Node 24 and GNU tar. Keep at least 500 MB of free disk space for preparation and additional free memory for inference. Run these commands from the repository root.
@@ -59,7 +81,7 @@ Before distributing the speech package, verify model attribution and runtime not
 | --- | --- | --- |
 | অসমীয়া মডেল সাজু কৰক | Load Assamese model | Load the model from the local computer. Wait for the ready message. |
 | ৰেকৰ্ড কৰক | Record | Ask the speaker first. Allow microphone access when prompted. Say one short sentence. |
-| বন্ধ কৰি লিখনীলৈ আনক | Stop and transcribe | Stop after the sentence. The recording limit is 30 seconds. Keep the tab visible during transcription. |
+| ৰখাই শেষৰ খচৰা চাওক | Stop and review | Pause briefly to see phrase drafts while recording. Stop to edit the complete draft. The recording limit is 30 seconds. |
 | খচৰা পৰীক্ষা কৰি শুধৰাওক | Review and correct the draft | Compare the draft with what was said. Correct mistakes, especially names, negation, dates and amounts. |
 | লিখনীত সুমুৱাওক | Insert into document | Place the cursor in the document, then insert. Replacing selected text asks for confirmation. Undo reverses one insertion. |
 

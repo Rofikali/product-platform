@@ -20,6 +20,12 @@ function once(input, pattern, replacement) {
   assert.equal(input.split(pattern).length, 2, 'Unexpected template at ' + pattern)
   return input.replace(pattern, () => replacement)
 }
+
+export function reserveSharedWritingCache(data) {
+  const expressions = [...data.matchAll(/CACHE_PREFIX\+'v\d+'/g)].map(([value]) => value)
+  assert.equal(expressions.length, 1, 'Expected exactly one writing shell cache generation')
+  return data.replace(expressions[0], "CACHE_PREFIX+'v35'")
+}
 function write(path, data) {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, data, { flag: 'wx' })
@@ -129,7 +135,7 @@ export async function release(input, output, account, home = '/') {
     // Use the native select arrow to keep the writing CSP free of data URLs.
     if (file === 'style.css') data += '\n' + styles.replace(/appearance: none;\s*background: #fff url\("data:image\/svg\+xml,[^"]+"\)[^}]+/g, 'appearance: auto; background: white; ')
     if (file === 'app.js') data += '\n;(() => {\n' + bundle + '\n})();\n'
-    if (file === 'offline-policy.js') data = once(data, "CACHE_PREFIX+'v34'", "CACHE_PREFIX+'v35'")
+    if (file === 'offline-policy.js') data = reserveSharedWritingCache(data)
     write(join(text, file), data)
   }
   const integrity = await buildIntegrity(version, path => readFileSync(join(text, path === '/' ? 'index.html' : path)))

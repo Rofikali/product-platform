@@ -22,7 +22,8 @@ function wordRun(text,style={},heading=false){
  const size=(PAGE_SIZES.includes(style.size)?style.size:heading?18:12)*2;
  const props='<w:rFonts w:ascii="'+font+'" w:hAnsi="'+font+'" w:cs="'+font+'"/>'+
   (style.bold||heading?'<w:b/><w:bCs/>':'')+(style.italic?'<w:i/><w:iCs/>':'')+
-  '<w:sz w:val="'+size+'"/><w:szCs w:val="'+size+'"/>'+(style.underline?'<w:u w:val="single"/>':'');
+  '<w:sz w:val="'+size+'"/><w:szCs w:val="'+size+'"/>'+(style.underline?'<w:u w:val="single"/>':'')+
+  (style.highlight?'<w:highlight w:val="yellow"/>':'');
  const content=text.split('\t').map(part=>part?'<w:t xml:space="preserve">'+escapeText(part)+'</w:t>':'').join('<w:tab/>');
  return '<w:r><w:rPr>'+props+'</w:rPr>'+content+'</w:r>';
 }

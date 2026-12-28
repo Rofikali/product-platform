@@ -123,7 +123,7 @@ function compact(runs){
  for(const r of runs){
   if(r.start>=r.end||!Object.keys(r.style).length)continue;
   const last=merged.at(-1);
-  if(last&&last.end===r.start&&['bold','italic','underline','size','font'].every(k=>last.style[k]===r.style[k]))last.end=r.end;
+  if(last&&last.end===r.start&&['bold','italic','underline','highlight','size','font'].every(k=>last.style[k]===r.style[k]))last.end=r.end;
   else merged.push({start:r.start,end:r.end,style:Object.freeze(r.style)});
  }
  return Object.freeze(merged.map(Object.freeze));
@@ -131,7 +131,7 @@ function compact(runs){
 export function formatSelection(base,text,start,end,key,value){
  selection(text,start,end);
  if(start===end)throw new RangeError('Select text in the editor first.');
- const toggle=['bold','italic','underline'].includes(key);
+ const toggle=['bold','italic','underline','highlight'].includes(key);
  if(!(toggle||key==='clear'||(key==='size'&&PAGE_SIZES.includes(value))||
       (key==='font'&&Object.hasOwn(PAGE_FONTS,value))))throw new RangeError('Unsupported text style.');
  const segments=clusters(text);
@@ -292,7 +292,7 @@ function checkedProject(record){
   previous=r.end;
   if(!r.style||typeof r.style!=='object'||Array.isArray(r.style)||!Object.keys(r.style).length)invalid();
   for(const [k,v] of Object.entries(r.style)){
-   if(['bold','italic','underline'].includes(k)&&v===true)continue;
+   if(['bold','italic','underline','highlight'].includes(k)&&v===true)continue;
    if(k==='size'&&PAGE_SIZES.includes(v))continue;
    if(k==='font'&&typeof v==='string'&&Object.hasOwn(PAGE_FONTS,v))continue;
    invalid();

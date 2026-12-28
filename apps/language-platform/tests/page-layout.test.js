@@ -20,6 +20,9 @@ test('selection styles expand to whole marks and surrogate pairs and safely over
  assert.throws(()=>formatSelection(page,text,0,0,'bold'));
  assert.throws(()=>formatSelection(page,text,1,3,'font','url(bad)'));
  assert.throws(()=>formatSelection(page,text,1,3,'size',55));
+ const highlighted=formatSelection(null,text,0,2,'highlight');
+ assert.deepEqual(highlighted.runs,[{start:0,end:2,style:{highlight:true}}]);
+ assert.deepEqual(formatSelection(highlighted,text,0,2,'highlight').runs,[]);
 });
 test('history treats formatting alone as a reversible edit and drops history on reset',()=>{
  const text='মই',page=pageSettings(null,{header:'Sample',footer:'Draft',numbers:true,margin:25});
@@ -77,19 +80,22 @@ test('untrusted projects reject malformed UTF-8, unknown options, invalid ranges
   {runs:[{start:0,end:2,style:{bold:true}},{start:0,end:4,style:{italic:true}}]}]){
   assert.throws(()=>read({...p,...bad}));
  }
+ const highlighted=formatSelection(p,text,0,2,'highlight');
+ assert.deepEqual(openProject(saveProject(text,highlighted)),{text,layout:highlighted});
+ assert.throws(()=>read({...p,runs:[{start:0,end:2,style:{highlight:'yes'}}]}));
  assert.throws(()=>read(p,{dictionary:'must not appear'}));assert.throws(()=>read(p,{text:'\ud800'}));
  assert.throws(()=>openProject(Uint8Array.of(255)));assert.throws(()=>openProject(new Uint8Array(1048577)));
 });
 test('formatted Word output keeps complex-script emphasis, alignment, list, table and page settings',()=>{
  const text='Title & <Example>\nA\nB\nC\tD\nEnd';
  let p=pageSettings(null,{header:'A & B',footer:'<End>',numbers:true,margin:25});
- for(const key of ['bold','italic','underline'])p=formatSelection(p,text,0,5,key);
+ for(const key of ['bold','italic','underline','highlight'])p=formatSelection(p,text,0,5,key);
  p=formatParagraphs(p,text,0,0,'align','center');
  p=formatParagraphs(p,text,text.indexOf('\nA')+1,text.indexOf('C\t'),'kind','numbers');
  p=formatParagraphs(p,text,text.indexOf('C\t'),text.indexOf('C\t'),'kind','table');
  p=formatParagraphs(p,text,text.length,text.length,'breakBefore');
  const xml=documentXml(text,p),bytes=Buffer.from(exportDocx(text,p));
- for(const part of ['<w:bCs/>','<w:iCs/>','<w:u w:val="single"/>','<w:tbl>','<w:pageBreakBefore/>',
+ for(const part of ['<w:bCs/>','<w:iCs/>','<w:u w:val="single"/>','<w:highlight w:val="yellow"/>','<w:tbl>','<w:pageBreakBefore/>',
   'w:val="center"','w:top="1417"','&lt;Example&gt;','1. ','2. '])assert.ok(xml.includes(part),part);
  for(const part of ['word/header1.xml','word/footer1.xml','word/_rels/document.xml.rels','A &amp; B','&lt;End&gt;','NUMPAGES'])
   assert.ok(bytes.includes(Buffer.from(part)),part);

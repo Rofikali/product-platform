@@ -63,13 +63,18 @@ $('acknowledge-saved').onclick=()=>{
  unsaved.acknowledge(token);dictionaryEdits.acknowledge(dictToken);guidedEdits.acknowledge(guideToken);
  unsavedControls();status.textContent=ui('Leave warning acknowledged. No file was saved by this action.','সতৰ্কবাণী গ্ৰহণ কৰা হৈছে। এই কাৰ্যই ফাইল সংৰক্ষণ কৰা নাই।');
 };
+const graphemeSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('as',{granularity:'grapheme'}):null;
+function graphemeCount(value){if(!graphemeSegmenter)return null;let total=0;for(const _part of graphemeSegmenter.segment(value))total++;return total;}
 function count(){
  const value=editor.value,m=value.length<=MAX_LIVE_METRIC_UNITS?textMetrics(value):null;
  const warning=docxSizeWarning(value,m?.lines);
  display($('export-limit'),warning?warning+' Use Download TXT or Print / Save PDF instead.':'',
   warning?'DOCX সীমা অতিক্ৰম কৰিছে (65,536 UTF-16 একক বা 4,096 অনুচ্ছেদ)। TXT বা PDF বাছি লওক।':'');
- display($('count'),m?m.points+' code points · '+m.words+' whitespace words · '+m.lines+' lines':'Live counts paused above 1,048,576 UTF-16 units.',
-  m?m.points+' কোড পইণ্ট · '+m.words+' খালী ঠাইৰে পৃথক কৰা শব্দ · '+m.lines+' শাৰী':'1,048,576 UTF-16 এককৰ ওপৰত গণনা স্থগিত থাকে।');
+ const characters=m?(graphemeCount(value)??m.points):0;
+ const characterName=graphemeSegmenter?'character':'Unicode code point';
+ const countText=m?m.points+' code points · '+m.words+' whitespace words · '+m.lines+' lines':'Live counts paused above 1,048,576 UTF-16 units.';
+ const assameseCount=m?m.words+' শব্দ · '+characters+' আখৰ · '+m.lines+' শাৰী':'1,048,576 UTF-16 এককৰ ওপৰত গণনা স্থগিত থাকে।';
+ display($('count'),countText,assameseCount);
 }
 function clearInspection(){ $('inspection-rows').replaceChildren();$('inspection-status').textContent='Select text, then inspect.'; }
 $('clear-inspection').onclick=clearInspection;
@@ -538,7 +543,7 @@ function appendFragments(parent,parts){
  if(!parts.length){parent.append(element('br'));return;}
  for(const {text,style} of parts){
   const span=element('span');
-  for(const key of ['bold','italic','underline'])if(style[key])span.classList.add('lp-'+key);
+  for(const key of ['bold','italic','underline','highlight'])if(style[key])span.classList.add('lp-'+key);
   if(style.size)span.classList.add('lp-size-'+style.size);
   if(style.font)span.classList.add('lp-font-'+style.font);
   span.textContent=text;parent.append(span);
@@ -671,7 +676,7 @@ function mark(key,value){
 function paragraph(key,value){
  changeLayout(s=>formatParagraphs(layout,s.text,s.start,s.end,key,value));
 }
-for(const btn of paper.querySelectorAll('[data-mark]'))btn.addEventListener('click',()=>mark(btn.dataset.mark));
+for(const btn of document.querySelectorAll('#editor-format-tools [data-mark]'))btn.addEventListener('click',()=>mark(btn.dataset.mark));
 for(const n of PAGE_SIZES){const option=element('option');option.value=String(n);option.textContent=String(n);$('format-size').append(option);}
 for(const name of ['size','font','kind','align']){
  const select=$('format-'+name);

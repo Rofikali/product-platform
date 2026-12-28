@@ -8,8 +8,12 @@ export async function checkLanguageWriting(page){
  for(const target of sectionLinks)assert.equal(await page.locator(target).count(),1,'shortcut target '+target);
  assert.equal(await page.locator('.action-group').count(),2,'edit and export controls stay grouped');
  assert.equal(await page.locator('.session-actions[role="group"]').count(),1,'customer handover is separate');
+ assert.equal(await page.locator(".session-actions[role=group]").isVisible(),true,"shared-device handover controls remain directly accessible");
+ assert.ok(await page.locator('#count').evaluate(node=>node.closest('.writing-workspace')===document.querySelector('.writing-workspace')),'live counts stay beside the document');
  assert.match(await page.textContent('#unsaved-status'),/autosave/i,'save behavior is clear beside the editor');
  const editor=page.locator('#editor'),mode=page.locator('#inline-mode');
+ await editor.fill('কি ৰৱ');assert.equal(await page.textContent('#count'),'5 code points · 2 whitespace words · 1 lines','Assamese vowel signs count with their visible character');
+ await editor.fill('ত');assert.equal(await page.textContent('#count'),'1 code points · 1 whitespace words · 1 lines');
  const choices=page.locator('#inline-choices button');
  const dirty=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
  const finish=async accept=>{
@@ -213,13 +217,14 @@ export async function checkPageLayout(page,engine){
   assert.equal(await page.isDisabled('#undo'),true);
  };
  const sample='LAYOUT_FIRST\nকি <literal> &\nOne\nTwo\nA\t1\nB\t2\nLAYOUT_LAST';
+ assert.equal(await page.locator('#editor-format-tools').isVisible(),true,'text formatting stays beside the document field');
  await editor.fill(sample);await page.click('#layout-tools > summary');await ready(1);
  assert.equal(await sheets.locator('.lp-page-body > .lp-line').count(),7,'short paragraphs share a sheet');
  await select(0,12);await page.click('#format-bold');
- await page.click('#format-italic');await page.click('#format-underline');
+ await page.click('#format-italic');await page.click('#format-underline');await page.click('#format-highlight');
  await page.selectOption('#format-font','serif');await page.selectOption('#format-size','18');
  await page.selectOption('#format-align','center');await ready(1);
- const first=page.locator('#page-preview .lp-center .lp-bold.lp-italic.lp-underline.lp-font-serif.lp-size-18');
+ const first=page.locator('#page-preview .lp-center .lp-bold.lp-italic.lp-underline.lp-highlight.lp-font-serif.lp-size-18');
  assert.equal(await first.textContent(),'LAYOUT_FIRST');
  await page.click('#undo');await ready(1);assert.equal(await first.count(),0,'format-only undo');
  await page.click('#redo');await ready(1);assert.equal(await first.count(),1);
