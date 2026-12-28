@@ -224,13 +224,14 @@ export async function checkPageLayout(page,engine){
   assert.equal(await page.isDisabled('#undo'),true);
  };
  const sample='LAYOUT_FIRST\nকি <literal> &\nOne\nTwo\nA\t1\nB\t2\nLAYOUT_LAST';
+ assert.equal(await page.locator('#editor-format-tools').isVisible(),true,'text formatting stays beside the document field');
  await editor.fill(sample);await page.click('#layout-tools > summary');await ready(1);
  assert.equal(await sheets.locator('.lp-page-body > .lp-line').count(),7,'short paragraphs share a sheet');
  await select(0,12);await page.click('#format-bold');
- await page.click('#format-italic');await page.click('#format-underline');
+ await page.click('#format-italic');await page.click('#format-underline');await page.click('#format-highlight');
  await page.selectOption('#format-font','serif');await page.selectOption('#format-size','18');
  await page.selectOption('#format-align','center');await ready(1);
- const first=page.locator('#page-preview .lp-center .lp-bold.lp-italic.lp-underline.lp-font-serif.lp-size-18');
+ const first=page.locator('#page-preview .lp-center .lp-bold.lp-italic.lp-underline.lp-highlight.lp-font-serif.lp-size-18');
  assert.equal(await first.textContent(),'LAYOUT_FIRST');
  await page.click('#undo');await ready(1);assert.equal(await first.count(),0,'format-only undo');
  await page.click('#redo');await ready(1);assert.equal(await first.count(),1);

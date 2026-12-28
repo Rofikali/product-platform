@@ -24,6 +24,10 @@ Keep the [static site review](docs/engineering/LANGUAGE-ASSAMESE-DICTATION.md#st
 
 Use [the current roadmap and acceptance guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md) and [writing handoff](docs/engineering/handoff/language-writing-safety.json). Work under apps/language-platform. Preserve historical snapshots, the pinned original browser suite and the 18-file, 15-path offline contract. Keep composition, explicit insertion, custom dictionary precedence and customer reset isolated. Keep personal text out of logs, storage and network activity. For public changes including rollbacks, increase the offline generation and regenerate integrity. Add current browser checks alongside the existing tests. Require verified PR checks and review before merge. Publication remains separate under #88.
 
+### Language document toolbar · 2026-12-28
+
+The inline Text formatting toolbar sits directly below Document text and uses the existing immutable layout/undo model. Current tools: bold, italic, underline, fixed yellow highlight, device font, point size, paragraph style, alignment, table insertion/cell separator and page break. A4 margins, header/footer, page numbers, preview and export remain in the A4 disclosure. Keep one textarea, project schema validation, DOCX/PDF parity and TXT plain. Public assets advance to v38 and integrity is generated. Use the new toolbar handoff; this candidate needs full browser acceptance, exact PR/main checks and review before publication under #88.
+
 ### Language writing workspace follow-up · 2026-12-27
 
 Keep live word, grapheme-character and line counts beside the editor. Keep shared-device clear/finish controls in a labelled disclosure; retain explicit confirmation and the existing reset contract. Candidate writing cache is v37; regenerate shell integrity after public asset edits. See the follow-up in the existing writing UX handoff. The voice package remains separate.

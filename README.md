@@ -43,7 +43,7 @@ Use **Guided documents** for school leave applications, business letters, public
 
 To spell an unfamiliar word, open **Build a word by sound** in Roman tools. Try `k+Shati` for ক্ষতি, inspect the result, then choose **Insert built word**. [Guide and examples](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#build-one-word-by-sound) · [Handoff](docs/engineering/handoff/language-phonetic-word.json).
 
-Open **Formatting & A4 preview** in the Language Platform to style text, insert tables and set page numbers. Use **Save editable file** for later work here, DOCX for an office suite or the print dialog for PDF. [Instructions and limits](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document) · [Handoff](docs/engineering/handoff/language-page-layout.json).
+Use the inline **Text formatting** toolbar beside Document text for bold, italic, underline, highlight, font and size; paragraph style and alignment; tables; and page breaks. Open **A4 layout & preview** for margins, headers, footers, page numbers, preview and exports. Formatting is part of the same undoable document layout and appears in editable project files, DOCX and PDF; TXT remains plain text. [Instructions and limits](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document) · [Toolbar handoff](docs/engineering/handoff/language-document-toolbar.json).
 
 
 ### Accounting CI → Docker Desktop preview (2026-12-16)

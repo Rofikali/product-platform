@@ -13,7 +13,7 @@ The Two-site Cloudflare release workflow is manual and accepts dispatches from m
 
 Issue #88 remains open until the owner and rights evidence, account checks, exact artifact review and deployment authorization are recorded. The workflow refuses to start while that issue is open.
 
-The workflow installs the pinned root lock with lifecycle scripts disabled, rebuilds the current unified web products, and runs the shared workspace browser checks. It creates separate static directories and assets-only Wrangler configs for the two existing names. Language Platform keeps the shared shell's reserved v35 offline generation. Nothing deploys automatically when a PR merges or main changes.
+The workflow installs the pinned root lock with lifecycle scripts disabled, rebuilds the current unified web products, and runs the shared workspace browser checks. It creates separate static directories and assets-only Wrangler configs for the two existing names. The composed Language Platform release maps the one current source cache expression to the shared shell's reserved v35 generation, then regenerates integrity from the final files; the standalone writing source keeps its own newer generation. Nothing deploys automatically when a PR merges or main changes.
 
 The workflow checks the account API for the selected existing Worker and requires its exact workers.dev origin, enabled production address and disabled preview URLs. It deploys only that Worker and reads back every recorded public asset and security header. It stops on a mismatch. Update both sites using two separate dispatches, and review the first deployment before starting the second. There is no automatic rollback.
 

@@ -70,9 +70,9 @@ For example, choose **Public notice**, enter “Example Group”, “15 January�
 
 ## Format, print and reopen an A4 document
 
-Open **Formatting & A4 preview** below the writing area. The editor is the source of the text. The preview shows how your styles will look. The existing Assamese character palette, Roman suggestions, spelling builder and guided forms still insert into the same document.
+Use the **Text formatting** toolbar directly below Document text. The textarea remains the only editable text source; the read-only A4 preview and DOCX exporter use its immutable layout model. The existing Assamese character palette, Roman suggestions, spelling builder, guided forms and voice edition insert into that same document.
 
-1. Select text in the editor, then choose **Bold**, **Italic**, **Underline**, a font or a point size. Activate the same emphasis again to remove it. **Clear text style** leaves the paragraph style in place. The selection expands to whole grapheme clusters to keep Assamese vowel signs together. Fonts come from the device. Choose an installed font that covers the document.
+1. Select text in the editor, then choose **Bold**, **Italic**, **Underline**, **Highlight**, a font or a point size. Activate the same emphasis or highlight again to remove it. Highlight is a fixed yellow mark. **Clear text style** leaves paragraph settings in place. The selection expands to whole grapheme clusters to keep Assamese vowel signs together. Fonts come from the device. Choose an installed font that covers the document.
 2. Put the cursor on a line or select several lines. Choose a heading, a numbered or bulleted list, or normal text. Choose left, center, right or justified alignment. A line break starts a new paragraph. Numbering restarts after a different paragraph style.
 3. For a table, place the cursor and choose **Insert table**. Replace the example text in the editor, keeping the tab separators. For your own rows, type two to six cells per line, use **Insert cell separator** between cells, select the lines and choose **Table rows**. Rows are equal-width. If a row is too tall, divide it before printing. To remove the grid, select the rows and choose **Normal**.
 4. Set margins to 15, 20, 25 or 30 mm. Add an optional one-line header and footer and turn on page numbers. Each label is limited to 60 UTF-16 units and must fit the available width. Place the cursor in a paragraph after the first and choose **Toggle page break** to start it on another page. Use the same button to remove the break.
@@ -86,7 +86,7 @@ Open **Formatting & A4 preview** below the writing area. The editor is the sourc
 | **Save DOCX** | Editing in an office suite | Text emphasis, font requests, paragraph alignment, headings, visible list labels, tables, margins, manual breaks and running fields. List labels are literal text in Word. Final line wrapping depends on the office suite and fonts. |
 | **Download TXT** | Plain text exchange | Original characters, tabs and line breaks. Styling, generated list markers, headers and footers are omitted. |
 
-The editable file is unencrypted. Store it as carefully as the customer’s other documents. Loading a valid file asks before replacing existing work. A malformed or stale read leaves the editor intact. This app has no DOCX import, automatic save or crash recovery. The project file is an explicit download.
+The editable file is unencrypted. Store it as carefully as the customer’s other documents. Loading a valid file asks before replacing existing work. A malformed or stale read leaves the editor intact. Text highlight is included in project files and DOCX/PDF; TXT deliberately drops all layout. The toolbar does not offer free-form HTML, arbitrary colors, line spacing or indentation. This app has no DOCX import, automatic save or crash recovery. The project file is an explicit download.
 
 ### Limits and verification
 

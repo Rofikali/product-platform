@@ -543,7 +543,7 @@ function appendFragments(parent,parts){
  if(!parts.length){parent.append(element('br'));return;}
  for(const {text,style} of parts){
   const span=element('span');
-  for(const key of ['bold','italic','underline'])if(style[key])span.classList.add('lp-'+key);
+  for(const key of ['bold','italic','underline','highlight'])if(style[key])span.classList.add('lp-'+key);
   if(style.size)span.classList.add('lp-size-'+style.size);
   if(style.font)span.classList.add('lp-font-'+style.font);
   span.textContent=text;parent.append(span);
@@ -676,7 +676,7 @@ function mark(key,value){
 function paragraph(key,value){
  changeLayout(s=>formatParagraphs(layout,s.text,s.start,s.end,key,value));
 }
-for(const btn of paper.querySelectorAll('[data-mark]'))btn.addEventListener('click',()=>mark(btn.dataset.mark));
+for(const btn of document.querySelectorAll('#editor-format-tools [data-mark]'))btn.addEventListener('click',()=>mark(btn.dataset.mark));
 for(const n of PAGE_SIZES){const option=element('option');option.value=String(n);option.textContent=String(n);$('format-size').append(option);}
 for(const name of ['size','font','kind','align']){
  const select=$('format-'+name);

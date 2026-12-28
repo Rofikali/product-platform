@@ -40,6 +40,10 @@ For Windows localhost access through Docker Desktop, bind the server to 0.0.0.0 
 
 Check the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). Run dictation and static tests plus the model-backed browser suite. Confirm the Load/Speak/Review strip tracks state with the aria-current step attribute; the draft updates before Stop, remains read-only while capturing, waits for queued phrases, stays separate from the document and inserts only after click; the direct Type link is available while idle and hidden during capture and review. Keep the mobile stage rail compact and verify storage controls begin collapsed while the model-size estimate stays visible. Exercise low-level microphone input and the bounded Stop fallback, threshold/noise/quiet cases, delayed permission, cancel during inference, tab hiding and customer reset. Current phrase inference is not a streaming model; require real Assamese and phone evidence before claiming real-time quality.
 
+### Language document toolbar · 2026-12-28
+
+Check selection formatting beside the textarea, highlight toggling and clear style; verify grapheme-safe selection, layout undo/redo, editable project round-trip, DOCX XML highlight, A4 preview/print, TXT stripping and 360 px layout. No new editor source, arbitrary HTML/colors, line spacing or indentation. Candidate cache v38 with regenerated 18-file/15-path integrity. See [handoff](docs/engineering/handoff/language-document-toolbar.json); exact PR/main checks and publication under #88 remain separate.
+
 ### Writing workspace follow-up · 2026-12-27
 
 Review the nearby live count with Assamese combining marks (one visible grapheme), primary TXT action placement, collapsed shared-device controls and confirmation/reset behavior. Keep the writing-only origin and contract independent from speech. Cache v37 must have regenerated integrity. Local browser evidence is candidate evidence; do not infer hosted or language-quality approval.

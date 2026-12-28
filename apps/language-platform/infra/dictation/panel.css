@@ -154,6 +154,7 @@ header>.interface-choice select{min-width:135px}
  .kotha-studio-nav a{color:#e6efeb}
  .kotha-studio-nav a[aria-current=page]{background:#203d36;color:#a5d7c1;box-shadow:inset 0 -2px #a5d7c1}
  .kotha-studio-nav a:hover{background:#2a3b34}
+ :root{--workspace-soft:#203a32}
  #dictation,.kotha-studio-grid>.writing-workspace,.script-dock{background:#1a2d2a;border-color:#47665b;color:#e6efeb}
  #dictation .voice-privacy{background:#203a32;color:#a5d7c1;border-color:#547567}
  #dictation .voice-flow li{background:#142522;border-color:#47665b}
