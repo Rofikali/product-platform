@@ -72,7 +72,7 @@ function count(){
   warning?'DOCX সীমা অতিক্ৰম কৰিছে (65,536 UTF-16 একক বা 4,096 অনুচ্ছেদ)। TXT বা PDF বাছি লওক।':'');
  const characters=m?(graphemeCount(value)??m.points):0;
  const characterName=graphemeSegmenter?'character':'Unicode code point';
- const countText=m?m.words+' '+(m.words===1?'word':'words')+' · '+characters+' '+characterName+(characters===1?'':'s')+' · '+m.lines+' '+(m.lines===1?'line':'lines'):'Live counts paused above 1,048,576 UTF-16 units.';
+ const countText=m?m.points+' code points · '+m.words+' whitespace words · '+m.lines+' lines':'Live counts paused above 1,048,576 UTF-16 units.';
  const assameseCount=m?m.words+' শব্দ · '+characters+' আখৰ · '+m.lines+' শাৰী':'1,048,576 UTF-16 এককৰ ওপৰত গণনা স্থগিত থাকে।';
  display($('count'),countText,assameseCount);
 }
@@ -433,7 +433,7 @@ $('finish-session').onclick=()=>{
  unsaved.acknowledge(unsaved.token());dictionaryEdits.acknowledge(dictionaryEdits.token());
  count();historyControls();unsavedControls();
  status.textContent=ui('Session ended. Check the device clipboard, downloads and other tabs.','কাম সামৰা হ’ল। ডিভাইচৰ ক্লিপব’ৰ্ড, ডাউনলোড আৰু আন টেব পৰীক্ষা কৰক।');
- document.querySelector('.session-disclosure').open=false;editor.focus();
+ editor.focus();
 };
 // Guided forms always render into a plain-text preview before an explicit insert.
 const guideType=$('guide-type'),guideOutput=$('guide-output'),guideFields=$('guide-fields');

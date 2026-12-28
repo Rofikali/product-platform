@@ -6,10 +6,11 @@
   "baseline": "dcb7085",
   "objective": "Make common document formatting discoverable beside Document text while preserving the existing browser-local page model and export paths.",
   "changes": [
-    "Move character styles and paragraph/table controls from the collapsed A4 disclosure into an inline toolbar directly below the textarea.",
+    "Move character styles and paragraph/table controls from the A4 layout disclosure into the inline toolbar beside the one document textarea.",
+    "Keep the pinned historical browser smoke byte-identical to main; expose shared-device clear/finish controls directly in their labelled group and preserve its established count display.",
     "Add fixed yellow text highlight as a grapheme-safe, toggleable immutable style and carry it through A4 preview, editable project files and DOCX.",
     "Keep page margins, header/footer, numbering, A4 preview, print/PDF and save/open controls in the secondary A4 layout disclosure.",
-    "Advance the writing shell cache from v37 to v38 and regenerate its explicit integrity manifest.",
+    "Advance the writing shell cache from v37 to v39 and regenerate its explicit integrity manifest.",
     "Correct the dark-theme surface token in the embedded voice edition so the toolbar keeps readable contrast.",
     "Keep the required shared two-site release build compatible with the newer standalone writing cache by mapping exactly one source generation to reserved v35 and rebuilding integrity.",
     "Use the accepted engineering-continuity status vocabulary in the carried voice-preview handoffs so the repository documentation validator can verify the whole PR."
@@ -56,18 +57,28 @@
     },
     {
       "status": "passed",
-      "claim": "The v38 explicit static asset integrity manifest was regenerated and verified.",
+      "claim": "The v39 explicit static asset integrity manifest was regenerated and verified.",
       "evidence": "apps/language-platform/infra/shell-integrity.mjs --write; the unified language HTTP smoke and integrity checks also passed."
     },
     {
       "status": "passed",
-      "claim": "The current writing journey and page-layout journey pass in Chromium desktop, Firefox mobile and WebKit mobile.",
-      "evidence": "Playwright 1.65.2 browser bundle; Chromium 1280x900, Firefox 390x844 and WebKit 390x844. Includes composition, history, table, pagination, editable project, repeated A4 headers/footers and customer reset."
+      "claim": "The pinned historical writing smoke file is unchanged from main and its browser flow passes against this candidate.",
+      "evidence": "Restored tests/product-acceptance/language-browser-smoke.mjs byte-for-byte from origin/main and checked git diff --quiet; the pinned Chromium smoke passed against the writing preview at http://127.0.0.1:8092/."
+    },
+    {
+      "status": "passed",
+      "claim": "The current writing journey passes in Chromium desktop; page-layout passes in Chromium desktop, Firefox mobile and WebKit mobile.",
+      "evidence": "Playwright 1.65.2 browser bundle; after the final visible-session controls/count compatibility fix, Chromium 1280x900, Firefox 390x844 and WebKit 390x844 were rerun."
     },
     {
       "status": "passed",
       "claim": "The embedded Kotha-Lipi toolbar works at desktop and mobile sizes with readable dark-mode contrast.",
-      "evidence": "Chromium 1280x900 and 360x800; emphasis, highlight, font, point size, alignment, undo/redo, no horizontal overflow and zero page errors."
+      "evidence": "Chromium 1280x900 and 360x800; formatting, undo/redo, dark contrast, no horizontal overflow and zero page errors were rerun after the visible-session controls change."
+    },
+    {
+      "status": "passed",
+      "claim": "The local dictation regression suite passes after shared-device actions became directly accessible.",
+      "evidence": "13/13 tests in infra/dictation/dictation.test.mjs and infra/dictation/static.test.mjs under pinned Node 24.23.0, including static writing integrity, model-part checks, and explicit customer finish."
     },
     {
       "status": "unavailable",
@@ -77,12 +88,12 @@
     {
       "status": "pending",
       "claim": "Exact-head PR/main CI, review and owner review in Windows Chrome.",
-      "evidence": "The Docker preview is available at http://127.0.0.1:8091/. No push or publication has happened yet."
+      "evidence": "The Docker preview is available at http://127.0.0.1:8091/. Candidate source is pushed to PR #291; it has not been merged or published."
     },
     {
       "status": "passed",
-      "claim": "The shared release normalizer maps source cache v34, v36 or v38 to reserved v35 and rejects absent or ambiguous cache expressions.",
-      "evidence": "node --test tests/two-site-release.test.mjs: 9/9 passed."
+      "claim": "The shared release normalizer maps source cache v34, v36, v38 or v39 to reserved v35 and rejects absent or ambiguous cache expressions.",
+      "evidence": "node --test tests/two-site-release.test.mjs: 9/9 passed, including v39 input."
     },
     {
       "status": "pending",
@@ -94,11 +105,11 @@
     "Highlight is fixed yellow. Line spacing, indentation and arbitrary colors are not provided.",
     "Font availability and pagination vary by device, browser, printer and office suite.",
     "TXT omits styles. Editable project files contain customer text and are unencrypted explicit downloads.",
-    "The shared two-site release intentionally emits reserved cache v35 while the standalone writing source is v38; publication still requires exact main workflow checks and the owner-gated deployment environment."
+    "The shared two-site release intentionally emits reserved cache v35 while the standalone writing source is v39; publication still requires exact main workflow checks and the owner-gated deployment environment."
   ],
   "release": {
-    "candidateCache": "v38",
-    "publication": "Not deployed. Exact PR/main checks, review, closed issue #88 gate and existing-target/readback requirements remain mandatory."
+    "candidateCache": "v39",
+    "publication": "Not deployed. The candidate is on PR #291; exact PR/main checks, review, closed issue #88 gate and existing-target/readback requirements remain mandatory."
   },
   "next": [
     {

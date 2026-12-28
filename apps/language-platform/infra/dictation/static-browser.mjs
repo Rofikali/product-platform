@@ -40,7 +40,6 @@ export async function checkStatic(browser,temp,wav,expected){
    want,{timeout:100000});
   const load=()=>page.click('#speech-load');
   const finish=async()=>{
-   if(!(await page.locator('#session-disclosure').evaluate(node=>node.open)))await page.locator('#session-disclosure > summary').click();
    page.once('dialog',d=>d.accept());
    await page.click('#finish-session');await phase('off');
   };

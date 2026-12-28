@@ -30,7 +30,7 @@ See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json
 
 ### LP-22 · Inline document formatting · candidate 2026-12-28
 
-See [toolbar handoff](docs/engineering/handoff/language-document-toolbar.json) and the [A4 writing guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document). The inline toolbar is in place beside the one document textarea: emphasis, highlight, font and size, paragraph/list, alignment, table and page-break tools; A4 settings and preview stay in their disclosure. Review selection, undo, project, DOCX/PDF and TXT behavior on mobile and desktop. Writing cache v38. Push/merge/release each remain governed by exact checks, review and #88.
+See [toolbar handoff](docs/engineering/handoff/language-document-toolbar.json) and the [A4 writing guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document). The inline toolbar is in place beside the one document textarea: emphasis, highlight, font and size, paragraph/list, alignment, table and page-break tools; A4 settings and preview stay in their disclosure. Review selection, undo, project, DOCX/PDF and TXT behavior on mobile and desktop. Writing cache v39. The pinned historical browser suite remains unchanged; shared-device actions are visible in a labelled group and retain confirmation. Push/merge/release each remain governed by exact checks, review and #88.
 
 ### LP-21 · Interactive Kotha-Lipi studio dock · candidate 2026-12-28
 
@@ -42,7 +42,7 @@ Review the voice-only Kotha-Lipi layout in Windows Chrome at http://127.0.0.1:80
 
 ### LP-19 · Focused writing workspace · candidate 2026-12-27
 
-See the follow-up in the [writing workspace handoff](docs/engineering/handoff/language-writing-workspace-ux.json). The editor now shows readable word, grapheme-character and line counts beside the document, promotes TXT download, and tucks shared-device reset actions behind a labelled disclosure. Check one Assamese grapheme and combination, mobile layout, keyboard access and reset confirmation. Candidate cache v37; verify generated integrity. Keep publication separate under #88.
+See the follow-up in the [writing workspace handoff](docs/engineering/handoff/language-writing-workspace-ux.json). The editor now shows readable word, grapheme-character and line counts beside the document, promotes TXT download, and keeps shared-device reset actions visible in a labelled group. Check one Assamese grapheme and combination, mobile layout, keyboard access and reset confirmation. Candidate cache v39; verify generated integrity. Keep publication separate under #88.
 
 ### LP-18 · Near-live Assamese phrase draft · candidate 2026-12-27
 

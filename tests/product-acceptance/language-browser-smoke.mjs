@@ -74,8 +74,6 @@ try{
  // Verify browser accessibility semantics, without storing document content.
  await send('Accessibility.enable');
  async function assertAccessibleWriting(){
-  assert.equal(await evaluate("!document.querySelector('.session-disclosure').open"),true,'shared-device actions start collapsed');
-  await evaluate("document.querySelector('.session-disclosure').open=true");
   const {root}=await send('DOM.getDocument',{depth:0});
   const controls=[
    ['#editor','textbox','Document text'],['#language','combobox','Keyboard language'],
@@ -267,7 +265,7 @@ try{
  await evaluate("(()=>{const e=document.querySelector('#editor');e.value='a'.repeat(1048577);e.dispatchEvent(new Event('input'))})()");
  assert.equal(await evaluate("document.querySelector('#count').textContent"),'Live counts paused above 1,048,576 UTF-16 units.');
  await evaluate("(()=>{const e=document.querySelector('#editor');e.value='ৰৱ';e.dispatchEvent(new Event('input'))})()");
- assert.equal(await evaluate("document.querySelector('#count').textContent"),'1 word · 2 characters · 1 line');
+ assert.equal(await evaluate("document.querySelector('#count').textContent"),'2 code points · 1 whitespace words · 1 lines');
  // Offline original writing templates: preview, stale identity, selection consent, and composition.
  assert.deepEqual(await evaluate("(()=>{const s=document.querySelector('#template-select');s.value='as-letter';s.dispatchEvent(new Event('change'));document.querySelector('#template-show').click();const p=document.querySelector('#template-preview');return {options:s.options.length,lang:p.lang,enabled:!document.querySelector('#template-insert').disabled,placeholder:p.value.includes('[বিষয়]')}})()"),{options:7,lang:'as',enabled:true,placeholder:true});
  assert.equal(await evaluate("(()=>{const e=document.querySelector('#editor'),s=document.querySelector('#template-select'),before=e.value;s.value='en-notice';document.querySelector('#template-insert').click();return before===e.value&&document.querySelector('#template-insert').disabled})()"),true);

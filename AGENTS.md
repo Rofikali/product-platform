@@ -26,11 +26,11 @@ Use [the current roadmap and acceptance guide](docs/engineering/LANGUAGE-PLATFOR
 
 ### Language document toolbar · 2026-12-28
 
-The inline Text formatting toolbar sits directly below Document text and uses the existing immutable layout/undo model. Current tools: bold, italic, underline, fixed yellow highlight, device font, point size, paragraph style, alignment, table insertion/cell separator and page break. A4 margins, header/footer, page numbers, preview and export remain in the A4 disclosure. Keep one textarea, project schema validation, DOCX/PDF parity and TXT plain. Public assets advance to v38 and integrity is generated. Use the new toolbar handoff; this candidate needs full browser acceptance, exact PR/main checks and review before publication under #88.
+The inline Text formatting toolbar sits directly below Document text and uses the existing immutable layout/undo model. Current tools: bold, italic, underline, fixed yellow highlight, device font, point size, paragraph style, alignment, table insertion/cell separator and page break. A4 margins, header/footer, page numbers, preview and export remain in the A4 disclosure. Keep one textarea, project schema validation, DOCX/PDF parity and TXT plain. Public assets advance to v39 and integrity is generated. Use the new toolbar handoff; this candidate needs full browser acceptance, exact PR/main checks and review before publication under #88.
 
 ### Language writing workspace follow-up · 2026-12-27
 
-Keep live word, grapheme-character and line counts beside the editor. Keep shared-device clear/finish controls in a labelled disclosure; retain explicit confirmation and the existing reset contract. Candidate writing cache is v37; regenerate shell integrity after public asset edits. See the follow-up in the existing writing UX handoff. The voice package remains separate.
+Keep live word, grapheme-character and line counts beside the editor. Keep shared-device clear/finish controls directly visible in their labelled group; retain explicit confirmation and the existing reset contract. Candidate writing cache is v39; regenerate shell integrity after public asset edits. Preserve the pinned historical browser suite and add current checks beside it. See the follow-up in the existing writing UX handoff. The voice package remains separate.
 
 ### Language writing workspace UX candidate · 2026-12-25
 

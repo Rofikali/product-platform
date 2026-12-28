@@ -61,7 +61,6 @@ try{
  const upload=buffer=>page.setInputFiles('#speech-file',{name:'test.wav',mimeType:'audio/wav',buffer});
  const editor=page.locator('#editor');
  const confirmClick=async(selector,yes)=>{
-  if(selector==='#finish-session'&&!(await page.locator('#session-disclosure').evaluate(node=>node.open)))await page.locator('#session-disclosure > summary').click();
   const answer=page.waitForEvent('dialog'),action=page.click(selector);
   const dialog=await answer;if(yes)await dialog.accept();else await dialog.dismiss();await action;
  };

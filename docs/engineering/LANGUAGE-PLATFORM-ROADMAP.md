@@ -210,6 +210,12 @@ The candidate keeps the 18-file static registry and 15-path offline contract. It
 
 Next review: verify the PR and integrated main checks, run office conversion in a healthy matching CI environment, and ask the owner to review the visible English/Assamese hierarchy on a shared device and a narrow phone. Keep this source UX review separate from publication under #88.
 
+## Inline document formatting · candidate 2026-12-28
+
+The current writing candidate adds emphasis, fixed highlight, device font, point size, paragraph/list styles, alignment, table insertion and page breaks beside the single document field. A4 page setup and preview remain in their own disclosure. Shared-device Clear and Finish stay directly visible in a labelled group, with the existing confirmation and reset behavior. The pinned historical writing smoke remains byte-identical to the main branch; the new browser journey checks the current layout separately.
+
+Public writing assets use cache v39, while the two-site release adapter still reserves v35 for the shared package. Local details, browser evidence, limitations and PR state live in the inline formatting handoff. The candidate is not a hosted release.
+
 ## Trial, cost and stop conditions
 
 Use five independent writers with fictional data. Ask them to write a leave application containing an English email, prepare a two-page notice or meeting record, and export an offline letter with a custom dictionary. Run a second customer session on the same device. Check ctrl/command undo and redo, regular Clear, the personal dictionary, file fields, reopening online and offline, and the print dialog. Compare the printed result and exported text for ৰ, ৱ, ক্ষ, জ্ঞ, vowel signs, numbers and line breaks.
