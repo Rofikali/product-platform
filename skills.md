@@ -32,6 +32,10 @@ Check the [voice-first handoff](docs/engineering/handoff/language-voice-first-wo
 
 Review the separate speech edition at 1440x900 and 390x844 in Ubuntu Docker. Check Kotha-Lipi metadata, real navigation targets, document and script-dock fit, all 14 matra and 11 conjunct controls, insertion at the caret, undo, and the 24-bar locally sampled microphone display. Confirm it is hidden when capture is idle and that synthetic waveform evidence is not reported as Assamese recognition evidence. Keep the public writing package, its 18-file/15-path contract, and its receipt unchanged. Do not add ads or public routes through the design brief; leave the owner Chrome review and any publication as separate decisions.
 
+### Docker-to-Windows voice preview · 2026-12-28
+
+For Windows localhost access through Docker Desktop, bind the server to 0.0.0.0 inside the container and publish the host port only as 127.0.0.1:8091. Verify the response using the container network address as well as container loopback. Keep the preview script default bound to 127.0.0.1 for direct local use.
+
 ### Near-live Assamese phrase draft · 2026-12-27
 
 Check the [live draft handoff](docs/engineering/handoff/language-live-assamese-draft.json). Run dictation and static tests plus the model-backed browser suite. Confirm the Load/Speak/Review strip tracks state with the aria-current step attribute; the draft updates before Stop, remains read-only while capturing, waits for queued phrases, stays separate from the document and inserts only after click; the direct Type link is available while idle and hidden during capture and review. Keep the mobile stage rail compact and verify storage controls begin collapsed while the model-size estimate stays visible. Exercise low-level microphone input and the bounded Stop fallback, threshold/noise/quiet cases, delayed permission, cancel during inference, tab hiding and customer reset. Current phrase inference is not a streaming model; require real Assamese and phone evidence before claiming real-time quality.

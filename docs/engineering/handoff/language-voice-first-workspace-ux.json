@@ -104,6 +104,21 @@
       ],
       "owner_review": "Pending Windows Chrome review at http://127.0.0.1:8091/.",
       "publication": "Not pushed and not deployed."
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Docker Desktop reachability for the local Kotha-Lipi preview",
+      "changes": [
+        "Add LANGUAGE_PREVIEW_HOST as an explicit bind-address setting to preview.mjs, retaining 127.0.0.1 as the direct-run default.",
+        "Run the Docker preview with LANGUAGE_PREVIEW_HOST=0.0.0.0 inside the container while preserving Docker publication on host loopback 127.0.0.1:8091."
+      ],
+      "verification": [
+        "The running preview returned HTTP 200 at container loopback and at container address 172.17.0.3:8091 with the expected localhost Host header.",
+        "Docker reports 127.0.0.1:8091->8091/tcp; this keeps the host-side published port loopback-only.",
+        "The Windows Chrome address has not been read from the host. Owner should reload http://127.0.0.1:8091/ to confirm the end-to-end preview."
+      ],
+      "owner_review": "Pending Windows Chrome reload after the bind-address fix.",
+      "publication": "Not pushed and not deployed."
     }
   ]
 }
