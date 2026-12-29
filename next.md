@@ -1225,3 +1225,7 @@ Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM
 ### LP-23 - Kotha-Lipi studio shell - local candidate 2026-12-29
 
 Review http://127.0.0.1:8091/ in Windows Chrome while the Ubuntu Docker preview is running. Check the header, rail, A4 editor, floating toolbar, slash palette, keyboard modes, selection tools, counts and zoom, print, and Finish customer reset on desktop and mobile. Dictation retains the Assamese ONNX and WAV flow with explicit review and insertion. Text color, bilingual recognition, MP3 decoding, public canonical/hreflang and ads are outside this candidate. Owner review is pending; do not push or publish until requested.
+
+### LP-24 - Kotha-Lipi responsive screenshot corrections - local candidate 2026-12-29
+
+Review the header and editor-options fixes at [http://127.0.0.1:8091/](http://127.0.0.1:8091/). Verify the keyboard-language label is horizontal, header actions fit, and mobile voice-mode remains in the drawer. See [handoff](docs/engineering/handoff/kotha-lipi-studio-responsive-layout-fix.json). Candidate stays local until owner review and explicit publication direction.

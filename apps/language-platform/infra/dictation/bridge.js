@@ -99,11 +99,9 @@ const waveInput=document.getElementById('wave-input');
 const voiceControls=document.querySelector('#dictation .voice-command-controls');
 const quickActions=document.getElementById('voice-quick-actions');
 if(studioHeaderVoice&&voiceControls)studioHeaderVoice.append(voiceControls);
-if(studioHeaderVoice&&quickActions)studioHeaderVoice.append(quickActions);
 const modeLabel=voiceMode?.closest('.studio-voice-mode');
-if(modeLabel&&studioHeaderVoice)studioHeaderVoice.append(modeLabel);
 if(studioHeaderActions){
- for(const id of ['copy','download-docx','print','finish-session']){
+ for(const id of ['finish-session','download-docx','print']){
   const control=document.getElementById(id);
   if(control)studioHeaderActions.append(control);
  }
@@ -119,13 +117,13 @@ function updateStudioStatus(){
  if(!studioHeaderStatus||!voicePanel)return;
  const phase=voicePanel.dataset.phase||'off';
  const labels={
-  off:'On-device Assamese model | not loaded',
-  loading:'Loading Assamese model on this device',
-  ready:'Assamese model ready | on this device',
-  recording:'Listening | audio stays on this device',
-  processing:'Preparing a draft on this device',
-  review:'Draft ready | review before inserting',
-  error:'Model or microphone needs attention'
+  off:'Model not loaded | local',
+  loading:'Loading model | local',
+  ready:'Model ready | local',
+  recording:'Listening | local',
+  processing:'Preparing draft',
+  review:'Review draft before insert',
+  error:'Needs attention'
  };
  studioHeaderStatus.textContent=labels[phase]||'Assamese voice on this device';
  studioHeaderStatus.dataset.phase=phase;
@@ -134,6 +132,16 @@ updateStudioStatus();
 if(voicePanel)new MutationObserver(updateStudioStatus).observe(voicePanel,{attributes:true,attributeFilter:['data-phase']});
 
 const drawer=document.getElementById('script-dock');
+function placeVoiceMode(){
+ if(!modeLabel||!drawer||!studioHeaderVoice)return;
+ const mobile=window.matchMedia('(max-width:760px)').matches;
+ const target=mobile?drawer:studioHeaderVoice;
+ if(modeLabel.parentElement===target)return;
+ if(mobile)target.insertBefore(modeLabel,target.querySelector('.interface-choice')||target.querySelector('.script-dock-tabs'));
+ else target.append(modeLabel);
+}
+placeVoiceMode();
+window.addEventListener('resize',placeVoiceMode);
 const closeDrawer=document.getElementById('drawer-close');
 function setDrawerOpen(open){
  if(!drawer)return;
@@ -199,6 +207,13 @@ document.getElementById('studio-zoom-up')?.addEventListener('click',()=>setStudi
 document.getElementById('studio-zoom-down')?.addEventListener('click',()=>setStudioZoom(studioZoom-.1));
 
 const formatToolbar=document.getElementById('editor-format-tools');
+const studioStructureRow=formatToolbar?.querySelectorAll('.editor-format-row')[1];
+if(quickActions&&studioStructureRow)studioStructureRow.prepend(quickActions);
+const studioCharacterRow=formatToolbar?.querySelector('.editor-format-row');
+const copyControl=document.getElementById('copy');
+if(copyControl&&studioCharacterRow)studioCharacterRow.append(copyControl);
+const interfaceLanguageChoice=document.querySelector('.interface-choice');
+if(interfaceLanguageChoice&&drawer)drawer.insertBefore(interfaceLanguageChoice,drawer.querySelector('.script-dock-tabs'));
 const toolbarGrip=formatToolbar?.querySelector('.studio-format-grip');
 const toolbarCollapse=formatToolbar?.querySelector('.studio-format-collapse');
 const toolbarPill=formatToolbar?.querySelector('.studio-format-pill');

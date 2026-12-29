@@ -1085,3 +1085,7 @@ Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM
 ### Kotha-Lipi studio controls - review 2026-12-29
 
 On desktop and mobile, check toolbar drag bounds, double-click re-dock, collapse and expand, and reset of the local toolbar preference on Finish customer. Check slash commands with arrow keys, Enter and Escape; phonetic and Assamese keyboard modes; live counts; zoom; and print. Speech output is available only through an installed local Assamese or Bengali voice. Keep limitations visible and confirm the public writing package and receipt remain unchanged.
+
+### Kotha-Lipi responsive shell correction - 2026-12-29
+
+Check the local speech preview at 360, 390, 760, 761, 1024, 1120, 1280, 1360, 1440 and 1920 CSS pixels. Assert no page overflow, no desktop/tablet header scroll range, the mobile action row stays within the header, the language label stays horizontal, and the narrow-screen voice-mode selector remains reachable in the drawer. See [handoff](docs/engineering/handoff/kotha-lipi-studio-responsive-layout-fix.json).

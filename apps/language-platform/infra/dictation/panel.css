@@ -388,3 +388,41 @@ main>header>h1:before{content:"\0985";display:inline-grid;place-items:center;ver
 .studio-font-size-stepper{display:inline-flex;align-items:center;gap:3px;margin-left:5px}
 .studio-font-size-stepper button{min-width:30px;min-height:32px;padding:3px 7px;border:1px solid #cad4d0;border-radius:6px;background:#f6f9f7;color:#1e293b;font-weight:800}
 .studio-font-size-stepper output{min-width:24px;text-align:center;color:#1e293b;font-size:.78rem;font-variant-numeric:tabular-nums}
+
+
+/* Compact the header and keep the existing writing controls legible. */
+main>header>h1{flex-basis:210px;min-width:190px}
+.studio-header-status{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.script-dock .interface-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:10px 0;padding:10px;border:1px solid #29413d;border-radius:8px;background:#0d1b19}
+.script-dock .interface-choice label{display:block;margin:0;color:#c5d4ce;font-size:.78rem;white-space:normal}
+.script-dock .interface-choice select{width:100%;min-height:40px}
+.kotha-studio-grid .editor-options{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.kotha-studio-grid .editor-options>.editor-option{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;flex:0 1 330px;min-width:min(100%,260px)}
+.kotha-studio-grid .editor-options>.editor-option>label{margin:0;white-space:nowrap;overflow-wrap:normal}
+.kotha-studio-grid .editor-options>.editor-option>select{width:100%;min-width:0;max-width:none}
+.kotha-studio-grid .editor-options>.roman-toggle{display:flex;flex:1 1 300px;align-items:center;gap:7px;min-width:0;margin:0}
+.kotha-studio-grid .editor-options>.roman-toggle input{flex:0 0 auto}
+.editor-format-tools .voice-quick-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0}
+.editor-format-tools .voice-quick-actions .quick-actions-label{display:none}
+.editor-format-tools .voice-quick-actions button{min-height:34px;padding:4px 8px;border:1px solid #cad4d0;border-radius:7px;background:#f6f9f7;color:#1e293b;font-size:.78rem}
+.editor-format-tools .voice-quick-actions button:hover{border-color:#0b6f68;background:#edf6f2}
+.editor-format-tools #copy{min-height:34px;padding:4px 8px;border:1px solid #cad4d0;border-radius:7px;background:#f6f9f7;color:#1e293b;font-size:.78rem}
+.editor-format-tools #copy:hover{border-color:#0b6f68;background:#edf6f2}
+@media(min-width:761px) and (max-width:1360px){
+ main>header{height:auto;min-height:98px;max-height:112px;align-content:center;flex-wrap:wrap;gap:4px;padding-top:6px;padding-bottom:6px}
+ main>header>h1{flex:0 0 190px;min-width:180px}
+ .kotha-studio-nav{top:104px}
+ .script-dock{top:104px}
+ main{padding-top:120px}
+}
+
+@media(max-width:760px){
+ main>header{height:140px;min-height:140px;max-height:140px;align-content:flex-start;overflow-x:hidden;overflow-y:hidden;gap:4px;padding:5px 8px 5px 74px}
+ main>header>h1{flex:1 0 100%;min-width:0}
+ .studio-header-status{display:none}
+ .studio-header-voice{order:2;flex:0 0 auto;max-width:calc(100vw - 82px);overflow-x:auto}
+ .studio-header-actions{order:3;flex:0 0 auto;max-width:calc(100vw - 82px);overflow-x:auto}
+ .kotha-studio-nav{top:140px}
+ .script-dock{top:196px}
+ main{padding-top:210px}
+}
