@@ -1220,3 +1220,8 @@ See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architec
 ### ACC-83 · Printed page order · 19 December 2026
 
 Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.
+
+
+### LP-23 - Kotha-Lipi studio shell - local candidate 2026-12-29
+
+Review http://127.0.0.1:8091/ in Windows Chrome while the Ubuntu Docker preview is running. Check the header, rail, A4 editor, floating toolbar, slash palette, keyboard modes, selection tools, counts and zoom, print, and Finish customer reset on desktop and mobile. Dictation retains the Assamese ONNX and WAV flow with explicit review and insertion. Text color, bilingual recognition, MP3 decoding, public canonical/hreflang and ads are outside this candidate. Owner review is pending; do not push or publish until requested.

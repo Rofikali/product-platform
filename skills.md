@@ -1080,3 +1080,8 @@ See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architec
 ### ACC-83 · Printed page order · 19 December 2026
 
 Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.
+
+
+### Kotha-Lipi studio controls - review 2026-12-29
+
+On desktop and mobile, check toolbar drag bounds, double-click re-dock, collapse and expand, and reset of the local toolbar preference on Finish customer. Check slash commands with arrow keys, Enter and Escape; phonetic and Assamese keyboard modes; live counts; zoom; and print. Speech output is available only through an installed local Assamese or Bengali voice. Keep limitations visible and confirm the public writing package and receipt remain unchanged.

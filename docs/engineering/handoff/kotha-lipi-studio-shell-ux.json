@@ -1,0 +1,86 @@
+{
+  "id": "kotha-lipi-studio-shell-ux",
+  "date": "2026-12-29",
+  "status": "in-progress",
+  "scope": "Local Assamese speech edition UI in apps/language-platform/infra/dictation; public writing package, Worker settings, deployment, bilingual recognition, MP3 decoding, monetization, and canonical voice origin excluded.",
+  "baseline": "020a2b5ab2ecbb9c2b67fa0c1d4c6739c3981c8e on ux/language-voice-first-20261226",
+  "objective": "Make the separate Assamese voice edition feel like a focused document studio while preserving the existing local ONNX speech and document safety boundaries.",
+  "changes": [
+    "Add a dark studio header, task rail and tabbed script drawer around the existing speech edition.",
+    "Add an A4-style document surface, formatting palette with bounded drag, keyboard movement, re-dock, collapse and persistence, and a customer-reset path for its UI preference.",
+    "Add font-size stepping, slash commands, selection actions, optional local speech output, keyboard modes, document counts and zoom.",
+    "Keep the existing textarea, layout history, ONNX model flow, microphone capture, draft review and explicit insertion, DOCX/TXT/project export and print handlers as the authoritative behavior.",
+    "Add browser acceptance assertions for palette controls, slash insertion, hidden state, selection popover positioning and mobile overflow."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep this candidate in the separate speech edition.",
+      "reason": "The writing-only public package stays microphone-free and retains its 18-file, 15-path integrity contract."
+    },
+    {
+      "decision": "Preserve the textarea and existing layout model.",
+      "reason": "Replacing the document source with contenteditable would break existing history, layout, import and export contracts."
+    },
+    {
+      "decision": "Leave canonical and hreflang metadata out of this local preview.",
+      "reason": "The voice origin is not approved; the candidate remains noindex."
+    },
+    {
+      "decision": "Limit speech output to an installed local Assamese or Bengali voice.",
+      "reason": "The browser TTS API may have no suitable voice; there is no remote voice fallback."
+    },
+    {
+      "decision": "Do not add text color or claim full word-processor parity.",
+      "reason": "The current layout schema and DOCX renderer do not support document text color."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Focused dictation and static Node tests passed 13/13; the writing package receipt remained unchanged.",
+      "evidence": "Ubuntu 24.04 Docker, Node 24.23.0: node --test apps/language-platform/infra/dictation/dictation.test.mjs apps/language-platform/infra/dictation/static.test.mjs; receipt d6591beb62aca750c484f3a859b7739412c5c6b5ec94aa1042ab957b3129e138."
+    },
+    {
+      "status": "passed",
+      "claim": "A local Playwright Chromium UI smoke exercised keyboard modes, font-size stepping, zoom, toolbar collapse and drag bounds, keyboard movement and re-dock, slash commands, selection tools, customer reset, and desktop/mobile layout without page errors.",
+      "evidence": "Ubuntu 24.04 Docker, Playwright 1.65.2, local preview on port 8091; 1440x1000, 390x844 and 360x800. The mobile pass checked the closed command menu and no horizontal overflow."
+    },
+    {
+      "status": "passed",
+      "claim": "The checked-in static browser test module parses.",
+      "evidence": "node --check apps/language-platform/infra/dictation/static-browser.mjs. The new assertions were added to the existing model-backed CI path; that full model-backed workflow was not run in this local session."
+    },
+    {
+      "status": "pending",
+      "claim": "Owner review in Windows Chrome.",
+      "evidence": "Open http://127.0.0.1:8091/ while the Ubuntu Docker preview container is running."
+    },
+    {
+      "status": "not-run",
+      "claim": "Real microphone, phone HTTPS, Assamese transcription quality, print output, and hosted edge behavior.",
+      "evidence": "No physical-device, real-speaker, hosted, or print acceptance was performed for this UI candidate."
+    }
+  ],
+  "risks": [
+    "The document remains a textarea and the selection popover is positioned relative to the editor box, not an exact word-level DOM range.",
+    "Assamese suggestions are limited to a small exact phrase set; they are not a general spell checker.",
+    "Recognition remains Assamese-only and file transcription accepts WAV. No bilingual or MP3 recognition was added.",
+    "The local preview does not verify hosted performance, physical-device microphone permission, or Assamese recognition quality."
+  ],
+  "rollback": "Revert the local candidate commit. The public writing package and current Worker remain untouched.",
+  "next": [
+    {
+      "task": "Owner reviews the updated studio in Windows Chrome at desktop and mobile widths.",
+      "status": "pending",
+      "owner": "Product owner",
+      "acceptance": "Confirm layout, labels, formatting actions, keyboard dock, speech flow and customer reset; report any issue before asking to push."
+    },
+    {
+      "task": "Run applicable exact-head CI after owner requests publication preparation.",
+      "status": "blocked",
+      "owner": "Engineering",
+      "acceptance": "All required checks pass on the exact candidate before any push or release action."
+    }
+  ],
+  "publication": "Not pushed to GitHub and not deployed to Cloudflare."
+}

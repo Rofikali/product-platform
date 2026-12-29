@@ -1103,3 +1103,8 @@ See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architec
 ### ACC-83 · Printed page order · 19 December 2026
 
 Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.
+
+
+### Kotha-Lipi studio shell follow-up - local candidate 2026-12-29
+
+The separate speech edition now has the dark studio header, task rail, script drawer, centered A4 writing surface, draggable and collapsible formatting palette, slash commands, keyboard modes, counts and zoom. Existing ONNX, microphone, draft insertion, DOCX, TXT, project-file and print handlers stay connected. See the [studio UX handoff](docs/engineering/handoff/kotha-lipi-studio-shell-ux.json) for scope and local review evidence. The document remains the current textarea and layout model. Text color is not in that schema. Local speech output requires an installed Assamese or Bengali voice; recognition is Assamese-only and file transcription accepts WAV. MP3 and bilingual recognition are not available. The preview remains noindex; canonical and language alternates need an approved voice origin. No remote fonts, ads or public route were added. Public writing files, cache and receipt are unchanged. Owner review is pending at http://127.0.0.1:8091/; do not push or publish before the owner asks.

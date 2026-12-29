@@ -13,6 +13,7 @@ export async function edition({downloadMB}={}){
  let page=await local('../../public/index.html');
  page=replaceOnce(page,'<meta name="description" content="\u0985\u09b8\u09ae\u09c0\u09af\u09bc\u09be \u0986\u09f0\u09c1 \u0987\u0982\u09f0\u09be\u099c\u09c0 \u09b2\u09bf\u0996\u09be\u09f0 \u09ac\u09be\u09ac\u09c7 \u098f\u099f\u09be \u09ac\u09bf\u09a8\u09be\u09ae\u09c2\u09b2\u09c0\u09af\u09bc\u09be \u09aa\u09f0\u09c0\u0995\u09cd\u09b7\u09be\u09ae\u09c2\u09b2\u0995 \u09b8\u0981\u099c\u09c1\u09b2\u09bf\u0964 Free Assamese and English typing prototype.">','<meta name="description" content="\u0995\u09a5\u09be-\u09b2\u09bf\u09aa\u09bf Assamese voice and document studio. Local Assamese dictation, writing and document export.">');
  page=replaceOnce(page,'<title>\u0985\u09b8\u09ae\u09c0\u09af\u09bc\u09be | Language Platform \u2014 Prototype</title>','<title>\u0995\u09a5\u09be-\u09b2\u09bf\u09aa\u09bf | Kotha-Lipi Assamese Voice Studio</title>');
+ page=replaceOnce(page,'</head>','<meta property="og:type" content="website"><meta property="og:title" content="Kotha-Lipi Assamese Voice &amp; Document Studio"><meta property="og:description" content="Write Assamese, dictate on this device, and prepare A4 documents in a private browser workspace."><meta name="theme-color" content="#0f2221"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kotha-Lipi Assamese Voice & Document Studio","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["as","en"],"offers":{"@type":"Offer","price":"0"}}</script></head>');
  page=replaceOnce(page,'<section aria-labelledby="offline-heading"','</details><section aria-labelledby="offline-heading"');
  const begin='<section aria-labelledby="offline-heading"',end='<p id="status"';
  const cutoff=page.indexOf(begin),tail=page.indexOf(end);
@@ -29,22 +30,33 @@ export async function edition({downloadMB}={}){
  page=replaceOnce(page,selector+'>',selector+' selected>');
  page=replaceOnce(page,'LANGUAGE PLATFORM · DEVELOPMENT PROTOTYPE','KOTHA-LIPI · LOCAL VOICE STUDIO');
  page=replaceOnce(page,'<p class="eyebrow" lang="en">KOTHA-LIPI · LOCAL VOICE STUDIO','<p class="eyebrow" lang="en"><span class="kotha-mark" aria-hidden="true">অ</span> KOTHA-LIPI · LOCAL VOICE STUDIO');
- page=replaceOnce(page,'অসমীয়া লিখন</h1>','কথা-লিপি <span lang="en">| Kotha-Lipi</span></h1>');
+ page=replaceOnce(page,'অসমীয়া লিখন</h1>','<span lang="as">কথা-লিপি</span><span lang="en"> | Kotha-Lipi</span><small>Assamese Voice &amp; Document Studio</small></h1>');
  page=replaceOnce(page,'Assamese-first writing workspace · free · no account','Assamese voice and document studio · audio stays on this device.');
  page=replaceOnce(page,'<h2 id="editor-heading">লিখনী <span lang="en">/ Editor</span></h2><p class="workspace-description" lang="en" data-as="ইয়াত লিখক। কীবৰ্ডৰ ভাষা বাছক; লিখনী এই টেবত থাকে।">Write here. Choose a keyboard language; your text stays in this tab.</p>', '<h2 id="editor-heading">নথি <span lang="en">/ Document</span></h2><p class="workspace-description" lang="en" data-as="কথাৰ খচৰা সুমুৱাওক, লিখক বা সলনি কৰক।">Insert a speech draft, type, or edit your text here.</p>');
  page=replaceOnce(page,'Roman suggestions <span lang="as">/ অসমীয়া পৰামৰ্শ</span>','Roman word suggestions <span lang="as">/ অসমীয়া পৰামৰ্শ</span>');
  const studioNav='<nav class="kotha-studio-nav" aria-label="Studio tools" lang="en">\n'+
-  '<a href="#dictation" aria-current="page">Voice typing</a><a href="#editor">Document</a>'+
-  '<a href="#templates">Templates</a><a href="#translit-heading">Phonetic and dictionary</a>'+
-  '<a href="#keyboard-heading">Characters</a><a href="#session-disclosure">Shared-device handover</a>'+
-  '<a href="#download-docx">Export DOCX</a><a href="#print">Print / Save PDF</a></nav>';
- page=replaceOnce(page,'</header>','</header>\n'+studioNav+'\n'+await local('panel.html'));
+  '<a href="#templates" data-studio-panel="templates"><span class="rail-glyph" aria-hidden="true">▧</span><span>Templates</span></a>'+
+  '<a href="#dictation" aria-current="page" data-studio-panel="voice"><span class="rail-glyph" aria-hidden="true">◖</span><span>Voice &amp; Model</span></a>'+
+  '<a href="#script-dock" data-studio-panel="matras"><span class="rail-glyph" aria-hidden="true">অ</span><span>Script Dock</span></a>'+
+  '<a href="#translit-heading" data-studio-panel="dictionary"><span class="rail-glyph" aria-hidden="true">Aa</span><span>Dictionary</span></a>'+
+  '<a href="#layout-tools" data-studio-panel="files"><span class="rail-glyph" aria-hidden="true">▤</span><span>A4 &amp; Files</span></a></nav>';
+ const headerSlots='<div id="studio-header-voice" class="studio-header-voice" role="group" aria-label="Voice tools"></div>'+
+  '<label class="studio-voice-mode"><span class="visually-hidden">Voice input</span><select id="studio-voice-mode" aria-label="Voice input mode"><option value="mic">Assamese voice &middot; this device</option><option value="wav">WAV file</option></select></label>'+
+  '<div id="studio-header-status" class="studio-header-status" role="status">On-device model · not loaded</div>'+
+  '<div id="studio-header-actions" class="studio-header-actions" role="group" aria-label="Document actions"></div>';
+ page=replaceOnce(page,'</header>',headerSlots+'</header>\n'+studioNav+'\n'+await local('panel.html'));
+ page=replaceOnce(page,'<section id="editor-format-tools" class="editor-format-tools" aria-labelledby="text-tools-heading">',
+  '<div id="studio-command-menu" class="studio-command-menu" role="listbox" aria-label="Document commands" hidden></div>'+
+  '<div id="studio-selection-popover" class="studio-selection-popover" role="group" aria-label="Selected text tools" hidden><div><button type="button" data-select-format="bold" aria-label="Bold selected text">B</button><button type="button" data-select-format="italic" aria-label="Italic selected text"><i>I</i></button><button type="button" data-select-format="underline" aria-label="Underline selected text"><u>U</u></button><button type="button" data-select-format="highlight">Highlight</button><button type="button" id="studio-speak-selection">Speak</button></div><div id="studio-selection-suggestions" class="studio-selection-suggestions" aria-label="Assamese phrase suggestions"></div></div>'+
+  '<section id="editor-format-tools" class="editor-format-tools" aria-labelledby="text-tools-heading" data-studio-floating-toolbar="true"><div class="studio-format-gripbar"><button type="button" class="studio-format-grip" aria-label="Move formatting toolbar" aria-describedby="studio-toolbar-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home">&#8947;</button><span id="studio-toolbar-help" class="visually-hidden">Drag to move. Use arrow keys to move; Home returns it to the dock.</span><span class="studio-format-title">Document tools</span><button type="button" class="studio-format-pill" aria-label="Expand formatting toolbar">&#8947; Aa &middot; Tools &#9662;</button><button type="button" class="studio-format-collapse" aria-label="Collapse formatting toolbar">&minus;</button></div>');
+
  const matras=[['া','vowel sign aa'],['ি','vowel sign i'],['ী','vowel sign ii'],['ু','vowel sign u'],['ূ','vowel sign uu'],['ৃ','vowel sign vocalic r'],['ে','vowel sign e'],['ৈ','vowel sign ai'],['ো','vowel sign o'],['ৌ','vowel sign au'],['ং','anusvara'],['ঃ','visarga'],['ঁ','candrabindu'],['্','virama']];
  const conjuncts=['ক্ষ','জ্ঞ','ত্ৰ','শ্ৰ','ঙ্গ','ন্দ','দ্ধ','স্প','স্ত','প্ত','ৰ্ষ'];
  const button=(glyph,label)=>'<button type="button" data-script-insert="'+glyph+'" aria-label="Insert '+label+' '+glyph+'">'+glyph+'</button>';
  const matraHtml=matras.map(([glyph,label])=>button(glyph,label)).join('');
  const conjunctHtml=conjuncts.map(glyph=>button(glyph,'conjunct')).join('');
  const dock='<aside id="script-dock" class="script-dock" aria-labelledby="script-dock-heading">'+
+  '<button type="button" id="drawer-close" class="dock-close" aria-label="Close studio drawer">×</button>'+
   '<div class="dock-heading"><p class="dock-kicker" lang="en">ASSAMESE SCRIPT</p><h2 id="script-dock-heading">Smart Script &amp; Matra Dock</h2><p>Write, build a personal dictionary, or open the character palette.</p></div>'+
   '<div class="script-dock-tabs" role="tablist" aria-label="Script tools">'+
   '<button type="button" id="dock-tab-matras" role="tab" aria-selected="true" aria-controls="dock-panel-matras" tabindex="0">Matras &amp; conjuncts</button>'+
@@ -53,7 +65,7 @@ export async function edition({downloadMB}={}){
   '<section id="dock-panel-matras" class="dock-tab-panel" role="tabpanel" aria-labelledby="dock-tab-matras" tabindex="0">'+
   '<div class="dock-section" aria-labelledby="matra-heading"><h3 id="matra-heading">Quick matras</h3><div id="quick-matra-grid" class="quick-matra-grid" role="group" aria-label="Assamese vowel signs and marks">'+matraHtml+'</div><h3 id="conjunct-heading">Common conjuncts</h3><div id="quick-conjunct-grid" class="quick-conjunct-grid" role="group" aria-label="Common Assamese conjuncts">'+conjunctHtml+'</div></div></section>'+
   '<section id="dock-panel-dictionary" class="dock-tab-panel" role="tabpanel" aria-labelledby="dock-tab-dictionary" tabindex="0" hidden><p class="dock-panel-intro">Custom Roman mappings are checked and kept in this tab only. Use Apply dictionary to activate your changes.</p></section>'+
-  '<section id="dock-panel-keyboard" class="dock-tab-panel" role="tabpanel" aria-labelledby="dock-tab-keyboard" tabindex="0" hidden><p class="dock-panel-intro">Use the existing Assamese character palette and its keyboard controls.</p></section>'+
+  '<section id="dock-panel-keyboard" class="dock-tab-panel" role="tabpanel" aria-labelledby="dock-tab-keyboard" tabindex="0" hidden><p class="dock-panel-intro">Choose a keyboard mode, then insert at the document cursor.</p><div class="studio-keyboard-modes" role="group" aria-label="Keyboard mode"><button type="button" id="studio-phonetic-mode" aria-pressed="false">Phonetic</button><button type="button" id="studio-assamese-mode" aria-pressed="true">Assamese letters</button></div></section>'+
   '<p id="script-dock-status" class="dock-status" role="status">Characters insert at the current selection.</p>'+
   '<nav class="dock-links" aria-label="More writing tools"><a href="#translit-heading">Roman tools</a><a href="#keyboard-heading">Open the full character palette</a><a href="#layout-tools">Format for A4</a></nav>'+
   '<p class="dock-privacy">Text stays in this tab. Export a copy before closing it.</p></aside>';
@@ -76,11 +88,16 @@ export async function edition({downloadMB}={}){
  }
  const [body,rest]=page.split('<footer lang="en">');
  if(!rest||!rest.includes('</footer>'))throw new Error('Missing editor footer');
- page=body+'<footer lang="en">Local speech preview. No automatic saving. Check each draft. Finish customer clears speech and document state in this tab. Check clipboard and downloaded files separately.</footer>'+rest.split('</footer>')[1];
+ const canvasPill='<div id="studio-canvas-pill" class="studio-canvas-pill" role="group" aria-label="Document status and view">'+
+  '<span id="studio-document-metrics" aria-live="off">Words: 0 · Chars: 0</span>'+
+  '<span class="studio-zoom-controls" role="group" aria-label="Document zoom">'+
+  '<button type="button" id="studio-zoom-down" aria-label="Zoom out">−</button><output id="studio-zoom-value">100%</output><button type="button" id="studio-zoom-up" aria-label="Zoom in">+</button></span>'+
+  '<button type="button" id="studio-keyboard-toggle" aria-pressed="false">⌨ Keyboard</button></div>';
+ page=body+canvasPill+'<footer lang="en">Local speech preview. No automatic saving. Check each draft. Finish customer clears speech and document state in this tab. Check clipboard and downloaded files separately.</footer>'+rest.split('</footer>')[1];
  if(/offline\.js|release-notices|no speech recognition/i.test(page))throw new Error('Mixed editions');
  if(downloadMB)page=replaceOnce(page,'Local speech preview.','Speech beta. Static files are downloaded from this site. Audio stays on this device.');
  const reset='session++;documentRevision++;beforeEdit=null;compositionBefore=null;';
- const editor=replaceOnce(await local('../../public/app.js'),reset,'voice.reset();'+reset);
+ const editor=replaceOnce(await local('../../public/app.js'),reset,'voice.reset();window.dispatchEvent(new Event("kotha:customer-reset"));'+reset);
  const assets=new Map([
   ['/',page],['/app.js',editor+'\n'+await local('bridge.js')],
   ['/style.css',await local('../../public/style.css')+'\n'+await local('panel.css')]
