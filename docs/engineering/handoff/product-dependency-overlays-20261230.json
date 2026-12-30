@@ -1,0 +1,84 @@
+{
+  "id": "product-dependency-overlays-20261230",
+  "date": "2026-12-30",
+  "status": "in-progress",
+  "scope": "Separate Design and IMGENGINE Free historical acceptance overlays and exact product-workspace guards. No root lock update, app source dependency edit, publication or deployment.",
+  "baseline": "Product Platform main e762aaa82ad91d985cb2288a48ec91a399da0b35. PR #294 was merged by GitHub with no review recorded; its Design and IMGENGINE strict audit checks failed.",
+  "objective": "Clear the current product-workspace dependency-audit blockers while preserving immutable historical inputs and product-pinned direct dependencies.",
+  "changes": [
+    "Add byte-bound Design and current IMGENGINE overlays for node-forge 1.5.0, tar 8.1.9 and minimatch 11.0.25; keep the older IMGENGINE Vite overlay intact and composable.",
+    "Apply overlays only in disposable historical acceptance stages and require frozen installs with ignored scripts and strict peer dependencies for both products.",
+    "Record and check exact npm publication timestamps against a 1,440 minute minimum before applying the fixed versions."
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve the two historical product locks and pin each accepted overlay by its source manifest blob, base lock digest, resulting manifest/lock digest and Git blob identity.",
+      "reason": "The current strict audits block acceptance; changing archived snapshots or adopting the root workspace lock would erase provenance and broaden the work beyond the diagnosed blocker."
+    },
+    {
+      "decision": "Keep the existing scoped tar and minimatch parent overrides, and add only the glob-to-minimatch scoped override needed by the Design lock.",
+      "reason": "Observed parent declarations are @mapbox/node-pre-gyp@2.0.3 -> tar ^7.4.0, readdir-glob@3.0.0 -> minimatch ^10.2.2, and glob@14.0.7 -> minimatch ^11.0.5. The existing tar and readdir-glob overrides already force majors 8 and 11; this candidate advances within those override majors and must still pass product acceptance."
+    },
+    {
+      "decision": "Verify exact publication-time evidence in the overlay guard rather than claiming pnpm 10.11.0 enforced a release-age setting.",
+      "reason": "pnpm 10 introduced minimumReleaseAge in 10.16.0, later than Design's pinned 10.11.0. The new versions' registry timestamps are pinned and checked for at least 1,440 minutes of age."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Immutable historical source receipts and 261-record recovery snapshot remain valid.",
+      "evidence": "node scripts/historical-source-snapshot.mjs passed for Language (43 records), Design (84) and IMGENGINE Free (134) at the stated baseline."
+    },
+    {
+      "status": "passed",
+      "claim": "The candidate Design and IMGENGINE Free locks install frozen with the product-pinned pnpm versions, ignored scripts and strict peers.",
+      "evidence": "Temporary Windows replay: Design pnpm 10.11.0 and IMGENGINE Free pnpm 10.34.9. The host Node was 24.11.0; IMGENGINE printed its expected engine-range warning, so this is not exact product-runtime acceptance."
+    },
+    {
+      "status": "passed",
+      "claim": "Both temporary product audits have zero moderate, high and critical findings under the existing threshold.",
+      "evidence": "Sanitized pnpm audit counts: Design low 1, moderate 0, high 0, critical 0; IMGENGINE Free low 1, moderate 0, high 0, critical 0. The audit command exits 1 because low findings remain."
+    },
+    {
+      "status": "passed",
+      "claim": "Overlay byte, direct-pin, publication-age and tamper guards pass focused tests.",
+      "evidence": "node --test --test-name-pattern='historical IMGENGINE|current IMGENGINE|Design security overlay|Design acceptance receipt' scripts/product-workspace.test.mjs: 4 passed, 0 failed."
+    },
+    {
+      "status": "unavailable",
+      "claim": "Complete local product-workspace test file on Windows.",
+      "evidence": "The existing symlink rejection test cannot create its fixture on this host and receives EPERM. Run the full exact suite in Linux CI."
+    },
+    {
+      "status": "pending",
+      "claim": "Exact-profile Design and IMGENGINE Free builds, tests, browser acceptance and exact-head required GitHub checks.",
+      "evidence": "Not run on the local host because its Node version does not match the product profiles."
+    },
+    {
+      "status": "pending",
+      "claim": "Independent PR review and merge eligibility.",
+      "evidence": "The candidate PR and its exact-head CI results are not yet recorded."
+    }
+  ],
+  "risks": [
+    "The existing @mapbox/node-pre-gyp tar override remains outside the parent's declared ^7.4.0 range; exact build and product tests must demonstrate compatibility.",
+    "Passing isolated audits does not establish complete dependency-license notice clearance, source security clearance or public release approval.",
+    "Exact Linux CI and independent review are required before merge."
+  ],
+  "rollback": "Revert only the candidate overlay, profile and harness changes. Historical source archive bytes and the root lock remain unchanged.",
+  "next": [
+    {
+      "task": "Run the exact PR matrix, fix any product compatibility regression and obtain independent review.",
+      "status": "pending",
+      "owner": "Product Platform engineer and reviewer",
+      "acceptance": "All exact-head required checks pass, product acceptance uses the exact Node/pnpm profiles, and GitHub records review before merge."
+    },
+    {
+      "task": "Keep source merge and any product release separate.",
+      "status": "blocked",
+      "owner": "Product owner",
+      "acceptance": "Any later publication uses the applicable product release gate and specific owner authority."
+    }
+  ]
+}

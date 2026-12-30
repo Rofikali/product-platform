@@ -1,5 +1,9 @@
 # Product Platform
 
+## Current dependency audit follow-up · 2026-12-30
+
+GitHub shows Language dictation PR #294 merged at `e762aaa82ad91d985cb2288a48ec91a399da0b35`, though its Design and IMGENGINE Free strict dependency audits failed and no review was recorded. The separate audit candidate updates only disposable historical acceptance overlays and their exact workspace harness. It preserves both archived locks, the root lock and the public app packages. Local frozen installs and sanitized audits pass the existing high/moderate/critical thresholds; exact Linux PR checks and review remain pending. See the [dependency reconciliation record](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md#current-product-acceptance-security-overlays-2026-12-30) and [handoff](docs/engineering/handoff/product-dependency-overlays-20261230.json).
+
 ## Photo sheets and shared navigation
 
 Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WORKSPACE.md) for manual positioning, print checks, the public build adapter and recovery. Keep the two origins independent. Reserve writing cache v35 for the shared release.

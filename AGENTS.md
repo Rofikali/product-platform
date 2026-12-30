@@ -1,5 +1,9 @@
 # Global engineering instructions
 
+## Cross-product dependency audit follow-up · 2026-12-30
+
+PR #294 is recorded merged at `e762aaa82ad91d985cb2288a48ec91a399da0b35` despite failed Design/IMGENGINE strict audits and no review. Keep audit remediation separate from the Assamese dictation source change. Use the byte-bound, disposable acceptance overlays in `engineering/security-overlays/`; preserve historical source locks, the root lock, direct app pins, existing audit thresholds and the earlier IMGENGINE Vite overlay. The new fixed versions require a passing 24-hour release-age check. Keep the existing strict peer install and exact product builds/tests in acceptance. Require exact-head GitHub checks and review before merge. Source merge does not authorize publication or deployment. See the [dependency reconciliation record](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md#current-product-acceptance-security-overlays-2026-12-30).
+
 ## Photo sheets and shared navigation
 
 Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WORKSPACE.md) for manual positioning, print checks, the public build adapter and recovery. Keep the two origins independent. Reserve writing cache v35 for the shared release.

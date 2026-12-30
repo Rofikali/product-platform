@@ -1,5 +1,9 @@
 # Product Platform task registry
 
+## Cross-product dependency audit follow-up · 2026-12-30
+
+Continue the separate audit candidate from main `e762aaa82ad91d985cb2288a48ec91a399da0b35`. The isolated Design and IMGENGINE Free overlays pin node-forge 1.5.0, tar 8.1.9 and minimatch 11.0.25 while preserving the historical snapshots, root lock, direct package pins and audit thresholds. Local exact-manager frozen installs and audits pass with only one low finding per product. The 24-hour age checks and overlay byte guards are in the acceptance harness. Next: run exact PR CI, resolve any product compatibility failures, obtain review, then merge only when the required checks pass. No release or deployment is part of this work. See the [handoff](docs/engineering/handoff/product-dependency-overlays-20261230.json).
+
 ## Photo sheets and shared navigation
 
 Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WORKSPACE.md) for manual positioning, print checks, the public build adapter and recovery. Keep the two origins independent. Reserve writing cache v35 for the shared release.

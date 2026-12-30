@@ -17,7 +17,7 @@
       "stage": "frontend",
       "cwd": ".",
       "output": ".output/public",
-      "lockSha256": "ff84b2b29cac84e80f380f3cf9356d4a202a4ccbd3e86737e569d6a465885786",
+      "lockSha256": "55a73836bb6d55604c55684fc66c52dfad94054c06c427877b3b057d3b787f28",
       "historicalLockSha256": "90bf51af745ca94b2febe250d3ac3256df5ed131d3009dd171d695f7efff8b37",
       "securityOverlay": {
         "advisories": [
@@ -33,8 +33,33 @@
         },
         "manifestSha256": "f2c0bcf8ef094368e07d3fc3f14ab0a3915a567794d8c479f2135c5d70db222b",
         "historicalManifestBlob": "e4514db2e6a6cfde0217bf45e11db1a1587b9609",
+        "effectiveLockSha256": "ff84b2b29cac84e80f380f3cf9356d4a202a4ccbd3e86737e569d6a465885786",
         "lockBlob": "2f54012c511eed2bbf34fd230ddb8704b1406044",
         "manifestBlob": "94bead57453a5acc403dfa00c1e7904985381f0a"
+      },
+      "currentSecurityOverlay": {
+        "advisories": [
+          "GHSA-6jp5-wpxx-g65c",
+          "GHSA-4fq2-59rh-c7cw",
+          "GHSA-p9q2-3w37-w9wr"
+        ],
+        "minimumReleaseAgeMinutes": 1440,
+        "versionsPublishedAt": {
+          "node-forge@1.5.0": "2026-12-27T18:29:25.212Z",
+          "tar@8.1.9": "2026-12-15T17:45:03.920Z",
+          "minimatch@11.0.25": "2026-12-25T21:29:13.651Z"
+        },
+        "overrides": {
+          "node-forge": "1.5.0",
+          "tar": "8.1.9",
+          "minimatch": "11.0.25"
+        },
+        "baseLockSha256": "ff84b2b29cac84e80f380f3cf9356d4a202a4ccbd3e86737e569d6a465885786",
+        "baseManifestSha256": "f2c0bcf8ef094368e07d3fc3f14ab0a3915a567794d8c479f2135c5d70db222b",
+        "lockSha256": "55a73836bb6d55604c55684fc66c52dfad94054c06c427877b3b057d3b787f28",
+        "manifestSha256": "893956b928d6c85b7e7181fd9c57e5e29cb75d521dde837ec1a7530a262b5239",
+        "lockBlob": "f1d20d272d15f291b896ad049ba46aece13967cd",
+        "manifestBlob": "a5449942228cad0ab88298ddc1af854c77c3772a"
       }
     },
     "design-platform": {
@@ -44,7 +69,33 @@
       "stage": "design-platform",
       "cwd": "web",
       "output": ".output/public",
-      "lockSha256": "9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0"
+      "lockSha256": "aee894e5e7c6c1475f498781795428b43a13c0d9190252033b48739078425bd8",
+      "historicalLockSha256": "9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0",
+      "securityOverlay": {
+        "advisories": [
+          "GHSA-6jp5-wpxx-g65c",
+          "GHSA-4fq2-59rh-c7cw",
+          "GHSA-p9q2-3w37-w9wr"
+        ],
+        "minimumReleaseAgeMinutes": 1440,
+        "versionsPublishedAt": {
+          "node-forge@1.5.0": "2026-12-27T18:29:25.212Z",
+          "tar@8.1.9": "2026-12-15T17:45:03.920Z",
+          "minimatch@11.0.25": "2026-12-25T21:29:13.651Z"
+        },
+        "overrides": {
+          "node-forge": "1.5.0",
+          "@mapbox/node-pre-gyp>tar": "8.1.9",
+          "readdir-glob>minimatch": "11.0.25",
+          "glob>minimatch": "11.0.25"
+        },
+        "historicalManifestBlob": "c0180ba58211e5531507db4e746781239c514026",
+        "historicalLockSha256": "9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0",
+        "historicalLockBlob": "0a8db9b11d8da601d9dbc96c5e6a5018af22917b",
+        "manifestSha256": "9b201df16675bca2386fbf8dcc07726c050cd443e63e5ab886cf8a13e31d67f6",
+        "manifestBlob": "007bb51c0802a07eb52913a4f7b37b37fa5012ec",
+        "lockBlob": "df72cf48fb6aa746ab9bb85370ab6f55f00aa9eb"
+      }
     }
   },
   "languageBrowser": {
