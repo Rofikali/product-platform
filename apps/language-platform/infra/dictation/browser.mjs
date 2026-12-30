@@ -141,10 +141,13 @@ try{
  console.log('AS_REAL_WASM_WAV_PASS',JSON.stringify({fixture:'generated-espeak-as',...metrics}));
  await page.click('#voice-evaluation summary');await page.fill('#voice-reference',expected);
  const evaluated=await page.textContent('#voice-scores');assert.ok(evaluated.includes(metrics.word.errors+'/'+metrics.word.total));
- await page.fill('#speech-draft','নমস্কাৰ অসম');
+ await page.fill('#speech-draft','\u09a8\u09ae\u09b8\u09cd\u0995\u09be\u09f0 \u0985\u09b8\u09ae');
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await page.selectOption('#interface-language','as');
- assert.equal(await draft(),'নমস্কাৰ অসম');
+ assert.equal(await draft(),'\u09a8\u09ae\u09b8\u09cd\u0995\u09be\u09f0 \u0985\u09b8\u09ae');
  await page.selectOption('#interface-language','en');assert.equal(await page.textContent('#voice-scores'),evaluated);
+ await page.getByRole('button',{name:'Close studio drawer',exact:true}).click();
+ assert.equal(await page.locator('#script-dock').isVisible(),false);
  await editor.evaluate(el=>el.setSelectionRange(0,7));
  await confirmClick('#speech-insert',false);assert.equal(await editor.inputValue(),'Meeting ');
  await editor.evaluate(el=>el.setSelectionRange(8,8));
