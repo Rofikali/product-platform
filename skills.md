@@ -1093,3 +1093,8 @@ On desktop and mobile, check toolbar drag bounds, double-click re-dock, collapse
 ### Kotha-Lipi responsive shell correction - 2026-12-29
 
 Check the local speech preview at 360, 390, 760, 761, 1024, 1120, 1280, 1360, 1440 and 1920 CSS pixels. Assert no page overflow, no desktop/tablet header scroll range, the mobile action row stays within the header, the language label stays horizontal, and the narrow-screen voice-mode selector remains reachable in the drawer. See [handoff](docs/engineering/handoff/kotha-lipi-studio-responsive-layout-fix.json).
+
+
+### Language Studio strategy and M0/M1 baseline · 2026-12-30
+
+Read [the strategy](docs/engineering/LANGUAGE-STUDIO-STRATEGY.md) and [evidence handoff](docs/engineering/handoff/language-studio-m0m1-20261230.json). Keep static writing and isolated speech. Treat public market pages as dated vendor descriptions, not independent tests. Do not invent market size, conversion, revenue, speech accuracy or accessibility compliance. This supersedes earlier local-only/no-push notes: PR #292 had no review and two failed jobs; local tests do not supersede exact CI.

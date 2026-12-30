@@ -1,0 +1,182 @@
+{
+  "id": "language-studio-m0m1-20261230",
+  "date": "2026-12-30",
+  "status": "verified",
+  "scope": "M0 baseline and public-source M1 desk research; no app, dependency, Worker, deployment, analytics, monetization or storage changes.",
+  "repository": {
+    "name": "Rofikali/product-platform",
+    "branch": "docs/language-studio-m0m1-20261230",
+    "base_commit": "23140114b7ea517862d9ec4ccdbb2667dc285876",
+    "working_tree_at_start": "clean",
+    "source_merge": "PR #292 merged into main on 2026-12-30"
+  },
+  "product_identity": {
+    "working_brand": "Language Studio",
+    "application_identifier": "language-platform",
+    "brand_status": "Working name only; trademark and domain not verified."
+  },
+  "observations": [
+    "Writing app is static HTML/CSS/JavaScript with an explicit 18-file registry and 15 cached shell paths; source cache is v39.",
+    "Speech is separately generated under apps/language-platform/infra/dictation and has no approved production origin.",
+    "Root metadata pins Node 24.23.0 and pnpm 12.26.0. Node exists in the active container; pnpm is not on PATH. No packages were installed.",
+    "Existing language-platform-voice-ux-preview is running with host mapping 127.0.0.1:8091. User-provided 4173 writing preview is exited."
+  ],
+  "external_git_evidence": {
+    "pull_request": "https://github.com/Rofikali/product-platform/pull/292",
+    "checks": "https://github.com/Rofikali/product-platform/pull/292/checks",
+    "state": "Merged into main at 23140114b7ea517862d9ec4ccdbb2667dc285876.",
+    "review": "Public PR page showed no reviews.",
+    "checks_summary": "Public PR page showed 4 of 6 checks passed. Visible failures: Design Platform historical original-toolchain acceptance and Assamese dictation browser acceptance. Underlying logs were unavailable during review.",
+    "release_effect": "Source merge is not release verification or voice publication approval."
+  },
+  "research": {
+    "access_date": "2026-12-30",
+    "status": "Public desk review recorded; user interviews, hands-on parity, market size, retention and willingness-to-pay evidence remain open.",
+    "sources": [
+      {
+        "title": "Google Gboard supported languages",
+        "url": "https://support.google.com/gboard/answer/6380730?hl=en-GB",
+        "observation": "Lists Assamese, Assamese Latin and Assamese transliteration layouts."
+      },
+      {
+        "title": "Microsoft SwiftKey supported languages",
+        "url": "https://support.microsoft.com/en-au/swiftkey-keyboard/what-languages-are-currently-supported-for-microsoft-swiftkey-keyboard",
+        "observation": "Lists Assamese variants in the Android list; iOS list is separate."
+      },
+      {
+        "title": "Google Input Tools supported languages",
+        "url": "https://www.google.com/inputtools/help/languages.html",
+        "observation": "Published list includes Bengali transliteration; no Assamese match found on page."
+      },
+      {
+        "title": "Google Docs offline help",
+        "url": "https://support.google.com/docs/answer/6388102?hl=en",
+        "observation": "Offline setup requires Chrome/Edge, non-private browsing, extension and prior setup/file selection."
+      },
+      {
+        "title": "Google Docs voice typing help",
+        "url": "https://support.google.com/docs/answer/4492226?hl=en-GB",
+        "observation": "Published list reviewed did not include Assamese; page says browser controls processing."
+      },
+      {
+        "title": "Google Docs product information",
+        "url": "https://www.about.google/intl/en/docs/about/",
+        "observation": "Shows a free personal option and cloud document capabilities."
+      },
+      {
+        "title": "Microsoft Word for the web",
+        "url": "https://www.microsoft.com/en-us/microsoft-365/word",
+        "observation": "Microsoft describes free web use and collaboration."
+      },
+      {
+        "title": "Microsoft Word web save behavior",
+        "url": "https://support.microsoft.com/en-gb/word/save-a-copy-of-a-word-for-the-web-doc-in-the-cloud",
+        "observation": "Describes OneDrive saving and downloadable or online copies."
+      },
+      {
+        "title": "Bhasini Assamese typing",
+        "url": "https://bhasini.com/assamese-typing/",
+        "observation": "Vendor advertises phonetic/InScript typing, exports and on-device behavior; privacy claim not independently verified."
+      },
+      {
+        "title": "LanguageTyping Assamese",
+        "url": "https://www.languagetyping.com/assamese",
+        "observation": "Public page describes browser phonetic typing and copy/share."
+      },
+      {
+        "title": "Lipikaar Assamese editor",
+        "url": "https://www.lipikaar.com/online-editor/assamese-typing/",
+        "observation": "Public page describes rule-based English-keyboard input."
+      }
+    ],
+    "limitations": [
+      "Vendor pages were not independent hands-on tests.",
+      "Absence from a published language list is date-bound and does not imply absence across a vendor's products.",
+      "No TAM, market share, conversion, revenue or language-accuracy claim is made."
+    ]
+  },
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Language writing and dictation tests passed 107/107.",
+      "evidence": "All 20 apps/language-platform/tests/*.test.js files plus infra/dictation/dictation.test.mjs and static.test.mjs ran in the Ubuntu container from the app directory with Node 24.23.0."
+    },
+    {
+      "status": "passed",
+      "claim": "Writing closure verification passed.",
+      "command": "node scripts/verify-language-writing-closure.mjs",
+      "evidence": "Language writing metadata, observed edges and exclusions verified; no import approval."
+    },
+    {
+      "status": "passed",
+      "claim": "Engineering continuity validation passed.",
+      "command": "node scripts/engineering-continuity.mjs",
+      "evidence": "248 structured records validated; factual review remains required."
+    },
+    {
+      "status": "pending",
+      "claim": "PR #292 had no review and did not pass all displayed checks.",
+      "evidence": "Public PR page showed no reviews and 4 of 6 checks passed, with two visible failed jobs."
+    }
+  ],
+  "risks": [
+    "M1 remains verification-pending until user research and actual cost inputs exist.",
+    "M6 remains verification-pending; CI browser acceptance failed and real-speaker/device evidence is absent.",
+    "M3 and M8 remain verification-pending because merged PR #292 had no review and displayed failed checks.",
+    "Nuxt migration would change the static contract and requires a reviewed successor plan."
+  ],
+  "next": [
+    {
+      "task": "Resolve the failed Design historical-toolchain and Assamese dictation browser jobs on a reviewed current-main follow-up.",
+      "owner": "Engineering",
+      "acceptance": "Exact applicable checks pass without weakening assertions.",
+      "status": "pending"
+    },
+    {
+      "task": "Review the speech preview in Windows Chrome and complete separate accessibility/device acceptance.",
+      "owner": "Product owner and testers",
+      "acceptance": "Layout and UI evidence is distinct from speech-quality evidence.",
+      "status": "pending"
+    },
+    {
+      "task": "Validate user problems with consenting users and synthetic content.",
+      "owner": "Product and Assamese reviewers",
+      "acceptance": "Aggregate evidence contains no personal text or audio.",
+      "status": "pending"
+    },
+    {
+      "task": "Collect actual costs and willingness-to-pay before numeric projections or monetization.",
+      "owner": "Product owner",
+      "acceptance": "Scenario inputs include source, date and confidence; no unsupported forecast.",
+      "status": "pending"
+    },
+    {
+      "task": "Keep writing v39 and the isolated voice release boundary.",
+      "owner": "Engineering",
+      "acceptance": "No voice upload to writing Worker; exact review and integrity remain required.",
+      "status": "pending"
+    }
+  ],
+  "baseline": "Remote main 23140114b7ea517862d9ec4ccdbb2667dc285876, clean worktree at start; source includes merged PR #292.",
+  "objective": "Establish an evidence-based Language Studio product and engineering baseline without changing app behavior or release scope.",
+  "changes": [
+    "Inspected Language Platform source, workspace metadata, CI, release boundaries and test inventory.",
+    "Recorded dated public competitor research, product hypotheses, formula-only financial scenarios, architecture decisions, risks and milestone status.",
+    "Updated repository continuity notes and next actions."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep Language Studio as a working product brand and retain language-platform identifiers.",
+      "reason": "No trademark clearance or technical-identifier migration is in scope."
+    },
+    {
+      "decision": "Keep the static writing edition and isolated voice edition.",
+      "reason": "Preserve the reviewed 18-file/15-path contract and separate release boundary."
+    },
+    {
+      "decision": "Do not treat PR #292 as fully verified.",
+      "reason": "Public PR page showed no reviews and 4/6 checks passed, with two visible failures."
+    }
+  ],
+  "rollback": "Revert this documentation-only candidate as a unit; no app, dependency, deployment or release state changes."
+}

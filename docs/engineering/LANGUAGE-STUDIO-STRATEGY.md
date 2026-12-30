@@ -1,0 +1,292 @@
+# Language Studio - Product strategy and M0 baseline
+
+As of 30 December 2026
+Milestones: M0 VERIFIED; M1 VERIFICATION_PENDING; M2 IN_PROGRESS
+Repository: Rofikali/product-platform
+Application identifier: language-platform
+
+"Language Studio" is the requested working product brand, not trademark or domain clearance. Keep repository, package, app path, Worker and release identity as product-platform/language-platform unless separately approved. This plan is not release authority.
+
+## Executive direction
+
+Build an Assamese-first writing workspace for people who need useful documents in Assamese and English. Typing is one part of the workflow. The product already has an editor, transliteration suggestions, a small dictionary, templates, search, formatting, history, exports and a separately assembled local speech edition.
+
+The dated public-source review below shows capable input tools and document editors already exist. Test around document tasks, privacy boundaries, exports, shared-device handover and evaluated Assamese speech, not a claim that Assamese typing or browser-local processing is unique.
+
+Ordinary writing remains free and needs no mandatory login. Ads, subscriptions, payments, analytics and server-side document storage are not approved for the MVP. There is no evidence for market size, adoption, conversion or revenue forecasts.
+
+## M0 - observed repository baseline
+
+### Git, merge and release
+
+Remote main at review time was 23140114b7ea517862d9ec4ccdbb2667dc285876, a merge of [PR #292](https://github.com/Rofikali/product-platform/pull/292). It brought the Kotha-Lipi voice workspace into main.
+
+The public PR page showed no reviews and 4 of 6 checks passed. Visible failures were the Design Platform historical original-toolchain acceptance and the Assamese dictation browser acceptance step "Check WAV, fake microphone, static WASM parity and optional cache." Public check details did not expose the underlying logs during this review. Do not describe the merge as fully verified. Local tests do not clear those external failures.
+
+The first writing Worker release remains writing v34 from 9915ec1, per the release guide. The voice edition has no approved production origin or upload path. Closed issue #88 has its recorded two-site scope and does not approve a separate voice origin.
+
+### Workspace and toolchain
+
+- Root workspace includes language, design and IMGENGINE apps and reviewed shared packages.
+- Root metadata pins Node 24.23.0 and pnpm 12.26.0. Pinned Node exists in the active Ubuntu container; pnpm was not on PATH. No packages were installed.
+- apps/language-platform/package.json has the app identifier and package-manager declaration but no app dependency list or scripts. The writing edition is static HTML/CSS/JavaScript. Nuxt is used elsewhere; it is not this app's architecture.
+- Active container: language-platform-voice-ux-preview, host mapping 127.0.0.1:8091. The user's dpcler commands were typos for docker. The provided 4173 writing-preview container was exited. No container was created or replaced.
+
+### Existing features
+
+| Area | Files | Responsibility and evidence |
+|---|---|---|
+| Writing shell | public/index.html, style.css, app.js | Workspace, language controls, editor, documents, formatting, status, reset and exports |
+| Language and text | keyboard.js, text.js, transliteration.js | Character insertion, Unicode edits/inspection, transliteration and suggestions |
+| Documents | documents.js, document-templates.js, document-search.js | Generic templates, preview/insertion, literal search and replace |
+| Export | docx-export.js and layout code | DOCX, TXT, print/PDF and editable project behavior |
+| Offline shell | offline.js, offline-policy.js, shell-integrity.js, static-assets.js, sw.js, manifest and headers | Explicit assets, cache and integrity-bound shell; preserve 18 files and 15 offline paths; source cache v39 |
+| Local voice | infra/dictation/ | Separate UI, pinned model/runtime, bounded capture, review, explicit insert and evaluation |
+
+There are 20 writing test files and two dictation test files. This is inventory, not full product acceptance.
+
+### Verification performed on current main source
+
+Inside the existing Ubuntu container, using Node 24.23.0:
+
+- All 20 tests/*.test.js plus infra/dictation/dictation.test.mjs and infra/dictation/static.test.mjs passed 107/107.
+- node scripts/verify-language-writing-closure.mjs passed.
+- node scripts/engineering-continuity.mjs passed with 248 structured records.
+- Static test reported 18 writing files, 192,832 bytes and receipt d6591beb62aca750c484f3a859b7739412c5c6b5ec94aa1042ab957b3129e138.
+- CI's model-backed browser acceptance was not run locally. Its workflow generates Assamese audio, prepares pinned model/runtime files, installs espeak-ng and sox in CI, then tests real WASM inference through Chromium. That CI script failed on PR #292. No tools were installed here.
+- The UI-only Chromium smoke and limits are in the [30 December handoff](handoff/kotha-lipi-mobile-preview-20261230.json). It does not establish model accuracy, real microphone, Windows Chrome, device performance or accessibility compliance.
+- No performance benchmark, physical-device test, user interview, reader/print study or real-speaker quality study was done in this M0/M1 pass.
+
+## Product identity, users and position
+
+| Layer | Decision |
+|---|---|
+| Working product brand | Language Studio |
+| Repository/app identifier | product-platform / language-platform |
+| Primary workspace | Writing Workspace |
+| First languages | Assamese and English |
+| Public writing edition | Language Platform Free; keep Worker/release identity |
+| Speech edition | Kotha-Lipi; separate origin remains unapproved |
+
+Target users are hypotheses: students and teachers writing notes/applications/notices; writers, journalists and creators editing mixed-language drafts; shops and small businesses preparing short documents; community organizations and local offices preparing notices/meeting records; general Assamese/English users who want browser writing without account setup.
+
+Existing templates and tests show capability, not demand. SHG/VO examples are generic, not official.
+
+Positioning hypothesis: an Assamese-first browser writing workspace that takes a user from input to a checked, editable and printable document, with clear storage/offline behavior and optional isolated local speech. Document workflow, explicit insertion, no mandatory account, shared-device handover and local speech are not yet proven differentiators.
+
+## M1 - public competitor review (accessed 2026-12-30)
+
+These are vendor descriptions, not independent hands-on tests.
+
+| Product | Published evidence | Category/limit |
+|---|---|---|
+| [Google Gboard](https://support.google.com/gboard/answer/6380730?hl=en-GB) | Lists Assamese, Assamese Latin and Assamese transliteration | Mobile input; not document editing |
+| [Microsoft SwiftKey](https://support.microsoft.com/en-au/swiftkey-keyboard/what-languages-are-currently-supported-for-microsoft-swiftkey-keyboard) | Lists Assamese variants for Android; iOS list differs | Mobile keyboard; not document studio |
+| [Google Input Tools](https://www.google.com/inputtools/help/languages.html) | Current list includes Bengali transliteration; no Assamese match found | This does not imply Google products lack Assamese; Gboard lists it |
+| [Google Docs](https://www.about.google/intl/en/docs/about/) and [offline help](https://support.google.com/docs/answer/6388102?hl=en) | Personal option shown as free. Offline setup needs Chrome/Edge, non-private browsing, extension and prior setup/file selection | Full editor/collaboration, different cloud workflow |
+| [Docs voice typing](https://support.google.com/docs/answer/4492226?hl=en-GB) | Published language list reviewed did not include Assamese; page says browser controls speech processing | List absence is date-bound; not on-device privacy evidence |
+| [Word for the web](https://www.microsoft.com/en-us/microsoft-365/word) and [save help](https://support.microsoft.com/en-gb/word/save-a-copy-of-a-word-for-the-web-doc-in-the-cloud) | Microsoft describes free web use and OneDrive saving | Broad editor/collaboration with cloud storage |
+| [Bhasini Assamese typing](https://bhasini.com/assamese-typing/) | Advertises phonetic/InScript input, Word/text/web export and on-device typing | Direct competitor; privacy statement not independently checked |
+| [LanguageTyping](https://www.languagetyping.com/assamese) and [Lipikaar](https://www.lipikaar.com/online-editor/assamese-typing/) | Describe browser phonetic or rule-based Assamese typing | Direct typing comparisons; not independently tested |
+
+The ecosystem already has Assamese input tools. "First" or "only Assamese typing app" is unsupported. Bhasini also claims on-device processing, so local processing alone is not a unique claim. A document-focused workflow is plausible but needs same-task tests.
+
+No user interviews, competitor parity benchmark, market-size source, adoption data or willingness-to-pay evidence was collected. Do not estimate TAM, market share, conversion or revenue. Vendor claims and language lists can change.
+
+### Discovery acceptance
+
+Use consent and synthetic content. Keep personal documents, audio, names and account details out of public evidence.
+
+1. Ask users to complete an ordinary Assamese/English task, a structured document task and an export/shared-device handover task in their normal tool and the candidate.
+2. Record completion, time bands, correction/rework count, export result and confusion. Do not record document text or audio.
+3. Compare alternatives on the same synthetic task; do not infer quality from marketing pages.
+4. Have fluent Assamese reviewers assess spelling, names, numerals, dialect and mixed language separately from UI usability.
+5. Claim an advantage only after repeatable task evidence and matching quality checks.
+
+## MVP and architecture
+
+MVP acceptance:
+
+- Start Assamese or English writing without an account; changing interface language never silently replaces document text.
+- Assamese input/transliteration is explicit, reversible and tested with conjuncts and combining marks.
+- Templates provide editable previews and are labelled generic, not official/legal.
+- DOCX, TXT, print/PDF and editable-project claims match tested behavior and limits.
+- Customer reset is explicit; no automatic document persistence.
+- Offline claims cover tested shell behavior only, not saved drafts.
+- Voice is optional and isolated. Speech stays review-only until explicit insertion; cancel and handover clear state.
+- No remote audio/document inference, analytics, ads, payment or subscription in MVP.
+
+| Priority | Capability | Gate |
+|---|---|---|
+| P0 | Writing, Unicode, history and shared-device reset | Existing tests, browser checks, independent language review |
+| P0 | Common documents and exports | Wording review, real readers and physical print |
+| P1 | Assamese local speech | Resolve failed browser check, exact checks, consenting speakers and device evidence |
+| P2 | English/more languages | Per-language model, rights, reviewers, tests and privacy evidence |
+| Deferred | Sync, accounts, cloud drafts, ads, subscription, payments, AI | Separate owner/business/privacy/security decision |
+
+Architecture decisions:
+- Keep static HTML/CSS/JavaScript as the writing baseline. It has no app backend or server document store.
+- Keep the explicit 18-file/15-path contract and v39 cache. Public edits need a higher generation and regenerated integrity.
+- Keep infra/dictation separate with pinned local model/runtime assets and microphone permission. Do not share writing origin, headers, service worker or release package.
+- Nuxt 4 is not the current app architecture. The prompt alone does not justify migration because it changes boundaries, dependencies, offline behavior, CI and release evidence. Require a bounded parity proposal and reviewed successor policy if a concrete need appears.
+- Keep documents session-only; do not add generic storage, login or autosave. Prefer existing modules and browser APIs.
+- Keep "Language Studio" a working brand; do not change Worker, route or package identity in its name.
+
+Security/accessibility:
+- Do not log document text, dictionary entries, recordings, filenames or identifiers.
+- Microphone is opt-in; test track cleanup after stop, cancel, page hide and reset.
+- Browser-local processing does not prove device erasure or remove ordinary hosting metadata.
+- Semantic controls/tests are not WCAG 2.2 AA certification. Test keyboard, screen reader, contrast, zoom, reduced motion, mobile keyboard and devices.
+- Review dictionary, sample text, fonts and model/runtime notices before release.
+
+## Threat model (scope, not an audit)
+
+| Asset | Threat | Existing control | Residual evidence gap |
+|---|---|---|---|
+| Editor text and custom dictionary | Accidental network transfer or cross-customer recovery | Browser-side processing, no autosave, explicit Finish customer reset and tests | Hosting metadata remains; clipboard/downloads/browser history are device-owned |
+| Static app shell | Modified or mixed cached bytes | Explicit asset list, versioned cache and SHA-256 shell manifest | Real installed-browser upgrade/recovery still needs manual testing |
+| Model/runtime | Substituted bytes or unreviewed redistribution | Pinned hashes and model/runtime validation in the isolated speech edition | Independent rights/notice review and public distribution are not complete |
+| Microphone/audio | Capture continues or audio survives handover | Opt-in capture, bounded buffers, explicit stop/cancel/reset paths and automated tests | Real-device cleanup and held-out-speaker tests are pending |
+| Imported/exported documents | Oversized or malformed content stresses parsers or produces invalid files | Existing count/byte limits, parsers and export regression tests | This baseline is not a full hostile-file or cross-reader security assessment |
+
+Do not treat Worker isolation, browser-local code or a passing unit test as a security boundary. No independent security audit was performed in this M0/M1 pass.
+
+## ADRs
+
+These are bounded current-state decisions. Revisit them only when evidence or an approved scope changes.
+
+### ADR-LS-01 - Working brand, stable identifiers
+
+- Context: The requested customer-facing name is Language Studio; production assets and operator notices currently use Language Platform Free.
+- Options: Rename all technical identifiers; change customer-facing copy now; record a working brand and preserve current identifiers.
+- Decision: Record Language Studio as the working brand and keep language-platform, Worker and release identifiers.
+- Reasons: Avoid package/routing/release churn and avoid implying legal clearance.
+- Consequences: Public copy and product shell changes need a separately reviewed branding candidate.
+- Reversal: Owner-provided trademark/domain review or an explicit identifier migration plan.
+
+### ADR-LS-02 - Keep the static writing architecture
+
+- Context: The existing app is a plain static browser product with an exact asset/integrity contract; the requested Nuxt architecture would change it.
+- Options: Rewrite now; add a parallel Nuxt app; retain static modules and evaluate only a proven need.
+- Decision: Retain the static app and do not start a Nuxt migration.
+- Reasons: Existing capabilities and tests work in the current architecture; no measured problem justifies dependency, offline, CI and release expansion.
+- Consequences: Continue static browser modules; keep root workspace and lock unchanged.
+- Reversal: A reviewed successor policy, parity plan, dependency impact review and exact CI acceptance.
+
+### ADR-LS-03 - Isolate voice
+
+- Context: Speech requires model bytes and microphone access while the writing edition has an approved microphone-free contract.
+- Options: Put speech in the writing Worker; remote speech service; isolated local speech edition.
+- Decision: Keep local inference and voice assets in the separate speech edition; require review and explicit insertion.
+- Reasons: Preserve writing privacy and release behavior and avoid remote audio processing.
+- Consequences: Voice needs separate origin, rights, device and release approval. Synthetic audio does not establish language quality.
+- Reversal: A separately reviewed provider/privacy decision and owner-approved release scope.
+
+### ADR-LS-04 - No automatic document persistence
+
+- Context: Ordinary writing must work without accounts, and shared-device reset is explicit.
+- Options: Autosave documents to generic browser storage; server-side account drafts; session-only editor and explicit export.
+- Decision: Keep current session-only writing; no login or document autosave.
+- Reasons: Preserve the approved privacy boundary and avoid an unreviewed data lifecycle.
+- Consequences: Tell users to export work; app-shell offline support does not recover drafts.
+- Reversal: A separate data-retention, storage-security and customer-control policy.
+
+## Test strategy and quality gates
+
+| Layer | Existing evidence | Remaining gate |
+|---|---|---|
+| Unit | 107 Language writing and dictation tests passed locally on current main | Add tests beside existing assertions when changing behavior; do not relax Unicode/export checks |
+| Integration | Editor, transliteration, documents, search, history, export, cache and static-file tests exist | Check cross-feature edits and explicit reset in current browsers |
+| Browser E2E | Prior UI-only Chromium smoke is in the dated handoff; PR #292 model browser check failed | Reproduce exact CI failure and pass model/WASM/fake-microphone acceptance |
+| Browser/device | Chromium is installed in the container | Windows Chrome owner review, Firefox/WebKit, Android, iOS, real microphones and physical print remain separate |
+| Security/privacy | Static integrity, file limits, no autosave and microphone-path tests exist | No full security audit, hostile-file assessment, assistive-technology review or hosted-header review is claimed |
+| Performance | Writing shell size was measured by the static test | No startup latency, memory, model-load, mobile performance or field telemetry baseline exists |
+| Release | Writing release guide and issue #88 controls exist | Exact PR/main checks, review, target confirmation and approved release path; no deployment here |
+
+## Business model and financial model
+
+Ordinary writing stays useful at zero price. Evaluate monetization only after return use and value are observed.
+
+| Option | Hypothesis | Costs/risks | Status |
+|---|---|---|---|
+| Free writing | Low barrier | Hosting/domain, maintenance, support, owner labor | Required |
+| Voluntary contributions | Support without blocking writing | Processor fees, refunds, tax/accounting, abuse, support | Hypothesis; no payment code |
+| One-time template packs | Repeat document workflows | Rights, quality, maintenance, payment, support | Deferred |
+| Institutional licensing | Schools/orgs with repeat workflows | Procurement, training, privacy/security, service obligations | Hypothesis; no contracts/interviews |
+| Ads | Fund free access | Provider data flow, disclosure, distraction, trust | Deferred; no ad code |
+| Subscription | Recurring revenue | Login/billing/support conflict with no-login MVP | Out of scope |
+
+No numeric forecast is responsible without traffic, retention, willingness-to-pay, hosting/domain, processor, refunds, tax, support and labor inputs. Use these scenarios after inputs exist:
+
+- Conservative: no monetization; gross revenue = 0; operating result = negative actual fixed, support and labor costs.
+- Base: voluntary contributions; gross = measured donor count times measured average contribution, minus actual fees, refunds, tax and service/support/labor costs.
+- Optimistic: only after evidence/approval, combine signed institution contracts and one-time packs; calculate actual cost deductions before profit.
+- Break-even: operating contribution covers fixed costs plus variable support and labor.
+
+This is a formula model, not a forecast. Record each input's source, date, confidence and sensitivity. No paid service is approved.
+
+### Financial definitions
+
+Use actual records when available:
+
+- Gross revenue = collected payments before refunds.
+- Net revenue = gross revenue minus refunds, payment fees and applicable taxes/withholding.
+- Contribution = net revenue minus variable hosting, model delivery, support and service costs.
+- Operating result = contribution minus fixed costs and explicitly valued owner labor.
+- Break-even occurs when contribution covers fixed costs plus variable support and labor.
+
+No figures are filled until owner-supplied costs or measured sales exist.
+## Metrics and risks
+
+With consent and synthetic content, consider task completion, correction count, time, export success and reset understanding. Speech measures may include word/character error, correction time, names/numerals, dialect/mixed language, load time, memory and cancellation. Do not collect document text, dictionaries or recordings for analytics; none is approved.
+
+| ID | Risk | Probability | Impact | Mitigation/evidence | Status |
+|---|---|---|---|---|---|
+| LS-01 | Needs/differentiation unvalidated | Unknown | High | Consenting tasks and same-task competitor test | Open |
+| LS-02 | Speech quality/device fit inadequate | High until measured | High | Resolve browser check; held-out speakers, Android/Windows | Open |
+| LS-03 | PR #292 lacks review and has failed checks | Observed | High | Reproduce on reviewed follow-up; exact checks | Open |
+| LS-04 | Export/print varies by font, reader, printer | Medium | High | Cross-reader and physical print | Open |
+| LS-05 | Offline shell mistaken for document recovery | Medium | High | No-autosave disclosure; disconnected restart/upgrade | Open |
+| LS-06 | Brand conflict/legal issue | Unknown | Medium | Trademark/domain review before final branding | Open |
+| LS-07 | Monetization erodes value/trust | Unknown | High | Actual cost/value evidence; no code before gate | Open |
+| LS-08 | Accessibility/mobile keyboard gaps | Medium | High | Keyboard, AT and device review | Open |
+| LS-09 | Nuxt breaks contract or expands dependencies | Medium | High | Keep static baseline; reviewed successor/parity plan | Controlled |
+| LS-10 | Container cannot reproduce CI browser environment | Observed | High | Exact workflow evidence; no false local pass | Open |
+
+Probability labels are qualitative, not market statistics. Unknown means no assessment evidence.
+
+## Milestones
+
+| Milestone | Status | Evidence/exit work |
+|---|---|---|
+| M0 Discovery/baseline | VERIFIED | Current main, source, static contract, tests, CI and release boundary inspected |
+| M1 Strategy/specification | VERIFICATION_PENDING | Public desk review recorded; user/value and cost evidence remain |
+| M2 Architecture foundation | IN_PROGRESS | Existing static architecture documented; Nuxt migration deferred |
+| M3 Interface | VERIFICATION_PENDING | Kotha-Lipi merged; #292 had no review and failed checks; Chrome review pending |
+| M4 Writing Workspace | VERIFICATION_PENDING | Features/tests exist; language/browser/device acceptance remains |
+| M5 Dictionary/Document Studio | VERIFICATION_PENDING | Features exist; rights, wording, reader and print acceptance remain |
+| M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; CI check failed; human/device evidence absent |
+| M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity tests pass; offline restart, upgrade and performance remain |
+| M8 Quality/security | VERIFICATION_PENDING | 107 local tests pass; CI failures, review and other evidence remain |
+| M9 MVP readiness | NOT_STARTED | Exact checks, review, user/device, rights/privacy/release evidence |
+| M10 Version 1.0 | NOT_STARTED | Evidence-backed additions only |
+| M11 Growth | NOT_STARTED | No analytics/language expansion before privacy/evaluation |
+| M12 Monetization | NOT_STARTED | No code/service before evidence and owner approval |
+
+## Next actions
+
+1. Resolve failed PR #292 jobs on current main with exact logs; preserve merged source and report honestly.
+2. Use a reviewed follow-up with applicable exact-main checks. Keep voice publication separate.
+3. Review speech preview in Windows Chrome and complete accessibility/mobile tasks at http://127.0.0.1:8091/.
+4. Run consent-based user and Assamese language studies with synthetic content.
+5. Check DOCX/PDF/print in real readers and on a printer.
+6. Collect actual costs and willingness-to-pay before completing financial scenarios.
+7. Keep writing v39 contract and voice boundary. Do not start Nuxt migration or change Worker settings from this plan.
+
+## Evidence links
+
+- [Language Platform roadmap](LANGUAGE-PLATFORM-ROADMAP.md)
+- [Dictation and separate-origin guide](LANGUAGE-ASSAMESE-DICTATION.md)
+- [Writing release/recovery](LANGUAGE-WRITING-RELEASE.md)
+- [M0/M1 structured handoff](handoff/language-studio-m0m1-20261230.json)
+- [PR #292](https://github.com/Rofikali/product-platform/pull/292) and [checks](https://github.com/Rofikali/product-platform/pull/292/checks)
