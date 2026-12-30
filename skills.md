@@ -1098,3 +1098,8 @@ Check the local speech preview at 360, 390, 760, 761, 1024, 1120, 1280, 1360, 14
 ### Language Studio strategy and M0/M1 baseline · 2026-12-30
 
 Read [the strategy](docs/engineering/LANGUAGE-STUDIO-STRATEGY.md) and [evidence handoff](docs/engineering/handoff/language-studio-m0m1-20261230.json). Keep static writing and isolated speech. Treat public market pages as dated vendor descriptions, not independent tests. Do not invent market size, conversion, revenue, speech accuracy or accessibility compliance. This supersedes earlier local-only/no-push notes: PR #292 had no review and two failed jobs; local tests do not supersede exact CI.
+
+
+### Language Studio exact-head CI follow-up - 2026-12-30
+
+For PR #294, treat run 52732148187's Design failure as its strict dependency-audit threshold: 32 combined moderate/high/critical findings, after 287/287 tests and the static build passed. IMGENGINE Free's current audit reports 15 high and 17 moderate advisory records across four browser lanes. Keep these product dependency remediations separate from the Assamese dictation UI change; do not relax audit thresholds. The dedicated dictation, Language, docs, scope, shared-workspace and verify jobs pass at 69416e0. Require all exact-head checks and independent review before merge.

@@ -10,7 +10,7 @@
     "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1.",
     "latest_candidate_head": "4ad4b64d8535ba9e86002b35cf03272238fad77e"
   },
-  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion. The fourth PR #294 run logged scrollWidth 399 at a 360px viewport; the language select extended from x=195 to x=399 while the adjacent A4 preview/table were also listed as overflow candidates. This follow-up constrains the keyboard-language select within the editor-options grid cell at 430px and below without relaxing the width check. The fifth PR #294 run passed the width assertion after the narrow-screen select fix, then timed out clicking the Danda document control because the studio drawer remained open and intercepted the pointer. The sixth PR #294 dictation run passed navigation, link visibility and narrow-width checks, then timed out on #voice-undo: that duplicate is intentionally hidden after its quick-action row moved beside the editor, while its enabled state mirrors the visible #undo history control. The seventh PR #294 dictation run passed navigation, viewport, Danda/newline/keyboard/matra Undo and the real model-backed WAV journey through review, then timed out selecting #interface-language because the editor options are hidden while the mobile studio drawer is closed. The eighth PR #294 dictation run passed the review language change, insertion, synthetic and live fake-microphone journeys, handover/reset checks and the 24-utterance FLEURS set, then failed in static-browser.mjs because the reopened dock retained a different tab and the test did not select Matras before clicking the conjunct. The ninth PR #294 dictation run passed the same model-backed and shared Language checks, then failed the second static conjunct test: its checked-in selector and preview expectation were literal ???. The first static conjunct locator used the actual glyph. The tenth PR #294 dictation run passed the second static conjunct and preview assertions, then timed out changing #interface-language at 390px after the same static test had closed the drawer.",
+  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion. The fourth PR #294 run logged scrollWidth 399 at a 360px viewport; the language select extended from x=195 to x=399 while the adjacent A4 preview/table were also listed as overflow candidates. This follow-up constrains the keyboard-language select within the editor-options grid cell at 430px and below without relaxing the width check. The fifth PR #294 run passed the width assertion after the narrow-screen select fix, then timed out clicking the Danda document control because the studio drawer remained open and intercepted the pointer. The sixth PR #294 dictation run passed navigation, link visibility and narrow-width checks, then timed out on #voice-undo: that duplicate is intentionally hidden after its quick-action row moved beside the editor, while its enabled state mirrors the visible #undo history control. The seventh PR #294 dictation run passed navigation, viewport, Danda/newline/keyboard/matra Undo and the real model-backed WAV journey through review, then timed out selecting #interface-language because the editor options are hidden while the mobile studio drawer is closed. The eighth PR #294 dictation run passed the review language change, insertion, synthetic and live fake-microphone journeys, handover/reset checks and the 24-utterance FLEURS set, then failed in static-browser.mjs because the reopened dock retained a different tab and the test did not select Matras before clicking the conjunct. The ninth PR #294 dictation run passed the same model-backed and shared Language checks, then failed the second static conjunct test: its checked-in selector and preview expectation were literal ???. The first static conjunct locator used the actual glyph. The tenth PR #294 dictation run passed the second static conjunct and preview assertions, then timed out changing #interface-language at 390px after the same static test had closed the drawer. Correction from later exact-head logs: Design's 32 !== 0 is the strict dependency-audit threshold for combined moderate/high/critical findings, not a browser snapshot mismatch; the job logged 287/287 unit tests and a successful static build before failing the audit. The current IMGENGINE Free audit is usable and reports 15 high plus 17 moderate advisory records.",
   "objective": "Make the model-backed dictation browser journey target its intended links, show the editor jump while idle, and keep editor options within a 360px viewport. Preserve the hidden quick-action Undo mirror while exercising the visible history control for each document insertion. Keep review-stage interface-language controls reachable by opening and closing the mobile drawer through its labelled UI. Make static browser interactions select the intended dock tab whenever the shared drawer is reopened. Keep both static conjunct locator and preview assertion bound to the actual Assamese conjunct. Keep the static mobile language selector reachable and close the drawer before document actions.",
   "changes": [
     "Target the Voice & Model link by exact accessible name because Home and Voice & Model share href=\"#dictation\".",
@@ -105,12 +105,12 @@
     {
       "status": "pending",
       "claim": "Exact pull-request checks, review and integrated-main checks pass.",
-      "evidence": "PR #294 is still open with no GitHub reviews. Exact-head documentation, scope, shared-workspace, verify, Language Platform product and dictation checks passed, but the aggregate candidate is failed by Design historical acceptance (32 !== 0) and all four IMGENGINE Free browser lanes failing its production dependency audit (1 !== 0). No merge or main checks have occurred."
+      "evidence": "At exact PR head 69416e0, dictation, Language product, documentation, scope, shared-workspace and verify pass. The aggregate fails because Design's strict dependency-audit threshold reports 32 moderate/high/critical findings and all four IMGENGINE Free lanes fail on 15 high plus 17 moderate audit records. No independent review is recorded and no merge/main checks occurred. Candidate: https://github.com/Rofikali/product-platform/actions/runs/52732148148/job/163204078953 ; Design: https://github.com/Rofikali/product-platform/actions/runs/52732148187/job/163204196865."
     },
     {
       "status": "pending",
-      "claim": "The independent Design historical-toolchain failure is resolved.",
-      "evidence": "Still failing on exact PR head 4ad4b64 in Design Platform historical snapshot acceptance: 32 !== 0. It is outside the Language candidate scope."
+      "claim": "Design strict dependency-audit remediation is complete.",
+      "evidence": "It remains blocked at exact PR head 69416e0: 287/287 unit tests and the static build passed, then the strict audit threshold failed with 32 combined moderate/high/critical findings. This is a dependency-audit failure, not a snapshot assertion. https://github.com/Rofikali/product-platform/actions/runs/52732148187/job/163204196865."
     },
     {
       "status": "passed",
@@ -170,7 +170,7 @@
     {
       "status": "pending",
       "claim": "The full exact-head static model/cache checks and all other PR checks pass.",
-      "evidence": "Static model/cache and dedicated dictation checks passed on 4ad4b64, as did documentation, scope, shared-workspace, verify and Language Platform product. The aggregate candidate remains failed because Design reports 32 !== 0 and all four IMGENGINE Free browser lanes fail the existing release dependency audit (1 !== 0). No review is recorded."
+      "evidence": "At exact PR head 69416e0, model-backed/static dictation, documentation, scope, shared-workspace, verify and Language product checks pass. Aggregate CI remains blocked by Design's strict audit threshold (32 moderate/high/critical findings) and IMGENGINE Free's strict audit (15 high and 17 moderate advisory records) in all four browser lanes. No independent review is recorded."
     },
     {
       "status": "passed",
@@ -180,7 +180,12 @@
     {
       "status": "pending",
       "claim": "The pull request is eligible to merge under repository gates.",
-      "evidence": "It is not eligible yet: latest exact checks include Design 32 !== 0, IMGENGINE Free dependency-audit failures in four browser lanes (critical/high production advisories), aggregate candidate failure, and no recorded review. Language Platform-specific and dictation checks pass. Keep the PR open; do not bypass failed checks or self-submit a GitHub review."
+      "evidence": "PR #294 is not merge-eligible: exact head 69416e0 has a failed aggregate candidate, Design's strict dependency-audit threshold reports 32 combined moderate/high/critical findings, and all four IMGENGINE Free browser lanes report 15 high and 17 moderate advisory records. Language-specific, dictation, documentation, scope, shared-workspace and verify checks pass. No independent review is recorded. Keep the PR open and do not bypass checks or self-submit a review."
+    },
+    {
+      "status": "pending",
+      "claim": "Current exact-head checks and independent review satisfy merge requirements.",
+      "evidence": "At 69416e036e923ac65838570239d4db12023d6320, dictation, Language product, docs, scope, shared-workspace and verify pass. Design fails the strict audit after 287/287 tests and static build; IMGENGINE Free fails its strict audit in four browser lanes. Aggregate candidate is failed and GitHub records no independent review. Exact run evidence: candidate https://github.com/Rofikali/product-platform/actions/runs/52732148148/job/163204078953 ; Design https://github.com/Rofikali/product-platform/actions/runs/52732148187/job/163204196865 ; IMGENGINE Free Chromium https://github.com/Rofikali/product-platform/actions/runs/52732148187/job/163204196807."
     }
   ],
   "risks": [
@@ -191,16 +196,22 @@
   "rollback": "Revert the two browser acceptance locator changes and this handoff if the exact accessible navigation action is not the intended journey.",
   "next": [
     {
-      "task": "Obtain independent PR review and clear all exact-head required checks, including the Design historical acceptance and IMGENGINE Free dependency audit, before merge.",
+      "task": "Obtain independent PR review and clear all exact-head required checks, including the Design and IMGENGINE Free strict dependency audits, before merge.",
       "status": "pending",
       "owner": "Engineering and repository reviewers",
       "acceptance": "GitHub records an approving review and all applicable exact-head checks pass; then verify exact intended main CI. No gate bypass."
     },
     {
-      "task": "Resolve the independent Design historical-toolchain failure in its own scoped work.",
+      "task": "Resolve Design's strict dependency-audit findings in its own scoped work.",
       "status": "blocked",
       "owner": "Design Platform maintainers",
-      "acceptance": "The original-toolchain historical acceptance passes with assertions and snapshot meaning preserved."
+      "acceptance": "The strict production dependency audit passes with exact tested dependencies; preserve original pins, audit thresholds and browser assertions."
+    },
+    {
+      "task": "Resolve IMGENGINE Free's strict production dependency-audit findings in its own scoped work.",
+      "status": "blocked",
+      "owner": "IMGENGINE Free maintainers",
+      "acceptance": "The exact production dependency audit is clean and the full four-browser matrix passes without reducing the release threshold."
     },
     {
       "task": "Keep voice quality and publication separately gated.",
