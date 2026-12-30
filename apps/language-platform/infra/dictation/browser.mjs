@@ -100,6 +100,8 @@ try{
  }));
  assert.ok(pageWidth.scrollWidth<=pageWidth.innerWidth,JSON.stringify(pageWidth));
  await page.selectOption('#interface-language','en');
+ await page.getByRole('button',{name:'Close studio drawer',exact:true}).click();
+ assert.equal(await page.locator('#script-dock').isVisible(),false);
  await editor.fill('Meeting ');
  await editor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
  await page.click('#voice-danda');assert.equal(await editor.inputValue(),'Meeting ।');
