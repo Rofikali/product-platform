@@ -57,12 +57,13 @@ const keyboardPanel=document.querySelector('#dock-panel-keyboard');
 if(keyboardSection&&keyboardPanel)keyboardPanel.append(keyboardSection);
 
 document.addEventListener('click',event=>{
- const link=event.target instanceof Element?event.target.closest('.kotha-studio-nav a[href^="#"],.dock-links a[href^="#"]'):null;
+ const link=event.target instanceof Element?event.target.closest('.kotha-studio-nav a[href^="#"],.dock-links a[href^="#"],.studio-shortcuts a[href^="#"]'):null;
  if(!link)return;
  const target=document.querySelector(link.getAttribute('href'));
  const panel=target?.closest('.dock-tab-panel');
  const tab=panel&&dockTabs.find(item=>item.getAttribute('aria-controls')===panel.id);
  if(tab)activateDockTab(tab);
+ if(target===drawer)setDrawerOpen(true);
  for(let section=target?.closest('details');section;section=section.parentElement?.closest('details'))section.open=true;
 });
 
@@ -90,22 +91,23 @@ document.addEventListener('click',event=>{
 
 // Kotha-Lipi studio shell. Existing editing, history, model and export handlers
 // remain the single source of truth; this layer only moves controls and adds UI.
+const studioHeader=document.querySelector('main>header');
+function syncStudioHeaderHeight(){
+ if(!studioHeader)return;
+ document.documentElement.style.setProperty('--studio-header-height',Math.ceil(studioHeader.getBoundingClientRect().height)+'px');
+}
+syncStudioHeaderHeight();
+if(studioHeader&&'ResizeObserver' in window)new ResizeObserver(syncStudioHeaderHeight).observe(studioHeader);
+window.addEventListener('resize',syncStudioHeaderHeight);
 const studioHeaderVoice=document.getElementById('studio-header-voice');
-const studioHeaderActions=document.getElementById('studio-header-actions');
 const studioHeaderStatus=document.getElementById('studio-header-status');
 const voicePanel=document.getElementById('dictation');
 const voiceMode=document.getElementById('studio-voice-mode');
 const waveInput=document.getElementById('wave-input');
-const voiceControls=document.querySelector('#dictation .voice-command-controls');
 const quickActions=document.getElementById('voice-quick-actions');
-if(studioHeaderVoice&&voiceControls)studioHeaderVoice.append(voiceControls);
+
 const modeLabel=voiceMode?.closest('.studio-voice-mode');
-if(studioHeaderActions){
- for(const id of ['finish-session','download-docx','print']){
-  const control=document.getElementById(id);
-  if(control)studioHeaderActions.append(control);
- }
-}
+
 if(voiceMode&&waveInput){
  voiceMode.addEventListener('change',()=>{
   const useFile=voiceMode.value==='wav';
@@ -130,6 +132,23 @@ function updateStudioStatus(){
 }
 updateStudioStatus();
 if(voicePanel)new MutationObserver(updateStudioStatus).observe(voicePanel,{attributes:true,attributeFilter:['data-phase']});
+document.getElementById('studio-dictate')?.addEventListener('click',()=>{
+ const phase=voicePanel?.dataset.phase||'off';
+ const action=phase==='recording'?'speech-stop':phase==='ready'?'speech-start':phase==='loading'||phase==='processing'?'': 'speech-load';
+ const control=action&&document.getElementById(action);
+ if(control&&!control.disabled)control.click();
+ else voicePanel?.scrollIntoView({block:'nearest',behavior:'smooth'});
+});
+const languageSelect=document.getElementById('language');
+for(const button of document.querySelectorAll('.studio-mode-button[data-language]')){
+ button.addEventListener('click',()=>{
+  if(!languageSelect)return;
+  languageSelect.value=button.dataset.language;
+  languageSelect.dispatchEvent(new Event('change',{bubbles:true}));
+  for(const item of document.querySelectorAll('.studio-mode-button[data-language]'))
+   item.setAttribute('aria-pressed',String(item===button));
+ });
+}
 
 const drawer=document.getElementById('script-dock');
 function placeVoiceMode(){
@@ -149,7 +168,7 @@ function setDrawerOpen(open){
  document.body.dataset.drawerOpen=String(open);
  if(!open&&document.activeElement&&drawer.contains(document.activeElement))document.querySelector('.kotha-studio-nav a')?.focus();
 }
-setDrawerOpen(true);
+setDrawerOpen(false);
 if(closeDrawer)closeDrawer.addEventListener('click',()=>setDrawerOpen(false));
 for(const link of document.querySelectorAll('.kotha-studio-nav a')){
  link.addEventListener('click',()=>{
@@ -159,7 +178,7 @@ for(const link of document.querySelectorAll('.kotha-studio-nav a')){
   if(key==='matras'){setDrawerOpen(true);activateDockTab(document.getElementById('dock-tab-matras'));}
   else if(key==='dictionary'){setDrawerOpen(true);activateDockTab(document.getElementById('dock-tab-dictionary'));}
   else if(key==='voice'){setDrawerOpen(true);}
-  else if(key==='templates'||key==='files')setDrawerOpen(false);
+  else if(key==='templates'||key==='files'||key==='home'||key==='privacy'||key==='tools')setDrawerOpen(false);
  });
 }
 
@@ -206,22 +225,51 @@ setStudioZoom(1);
 document.getElementById('studio-zoom-up')?.addEventListener('click',()=>setStudioZoom(studioZoom+.1));
 document.getElementById('studio-zoom-down')?.addEventListener('click',()=>setStudioZoom(studioZoom-.1));
 
+const previewText=document.getElementById('studio-preview-content');
+const previewPanel=document.getElementById('studio-live-preview');
+function refreshStudioPreview(){
+ if(!previewText||!editor)return;
+ previewText.textContent=editor.value||'Your document preview will appear here.';
+ previewText.lang=editor.lang||'as';
+}
+refreshStudioPreview();
+editor?.addEventListener('input',refreshStudioPreview);
+document.getElementById('finish-session')?.addEventListener('click',refreshStudioPreview);
+window.addEventListener('kotha:document-changed',refreshStudioPreview);
+for(const tab of document.querySelectorAll('.studio-preview-tabs [data-preview-mode]')){
+ tab.addEventListener('click',()=>{
+  if(!previewPanel)return;
+  previewPanel.dataset.previewMode=tab.dataset.previewMode;
+  for(const item of document.querySelectorAll('.studio-preview-tabs [data-preview-mode]'))
+   item.setAttribute('aria-selected',String(item===tab));
+ });
+}
 const formatToolbar=document.getElementById('editor-format-tools');
-const studioStructureRow=formatToolbar?.querySelectorAll('.editor-format-row')[1];
-if(quickActions&&studioStructureRow)studioStructureRow.prepend(quickActions);
-const studioCharacterRow=formatToolbar?.querySelector('.editor-format-row');
-const copyControl=document.getElementById('copy');
-if(copyControl&&studioCharacterRow)studioCharacterRow.append(copyControl);
+const formatSlot=document.getElementById('studio-format-slot');
+if(formatToolbar&&formatSlot)formatSlot.append(formatToolbar);
+const inlineActionSlot=document.getElementById('studio-inline-actions');
+if(quickActions&&inlineActionSlot)inlineActionSlot.append(quickActions);
+const exportSlot=document.getElementById('studio-export-actions');
+const exportActions=document.querySelector('.action-group--exports');
+if(exportSlot&&exportActions)exportSlot.append(exportActions);
+const sessionSlot=document.getElementById('studio-session-actions');
+const sessionActions=document.querySelector('.session-actions');
+if(sessionSlot&&sessionActions)sessionSlot.append(sessionActions);
+const historySlot=document.getElementById('studio-history-actions');
+const historyStatus=document.getElementById('history-status');
+if(historySlot){
+ for(const id of ['undo','redo']){
+  const control=document.getElementById(id);
+  if(control)historySlot.append(control);
+ }
+ if(historyStatus)historySlot.append(historyStatus);
+}
 const interfaceLanguageChoice=document.querySelector('.interface-choice');
 if(interfaceLanguageChoice&&drawer)drawer.insertBefore(interfaceLanguageChoice,drawer.querySelector('.script-dock-tabs'));
 const toolbarGrip=formatToolbar?.querySelector('.studio-format-grip');
 const toolbarCollapse=formatToolbar?.querySelector('.studio-format-collapse');
 const toolbarPill=formatToolbar?.querySelector('.studio-format-pill');
-const toolbarTitle=formatToolbar?.querySelector('.studio-format-title');
-for(const id of ['undo','redo']){
- const control=document.getElementById(id);
- if(control&&toolbarTitle)toolbarTitle.before(control);
-}
+
 
 const preferenceKey='language-platform:voice-studio-ui:v1';
 const clamp=(value,min,max)=>Math.min(Math.max(value,min),Math.max(min,max));

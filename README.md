@@ -1112,3 +1112,7 @@ The separate speech edition now has the dark studio header, task rail, script dr
 ### Kotha-Lipi responsive layout correction - local candidate 2026-12-29
 
 The screenshot review exposed header overflow and a wrapped keyboard-language label. The responsive correction keeps the desktop header on one line, uses a two-row tablet header and a fixed mobile header, moves mode selection into the drawer on narrow screens, and places quick edits and Copy in the document tools. See the [layout-fix handoff](docs/engineering/handoff/kotha-lipi-studio-responsive-layout-fix.json).
+
+### Kotha-Lipi narrow-screen and preview follow-up · candidate 2026-12-30
+
+The exact drawer → conjunct insert → undo → redo → close → typing-mode switch → resize journey exposed a 32 px mobile header overflow. The speech edition now wraps the brand subtitle within the header and keeps the rail aligned to the measured header height at 320, 360 and 390 px. The live preview stays text-only for inserted edits and history changes and clears with the existing customer-reset handler. Focused dictation and static tests passed 13/13. A local Chromium smoke also passed the responsive sequence, text-safe preview, copy, TXT/DOCX download, print and customer reset. The full model-backed audio suite was not run because espeak-ng and SoX are absent in the container; no speech-accuracy claim follows. Windows Chrome review remains pending. The owner requested the feature-branch push; the voice edition is not published and must not be uploaded to the writing Worker.

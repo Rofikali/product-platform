@@ -13,7 +13,7 @@ export async function edition({downloadMB}={}){
  let page=await local('../../public/index.html');
  page=replaceOnce(page,'<meta name="description" content="\u0985\u09b8\u09ae\u09c0\u09af\u09bc\u09be \u0986\u09f0\u09c1 \u0987\u0982\u09f0\u09be\u099c\u09c0 \u09b2\u09bf\u0996\u09be\u09f0 \u09ac\u09be\u09ac\u09c7 \u098f\u099f\u09be \u09ac\u09bf\u09a8\u09be\u09ae\u09c2\u09b2\u09c0\u09af\u09bc\u09be \u09aa\u09f0\u09c0\u0995\u09cd\u09b7\u09be\u09ae\u09c2\u09b2\u0995 \u09b8\u0981\u099c\u09c1\u09b2\u09bf\u0964 Free Assamese and English typing prototype.">','<meta name="description" content="\u0995\u09a5\u09be-\u09b2\u09bf\u09aa\u09bf Assamese voice and document studio. Local Assamese dictation, writing and document export.">');
  page=replaceOnce(page,'<title>\u0985\u09b8\u09ae\u09c0\u09af\u09bc\u09be | Language Platform \u2014 Prototype</title>','<title>\u0995\u09a5\u09be-\u09b2\u09bf\u09aa\u09bf | Kotha-Lipi Assamese Voice Studio</title>');
- page=replaceOnce(page,'</head>','<meta property="og:type" content="website"><meta property="og:title" content="Kotha-Lipi Assamese Voice &amp; Document Studio"><meta property="og:description" content="Write Assamese, dictate on this device, and prepare A4 documents in a private browser workspace."><meta name="theme-color" content="#0f2221"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kotha-Lipi Assamese Voice & Document Studio","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["as","en"],"offers":{"@type":"Offer","price":"0"}}</script></head>');
+ page=replaceOnce(page,'</head>','<link rel="icon" type="image/svg+xml" href="/icon.svg"><meta property="og:type" content="website"><meta property="og:title" content="Kotha-Lipi Assamese Voice &amp; Document Studio"><meta property="og:description" content="Write Assamese, dictate on this device, and prepare A4 documents in a private browser workspace."><meta name="theme-color" content="#0f2221"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kotha-Lipi Assamese Voice & Document Studio","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["as","en"],"offers":{"@type":"Offer","price":"0"}}</script></head>');
  page=replaceOnce(page,'<section aria-labelledby="offline-heading"','</details><section aria-labelledby="offline-heading"');
  const begin='<section aria-labelledby="offline-heading"',end='<p id="status"';
  const cutoff=page.indexOf(begin),tail=page.indexOf(end);
@@ -34,16 +34,18 @@ export async function edition({downloadMB}={}){
  page=replaceOnce(page,'Assamese-first writing workspace · free · no account','Assamese voice and document studio · audio stays on this device.');
  page=replaceOnce(page,'<h2 id="editor-heading">লিখনী <span lang="en">/ Editor</span></h2><p class="workspace-description" lang="en" data-as="ইয়াত লিখক। কীবৰ্ডৰ ভাষা বাছক; লিখনী এই টেবত থাকে।">Write here. Choose a keyboard language; your text stays in this tab.</p>', '<h2 id="editor-heading">নথি <span lang="en">/ Document</span></h2><p class="workspace-description" lang="en" data-as="কথাৰ খচৰা সুমুৱাওক, লিখক বা সলনি কৰক।">Insert a speech draft, type, or edit your text here.</p>');
  page=replaceOnce(page,'Roman suggestions <span lang="as">/ অসমীয়া পৰামৰ্শ</span>','Roman word suggestions <span lang="as">/ অসমীয়া পৰামৰ্শ</span>');
- const studioNav='<nav class="kotha-studio-nav" aria-label="Studio tools" lang="en">\n'+
-  '<a href="#templates" data-studio-panel="templates"><span class="rail-glyph" aria-hidden="true">▧</span><span>Templates</span></a>'+
-  '<a href="#dictation" aria-current="page" data-studio-panel="voice"><span class="rail-glyph" aria-hidden="true">◖</span><span>Voice &amp; Model</span></a>'+
-  '<a href="#script-dock" data-studio-panel="matras"><span class="rail-glyph" aria-hidden="true">অ</span><span>Script Dock</span></a>'+
+ const studioNav='<nav class="kotha-studio-nav" aria-label="Studio tools" lang="en">'+
+  '<a href="#dictation" data-studio-panel="home"><span class="rail-glyph" aria-hidden="true">&#8962;</span><span>Home</span></a>'+
+  '<a href="#templates" data-studio-panel="templates"><span class="rail-glyph" aria-hidden="true">&#9635;</span><span>Templates</span></a>'+
+  '<a href="#dictation" aria-current="page" data-studio-panel="voice"><span class="rail-glyph" aria-hidden="true">&#9675;</span><span>Voice &amp; Model</span></a>'+
   '<a href="#translit-heading" data-studio-panel="dictionary"><span class="rail-glyph" aria-hidden="true">Aa</span><span>Dictionary</span></a>'+
-  '<a href="#layout-tools" data-studio-panel="files"><span class="rail-glyph" aria-hidden="true">▤</span><span>A4 &amp; Files</span></a></nav>';
- const headerSlots='<div id="studio-header-voice" class="studio-header-voice" role="group" aria-label="Voice tools"></div>'+
+  '<a href="#editor-format-tools" data-studio-panel="tools"><span class="rail-glyph" aria-hidden="true">&#9998;</span><span>Tools</span></a>'+
+  '<a href="#layout-tools" data-studio-panel="files"><span class="rail-glyph" aria-hidden="true">&#9635;</span><span>Files</span></a>'+
+  '<a href="#notice-privacy" data-studio-panel="privacy"><span class="rail-glyph" aria-hidden="true">&#10003;</span><span>Privacy</span></a></nav>';
+ const headerSlots='<div id="studio-header-voice" class="studio-header-voice" role="group" aria-label="Voice tools"><button type="button" id="studio-dictate" class="studio-dictate" aria-controls="dictation"><span aria-hidden="true">&#127908;</span> Voice &rarr; Assamese</button></div>'+
   '<label class="studio-voice-mode"><span class="visually-hidden">Voice input</span><select id="studio-voice-mode" aria-label="Voice input mode"><option value="mic">Assamese voice &middot; this device</option><option value="wav">WAV file</option></select></label>'+
-  '<div id="studio-header-status" class="studio-header-status" role="status">On-device model · not loaded</div>'+
-  '<div id="studio-header-actions" class="studio-header-actions" role="group" aria-label="Document actions"></div>';
+  '<div id="studio-header-status" class="studio-header-status" role="status">On-device model &middot; not loaded</div>'+
+  '<div id="studio-header-actions" class="studio-header-actions" role="group" aria-label="Document actions"><span class="studio-unsaved-badge">In this tab &middot; not saved</span></div>';
  page=replaceOnce(page,'</header>',headerSlots+'</header>\n'+studioNav+'\n'+await local('panel.html'));
  page=replaceOnce(page,'<section id="editor-format-tools" class="editor-format-tools" aria-labelledby="text-tools-heading">',
   '<div id="studio-command-menu" class="studio-command-menu" role="listbox" aria-label="Document commands" hidden></div>'+
@@ -70,10 +72,43 @@ export async function edition({downloadMB}={}){
   '<nav class="dock-links" aria-label="More writing tools"><a href="#translit-heading">Roman tools</a><a href="#keyboard-heading">Open the full character palette</a><a href="#layout-tools">Format for A4</a></nav>'+
   '<p class="dock-privacy">Text stays in this tab. Export a copy before closing it.</p></aside>';
  const writingStart=page.indexOf('<section class="writing-workspace"');
- const writingEnd=page.indexOf('</section>',writingStart)+10;
- if(writingStart<0||writingEnd<10)throw new Error('Recheck writing workspace boundary');
- const writing=page.slice(writingStart,writingEnd);
- page=page.slice(0,writingStart)+'<div class="kotha-studio-grid">'+writing+dock+'</div>'+page.slice(writingEnd);
+ const sectionTags=/<\/?section\b[^>]*>/g;
+ sectionTags.lastIndex=writingStart;
+ let sectionDepth=0,writingEnd=-1,sectionMatch;
+ while((sectionMatch=sectionTags.exec(page))){
+  if(sectionMatch[0].startsWith('</'))sectionDepth--;
+  else sectionDepth++;
+  if(sectionDepth===0){writingEnd=sectionMatch.index+sectionMatch[0].length;break;}
+ }
+ if(writingStart<0||writingEnd<0)throw new Error('Recheck writing workspace boundary');
+ let writing=page.slice(writingStart,writingEnd);
+ const editorChrome='<div class="studio-document-tabs" aria-label="Open document">'+
+  '<div class="studio-document-tab" aria-current="page"><span class="studio-document-icon" aria-hidden="true">&#9635;</span><span>Untitled document</span></div>'+
+  '<p>One document &middot; held in this tab</p></div>'+
+  '<div class="studio-commandbar" role="group" aria-label="Writing modes and history">'+
+  '<button type="button" class="studio-mode-button" id="studio-mode-assamese" data-language="as-IN" aria-pressed="true"><span aria-hidden="true">&#2437;</span> Assamese Typing</button>'+
+  '<button type="button" class="studio-mode-button" id="studio-mode-english" data-language="en-IN" aria-pressed="false"><span aria-hidden="true">Aa</span> English Typing</button>'+
+  '<a class="studio-format-link" href="#editor-format-tools">Format</a>'+
+  '<div id="studio-history-actions" class="studio-history-actions" role="group" aria-label="Undo and redo"></div>'+
+  '<div id="studio-inline-actions" class="studio-inline-actions" role="group" aria-label="Quick punctuation"></div></div>'+
+  '<div id="studio-format-slot" class="studio-format-slot"></div>';
+ writing=replaceOnce(writing,'<section class="writing-workspace" aria-labelledby="editor-heading">','<section class="writing-workspace" aria-labelledby="editor-heading">'+editorChrome);
+ const preview='<section id="studio-live-preview" class="studio-live-preview" aria-labelledby="studio-preview-heading" data-preview-mode="web">'+
+  '<header class="studio-preview-header"><div><p class="studio-panel-kicker">DOCUMENT VIEW</p><h3 id="studio-preview-heading">Live preview</h3></div>'+
+  '<div class="studio-preview-tabs" role="tablist" aria-label="Preview layout">'+
+  '<button type="button" role="tab" aria-selected="true" data-preview-mode="web">Web view</button>'+
+  '<button type="button" role="tab" aria-selected="false" data-preview-mode="print">Print view</button>'+
+  '<button type="button" role="tab" aria-selected="false" data-preview-mode="mobile">Mobile view</button></div></header>'+
+  '<div class="studio-preview-stage"><pre id="studio-preview-content" lang="as">Your document preview will appear here.</pre></div>'+
+  '<p class="studio-preview-note">Preview only. Edit the single document field above; nothing is saved automatically.</p></section>';
+ writing=replaceOnce(writing,'<section id="editor-format-tools" class="editor-format-tools" aria-labelledby="text-tools-heading" data-studio-floating-toolbar="true">',preview+'<section id="editor-format-tools" class="editor-format-tools" aria-labelledby="text-tools-heading" data-studio-floating-toolbar="true">');
+ const sidePanel='<aside id="studio-side-panel" class="studio-side-panel" aria-label="Exports and quick tools">'+
+  '<section class="studio-side-card"><p class="studio-panel-kicker">TAKE YOUR WORK</p><h2>Export options</h2><p>Make a copy of the document on this device.</p><div id="studio-export-actions" class="studio-export-actions"></div></section>'+
+  '<section class="studio-side-card"><p class="studio-panel-kicker">SHORTCUTS</p><h2>Quick tools</h2><nav class="studio-shortcuts" aria-label="Quick tools">'+
+  '<a href="#templates">&#9635; <span>Document templates</span></a><a href="#editor-format-tools">Aa <span>Text formatting</span></a>'+
+  '<a href="#script-dock">&#2437; <span>Assamese characters</span></a><a href="#layout-tools">&#9635; <span>A4 page setup</span></a></nav></section>'+
+  '<section class="studio-side-card studio-privacy-card"><p class="studio-panel-kicker">PRIVATE BY DESIGN</p><h2>Your text stays here</h2><p>Text is kept in this browser tab. Export a copy before closing. No automatic saving.</p><div id="studio-session-actions"></div></section></aside>';
+ page=page.slice(0,writingStart)+'<div class="kotha-studio-grid">'+writing+dock+'</div>'+sidePanel+page.slice(writingEnd);
  page=page.replace('class="session-disclosure"','id="session-disclosure" class="session-disclosure"');
  if(downloadMB){
   const controls=(await local('download.html')).replaceAll('MODEL_MB',String(downloadMB));
@@ -84,7 +119,7 @@ export async function edition({downloadMB}={}){
    '<a href="https://huggingface.co/aaiiaxom/indicconformer-assamese-onnx-int8/tree/171389d94c147c2af165ba2e34e52c1d6457e0c0" target="_blank" rel="noopener noreferrer">Assam AI Initiative INT8 ONNX conversion</a> · '+
    '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Split for download. Model weights unchanged. '+
    '<a href="https://www.npmjs.com/package/onnxruntime-web/v/1.24.3" target="_blank" rel="noopener noreferrer">ONNX Runtime Web 1.24.3</a>');
-  page=replaceOnce(page,'Assamese voice and document studio · audio stays on this device.','On-device Assamese voice · no account');
+  page=replaceOnce(page,'Assamese voice and document studio · audio stays on this device.','Speak &middot; Type &middot; Format &middot; Export');
  }
  const [body,rest]=page.split('<footer lang="en">');
  if(!rest||!rest.includes('</footer>'))throw new Error('Missing editor footer');
@@ -97,7 +132,9 @@ export async function edition({downloadMB}={}){
  if(/offline\.js|release-notices|no speech recognition/i.test(page))throw new Error('Mixed editions');
  if(downloadMB)page=replaceOnce(page,'Local speech preview.','Speech beta. Static files are downloaded from this site. Audio stays on this device.');
  const reset='session++;documentRevision++;beforeEdit=null;compositionBefore=null;';
- const editor=replaceOnce(await local('../../public/app.js'),reset,'voice.reset();window.dispatchEvent(new Event("kotha:customer-reset"));'+reset);
+ let editorSource=replaceOnce(await local('../../public/app.js'),reset,'voice.reset();window.dispatchEvent(new Event("kotha:customer-reset"));'+reset);
+ editorSource=replaceOnce(editorSource,'documentRevision++;count();historyControls();','documentRevision++;count();historyControls();window.dispatchEvent(new Event("kotha:document-changed"));');
+ const editor=editorSource;
  const assets=new Map([
   ['/',page],['/app.js',editor+'\n'+await local('bridge.js')],
   ['/style.css',await local('../../public/style.css')+'\n'+await local('panel.css')]

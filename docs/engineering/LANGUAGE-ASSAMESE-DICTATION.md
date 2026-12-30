@@ -26,6 +26,12 @@ This is phrase-at-a-pause transcription, not word-by-word streaming. The current
 
 The local pause detector and the same-browser model path need testing with real Assamese speakers, varied speaking rates, room noise and phone microphones. Chromium fake microphone checks prove the UI path only, not recognition quality or real-device performance.
 
+## Kotha-Lipi narrow-screen and live-preview follow-up · candidate 2026-12-30
+
+The separate studio edition now wraps its subtitle within the mobile header; the measured header height continues to position the task rail and script drawer. The browser regression replays Quick Tools → conjunct insertion → Undo → Redo → close → typing-mode changes, then checks 320, 360 and 390 px. Preview updates after direct text edits and the existing edit history. The speech bridge also refreshes it after Finish customer, whose existing writing handler clears the editor without an input event. Preview output is assigned as text so markup-like user text remains inert. Copy, TXT, DOCX, print and customer reset remain on their existing handlers.
+
+Focused Node checks passed 13/13 and an installed-Chromium UI smoke passed this flow plus preview-safe text, export and reset checks. The full model-backed static browser suite was not run because espeak-ng and SoX were absent in the container; those tools were not installed. These results do not test recognition accuracy, a real microphone or Windows Chrome. See the [dated handoff](handoff/kotha-lipi-mobile-preview-20261230.json). The writing package, 18-file/15-path contract, cache and Worker remain independent.
+
 ## Run in Ubuntu
 
 Use the Product Platform checkout inside your existing Ubuntu container. Use Node 24 and GNU tar. Keep at least 500 MB of free disk space for preparation and additional free memory for inference. Run these commands from the repository root.
