@@ -69,7 +69,7 @@ try{
  await page.locator('.kotha-studio-nav a[href="#templates"]').click();
  assert.equal(await page.locator('#templates').isVisible(),true);
  assert.equal(await page.locator('#voice-more-tools').evaluate(node=>node.open),true);
- await page.locator('.kotha-studio-nav a[href="#dictation"]').click();
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await page.click('#dock-tab-dictionary');assert.equal(await page.locator('#custom-lexicon').isVisible(),true);
  await page.click('#dock-tab-keyboard');assert.equal(await page.locator('#keyboard-heading').isVisible(),true);
  assert.ok(await page.locator('#keyboard button').count()>0);
@@ -80,7 +80,7 @@ try{
  assert.match(await page.textContent('#dictionary-status'),/1 custom entries active/);
  await page.click('#clear-dictionary');
  assert.match(await page.textContent('#dictionary-status'),/0 custom entries active/);
- await page.locator('.kotha-studio-nav a[href="#dictation"]').click();
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await phase('off');assert.equal(await page.inputValue('#interface-language'),'as');
  const currentStep=()=>page.locator('.voice-flow [aria-current=step]').getAttribute('data-voice-step');
  assert.equal(await currentStep(),'load');

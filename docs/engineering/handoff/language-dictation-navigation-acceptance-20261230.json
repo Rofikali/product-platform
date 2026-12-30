@@ -1,0 +1,79 @@
+{
+  "id": "language-dictation-navigation-acceptance-20261230",
+  "date": "2026-12-30",
+  "status": "in-progress",
+  "scope": "Repair the separate speech-edition CI browser acceptance selector only; preserve app behavior, writing package, models, dependencies and release boundaries.",
+  "repository": {
+    "name": "Rofikali/product-platform",
+    "branch": "fix/language-dictation-nav-20261230",
+    "base_commit": "445aef7082376443064c85ac441da51caf549ab1",
+    "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1."
+  },
+  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed at browser.mjs line 72 because href=\"#dictation\" matched both Home and Voice & Model navigation links. The separate Design historical-toolchain job failed with 32 !== 0.",
+  "objective": "Make the existing model-backed dictation browser journey target the intended Voice & Model navigation link unambiguously.",
+  "changes": [
+    "Replace the two ambiguous dictation-href locators in browser.mjs with the exact accessible Voice & Model link.",
+    "Record the observed CI failure and preserve the unrelated Design failure as a separate follow-up."
+  ],
+  "decisions": [
+    {
+      "decision": "Target the accessible link by its exact visible name.",
+      "reason": "Home and Voice & Model intentionally share the dictation fragment; href alone does not identify the intended navigation action."
+    },
+    {
+      "decision": "Keep the fix in acceptance code.",
+      "reason": "The failure is locator strictness, and no product behavior or application source needs to change."
+    },
+    {
+      "decision": "Keep speech publication and quality claims separate.",
+      "reason": "A green synthetic browser acceptance does not establish real-speaker accuracy, physical-device behavior or release authorization."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Browser acceptance script syntax, focused dictation tests and engineering handoff validation pass.",
+      "evidence": "In the existing Ubuntu Docker container, Node 24.23.0 --check passed for infra/dictation/browser.mjs; dictation.test.mjs and static.test.mjs passed 13/13; scripts/engineering-continuity.mjs validated 250 structured records."
+    },
+    {
+      "status": "pending",
+      "claim": "The full model-backed Assamese browser acceptance passes with the exact accessible locator.",
+      "evidence": "Must pass in the dedicated GitHub Actions dictation workflow; not run locally because the workflow requires generated synthetic audio, pinned model/runtime assets and its guarded CI environment."
+    },
+    {
+      "status": "pending",
+      "claim": "Exact pull-request checks, review and integrated-main checks pass.",
+      "evidence": "Candidate PR and checks have not yet been created or run."
+    },
+    {
+      "status": "pending",
+      "claim": "The independent Design historical-toolchain failure is resolved.",
+      "evidence": "Observed failure is 32 !== 0 in the Design Platform historical original-toolchain acceptance; this candidate does not edit Design Platform."
+    }
+  ],
+  "risks": [
+    "The selector correction may reveal later failures in the full model-backed acceptance.",
+    "A CI pass would not establish real-speaker transcription quality or authorize publication."
+  ],
+  "rollback": "Revert the two browser acceptance locator changes and this handoff if the exact accessible navigation action is not the intended journey.",
+  "next": [
+    {
+      "task": "Run the exact PR checks, including the full model-backed Assamese dictation workflow, and review the result.",
+      "status": "pending",
+      "owner": "Engineering and repository reviewers",
+      "acceptance": "All applicable exact-head checks pass without weakening assertions."
+    },
+    {
+      "task": "Resolve the independent Design historical-toolchain failure in its own scoped work.",
+      "status": "blocked",
+      "owner": "Design Platform maintainers",
+      "acceptance": "The original-toolchain historical acceptance passes with assertions and snapshot meaning preserved."
+    },
+    {
+      "task": "Keep voice quality and publication separately gated.",
+      "status": "pending",
+      "owner": "Product owner and Assamese reviewers",
+      "acceptance": "Real-speaker/device evidence and separate origin/release authorization are recorded."
+    }
+  ]
+}
