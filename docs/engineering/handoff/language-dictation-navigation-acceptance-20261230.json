@@ -9,13 +9,14 @@
     "base_commit": "445aef7082376443064c85ac441da51caf549ab1",
     "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1."
   },
-  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result.",
+  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion.",
   "objective": "Make the model-backed dictation browser journey target its intended links and preserve the idle editor jump, which the existing speech phase code hides during capture and review.",
   "changes": [
     "Target the Voice & Model link by exact accessible name because Home and Voice & Model share href=\"#dictation\".",
     "Target Open the full character palette by exact accessible name because that link belongs to More writing tools, not the studio rail.",
     "Remove the unconditional CSS rule hiding the direct editor link; preserve the existing speech phase-controlled hidden state.",
-    "Update root continuity instructions, product overview, engineering skill and next.md with the observed failure and accepted behavior."
+    "Update root continuity instructions, product overview, engineering skill and next.md with the observed failure and accepted behavior.",
+    "Include bounded tag/id/class and rectangle diagnostics if the exact narrow-screen document-width assertion fails; retain the original no-overflow requirement."
   ],
   "decisions": [
     {
@@ -48,7 +49,7 @@
     {
       "status": "passed",
       "claim": "Browser acceptance script syntax, focused dictation tests and engineering handoff validation pass.",
-      "evidence": "The second PR #294 model-backed run passed both navigation locators and failed at browser.mjs line 88 because the idle editor link was CSS-hidden. The current candidate removes that unconditional rule; the full model-backed workflow must pass on this exact head."
+      "evidence": "The third PR #294 model-backed run passed both navigation locators and idle editor-link visibility, then failed the document-width assertion at 360px. This candidate adds bounded element geometry diagnostics while retaining the same strict no-overflow assertion; the full workflow remains pending."
     },
     {
       "status": "pending",
@@ -69,6 +70,11 @@
       "status": "pending",
       "claim": "Documentation gate accepts all four required root continuity updates.",
       "evidence": "The first PR #294 documentation run required AGENTS.md, README.md, skills.md and next.md updates; this follow-up includes all four and awaits exact-head rerun."
+    },
+    {
+      "status": "pending",
+      "claim": "The full browser run reports no narrow-screen overflow with the product link visible.",
+      "evidence": "Local Chromium measured document scrollWidth at 360px in the focused navigation replay. GitHub Chrome reported a failing 360px width assertion; current CI includes bounded element geometry diagnostics to locate the difference."
     }
   ],
   "risks": [
@@ -103,6 +109,7 @@
     "pr_294_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52695995120/job/163083810069",
     "pr_294_docs_run": "https://github.com/Rofikali/product-platform/actions/runs/52695995050/job/163083809686",
     "pr_294_design_job": "https://github.com/Rofikali/product-platform/actions/runs/52695995132/job/163083913006",
-    "pr_294_latest_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52696788354/job/163086394741"
+    "pr_294_latest_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52696788354/job/163086394741",
+    "pr_294_third_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52698129453/job/163090739169"
   }
 }

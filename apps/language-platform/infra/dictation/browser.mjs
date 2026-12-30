@@ -88,7 +88,17 @@ try{
  assert.equal(await page.locator('#speech-type-link').isVisible(),true);
  assert.equal(await page.evaluate(()=>window.probe.calls),0);
  assert.ok(!access.has('/model_cpu_int8.onnx'));
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ const pageWidth=await page.evaluate(()=>({
+  innerWidth,scrollWidth:document.documentElement.scrollWidth,
+  overflow:[...document.querySelectorAll('body *')].filter(node=>{
+   const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+   return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.right>innerWidth+1;
+  }).slice(0,12).map(node=>{
+   const rect=node.getBoundingClientRect();
+   return {tag:node.tagName,id:node.id,className:typeof node.className==='string'?node.className.slice(0,80):'',left:Math.round(rect.left),right:Math.round(rect.right)};
+  })
+ }));
+ assert.ok(pageWidth.scrollWidth<=pageWidth.innerWidth,JSON.stringify(pageWidth));
  await page.selectOption('#interface-language','en');
  await editor.fill('Meeting ');
  await editor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
