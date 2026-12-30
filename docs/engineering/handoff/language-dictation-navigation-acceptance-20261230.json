@@ -7,7 +7,8 @@
     "name": "Rofikali/product-platform",
     "branch": "fix/language-dictation-nav-20261230",
     "base_commit": "445aef7082376443064c85ac441da51caf549ab1",
-    "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1."
+    "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1.",
+    "latest_candidate_head": "4ad4b64d8535ba9e86002b35cf03272238fad77e"
   },
   "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion. The fourth PR #294 run logged scrollWidth 399 at a 360px viewport; the language select extended from x=195 to x=399 while the adjacent A4 preview/table were also listed as overflow candidates. This follow-up constrains the keyboard-language select within the editor-options grid cell at 430px and below without relaxing the width check. The fifth PR #294 run passed the width assertion after the narrow-screen select fix, then timed out clicking the Danda document control because the studio drawer remained open and intercepted the pointer. The sixth PR #294 dictation run passed navigation, link visibility and narrow-width checks, then timed out on #voice-undo: that duplicate is intentionally hidden after its quick-action row moved beside the editor, while its enabled state mirrors the visible #undo history control. The seventh PR #294 dictation run passed navigation, viewport, Danda/newline/keyboard/matra Undo and the real model-backed WAV journey through review, then timed out selecting #interface-language because the editor options are hidden while the mobile studio drawer is closed. The eighth PR #294 dictation run passed the review language change, insertion, synthetic and live fake-microphone journeys, handover/reset checks and the 24-utterance FLEURS set, then failed in static-browser.mjs because the reopened dock retained a different tab and the test did not select Matras before clicking the conjunct. The ninth PR #294 dictation run passed the same model-backed and shared Language checks, then failed the second static conjunct test: its checked-in selector and preview expectation were literal ???. The first static conjunct locator used the actual glyph. The tenth PR #294 dictation run passed the second static conjunct and preview assertions, then timed out changing #interface-language at 390px after the same static test had closed the drawer.",
   "objective": "Make the model-backed dictation browser journey target its intended links, show the editor jump while idle, and keep editor options within a 360px viewport. Preserve the hidden quick-action Undo mirror while exercising the visible history control for each document insertion. Keep review-stage interface-language controls reachable by opening and closing the mobile drawer through its labelled UI. Make static browser interactions select the intended dock tab whenever the shared drawer is reopened. Keep both static conjunct locator and preview assertion bound to the actual Assamese conjunct. Keep the static mobile language selector reachable and close the drawer before document actions.",
@@ -97,29 +98,29 @@
       "evidence": "At 360x800 in Ubuntu Docker, the Voice & Model path opened the drawer; clicking Close studio drawer made #script-dock not visible, and the existing Danda action inserted into the editor. No microphone or model was started."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "The full model-backed Assamese browser acceptance passes with the exact accessible locator.",
-      "evidence": "The dedicated GitHub Actions workflow has not passed on the current head. Earlier PR #294 runs exposed two stale locators, an unconditional CSS hide of the idle editor link, and a 360px language-selector overflow. Current candidate addresses all four observations; rerun remains pending."
+      "evidence": "The exact PR-head Assamese dictation workflow passed at 4ad4b64: https://github.com/Rofikali/product-platform/actions/runs/52731226579/job/163201022329."
     },
     {
       "status": "pending",
       "claim": "Exact pull-request checks, review and integrated-main checks pass.",
-      "evidence": "PR #294 remains open. The previous head had a passing documentation job but failed dictation, Design historical acceptance and IMGENGINE dependency audit lanes. Current CSS and handoff updates await exact-head CI; review is not recorded."
+      "evidence": "PR #294 is still open with no GitHub reviews. Exact-head documentation, scope, shared-workspace, verify, Language Platform product and dictation checks passed, but the aggregate candidate is failed by Design historical acceptance (32 !== 0) and all four IMGENGINE Free browser lanes failing its production dependency audit (1 !== 0). No merge or main checks have occurred."
     },
     {
       "status": "pending",
       "claim": "The independent Design historical-toolchain failure is resolved.",
-      "evidence": "Observed failure is 32 !== 0 in the Design Platform historical original-toolchain acceptance; this candidate does not edit Design Platform."
+      "evidence": "Still failing on exact PR head 4ad4b64 in Design Platform historical snapshot acceptance: 32 !== 0. It is outside the Language candidate scope."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "Documentation gate accepts all four required root continuity updates.",
-      "evidence": "The latest completed PR #294 documentation job passed after the four root continuity files were added. The current handoff/CSS commit still needs its exact-head documentation check."
+      "evidence": "Exact-head documentation check passed on PR #294 at 4ad4b64: https://github.com/Rofikali/product-platform/actions/runs/52731226558/job/163201022514."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "The full browser run reports no narrow-screen overflow with the product link visible.",
-      "evidence": "The prior GitHub Chrome run measured viewport 360px and document scrollWidth 399px, with the keyboard-language select at x=195..399. Current local Chromium measures document scrollWidth 320/360/390px at those viewport widths, with the language select right edges 289/329/359px after the constrained CSS rule. Exact GitHub Chrome rerun is pending."
+      "evidence": "The exact-head dedicated dictation workflow passed the narrow viewport checks, and the exact Language Platform product browser check passed: https://github.com/Rofikali/product-platform/actions/runs/52731226571/job/163201141140."
     },
     {
       "status": "passed",
@@ -127,9 +128,9 @@
       "evidence": "Ubuntu Docker Chromium 1255 at 360x800 inserted Danda, newline, one keyboard character and one matra conjunct; after each insertion the hidden #voice-undo and visible #undo enabled states matched, and the visible history control undid the edit. Keyboard/matra actions were performed after opening the labelled drawer and undone after closing it. Focused Node dictation/static checks passed 13/13; browser.mjs syntax and git diff --check passed. No microphone, model or personal text was used."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "The updated full model-backed Assamese browser acceptance passes on the exact PR head.",
-      "evidence": "Local targeted Chromium interaction confirms the drawer and history controls, but does not replace the GitHub model-backed acceptance. The new browser acceptance change needs a fresh exact-head workflow run."
+      "evidence": "Exact-head dictation run passed the real model WAV and fake microphone journey, review/insert/handover, and 24-utterance FLEURS evaluation: https://github.com/Rofikali/product-platform/actions/runs/52731226579/job/163201022329."
     },
     {
       "status": "passed",
@@ -137,9 +138,9 @@
       "evidence": "Ubuntu Docker Chromium 1255 at 360x800 opened Voice & Model, selected Assamese and English in #interface-language, then clicked Close studio drawer and confirmed #script-dock was hidden. The updated focused model flow closes the drawer before editor insertion. Focused Node dictation/static checks passed 13/13 and browser.mjs syntax passed. No microphone, model or personal text was used in this targeted interaction."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "The full model-backed dictation workflow passes the complete review, insertion, recording and reset journey on the new exact PR head.",
-      "evidence": "The run on fea5841 reached model-backed Review and failed at the hidden interface-language selector. The new drawer-open/close adjustment needs an exact-head GitHub rerun."
+      "evidence": "Dedicated dictation workflow passed on 4ad4b64, including live fake microphone, handover and customer reset: https://github.com/Rofikali/product-platform/actions/runs/52731226579/job/163201022329."
     },
     {
       "status": "passed",
@@ -147,9 +148,9 @@
       "evidence": "Ubuntu Docker Chromium 1255 at 360x800 closed the drawer after keyboard history, reopened it with the studio shortcut, selected Matras, inserted and undid a conjunct, then opened Voice & Model for the Assamese/English selector and closed the drawer. The updated browser.mjs and static-browser.mjs syntax passed; focused Node dictation/static tests passed 13/13. No microphone, model or personal text was used in the targeted interaction."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "The complete model-backed and static browser workflow passes on the new exact PR head.",
-      "evidence": "The run on bf0876d passed the model-backed WAV, fake-microphone and FLEURS paths and failed in the reopened dock conjunct check because the test did not explicitly select Matras. The latest static-browser tab selection change needs an exact-head GitHub rerun."
+      "evidence": "Dedicated dictation workflow including both static conjunct paths, the static mobile language switch, model loading/cache checks, and speech handover passed on 4ad4b64: https://github.com/Rofikali/product-platform/actions/runs/52731226579/job/163201022329."
     },
     {
       "status": "passed",
@@ -157,9 +158,9 @@
       "evidence": "Using the project checksum-verified model/runtime cache, local checkStatic built the 49-file, 211527353-byte speech package with 24 model parts and real Chromium. It passed the first static conjunct insertion/undo/redo path, the reopened-dock second insertion by accessible name and the corrected Cursor preview plus conjunct assertion. A temporary sentinel immediately after that assertion confirmed the run reached it; all temporary instrumentation was restored and the source diff is limited to the intended checked-in test fix."
     },
     {
-      "status": "pending",
+      "status": "passed",
       "claim": "The full exact-head dictation workflow, including static model loading/cache checks, passes.",
-      "evidence": "The prior GitHub run on 1491aa7 stopped on the literal ??? second static locator. The local built static harness now passes through the corrected second preview assertion; a fresh exact-head GitHub run is still required."
+      "evidence": "Exact-head dictation workflow passed after the conjunct placeholder and hidden selector fixes: https://github.com/Rofikali/product-platform/actions/runs/52731226579/job/163201022329."
     },
     {
       "status": "passed",
@@ -169,7 +170,17 @@
     {
       "status": "pending",
       "claim": "The full exact-head static model/cache checks and all other PR checks pass.",
-      "evidence": "The current pending workflow head must rerun the complete static package path after the drawer accessibility change; the local sentinel proves the formerly failing selector sequence only."
+      "evidence": "Static model/cache and dedicated dictation checks passed on 4ad4b64, as did documentation, scope, shared-workspace, verify and Language Platform product. The aggregate candidate remains failed because Design reports 32 !== 0 and all four IMGENGINE Free browser lanes fail the existing release dependency audit (1 !== 0). No review is recorded."
+    },
+    {
+      "status": "passed",
+      "claim": "The exact-head dedicated Language and static speech workflow completed successfully.",
+      "evidence": "GitHub dictation job passed on 4ad4b64, including real WASM/WAV, fake microphone/AudioWorklet, FLEURS (24 utterances), static speech package with 24 verified parts, mobile drawer and language controls, both conjunct insertions, cache behavior and handover/reset: https://github.com/Rofikali/product-platform/actions/runs/52731226579/job/163201022329."
+    },
+    {
+      "status": "pending",
+      "claim": "The pull request is eligible to merge under repository gates.",
+      "evidence": "It is not eligible yet: latest exact checks include Design 32 !== 0, IMGENGINE Free dependency-audit failures in four browser lanes (critical/high production advisories), aggregate candidate failure, and no recorded review. Language Platform-specific and dictation checks pass. Keep the PR open; do not bypass failed checks or self-submit a GitHub review."
     }
   ],
   "risks": [
@@ -180,10 +191,10 @@
   "rollback": "Revert the two browser acceptance locator changes and this handoff if the exact accessible navigation action is not the intended journey.",
   "next": [
     {
-      "task": "Run the exact PR checks, including the full model-backed Assamese dictation workflow, and review the result.",
+      "task": "Obtain independent PR review and clear all exact-head required checks, including the Design historical acceptance and IMGENGINE Free dependency audit, before merge.",
       "status": "pending",
       "owner": "Engineering and repository reviewers",
-      "acceptance": "All applicable exact-head checks pass without weakening assertions."
+      "acceptance": "GitHub records an approving review and all applicable exact-head checks pass; then verify exact intended main CI. No gate bypass."
     },
     {
       "task": "Resolve the independent Design historical-toolchain failure in its own scoped work.",
@@ -213,6 +224,12 @@
     "pr_294_seventh_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52702438896/job/163104848550",
     "pr_294_eighth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52703094386/job/163106980048",
     "pr_294_ninth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52703955672/job/163109787780",
-    "pr_294_tenth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52730316255/job/163197898453"
+    "pr_294_tenth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52730316255/job/163197898453",
+    "pr_294_latest_head": "4ad4b64d8535ba9e86002b35cf03272238fad77e",
+    "pr_294_final_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52731226579/job/163201022329",
+    "pr_294_final_documentation_run": "https://github.com/Rofikali/product-platform/actions/runs/52731226558/job/163201022514",
+    "pr_294_final_product_run": "https://github.com/Rofikali/product-platform/actions/runs/52731226571/job/163201141140",
+    "pr_294_final_design_job": "https://github.com/Rofikali/product-platform/actions/runs/52731226571/job/163201141257",
+    "pr_294_final_imgengine_chromium_job": "https://github.com/Rofikali/product-platform/actions/runs/52731226571/job/163201141228"
   }
 }
