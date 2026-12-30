@@ -93,6 +93,7 @@ export async function checkStatic(browser,temp,wav,expected){
   await workspaceEditor.fill('Studio');
   await workspaceEditor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
   await page.locator('.studio-shortcuts a[href="#script-dock"]').click();
+  await page.locator('#dock-tab-matras').click();
   await page.locator('#script-dock [data-script-insert="ক্ষ"]').click();
   assert.equal(await workspaceEditor.inputValue(),'Studioক্ষ');
   assert.equal(await page.locator('#studio-preview-content').textContent(),'Studioক্ষ');
@@ -151,6 +152,7 @@ export async function checkStatic(browser,temp,wav,expected){
   await workspaceEditor.fill('Cursor preview');
   await workspaceEditor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
   await page.locator('.studio-shortcuts a[href="#script-dock"]').click();
+  await page.locator('#dock-tab-matras').click();
   await page.locator('#script-dock [data-script-insert="???"]').click();
   assert.equal(await page.locator('#studio-preview-content').textContent(),'Cursor preview???');
   await page.locator('#drawer-close').click();
