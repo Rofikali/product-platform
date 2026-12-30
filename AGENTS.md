@@ -1120,3 +1120,8 @@ See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architec
 ### ACC-83 · Printed page order · 19 December 2026
 
 Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.
+
+
+### Language Studio strategy and current baseline · 2026-12-30
+
+Use [the strategy and M0 baseline](docs/engineering/LANGUAGE-STUDIO-STRATEGY.md) and [evidence](docs/engineering/handoff/language-studio-m0m1-20261230.json). Language Studio is a working brand only; keep `language-platform` identifiers. Preserve static writing, v39 and the 18-file/15-path contract. Nuxt migration, paid services, analytics, storage, voice origin and publication need separate reviewed gates. This dated status supersedes earlier local-only/no-push notes: PR #292 is merged but shows no reviews and 4/6 checks passed, including failed dictation-browser and Design historical-toolchain jobs; do not call it verified. Require current exact checks and review for follow-up.

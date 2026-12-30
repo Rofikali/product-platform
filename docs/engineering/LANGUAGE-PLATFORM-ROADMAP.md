@@ -2,6 +2,8 @@
 
 20 December 2026 · [Current web application](../../apps/language-platform) · [Writing safety](handoff/language-writing-safety.json) · [Guided writing](handoff/language-guided-documents.json) · [Word builder](handoff/language-phonetic-word.json)
 
+**Product strategy update · 30 December 2026.** Language Studio is the working brand; retain the technical identifier. M0 is verified. M1 public review is recorded; user and cost evidence remain open. See [strategy](LANGUAGE-STUDIO-STRATEGY.md). Main includes merged Kotha-Lipi source, but PR #292 had no reviews and two failed jobs; local tests do not clear them.
+
 **First priority — Assamese speech-to-text.** A speaker should be able to dictate in Assamese, correct the draft, insert it into a document, and print or export the result. English speech comes next. Other languages follow their own evaluations. The existing English writing controls remain available.
 
 Start with the [Assamese speech guide](LANGUAGE-ASSAMESE-DICTATION.md) and [engineering record](handoff/language-assamese-dictation.json). The local speech edition uses the existing editor with a separate model and optional microphone access. The public writing edition continues to require neither a microphone nor a model. See [writing updates and recovery](LANGUAGE-WRITING-RELEASE.md) for the first production reference and future approvals.
