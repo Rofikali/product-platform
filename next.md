@@ -34,7 +34,7 @@ See [toolbar handoff](docs/engineering/handoff/language-document-toolbar.json) a
 
 ### Language Studio - dictation acceptance locator fix - candidate 2026-12-30
 
-See the [acceptance handoff](docs/engineering/handoff/language-dictation-navigation-acceptance-20261230.json). PR #292 Assamese browser acceptance failed because the script selected href="#dictation", which matches both Home and Voice & Model. The follow-up targets the exact accessible Voice & Model link in the existing browser journey; it does not change the speech edition or microphone-free writing app. Require the full model-backed dictation job, all exact PR checks and review, then exact-main checks. The separate Design historical-toolchain failure remains unresolved. No speech publication or release is authorized by this source fix.
+See the [acceptance handoff](docs/engineering/handoff/language-dictation-navigation-acceptance-20261230.json). PR #292 Assamese browser acceptance failed because the script selected href="#dictation", which matches both Home and Voice & Model. PR #294 first corrected that link, then exposed a second stale locator: the character-palette link lives in More writing tools, not the studio rail. The candidate now targets the exact accessible Voice & Model and Open the full character palette links; it does not change the speech edition or microphone-free writing app. Require the full model-backed dictation job, all exact PR checks and review, then exact-main checks. The separate Design historical-toolchain failure remains unresolved. No speech publication or release is authorized by this source fix.
 
 ### LP-23 · Kotha-Lipi narrow-screen and live-preview follow-up · source merged; verification pending
 

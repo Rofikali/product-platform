@@ -9,11 +9,12 @@
     "base_commit": "445aef7082376443064c85ac441da51caf549ab1",
     "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1."
   },
-  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed at browser.mjs line 72 because href=\"#dictation\" matched both Home and Voice & Model navigation links. The separate Design historical-toolchain job failed with 32 !== 0.",
-  "objective": "Make the existing model-backed dictation browser journey target the intended Voice & Model navigation link unambiguously.",
+  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a second stale locator: it searched for the character-palette link inside the studio rail even though the link is in More writing tools. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result.",
+  "objective": "Make the model-backed dictation browser journey target both intended navigation links by their exact accessible names.",
   "changes": [
-    "Replace the two ambiguous dictation-href locators in browser.mjs with the exact accessible Voice & Model link.",
-    "Record the observed CI failure and preserve the unrelated Design failure as a separate follow-up."
+    "Target the Voice & Model link by exact accessible name because Home and Voice & Model share href=\"#dictation\".",
+    "Target Open the full character palette by exact accessible name because that link belongs to More writing tools, not the studio rail.",
+    "Update root continuity instructions, product overview, engineering skill and next.md with the observed failure and accepted selector behavior."
   ],
   "decisions": [
     {
@@ -27,18 +28,22 @@
     {
       "decision": "Keep speech publication and quality claims separate.",
       "reason": "A green synthetic browser acceptance does not establish real-speaker accuracy, physical-device behavior or release authorization."
+    },
+    {
+      "decision": "Use the visible character-palette link in its real navigation landmark.",
+      "reason": "The acceptance had incorrectly searched the studio rail for a link rendered in More writing tools; the exact accessible name exercises the existing navigation behavior."
     }
   ],
   "verification": [
     {
       "status": "passed",
       "claim": "Browser acceptance script syntax, focused dictation tests and engineering handoff validation pass.",
-      "evidence": "In the existing Ubuntu Docker container, Node 24.23.0 --check passed for infra/dictation/browser.mjs; dictation.test.mjs and static.test.mjs passed 13/13; scripts/engineering-continuity.mjs validated 250 structured records."
+      "evidence": "The first PR #294 model-backed run passed the Voice & Model selector but timed out at browser.mjs line 76 because the character-palette locator searched the wrong navigation landmark. This follow-up corrects both observed selectors; the full workflow must pass on the updated exact head."
     },
     {
       "status": "pending",
       "claim": "The full model-backed Assamese browser acceptance passes with the exact accessible locator.",
-      "evidence": "Must pass in the dedicated GitHub Actions dictation workflow; not run locally because the workflow requires generated synthetic audio, pinned model/runtime assets and its guarded CI environment."
+      "evidence": "PR #294 is open at the initial candidate commit; the root continuity files and selectors are updated in this follow-up commit. Exact rerun checks and review remain pending."
     },
     {
       "status": "pending",
@@ -49,6 +54,11 @@
       "status": "pending",
       "claim": "The independent Design historical-toolchain failure is resolved.",
       "evidence": "Observed failure is 32 !== 0 in the Design Platform historical original-toolchain acceptance; this candidate does not edit Design Platform."
+    },
+    {
+      "status": "pending",
+      "claim": "Documentation gate accepts all four required root continuity updates.",
+      "evidence": "The first PR #294 documentation run required AGENTS.md, README.md, skills.md and next.md updates; this follow-up includes all four and awaits exact-head rerun."
     }
   ],
   "risks": [
@@ -75,5 +85,12 @@
       "owner": "Product owner and Assamese reviewers",
       "acceptance": "Real-speaker/device evidence and separate origin/release authorization are recorded."
     }
-  ]
+  ],
+  "external_git_evidence": {
+    "pr_292": "https://github.com/Rofikali/product-platform/pull/292",
+    "pr_294": "https://github.com/Rofikali/product-platform/pull/294",
+    "pr_294_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52695995120/job/163083810069",
+    "pr_294_docs_run": "https://github.com/Rofikali/product-platform/actions/runs/52695995050/job/163083809686",
+    "pr_294_design_job": "https://github.com/Rofikali/product-platform/actions/runs/52695995132/job/163083913006"
+  }
 }

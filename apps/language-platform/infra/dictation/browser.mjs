@@ -73,7 +73,7 @@ try{
  await page.click('#dock-tab-dictionary');assert.equal(await page.locator('#custom-lexicon').isVisible(),true);
  await page.click('#dock-tab-keyboard');assert.equal(await page.locator('#keyboard-heading').isVisible(),true);
  assert.ok(await page.locator('#keyboard button').count()>0);
- await page.locator('.kotha-studio-nav a[href="#keyboard-heading"]').click();
+ await page.getByRole('link',{name:'Open the full character palette',exact:true}).click();
  assert.equal(await page.locator('#dock-tab-keyboard').getAttribute('aria-selected'),'true');
  await page.click('#dock-tab-dictionary');
  await page.fill('#custom-lexicon','test=ক');await page.click('#apply-dictionary');
