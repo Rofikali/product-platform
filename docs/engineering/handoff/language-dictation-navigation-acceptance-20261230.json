@@ -2,19 +2,20 @@
   "id": "language-dictation-navigation-acceptance-20261230",
   "date": "2026-12-30",
   "status": "in-progress",
-  "scope": "Repair the separate speech-edition CI browser acceptance selector only; preserve app behavior, writing package, models, dependencies and release boundaries.",
+  "scope": "Repair the separate speech-edition CI browser acceptance and restore its existing idle direct-to-editor link; preserve the writing package, models, dependencies and release boundaries.",
   "repository": {
     "name": "Rofikali/product-platform",
     "branch": "fix/language-dictation-nav-20261230",
     "base_commit": "445aef7082376443064c85ac441da51caf549ab1",
     "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1."
   },
-  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a second stale locator: it searched for the character-palette link inside the studio rail even though the link is in More writing tools. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result.",
-  "objective": "Make the model-backed dictation browser journey target both intended navigation links by their exact accessible names.",
+  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result.",
+  "objective": "Make the model-backed dictation browser journey target its intended links and preserve the idle editor jump, which the existing speech phase code hides during capture and review.",
   "changes": [
     "Target the Voice & Model link by exact accessible name because Home and Voice & Model share href=\"#dictation\".",
     "Target Open the full character palette by exact accessible name because that link belongs to More writing tools, not the studio rail.",
-    "Update root continuity instructions, product overview, engineering skill and next.md with the observed failure and accepted selector behavior."
+    "Remove the unconditional CSS rule hiding the direct editor link; preserve the existing speech phase-controlled hidden state.",
+    "Update root continuity instructions, product overview, engineering skill and next.md with the observed failure and accepted behavior."
   ],
   "decisions": [
     {
@@ -32,18 +33,27 @@
     {
       "decision": "Use the visible character-palette link in its real navigation landmark.",
       "reason": "The acceptance had incorrectly searched the studio rail for a link rendered in More writing tools; the exact accessible name exercises the existing navigation behavior."
+    },
+    {
+      "decision": "Let the existing speech phase state control the direct editor link visibility.",
+      "reason": "The link should show while idle and remain hidden during microphone capture or review; CSS should not override the authoritative phase-controlled hidden attribute."
     }
   ],
   "verification": [
     {
       "status": "passed",
+      "claim": "Focused local Chromium flow confirms the editor jump is visible while the speech phase is idle after the CSS correction.",
+      "evidence": "Ubuntu Docker Chromium 1255 with Playwright 1.65.2 served edition() and readAssets() at 360x800. Replayed Templates, Voice & Model, Dictionary, Keyboard, Open the full character palette, dictionary reset and return to Voice & Model. The idle editor link remained visible; no microphone or model was started."
+    },
+    {
+      "status": "passed",
       "claim": "Browser acceptance script syntax, focused dictation tests and engineering handoff validation pass.",
-      "evidence": "The first PR #294 model-backed run passed the Voice & Model selector but timed out at browser.mjs line 76 because the character-palette locator searched the wrong navigation landmark. This follow-up corrects both observed selectors; the full workflow must pass on the updated exact head."
+      "evidence": "The second PR #294 model-backed run passed both navigation locators and failed at browser.mjs line 88 because the idle editor link was CSS-hidden. The current candidate removes that unconditional rule; the full model-backed workflow must pass on this exact head."
     },
     {
       "status": "pending",
       "claim": "The full model-backed Assamese browser acceptance passes with the exact accessible locator.",
-      "evidence": "PR #294 is open at the initial candidate commit; the root continuity files and selectors are updated in this follow-up commit. Exact rerun checks and review remain pending."
+      "evidence": "PR #294 is open; the selectors, speech CSS and all four root continuity files are updated in the current candidate. Exact rerun checks and review remain pending."
     },
     {
       "status": "pending",
@@ -63,7 +73,8 @@
   ],
   "risks": [
     "The selector correction may reveal later failures in the full model-backed acceptance.",
-    "A CI pass would not establish real-speaker transcription quality or authorize publication."
+    "A CI pass would not establish real-speaker transcription quality or authorize publication.",
+    "The CSS fix exposes the idle direct-to-editor link; the existing tests must confirm it stays hidden during capture and review."
   ],
   "rollback": "Revert the two browser acceptance locator changes and this handoff if the exact accessible navigation action is not the intended journey.",
   "next": [
@@ -91,6 +102,7 @@
     "pr_294": "https://github.com/Rofikali/product-platform/pull/294",
     "pr_294_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52695995120/job/163083810069",
     "pr_294_docs_run": "https://github.com/Rofikali/product-platform/actions/runs/52695995050/job/163083809686",
-    "pr_294_design_job": "https://github.com/Rofikali/product-platform/actions/runs/52695995132/job/163083913006"
+    "pr_294_design_job": "https://github.com/Rofikali/product-platform/actions/runs/52695995132/job/163083913006",
+    "pr_294_latest_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52696788354/job/163086394741"
   }
 }
