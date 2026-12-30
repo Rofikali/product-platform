@@ -138,7 +138,7 @@ const releaseAgeEvidence=Object.freeze({
 });
 const imgengineOverlayExpected=Object.freeze({"advisories":["GHSA-rfgr-cjwv-66j6","GHSA-p4f5-76q4-ffq7"],"artifactId":17105072952,"artifactSha256":"3c68ce7df15d339bb092ab0fd62baf0a87fb2ea557f6d3584e39a1e114ea722f","overrides":{"vite":"8.3.7","rolldown":"1.2.19","semver":"7.8.6"},"manifestSha256":"f2c0bcf8ef094368e07d3fc3f14ab0a3915a567794d8c479f2135c5d70db222b","historicalManifestBlob":"e4514db2e6a6cfde0217bf45e11db1a1587b9609","effectiveLockSha256":"ff84b2b29cac84e80f380f3cf9356d4a202a4ccbd3e86737e569d6a465885786","lockBlob":"2f54012c511eed2bbf34fd230ddb8704b1406044","manifestBlob":"94bead57453a5acc403dfa00c1e7904985381f0a"});
 const currentImgengineOverlayExpected=Object.freeze({"advisories":["GHSA-6jp5-wpxx-g65c","GHSA-4fq2-59rh-c7cw","GHSA-p9q2-3w37-w9wr"],...releaseAgeEvidence,"overrides":{"node-forge":"1.5.0","tar":"8.1.9","minimatch":"11.0.25"},"baseLockSha256":"ff84b2b29cac84e80f380f3cf9356d4a202a4ccbd3e86737e569d6a465885786","baseManifestSha256":"f2c0bcf8ef094368e07d3fc3f14ab0a3915a567794d8c479f2135c5d70db222b","lockSha256":"55a73836bb6d55604c55684fc66c52dfad94054c06c427877b3b057d3b787f28","manifestSha256":"893956b928d6c85b7e7181fd9c57e5e29cb75d521dde837ec1a7530a262b5239","lockBlob":"f1d20d272d15f291b896ad049ba46aece13967cd","manifestBlob":"a5449942228cad0ab88298ddc1af854c77c3772a"});
-const designOverlayExpected=Object.freeze({"advisories":["GHSA-6jp5-wpxx-g65c","GHSA-4fq2-59rh-c7cw","GHSA-p9q2-3w37-w9wr"],...releaseAgeEvidence,"overrides":{"node-forge":"1.5.0","@mapbox/node-pre-gyp>tar":"8.1.9","readdir-glob>minimatch":"11.0.25","glob>minimatch":"11.0.25"},"compatibilityProbe":{"path":"scripts/minimatch-parent-probe.mjs","blob":"94d287b9fdf3203b80522b38e88dc23476196ba0"},"historicalManifestBlob":"c0180ba58211e5531507db4e746781239c514026","historicalLockSha256":"9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0","historicalLockBlob":"0a8db9b11d8da601d9dbc96c5e6a5018af22917b","manifestSha256":"9b201df16675bca2386fbf8dcc07726c050cd443e63e5ab886cf8a13e31d67f6","manifestBlob":"007bb51c0802a07eb52913a4f7b37b37fa5012ec","lockBlob":"df72cf48fb6aa746ab9bb85370ab6f55f00aa9eb"});
+const designOverlayExpected=Object.freeze({"advisories":["GHSA-6jp5-wpxx-g65c","GHSA-4fq2-59rh-c7cw","GHSA-p9q2-3w37-w9wr"],...releaseAgeEvidence,"overrides":{"node-forge":"1.5.0","@mapbox/node-pre-gyp>tar":"8.1.9","readdir-glob>minimatch":"11.0.25","glob>minimatch":"11.0.25"},"compatibilityProbe":{"path":"scripts/minimatch-parent-probe.mjs","blob":"94d287b9fdf3203b80522b38e88dc23476196ba0"},"staticBuildGuard":{"path":"scripts/build-static.mjs","blob":"1c03652ebec35cf9e32c0b965b1692a38c8e14b2"},"historicalManifestBlob":"c0180ba58211e5531507db4e746781239c514026","historicalLockSha256":"9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0","historicalLockBlob":"0a8db9b11d8da601d9dbc96c5e6a5018af22917b","manifestSha256":"9b201df16675bca2386fbf8dcc07726c050cd443e63e5ab886cf8a13e31d67f6","manifestBlob":"007bb51c0802a07eb52913a4f7b37b37fa5012ec","lockBlob":"df72cf48fb6aa746ab9bb85370ab6f55f00aa9eb"});
 const overlayHash=b=>createHash('sha256').update(b).digest('hex');
 function pinnedSecurityOverlayFile(name){
  const dir=join(root,'engineering','security-overlays');
@@ -222,6 +222,16 @@ export function adaptDesignMinimatchProbe(bytes,expectedVersion){
  assert.notEqual(adapted,original);
  return Buffer.from(adapted);
 }
+export function adaptDesignStaticBuildGuard(bytes,effectiveLockSha256){
+ const overlay=profiles['design-platform'].securityOverlay,guard=overlay.staticBuildGuard;
+ assert.ok(Buffer.isBuffer(bytes)&&gitBlobId(bytes)===guard.blob,'historical Design static build guard mismatch');
+ assert.equal(effectiveLockSha256,profiles['design-platform'].lockSha256,'static build guard digest must match the reviewed overlay lock');
+ const original=bytes.toString('utf8'),historical=`const lock='${overlay.historicalLockSha256}';`;
+ assert.equal(original.split(historical).length,2,'unexpected historical Design lock guard');
+ const adapted=original.replace(historical,`const lock='${effectiveLockSha256}';`);
+ assert.notEqual(adapted,original);
+ return Buffer.from(adapted);
+}
 
 function build(args){
  const {id,action,install,browser,exportCandidate}=args,p=profiles[id];
@@ -257,7 +267,10 @@ function build(args){
    const probe=p.securityOverlay.compatibilityProbe,probePath=join(cwd,probe.path);
    const adapted=adaptDesignMinimatchProbe(readFileSync(probePath),p.securityOverlay.overrides['readdir-glob>minimatch']);
    writeFileSync(probePath,adapted);
-   console.log('DESIGN_MINIMATCH_PROBE_STAGE_ADAPTATION '+JSON.stringify({historicalBlob:probe.blob,resolvedVersion:p.securityOverlay.overrides['readdir-glob>minimatch'],historicalSourcePreserved:true}));
+   const guard=p.securityOverlay.staticBuildGuard,guardPath=join(cwd,guard.path);
+   const guarded=adaptDesignStaticBuildGuard(readFileSync(guardPath),p.lockSha256);
+   writeFileSync(guardPath,guarded);
+   console.log('DESIGN_ACCEPTANCE_STAGE_ADAPTATION '+JSON.stringify({probeBlob:probe.blob,resolvedVersion:p.securityOverlay.overrides['readdir-glob>minimatch'],staticBuildGuardBlob:guard.blob,effectiveLockSha256:p.lockSha256,historicalSourcesPreserved:true}));
   }
   if(id==='language-platform'){
    writeFileSync(join(stage,'package.json'),JSON.stringify({private:true,type:'module'})+'\n',{flag:'wx'});

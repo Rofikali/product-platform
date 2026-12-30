@@ -8,7 +8,7 @@
   "changes": [
     "Add byte-bound Design and current IMGENGINE overlays for node-forge 1.5.0, tar 8.1.9 and minimatch 11.0.25; keep the older IMGENGINE Vite overlay intact and composable.",
     "Apply overlays only in disposable historical acceptance stages and require frozen installs with ignored scripts and strict peer dependencies for both products.",
-    "Keep the historical Design minimatch probe blob unchanged; adapt its allowlist only in the disposable stage to the exact profile override and keep its parent-resolution and behavior checks.",
+    "Keep the historical Design minimatch probe and static-build guard blobs unchanged; adapt only the disposable stage's probe allowlist and expected lock digest to the exact profile override and overlay lock.",
     "Record and check exact npm publication timestamps against a 1,440 minute minimum before applying the fixed versions."
   ],
   "decisions": [
@@ -26,7 +26,7 @@
     },
     {
       "decision": "Adapt the Design minimatch probe only inside its ephemeral acceptance stage, after verifying the exact historical blob.",
-      "reason": "The original probe correctly checks parent resolution and glob behavior but its expected-version allowlist predates minimatch 11.0.25. The candidate now passes the exact scoped override version and keeps all runtime and fixture assertions."
+      "reason": "The original probe correctly checks parent resolution and glob behavior but its expected-version allowlist predates minimatch 11.0.25. The static build guard also pins the historical lock digest. The stage adapters bind both original blobs, pass the exact scoped override and effective lock digest, and preserve the runtime, fixture and pre/post-build checks."
     }
   ],
   "verification": [
@@ -52,8 +52,8 @@
     },
     {
       "status": "passed",
-      "claim": "The historical Design compatibility probe adapts only to the exact reviewed minimatch override in a disposable stage.",
-      "evidence": "The new focused test reads the exact committed probe blob, verifies stage-only allowlist expansion to 11.0.25, and rejects changed probe bytes or a mismatched requested version."
+      "claim": "The historical Design minimatch probe and static-build guard adapt only inside the disposable stage.",
+      "evidence": "The focused test reads both exact committed blobs, verifies the probe allowlist changes only to 11.0.25 and the build guard only to the effective overlay-lock digest, and rejects changed bytes or mismatched values."
     },
     {
       "status": "unavailable",
@@ -63,7 +63,7 @@
     {
       "status": "pending",
       "claim": "Exact-profile Design and IMGENGINE Free builds, tests, browser acceptance and exact-head required GitHub checks.",
-      "evidence": "The first PR #295 head passed Language and four IMGENGINE browser shards. Design stopped at the historical 11.0.10 probe allowlist and is rerunning with the stage-only adaptation. Root candidate and imported static audits remain red with 15 high, 17 moderate, 11 low, and zero critical findings; the same checks failed on base e762aaa82ad91d985cb2288a48ec91a399da0b35."
+      "evidence": "The first PR #295 head passed Language and four IMGENGINE browser shards. On head ee88b14c, Design passed all 287 unit tests and the 11.0.25 parent probe, then stopped at the static guard's historical lock digest. The current follow-up adapts that guard only in the disposable stage. Root candidate and imported static audits remain red with 15 high, 17 moderate, 11 low, and zero critical findings; the same checks failed on base e762aaa82ad91d985cb2288a48ec91a399da0b35."
     },
     {
       "status": "pending",

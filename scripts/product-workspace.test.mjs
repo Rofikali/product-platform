@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,applyCurrentImgengineSecurityOverlay,applyCurrentImgengineManifestOverlay,applyHistoricalDesignSecurityOverlay,applyHistoricalDesignManifestOverlay,adaptDesignMinimatchProbe,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
+import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,applyCurrentImgengineSecurityOverlay,applyCurrentImgengineManifestOverlay,applyHistoricalDesignSecurityOverlay,applyHistoricalDesignManifestOverlay,adaptDesignMinimatchProbe,adaptDesignStaticBuildGuard,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
 test('historical browser report and static assets stay separate from build-time bindings',()=>{
  const dir=mkdtempSync(join(tmpdir(),'pp-browser-notices-'));
  try{
@@ -139,8 +139,9 @@ test('Design security overlay is byte-bound, age-checked and limited to reviewed
  assert.throws(()=>applyHistoricalDesignManifestOverlay(sourceManifest,Buffer.concat([manifest,Buffer.from('\n')])),/current Design security manifest mismatch/);
 });
 
-test('Design compatibility probe adapts only the disposable historical stage to the exact minimatch override',()=>{
+test('Design compatibility probe and static build guard adapt only the disposable stage to exact overlay values',()=>{
  const probe=execFileSync('git',['show','HEAD:apps/design-platform/web/scripts/minimatch-parent-probe.mjs']);
+ const buildGuard=execFileSync('git',['show','HEAD:apps/design-platform/web/scripts/build-static.mjs']);
  const profile=JSON.parse(readFileSync(new URL('../engineering/product-workspace.json',import.meta.url),'utf8')).products['design-platform'];
  const version=profile.securityOverlay.overrides['readdir-glob>minimatch'];
  const adapted=adaptDesignMinimatchProbe(probe,version),text=adapted.toString('utf8');
@@ -148,4 +149,9 @@ test('Design compatibility probe adapts only the disposable historical stage to 
  assert.ok(!probe.toString('utf8').includes('11.0.25'));
  assert.throws(()=>adaptDesignMinimatchProbe(Buffer.concat([probe,Buffer.from('\n')]),version),/historical Design compatibility probe mismatch/);
  assert.throws(()=>adaptDesignMinimatchProbe(probe,'11.0.26'),/probe version must match/);
+ const guarded=adaptDesignStaticBuildGuard(buildGuard,profile.lockSha256),guardedText=guarded.toString('utf8');
+ assert.ok(guardedText.includes("const lock='"+profile.lockSha256+"';"));
+ assert.ok(!buildGuard.toString('utf8').includes(profile.lockSha256));
+ assert.throws(()=>adaptDesignStaticBuildGuard(Buffer.concat([buildGuard,Buffer.from('\n')]),profile.lockSha256),/historical Design static build guard mismatch/);
+ assert.throws(()=>adaptDesignStaticBuildGuard(buildGuard,'0'.repeat(64)),/digest must match/);
 });
