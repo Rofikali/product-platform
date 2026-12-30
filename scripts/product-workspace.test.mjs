@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,applyCurrentImgengineSecurityOverlay,applyCurrentImgengineManifestOverlay,applyHistoricalDesignSecurityOverlay,applyHistoricalDesignManifestOverlay,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
+import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,applyCurrentImgengineSecurityOverlay,applyCurrentImgengineManifestOverlay,applyHistoricalDesignSecurityOverlay,applyHistoricalDesignManifestOverlay,adaptDesignMinimatchProbe,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
 test('historical browser report and static assets stay separate from build-time bindings',()=>{
  const dir=mkdtempSync(join(tmpdir(),'pp-browser-notices-'));
  try{
@@ -136,4 +137,15 @@ test('Design security overlay is byte-bound, age-checked and limited to reviewed
  assert.throws(()=>applyHistoricalDesignSecurityOverlay(Buffer.concat([sourceLock,Buffer.from('\n')])),/historical Design lock mismatch/);
  assert.throws(()=>applyHistoricalDesignSecurityOverlay(sourceLock,Buffer.concat([lock,Buffer.from('\n')])),/current Design security lock mismatch/);
  assert.throws(()=>applyHistoricalDesignManifestOverlay(sourceManifest,Buffer.concat([manifest,Buffer.from('\n')])),/current Design security manifest mismatch/);
+});
+
+test('Design compatibility probe adapts only the disposable historical stage to the exact minimatch override',()=>{
+ const probe=execFileSync('git',['show','HEAD:apps/design-platform/web/scripts/minimatch-parent-probe.mjs']);
+ const profile=JSON.parse(readFileSync(new URL('../engineering/product-workspace.json',import.meta.url),'utf8')).products['design-platform'];
+ const version=profile.securityOverlay.overrides['readdir-glob>minimatch'];
+ const adapted=adaptDesignMinimatchProbe(probe,version),text=adapted.toString('utf8');
+ assert.ok(text.includes("['10.2.6','11.0.10','11.0.25'].includes(expected)"));
+ assert.ok(!probe.toString('utf8').includes('11.0.25'));
+ assert.throws(()=>adaptDesignMinimatchProbe(Buffer.concat([probe,Buffer.from('\n')]),version),/historical Design compatibility probe mismatch/);
+ assert.throws(()=>adaptDesignMinimatchProbe(probe,'11.0.26'),/probe version must match/);
 });

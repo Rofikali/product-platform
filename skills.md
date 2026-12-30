@@ -2,7 +2,7 @@
 
 ## Product dependency audit overlays
 
-Use the [dependency reconciliation record](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md#current-product-acceptance-security-overlays-2026-12-30) and [handoff](docs/engineering/handoff/product-dependency-overlays-20261230.json). Recover each historical product from its immutable receipt, apply only the hash-pinned overlay in a disposable stage, verify exact release-age evidence, then run the product-pinned pnpm frozen install with scripts disabled and strict peers. Review sanitized audit counts and actual product checks. Preserve historical locks, direct pins, the root lock and thresholds. A passed local audit is candidate evidence; exact-head CI, review, main checks and publication remain separate.
+Use the [dependency reconciliation record](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md#current-product-acceptance-security-overlays-2026-12-30) and [handoff](docs/engineering/handoff/product-dependency-overlays-20261230.json). Recover each historical product from its immutable receipt, apply only the hash-pinned overlay in a disposable stage, verify exact release-age evidence, then run the product-pinned pnpm frozen install with scripts disabled and strict peers. For Design, pin the historical minimatch compatibility probe blob and extend its allowed version only inside the disposable stage to the exact reviewed override; keep the runtime resolution and behavioral assertions. Review sanitized audit counts and actual product checks. Preserve historical locks, direct pins, the root lock and thresholds. A passed local audit is candidate evidence; exact-head CI, review, main checks and publication remain separate.
 
 ## Photo sheets and shared navigation
 

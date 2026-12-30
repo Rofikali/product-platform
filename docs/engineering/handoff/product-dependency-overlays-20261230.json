@@ -8,6 +8,7 @@
   "changes": [
     "Add byte-bound Design and current IMGENGINE overlays for node-forge 1.5.0, tar 8.1.9 and minimatch 11.0.25; keep the older IMGENGINE Vite overlay intact and composable.",
     "Apply overlays only in disposable historical acceptance stages and require frozen installs with ignored scripts and strict peer dependencies for both products.",
+    "Keep the historical Design minimatch probe blob unchanged; adapt its allowlist only in the disposable stage to the exact profile override and keep its parent-resolution and behavior checks.",
     "Record and check exact npm publication timestamps against a 1,440 minute minimum before applying the fixed versions."
   ],
   "decisions": [
@@ -22,6 +23,10 @@
     {
       "decision": "Verify exact publication-time evidence in the overlay guard rather than claiming pnpm 10.11.0 enforced a release-age setting.",
       "reason": "pnpm 10 introduced minimumReleaseAge in 10.16.0, later than Design's pinned 10.11.0. The new versions' registry timestamps are pinned and checked for at least 1,440 minutes of age."
+    },
+    {
+      "decision": "Adapt the Design minimatch probe only inside its ephemeral acceptance stage, after verifying the exact historical blob.",
+      "reason": "The original probe correctly checks parent resolution and glob behavior but its expected-version allowlist predates minimatch 11.0.25. The candidate now passes the exact scoped override version and keeps all runtime and fixture assertions."
     }
   ],
   "verification": [
@@ -46,6 +51,11 @@
       "evidence": "node --test --test-name-pattern='historical IMGENGINE|current IMGENGINE|Design security overlay|Design acceptance receipt' scripts/product-workspace.test.mjs: 4 passed, 0 failed."
     },
     {
+      "status": "passed",
+      "claim": "The historical Design compatibility probe adapts only to the exact reviewed minimatch override in a disposable stage.",
+      "evidence": "The new focused test reads the exact committed probe blob, verifies stage-only allowlist expansion to 11.0.25, and rejects changed probe bytes or a mismatched requested version."
+    },
+    {
       "status": "unavailable",
       "claim": "Complete local product-workspace test file on Windows.",
       "evidence": "The existing symlink rejection test cannot create its fixture on this host and receives EPERM. Run the full exact suite in Linux CI."
@@ -53,7 +63,7 @@
     {
       "status": "pending",
       "claim": "Exact-profile Design and IMGENGINE Free builds, tests, browser acceptance and exact-head required GitHub checks.",
-      "evidence": "Not run on the local host because its Node version does not match the product profiles."
+      "evidence": "The first PR #295 head passed Language and four IMGENGINE browser shards. Design stopped at the historical 11.0.10 probe allowlist and is rerunning with the stage-only adaptation. Root candidate and imported static audits remain red with 15 high, 17 moderate, 11 low, and zero critical findings; the same checks failed on base e762aaa82ad91d985cb2288a48ec91a399da0b35."
     },
     {
       "status": "pending",
@@ -64,6 +74,7 @@
   "risks": [
     "The existing @mapbox/node-pre-gyp tar override remains outside the parent's declared ^7.4.0 range; exact build and product tests must demonstrate compatibility.",
     "Passing isolated audits does not establish complete dependency-license notice clearance, source security clearance or public release approval.",
+    "Root candidate/static audit failures predate this PR and remain unresolved because this candidate keeps the exact root lock and existing thresholds unchanged.",
     "Exact Linux CI and independent review are required before merge."
   ],
   "rollback": "Revert only the candidate overlay, profile and harness changes. Historical source archive bytes and the root lock remain unchanged.",
@@ -72,7 +83,7 @@
       "task": "Run the exact PR matrix, fix any product compatibility regression and obtain independent review.",
       "status": "pending",
       "owner": "Product Platform engineer and reviewer",
-      "acceptance": "All exact-head required checks pass, product acceptance uses the exact Node/pnpm profiles, and GitHub records review before merge."
+      "acceptance": "The follow-up exact-head matrix passes Design and all IMGENGINE lanes; all applicable required checks pass and GitHub records independent review before merge. Root candidate/static blockers must be resolved in a separately scoped, lock-preserving remediation before any merge if they remain required."
     },
     {
       "task": "Keep source merge and any product release separate.",

@@ -89,6 +89,10 @@
           "readdir-glob>minimatch": "11.0.25",
           "glob>minimatch": "11.0.25"
         },
+        "compatibilityProbe": {
+          "path": "scripts/minimatch-parent-probe.mjs",
+          "blob": "94d287b9fdf3203b80522b38e88dc23476196ba0"
+        },
         "historicalManifestBlob": "c0180ba58211e5531507db4e746781239c514026",
         "historicalLockSha256": "9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0",
         "historicalLockBlob": "0a8db9b11d8da601d9dbc96c5e6a5018af22917b",
