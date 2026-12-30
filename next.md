@@ -32,6 +32,9 @@ See [the UX handoff](docs/engineering/handoff/language-writing-workspace-ux.json
 
 See [toolbar handoff](docs/engineering/handoff/language-document-toolbar.json) and the [A4 writing guide](docs/engineering/LANGUAGE-PLATFORM-ROADMAP.md#format-print-and-reopen-an-a4-document). The inline toolbar is in place beside the one document textarea: emphasis, highlight, font and size, paragraph/list, alignment, table and page-break tools; A4 settings and preview stay in their disclosure. Review selection, undo, project, DOCX/PDF and TXT behavior on mobile and desktop. Writing cache v39. The pinned historical browser suite remains unchanged; shared-device actions are visible in a labelled group and retain confirmation. Push/merge/release each remain governed by exact checks, review and #88.
 
+### LP-23 · Kotha-Lipi narrow-screen and live-preview follow-up · candidate 2026-12-30
+
+See the [mobile preview handoff](docs/engineering/handoff/kotha-lipi-mobile-preview-20261230.json). The mobile subtitle overflow is fixed and the focused 13-test suite plus UI-only Chromium smoke passed. Review the refreshed 127.0.0.1:8091 preview in Windows Chrome, including the drawer selector, 320/360/390 px fit, preview after insertion/Undo/Redo/customer reset, and existing exports. The full model-backed audio run remains pending because the container lacks espeak-ng and SoX. The feature-branch push is owner-requested; no merge, voice route or Cloudflare upload is authorized by that request.
 ### LP-21 · Interactive Kotha-Lipi studio dock · candidate 2026-12-28
 
 Use the follow-up in the [voice-studio handoff](docs/engineering/handoff/language-voice-first-workspace-ux.json). Review the Matras & conjuncts, Dictionary, and Keyboard tabs with mouse and keyboard. Confirm the existing dictionary validation, palette insertion, reset, quick New line/Danda edits, and Undo remain on the single editor source and its history. Speech quality remains separate. Keep this local candidate out of GitHub and Cloudflare until owner review and explicit publication direction.
@@ -1220,3 +1223,12 @@ See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architec
 ### ACC-83 · Printed page order · 19 December 2026
 
 Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.
+
+
+### LP-23 - Kotha-Lipi studio shell - local candidate 2026-12-29
+
+Review http://127.0.0.1:8091/ in Windows Chrome while the Ubuntu Docker preview is running. Check the header, rail, A4 editor, floating toolbar, slash palette, keyboard modes, selection tools, counts and zoom, print, and Finish customer reset on desktop and mobile. Dictation retains the Assamese ONNX and WAV flow with explicit review and insertion. Text color, bilingual recognition, MP3 decoding, public canonical/hreflang and ads are outside this candidate. Owner review is pending; do not push or publish until requested.
+
+### LP-24 - Kotha-Lipi responsive screenshot corrections - local candidate 2026-12-29
+
+Review the header and editor-options fixes at [http://127.0.0.1:8091/](http://127.0.0.1:8091/). Verify the keyboard-language label is horizontal, header actions fit, and mobile voice-mode remains in the drawer. See [handoff](docs/engineering/handoff/kotha-lipi-studio-responsive-layout-fix.json). Candidate stays local until owner review and explicit publication direction.

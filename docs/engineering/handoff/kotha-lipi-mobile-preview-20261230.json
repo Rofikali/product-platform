@@ -1,0 +1,89 @@
+{
+  "id": "kotha-lipi-mobile-preview-20261230",
+  "date": "2026-12-30",
+  "status": "verified",
+  "scope": "Responsive header and live preview in apps/language-platform/infra/dictation only; no public writing-package, release target, model or dependency changes.",
+  "baseline": "Branch ux/language-voice-first-20261226 at fec9375cf4327d11cd7d73eafdec4c2e2d9381de with four preserved, pre-existing uncommitted voice-edition files.",
+  "objective": "Fix the reported 32 px narrow-screen overflow after drawer insertion and edit-history use, and verify the preview and existing document handlers.",
+  "changes": [
+    "Let the brand subtitle wrap within the mobile header and keep the task rail aligned to the measured rendered header height.",
+    "Refresh the text-only live preview after Finish customer clears the textarea without emitting an input event.",
+    "Extend the speech browser acceptance for the drawer/conjunct/Undo/Redo/mode-switch/resize journey, preview-safe insert/history/reset behavior, the mobile drawer mode selector, and existing copy/export/print handlers."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the change in the generated speech edition.",
+      "reason": "The public writing package and its 18-file/15-path contract, cache and Worker remain separate."
+    },
+    {
+      "decision": "Use the existing editor text as the live-preview source and assign it with textContent.",
+      "reason": "This preserves the one-textarea model and makes markup-like user text inert."
+    },
+    {
+      "decision": "Keep the requested feature-branch push separate from merge and publication.",
+      "reason": "The owner requested the branch update; it does not approve a merge, the writing Worker, or a new speech origin."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Focused dictation and static Node tests passed 13/13.",
+      "evidence": "In the named Ubuntu Docker container: /workspace/release-tools/node-v24.23.0-linux-x64/bin/node --test apps/language-platform/infra/dictation/dictation.test.mjs apps/language-platform/infra/dictation/static.test.mjs. The writing static check reported 18 files."
+    },
+    {
+      "status": "passed",
+      "claim": "The refreshed preview is available through the existing loopback-only Docker port.",
+      "evidence": "The container has the verified model/runtime cache, LANGUAGE_PREVIEW_HOST=0.0.0.0 preview is running, Docker reports 127.0.0.1:8091->8091/tcp, container GET returned the Kotha-Lipi page, and Windows host GET returned HTTP 200."
+    },
+    {
+      "status": "passed",
+      "claim": "Installed Chromium UI smoke passed the responsive interaction, live preview, exports and reset.",
+      "evidence": "A local edition() server with Playwright 1.65.2 checked 320/360/390 px page and header widths, dynamic header/rail alignment, mode selector inside the mobile drawer, text-only preview after conjunct insertion/Undo/Redo/reset, Copy, document.txt, document.docx and the existing print handler. No model was loaded."
+    },
+    {
+      "status": "passed",
+      "claim": "Issue #88 is currently closed.",
+      "evidence": "Live GitHub issue page was checked on 2026-12-30. Its two-site release record covers the existing writing and IMGENGINE Workers; it does not approve this separate voice edition origin."
+    },
+    {
+      "status": "pending",
+      "claim": "Full model-backed speech browser acceptance.",
+      "evidence": "Not run: espeak-ng and SoX were not installed in the container. No model, generated audio, microphone recognition or language accuracy is claimed."
+    },
+    {
+      "status": "pending",
+      "claim": "Owner visual review in Windows Chrome.",
+      "evidence": "The refreshed preview returned HTTP 200 at the Windows loopback URL. The host tool rejected launching Chrome as an external process, so the owner still needs to open http://127.0.0.1:8091/ manually."
+    },
+    {
+      "status": "pending",
+      "claim": "Exact PR checks, review and integrated-main verification.",
+      "evidence": "No PR or merge was made in this work unit."
+    }
+  ],
+  "risks": [
+    "Local UI smoke does not establish model-backed transcription quality, physical-device behavior, accessibility compliance or hosted headers.",
+    "The voice edition still needs an independently approved origin and release path."
+  ],
+  "rollback": "Revert the voice-edition CSS, bridge and browser-acceptance changes together if the interaction regresses; keep the microphone-free writing package and its receipt unchanged.",
+  "next": [
+    {
+      "task": "Restart the private Docker preview and review the updated layout in Windows Chrome.",
+      "status": "pending",
+      "owner": "Product owner",
+      "acceptance": "Confirm the 320–390 px header, rail, drawer selector, document and exports remain usable."
+    },
+    {
+      "task": "Complete model-backed Assamese speech acceptance when its checked prerequisites are available.",
+      "status": "pending",
+      "owner": "Engineering and Assamese reviewers",
+      "acceptance": "Run the existing real-WASM browser workflow and record only observed synthetic/model results separately from human accuracy."
+    },
+    {
+      "task": "Keep speech publication blocked until its separate origin and release path are owner-approved.",
+      "status": "blocked",
+      "owner": "Product owner",
+      "acceptance": "Issue #88 is closed for its stated two-site scope; separately approve the speech origin/path, exact-main checks, owner-approved environment, target confirmation and public-byte readback."
+    }
+  ]
+}

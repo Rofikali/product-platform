@@ -1103,3 +1103,16 @@ See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architec
 ### ACC-83 · Printed page order · 19 December 2026
 
 Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.
+
+
+### Kotha-Lipi studio shell follow-up - local candidate 2026-12-29
+
+The separate speech edition now has the dark studio header, task rail, script drawer, centered A4 writing surface, draggable and collapsible formatting palette, slash commands, keyboard modes, counts and zoom. Existing ONNX, microphone, draft insertion, DOCX, TXT, project-file and print handlers stay connected. See the [studio UX handoff](docs/engineering/handoff/kotha-lipi-studio-shell-ux.json) for scope and local review evidence. The document remains the current textarea and layout model. Text color is not in that schema. Local speech output requires an installed Assamese or Bengali voice; recognition is Assamese-only and file transcription accepts WAV. MP3 and bilingual recognition are not available. The preview remains noindex; canonical and language alternates need an approved voice origin. No remote fonts, ads or public route were added. Public writing files, cache and receipt are unchanged. Owner review is pending at http://127.0.0.1:8091/; do not push or publish before the owner asks.
+
+### Kotha-Lipi responsive layout correction - local candidate 2026-12-29
+
+The screenshot review exposed header overflow and a wrapped keyboard-language label. The responsive correction keeps the desktop header on one line, uses a two-row tablet header and a fixed mobile header, moves mode selection into the drawer on narrow screens, and places quick edits and Copy in the document tools. See the [layout-fix handoff](docs/engineering/handoff/kotha-lipi-studio-responsive-layout-fix.json).
+
+### Kotha-Lipi narrow-screen and preview follow-up · candidate 2026-12-30
+
+The exact drawer → conjunct insert → undo → redo → close → typing-mode switch → resize journey exposed a 32 px mobile header overflow. The speech edition now wraps the brand subtitle within the header and keeps the rail aligned to the measured header height at 320, 360 and 390 px. The live preview stays text-only for inserted edits and history changes and clears with the existing customer-reset handler. Focused dictation and static tests passed 13/13. A local Chromium smoke also passed the responsive sequence, text-safe preview, copy, TXT/DOCX download, print and customer reset. The full model-backed audio suite was not run because espeak-ng and SoX are absent in the container; no speech-accuracy claim follows. Windows Chrome review remains pending. The owner requested the feature-branch push; the voice edition is not published and must not be uploaded to the writing Worker.

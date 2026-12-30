@@ -1,0 +1,71 @@
+{
+  "id": "kotha-lipi-studio-responsive-layout-fix",
+  "date": "2026-12-29",
+  "status": "in-progress",
+  "scope": "Responsive layout corrections in apps/language-platform/infra/dictation for the local Kotha-Lipi speech edition.",
+  "baseline": "0bf976c feat(language): add Kotha-Lipi studio workspace on ux/language-voice-first-20261226",
+  "objective": "Resolve the owner-reported header overflow and keyboard-language label wrapping in the local Chrome preview.",
+  "changes": [
+    "Move the interface-language selector into the script drawer and move the voice mode selector there on narrow screens.",
+    "Move New line, Danda and Copy into the document formatting tools, shorten model status labels, and keep Finish customer first in the header actions.",
+    "Give the keyboard-language label and selector stable horizontal sizing.",
+    "Use a bounded three-row mobile header and a two-row tablet header, with navigation and document offsets aligned to the header height.",
+    "Add browser assertions for header fit, mobile header containment, drawer selectors and editor-option label sizing."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep document and voice editing behavior on the existing controls.",
+      "reason": "Moving existing DOM nodes preserves current history, microphone, language and export listeners."
+    },
+    {
+      "decision": "Place the voice mode selector in the drawer only at narrow viewport widths.",
+      "reason": "This keeps the primary voice action visible while leaving WAV selection available without clipping the mobile header."
+    },
+    {
+      "decision": "Keep the local candidate separate from publication.",
+      "reason": "Owner Chrome review and the exact-main release gates remain outstanding."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Chromium sampled the local preview at 360, 390, 760, 761, 1024, 1120, 1280, 1360, 1440 and 1920 CSS pixels; the document had no horizontal page overflow and the header had no horizontal scroll range.",
+      "evidence": "Ubuntu 24.04 Docker, Playwright 1.65.2, local port 8091. At 360 and 390 the action row also remained inside the 140px header; at desktop widths the keyboard-language label measured about 49px rather than wrapping per character."
+    },
+    {
+      "status": "passed",
+      "claim": "Focused Chromium UI smoke passed keyboard-mode, toolbar, command, selection, counts, zoom, reset and responsive-header checks.",
+      "evidence": "Local Playwright smoke against the final preview at 360, 1280 and 1440 widths; no page errors."
+    },
+    {
+      "status": "passed",
+      "claim": "Focused dictation and static Node tests passed 13/13 after this screenshot correction; writing integrity remained unchanged.",
+      "evidence": "Ubuntu 24.04 Docker, Node 24.23.0: node --test apps/language-platform/infra/dictation/dictation.test.mjs apps/language-platform/infra/dictation/static.test.mjs; receipt d6591beb62aca750c484f3a859b7739412c5c6b5ec94aa1042ab957b3129e138."
+    },
+    {
+      "status": "pending",
+      "claim": "Owner visual review in Windows Chrome.",
+      "evidence": "Reload http://127.0.0.1:8091/#layout-tools or open the root URL; Docker preview is running."
+    }
+  ],
+  "risks": [
+    "The mobile header uses a horizontally scrollable actions row for the export buttons; Finish customer remains first and visible.",
+    "The textarea and its existing layout schema remain the document source."
+  ],
+  "rollback": "Revert this follow-up commit; the earlier studio-shell candidate remains committed locally.",
+  "next": [
+    {
+      "task": "Owner checks the corrected header and document options in Chrome.",
+      "status": "pending",
+      "owner": "Product owner",
+      "acceptance": "Confirm the header is not clipped, the keyboard-language label reads horizontally, and the desktop/mobile actions remain reachable."
+    },
+    {
+      "task": "Run exact candidate CI only after owner requests publication preparation.",
+      "status": "blocked",
+      "owner": "Engineering",
+      "acceptance": "Required exact-head checks pass; no push or deployment occurs without the separate owner direction."
+    }
+  ],
+  "publication": "Not pushed to GitHub and not deployed to Cloudflare."
+}

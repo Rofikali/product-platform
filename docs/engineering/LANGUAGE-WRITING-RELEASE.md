@@ -22,6 +22,10 @@
 | Speech preview only | Follow the [dictation guide](LANGUAGE-ASSAMESE-DICTATION.md). Keep model, microphone, runtime and speech cache separate. Recheck writing if editor files are shared. |
 | Another product only | Use that product’s procedure. Leave the writing Worker untouched. |
 
+### Kotha-Lipi speech edition boundary · 2026-12-30
+
+The narrow-screen studio and live-preview follow-up changes only the separate speech edition under apps/language-platform/infra/dictation/. A requested feature-branch push is not permission to merge or publish. Do not upload these assets to the existing writing Worker. Issue #88 is closed for its stated two-site release scope, which does not include this speech edition. Speech still needs its own approved origin and release path, exact-main checks, owner-approved environment, target confirmation and public byte readback before any future upload. See the [local dictation guide](LANGUAGE-ASSAMESE-DICTATION.md) and [handoff](handoff/kotha-lipi-mobile-preview-20261230.json).
+
 ### First production reference
 
 The owner reported completing rights, privacy and physical-device checks and approved **only this writing build**. The underlying private review record was not independently inspected. [Issue #88](https://github.com/Rofikali/product-platform/issues/88) covers broader release work. Its remaining checks and approvals still apply to their respective scopes.

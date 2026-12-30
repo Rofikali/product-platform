@@ -32,6 +32,10 @@ Check the [voice-first handoff](docs/engineering/handoff/language-voice-first-wo
 
 Review the separate speech edition at 1440x900 and 390x844 in Ubuntu Docker. Check all three dock tabs by mouse and Arrow/Home/End keys, verify navigation into the hidden Keyboard panel activates it, confirm the existing custom dictionary and full character palette still work after moving into the dock, and exercise New line, Danda, and history-synced Undo. Check Kotha-Lipi metadata, real navigation targets, document and script-dock fit, all 14 matra and 11 conjunct controls, insertion at the caret, undo, and the 24-bar locally sampled microphone display. Confirm it is hidden when capture is idle and that synthetic waveform evidence is not reported as Assamese recognition evidence. Keep the public writing package, its 18-file/15-path contract, and its receipt unchanged. Do not add ads or public routes through the design brief; leave the owner Chrome review and any publication as separate decisions.
 
+### Kotha-Lipi narrow-screen and preview acceptance · 2026-12-30
+
+Use the [mobile preview handoff](docs/engineering/handoff/kotha-lipi-mobile-preview-20261230.json). In Ubuntu Docker, run the focused dictation/static Node checks, then use installed Chromium for the Quick Tools → conjunct → Undo → Redo → close → English/Assamese modes → 320/360/390 px sequence. Wait for the rendered header and rail geometry before asserting viewport width. Check the mode selector remains in the narrow drawer. Insert a conjunct, undo and redo, and a literal string such as <img src=x>; verify the preview text and that it creates no child elements. Verify reset updates the preview and that Copy, TXT, DOCX and print still invoke existing handlers. Report this as UI acceptance only. Check for espeak-ng and SoX before considering the model-backed suite; do not install tools or claim speech accuracy without that separate path.
+
 ### Docker-to-Windows voice preview · 2026-12-28
 
 For Windows localhost access through Docker Desktop, bind the server to 0.0.0.0 inside the container and publish the host port only as 127.0.0.1:8091. Verify the response using the container network address as well as container loopback. Keep the preview script default bound to 127.0.0.1 for direct local use.
@@ -1080,3 +1084,12 @@ See docs/engineering/handoff/acc-82-synthetic-annual-pair.json and docs/architec
 ### ACC-83 · Printed page order · 19 December 2026
 
 Check the [annual example and print order](docs/architecture/ACCOUNTING-PLATFORM-RECOGNITION.md#check-the-order-of-printed-pages) and [handoff](docs/engineering/handoff/acc-83-physical-page-numbers.json). Require ACCOUNTING_PDF_NUMBERING_PASS on the selected revision. Count physical continuation pages and restart only for a new file. Keep source page references intact.
+
+
+### Kotha-Lipi studio controls - review 2026-12-29
+
+On desktop and mobile, check toolbar drag bounds, double-click re-dock, collapse and expand, and reset of the local toolbar preference on Finish customer. Check slash commands with arrow keys, Enter and Escape; phonetic and Assamese keyboard modes; live counts; zoom; and print. Speech output is available only through an installed local Assamese or Bengali voice. Keep limitations visible and confirm the public writing package and receipt remain unchanged.
+
+### Kotha-Lipi responsive shell correction - 2026-12-29
+
+Check the local speech preview at 360, 390, 760, 761, 1024, 1120, 1280, 1360, 1440 and 1920 CSS pixels. Assert no page overflow, no desktop/tablet header scroll range, the mobile action row stays within the header, the language label stays horizontal, and the narrow-screen voice-mode selector remains reachable in the drawer. See [handoff](docs/engineering/handoff/kotha-lipi-studio-responsive-layout-fix.json).
