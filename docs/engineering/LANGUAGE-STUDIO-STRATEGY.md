@@ -23,6 +23,8 @@ Remote main at review time was 23140114b7ea517862d9ec4ccdbb2667dc285876, a merge
 
 The public PR page showed no reviews and 4 of 6 checks passed. Visible failures were the Design Platform historical original-toolchain acceptance and the Assamese dictation browser acceptance step "Check WAV, fake microphone, static WASM parity and optional cache." Public check details did not expose the underlying logs during this review. Do not describe the merge as fully verified. Local tests do not clear those external failures.
 
+The later exact-head PR #294 logs corrected the Design diagnosis: its 32 !== 0 assertion is the strict dependency-audit threshold for combined moderate/high/critical findings, not a browser snapshot mismatch. Its 287 Design unit tests and static build passed before that audit gate. On PR head 69416e0, the dedicated dictation, Language, documentation, scope, shared-workspace and verify jobs pass; Design and all four IMGENGINE Free audit lanes fail. IMGENGINE reports 15 high and 17 moderate advisory records. PR #294 has no independent review and is not merge-eligible.
+
 The first writing Worker release remains writing v34 from 9915ec1, per the release guide. The voice edition has no approved production origin or upload path. Closed issue #88 has its recorded two-site scope and does not approve a separate voice origin.
 
 ### Workspace and toolchain
@@ -275,7 +277,7 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 ## Next actions
 
-1. Resolve failed PR #292 jobs on current main with exact logs; preserve merged source and report honestly.
+1. Keep the merged PR #292 source documented honestly, then clear PR #294's exact-head checks with the correct dependency-audit diagnosis and independent review.
 2. Use a reviewed follow-up with applicable exact-main checks. Keep voice publication separate.
 3. Review speech preview in Windows Chrome and complete accessibility/mobile tasks at http://127.0.0.1:8091/.
 4. Run consent-based user and Assamese language studies with synthetic content.

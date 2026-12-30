@@ -26,7 +26,7 @@
     "checks": "https://github.com/Rofikali/product-platform/pull/292/checks",
     "state": "Merged into main at 23140114b7ea517862d9ec4ccdbb2667dc285876.",
     "review": "Public PR page showed no reviews.",
-    "checks_summary": "Public PR page showed 4 of 6 checks passed. Visible failures: Design Platform historical original-toolchain acceptance and Assamese dictation browser acceptance. Underlying logs were unavailable during review.",
+    "checks_summary": "PR #292's public page showed 4 of 6 checks passed, with Design and Assamese dictation failures; logs were unavailable at that review. Later PR #294 exact-head logs establish that Design's 32 !== 0 is its strict dependency-audit threshold for combined moderate/high/critical findings (287/287 tests and static build passed first), not a browser snapshot mismatch. On PR #294 head 69416e0, dictation, Language product, documentation, scope, shared-workspace and verify pass; Design and all four IMGENGINE Free audit lanes fail, and no independent review is recorded.",
     "release_effect": "Source merge is not release verification or voice publication approval."
   },
   "research": {
@@ -127,7 +127,7 @@
   ],
   "next": [
     {
-      "task": "Resolve the failed Design historical-toolchain and Assamese dictation browser jobs on a reviewed current-main follow-up.",
+      "task": "Resolve the Design and IMGENGINE Free strict dependency-audit blockers and retain the passing Assamese dictation checks on a reviewed PR follow-up.",
       "owner": "Engineering",
       "acceptance": "Exact applicable checks pass without weakening assertions.",
       "status": "pending"

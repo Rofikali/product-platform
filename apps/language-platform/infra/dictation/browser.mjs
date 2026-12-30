@@ -60,6 +60,7 @@ try{
  const draft=()=>page.inputValue('#speech-draft');
  const upload=buffer=>page.setInputFiles('#speech-file',{name:'test.wav',mimeType:'audio/wav',buffer});
  const editor=page.locator('#editor');
+ const assertUndoSynchronized=async()=>assert.equal(await page.isEnabled('#voice-undo'),await page.isEnabled('#undo'));
  const confirmClick=async(selector,yes)=>{
   const answer=page.waitForEvent('dialog'),action=page.click(selector);
   const dialog=await answer;if(yes)await dialog.accept();else await dialog.dismiss();await action;
@@ -69,18 +70,18 @@ try{
  await page.locator('.kotha-studio-nav a[href="#templates"]').click();
  assert.equal(await page.locator('#templates').isVisible(),true);
  assert.equal(await page.locator('#voice-more-tools').evaluate(node=>node.open),true);
- await page.locator('.kotha-studio-nav a[href="#dictation"]').click();
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await page.click('#dock-tab-dictionary');assert.equal(await page.locator('#custom-lexicon').isVisible(),true);
  await page.click('#dock-tab-keyboard');assert.equal(await page.locator('#keyboard-heading').isVisible(),true);
  assert.ok(await page.locator('#keyboard button').count()>0);
- await page.locator('.kotha-studio-nav a[href="#keyboard-heading"]').click();
+ await page.getByRole('link',{name:'Open the full character palette',exact:true}).click();
  assert.equal(await page.locator('#dock-tab-keyboard').getAttribute('aria-selected'),'true');
  await page.click('#dock-tab-dictionary');
  await page.fill('#custom-lexicon','test=ক');await page.click('#apply-dictionary');
  assert.match(await page.textContent('#dictionary-status'),/1 custom entries active/);
  await page.click('#clear-dictionary');
  assert.match(await page.textContent('#dictionary-status'),/0 custom entries active/);
- await page.locator('.kotha-studio-nav a[href="#dictation"]').click();
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await phase('off');assert.equal(await page.inputValue('#interface-language'),'as');
  const currentStep=()=>page.locator('.voice-flow [aria-current=step]').getAttribute('data-voice-step');
  assert.equal(await currentStep(),'load');
@@ -88,24 +89,42 @@ try{
  assert.equal(await page.locator('#speech-type-link').isVisible(),true);
  assert.equal(await page.evaluate(()=>window.probe.calls),0);
  assert.ok(!access.has('/model_cpu_int8.onnx'));
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ const pageWidth=await page.evaluate(()=>({
+  innerWidth,scrollWidth:document.documentElement.scrollWidth,
+  overflow:[...document.querySelectorAll('body *')].filter(node=>{
+   const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+   return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.right>innerWidth+1;
+  }).slice(0,12).map(node=>{
+   const rect=node.getBoundingClientRect();
+   return {tag:node.tagName,id:node.id,className:typeof node.className==='string'?node.className.slice(0,80):'',left:Math.round(rect.left),right:Math.round(rect.right)};
+  })
+ }));
+ assert.ok(pageWidth.scrollWidth<=pageWidth.innerWidth,JSON.stringify(pageWidth));
  await page.selectOption('#interface-language','en');
+ await page.getByRole('button',{name:'Close studio drawer',exact:true}).click();
+ assert.equal(await page.locator('#script-dock').isVisible(),false);
  await editor.fill('Meeting ');
  await editor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
- await page.click('#voice-danda');assert.equal(await editor.inputValue(),'Meeting ।');
- assert.equal(await page.isEnabled('#voice-undo'),true);
- await page.click('#voice-undo');assert.equal(await editor.inputValue(),'Meeting ');
+ await page.click('#voice-danda');assert.equal(await editor.inputValue(),'Meeting \u0964');
+ await assertUndoSynchronized();assert.equal(await page.locator('#voice-undo').isVisible(),false);
+ await page.click('#undo');assert.equal(await editor.inputValue(),'Meeting ');
  await page.click('#voice-newline');assert.equal(await editor.inputValue(),'Meeting \n');
- await page.click('#voice-undo');assert.equal(await editor.inputValue(),'Meeting ');
+ await assertUndoSynchronized();await page.click('#undo');assert.equal(await editor.inputValue(),'Meeting ');
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await page.click('#dock-tab-keyboard');
  const paletteKey=await page.locator('#keyboard .keyboard button').first().textContent();
  await page.locator('#keyboard .keyboard button').first().click();
  assert.equal(await editor.inputValue(),'Meeting '+paletteKey);
- await page.click('#voice-undo');assert.equal(await editor.inputValue(),'Meeting ');
+ await assertUndoSynchronized();
+ await page.getByRole('button',{name:'Close studio drawer',exact:true}).click();
+ await page.click('#undo');assert.equal(await editor.inputValue(),'Meeting ');
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await page.click('#dock-tab-matras');
- await page.locator('#script-dock [data-script-insert="ক্ষ"]').click();
- assert.equal(await editor.inputValue(),'Meeting ক্ষ');
- assert.match(await page.textContent('#script-dock-status'),/Inserted ক্ষ/);
+ await page.locator('#script-dock [data-script-insert="\u0995\u09cd\u09b7"]').click();
+ assert.equal(await editor.inputValue(),'Meeting \u0995\u09cd\u09b7');
+ assert.match(await page.textContent('#script-dock-status'),/Inserted \u0995\u09cd\u09b7/);
+ await assertUndoSynchronized();
+ await page.getByRole('button',{name:'Close studio drawer',exact:true}).click();
  await page.click('#undo');assert.equal(await editor.inputValue(),'Meeting ');
  await click('load');await phase('ready');assert.equal(await currentStep(),'speak');
  assert.equal(await page.locator('#speech-type-link').isVisible(),true);
@@ -122,10 +141,13 @@ try{
  console.log('AS_REAL_WASM_WAV_PASS',JSON.stringify({fixture:'generated-espeak-as',...metrics}));
  await page.click('#voice-evaluation summary');await page.fill('#voice-reference',expected);
  const evaluated=await page.textContent('#voice-scores');assert.ok(evaluated.includes(metrics.word.errors+'/'+metrics.word.total));
- await page.fill('#speech-draft','নমস্কাৰ অসম');
+ await page.fill('#speech-draft','\u09a8\u09ae\u09b8\u09cd\u0995\u09be\u09f0 \u0985\u09b8\u09ae');
+ await page.getByRole('link',{name:'Voice & Model',exact:true}).click();
  await page.selectOption('#interface-language','as');
- assert.equal(await draft(),'নমস্কাৰ অসম');
+ assert.equal(await draft(),'\u09a8\u09ae\u09b8\u09cd\u0995\u09be\u09f0 \u0985\u09b8\u09ae');
  await page.selectOption('#interface-language','en');assert.equal(await page.textContent('#voice-scores'),evaluated);
+ await page.getByRole('button',{name:'Close studio drawer',exact:true}).click();
+ assert.equal(await page.locator('#script-dock').isVisible(),false);
  await editor.evaluate(el=>el.setSelectionRange(0,7));
  await confirmClick('#speech-insert',false);assert.equal(await editor.inputValue(),'Meeting ');
  await editor.evaluate(el=>el.setSelectionRange(8,8));

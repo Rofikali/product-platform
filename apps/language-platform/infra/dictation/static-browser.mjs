@@ -93,7 +93,8 @@ export async function checkStatic(browser,temp,wav,expected){
   await workspaceEditor.fill('Studio');
   await workspaceEditor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
   await page.locator('.studio-shortcuts a[href="#script-dock"]').click();
-  await page.locator('#script-dock [data-script-insert="ক্ষ"]').click();
+  await page.locator('#dock-tab-matras').click();
+  await page.getByRole('button',{name:'Insert conjunct '+String.fromCodePoint(0x0995,0x09cd,0x09b7),exact:true}).click();
   assert.equal(await workspaceEditor.inputValue(),'Studioক্ষ');
   assert.equal(await page.locator('#studio-preview-content').textContent(),'Studioক্ষ');
   await page.locator('#undo').click();
@@ -151,8 +152,9 @@ export async function checkStatic(browser,temp,wav,expected){
   await workspaceEditor.fill('Cursor preview');
   await workspaceEditor.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
   await page.locator('.studio-shortcuts a[href="#script-dock"]').click();
-  await page.locator('#script-dock [data-script-insert="???"]').click();
-  assert.equal(await page.locator('#studio-preview-content').textContent(),'Cursor preview???');
+  await page.locator('#dock-tab-matras').click();
+  await page.getByRole('button',{name:'Insert conjunct '+String.fromCodePoint(0x0995,0x09cd,0x09b7),exact:true}).click();
+  assert.equal(await page.locator('#studio-preview-content').textContent(),'Cursor preview'+String.fromCodePoint(0x0995,0x09cd,0x09b7));
   await page.locator('#drawer-close').click();
   await workspaceEditor.fill('selection text');
   await workspaceEditor.evaluate(el=>{el.focus();el.setSelectionRange(0,9);el.dispatchEvent(new Event('select',{bubbles:true}));});
@@ -163,7 +165,9 @@ export async function checkStatic(browser,temp,wav,expected){
   const selectionBox=await page.locator('#studio-selection-popover').boundingBox();
   assert.ok(selectionBox.x>=0&&selectionBox.x+selectionBox.width<=390);
   await workspaceEditor.fill('');
+  await page.locator('.studio-shortcuts a[href="#script-dock"]').click();
   await page.selectOption('#interface-language','en');
+  await page.locator('#drawer-close').click();
   await page.fill('#editor','Keep');
   await load();
   await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.includes('Could not load'));

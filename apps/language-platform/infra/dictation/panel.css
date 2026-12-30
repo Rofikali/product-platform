@@ -263,7 +263,7 @@ main>header>.interface-choice select{min-height:34px;padding:3px 7px;background:
 #dock-panel-dictionary .phrase-tools input,#dock-panel-dictionary .phrase-tools textarea{background:#0c1b19;color:#f4f8f6}
 .dock-tab-panel[hidden]{display:none!important}
 #dictation{max-width:1050px;margin:8px auto 10px;padding:12px 14px;border:1px solid #29413d;border-top:2px solid #0b6f68;border-radius:12px;background:#102321;box-shadow:none;color:#e6efeb}
-#dictation .voice-heading,#dictation .voice-flow,#dictation .voice-type-option{display:none}
+#dictation .voice-heading,#dictation .voice-flow{display:none}
 #dictation .voice-command-controls{display:none}
 #dictation .voice-quick-actions{display:none}
 #voice-status{min-height:0;margin:0;padding:7px 10px;border-radius:7px;background:#142c28;color:#d8eee5;font-size:.83rem}
@@ -608,6 +608,8 @@ main>details,main>fieldset,main>section:not(#dictation),main>footer{grid-column:
  .studio-preview-tabs{width:100%}
  .studio-preview-tabs button{flex:1 1 auto}
  #studio-preview-content{padding:15px}
+ .kotha-studio-grid .editor-options>.editor-option{display:grid;grid-template-columns:max-content minmax(0,1fr);flex:1 1 100%;width:100%;min-width:0}
+ .kotha-studio-grid .editor-options>.editor-option>select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media(prefers-color-scheme:light){body{color-scheme:dark}}
