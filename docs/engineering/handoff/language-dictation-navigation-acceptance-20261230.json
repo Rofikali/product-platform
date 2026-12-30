@@ -9,8 +9,8 @@
     "base_commit": "445aef7082376443064c85ac441da51caf549ab1",
     "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1."
   },
-  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion. The fourth PR #294 run logged scrollWidth 399 at a 360px viewport; the language select extended from x=195 to x=399 while the adjacent A4 preview/table were also listed as overflow candidates. This follow-up constrains the keyboard-language select within the editor-options grid cell at 430px and below without relaxing the width check. The fifth PR #294 run passed the width assertion after the narrow-screen select fix, then timed out clicking the Danda document control because the studio drawer remained open and intercepted the pointer. The sixth PR #294 dictation run passed navigation, link visibility and narrow-width checks, then timed out on #voice-undo: that duplicate is intentionally hidden after its quick-action row moved beside the editor, while its enabled state mirrors the visible #undo history control. The seventh PR #294 dictation run passed navigation, viewport, Danda/newline/keyboard/matra Undo and the real model-backed WAV journey through review, then timed out selecting #interface-language because the editor options are hidden while the mobile studio drawer is closed. The eighth PR #294 dictation run passed the review language change, insertion, synthetic and live fake-microphone journeys, handover/reset checks and the 24-utterance FLEURS set, then failed in static-browser.mjs because the reopened dock retained a different tab and the test did not select Matras before clicking the conjunct.",
-  "objective": "Make the model-backed dictation browser journey target its intended links, show the editor jump while idle, and keep editor options within a 360px viewport. Preserve the hidden quick-action Undo mirror while exercising the visible history control for each document insertion. Keep review-stage interface-language controls reachable by opening and closing the mobile drawer through its labelled UI. Make static browser interactions select the intended dock tab whenever the shared drawer is reopened.",
+  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion. The fourth PR #294 run logged scrollWidth 399 at a 360px viewport; the language select extended from x=195 to x=399 while the adjacent A4 preview/table were also listed as overflow candidates. This follow-up constrains the keyboard-language select within the editor-options grid cell at 430px and below without relaxing the width check. The fifth PR #294 run passed the width assertion after the narrow-screen select fix, then timed out clicking the Danda document control because the studio drawer remained open and intercepted the pointer. The sixth PR #294 dictation run passed navigation, link visibility and narrow-width checks, then timed out on #voice-undo: that duplicate is intentionally hidden after its quick-action row moved beside the editor, while its enabled state mirrors the visible #undo history control. The seventh PR #294 dictation run passed navigation, viewport, Danda/newline/keyboard/matra Undo and the real model-backed WAV journey through review, then timed out selecting #interface-language because the editor options are hidden while the mobile studio drawer is closed. The eighth PR #294 dictation run passed the review language change, insertion, synthetic and live fake-microphone journeys, handover/reset checks and the 24-utterance FLEURS set, then failed in static-browser.mjs because the reopened dock retained a different tab and the test did not select Matras before clicking the conjunct. The ninth PR #294 dictation run passed the same model-backed and shared Language checks, then failed the second static conjunct test: its checked-in selector and preview expectation were literal ???. The first static conjunct locator used the actual glyph.",
+  "objective": "Make the model-backed dictation browser journey target its intended links, show the editor jump while idle, and keep editor options within a 360px viewport. Preserve the hidden quick-action Undo mirror while exercising the visible history control for each document insertion. Keep review-stage interface-language controls reachable by opening and closing the mobile drawer through its labelled UI. Make static browser interactions select the intended dock tab whenever the shared drawer is reopened. Keep both static conjunct locator and preview assertion bound to the actual Assamese conjunct.",
   "changes": [
     "Target the Voice & Model link by exact accessible name because Home and Voice & Model share href=\"#dictation\".",
     "Target Open the full character palette by exact accessible name because that link belongs to More writing tools, not the studio rail.",
@@ -21,7 +21,8 @@
     "Close the studio drawer through its labelled user-facing control before the browser acceptance edits the underlying document.",
     "Assert the hidden voice Undo enabled state stays synchronized with the visible history Undo, use the visible control for Danda/newline/keyboard/matra undo, and open/close the studio drawer around keyboard and matra actions.",
     "Open the Voice & Model drawer before changing the review-stage interface-language select, then close it before document insertion and pointer-history actions.",
-    "In both static-browser conjunct journeys, explicitly select the Matras dock tab after opening the shared drawer and before clicking the conjunct."
+    "In both static-browser conjunct journeys, explicitly select the Matras dock tab after opening the shared drawer and before clicking the conjunct.",
+    "Use the exact accessible name Insert conjunct plus the conjunct code points in both static browser journeys; correct the second preview expectation from literal ??? to Cursor preview plus the same conjunct."
   ],
   "decisions": [
     {
@@ -63,6 +64,10 @@
     {
       "decision": "Select the Matras tab explicitly each time a static-browser journey reopens the dock before inserting a conjunct.",
       "reason": "The keyboard-operable shared dock can retain or restore another selected tab; an explicit tab action makes the acceptance exercise the intended visible Matras control rather than depending on prior state."
+    },
+    {
+      "decision": "Use the conjunct button accessible name generated from explicit Unicode code points and assert the exact inserted conjunct in the second static preview journey.",
+      "reason": "The previous second journey used literal question marks in both its data-script-insert selector and preview expectation, so it could never find the button and would not verify the real inserted character."
     }
   ],
   "verification": [
@@ -140,6 +145,16 @@
       "status": "pending",
       "claim": "The complete model-backed and static browser workflow passes on the new exact PR head.",
       "evidence": "The run on bf0876d passed the model-backed WAV, fake-microphone and FLEURS paths and failed in the reopened dock conjunct check because the test did not explicitly select Matras. The latest static-browser tab selection change needs an exact-head GitHub rerun."
+    },
+    {
+      "status": "passed",
+      "claim": "The exact local built speech-package static harness executes both conjunct insertions and reaches the corrected second preview assertion.",
+      "evidence": "Using the project checksum-verified model/runtime cache, local checkStatic built the 49-file, 211527353-byte speech package with 24 model parts and real Chromium. It passed the first static conjunct insertion/undo/redo path, the reopened-dock second insertion by accessible name and the corrected Cursor preview plus conjunct assertion. A temporary sentinel immediately after that assertion confirmed the run reached it; all temporary instrumentation was restored and the source diff is limited to the intended checked-in test fix."
+    },
+    {
+      "status": "pending",
+      "claim": "The full exact-head dictation workflow, including static model loading/cache checks, passes.",
+      "evidence": "The prior GitHub run on 1491aa7 stopped on the literal ??? second static locator. The local built static harness now passes through the corrected second preview assertion; a fresh exact-head GitHub run is still required."
     }
   ],
   "risks": [
@@ -181,6 +196,7 @@
     "pr_294_previous_failed_head": "6b463cefc2836abf1149226bd7cafd322dd58c19",
     "pr_294_sixth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52700402082/job/163098133062",
     "pr_294_seventh_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52702438896/job/163104848550",
-    "pr_294_eighth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52703094386/job/163106980048"
+    "pr_294_eighth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52703094386/job/163106980048",
+    "pr_294_ninth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52703955672/job/163109787780"
   }
 }
