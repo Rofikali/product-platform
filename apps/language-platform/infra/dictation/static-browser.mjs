@@ -165,7 +165,9 @@ export async function checkStatic(browser,temp,wav,expected){
   const selectionBox=await page.locator('#studio-selection-popover').boundingBox();
   assert.ok(selectionBox.x>=0&&selectionBox.x+selectionBox.width<=390);
   await workspaceEditor.fill('');
+  await page.locator('.studio-shortcuts a[href="#script-dock"]').click();
   await page.selectOption('#interface-language','en');
+  await page.locator('#drawer-close').click();
   await page.fill('#editor','Keep');
   await load();
   await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.includes('Could not load'));
