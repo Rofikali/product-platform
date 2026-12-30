@@ -9,8 +9,8 @@
     "base_commit": "445aef7082376443064c85ac441da51caf549ab1",
     "source_merge": "PR #293 merged by the repository owner at 445aef7082376443064c85ac441da51caf549ab1."
   },
-  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion. The fourth PR #294 run logged scrollWidth 399 at a 360px viewport; the language select extended from x=195 to x=399 while the adjacent A4 preview/table were also listed as overflow candidates. This follow-up constrains the keyboard-language select within the editor-options grid cell at 430px and below without relaxing the width check. The fifth PR #294 run passed the width assertion after the narrow-screen select fix, then timed out clicking the Danda document control because the studio drawer remained open and intercepted the pointer.",
-  "objective": "Make the model-backed dictation browser journey target its intended links, show the editor jump while idle, and keep editor options within a 360px viewport.",
+  "baseline": "PR #292 is merged at 23140114b7ea517862d9ec4ccdbb2667dc285876. Its Assamese dictation browser job failed first because href=\"#dictation\" matched both Home and Voice & Model. The first PR #294 run reached a stale character-palette locator in the wrong navigation landmark. The second run reached an existing CSS rule hiding the direct editor link even when speech phase was idle. The separate Design historical-toolchain job failed with 32 !== 0; IMGENGINE Free dependency audit jobs reported an unsupported/non-usable pnpm audit result. The third PR #294 run passed both navigation locators and idle editor-link visibility, then failed the exact 360px document-width assertion; a bounded text-free overflow diagnostic is added without relaxing that assertion. The fourth PR #294 run logged scrollWidth 399 at a 360px viewport; the language select extended from x=195 to x=399 while the adjacent A4 preview/table were also listed as overflow candidates. This follow-up constrains the keyboard-language select within the editor-options grid cell at 430px and below without relaxing the width check. The fifth PR #294 run passed the width assertion after the narrow-screen select fix, then timed out clicking the Danda document control because the studio drawer remained open and intercepted the pointer. The sixth PR #294 dictation run passed navigation, link visibility and narrow-width checks, then timed out on #voice-undo: that duplicate is intentionally hidden after its quick-action row moved beside the editor, while its enabled state mirrors the visible #undo history control.",
+  "objective": "Make the model-backed dictation browser journey target its intended links, show the editor jump while idle, and keep editor options within a 360px viewport. Preserve the hidden quick-action Undo mirror while exercising the visible history control for each document insertion.",
   "changes": [
     "Target the Voice & Model link by exact accessible name because Home and Voice & Model share href=\"#dictation\".",
     "Target Open the full character palette by exact accessible name because that link belongs to More writing tools, not the studio rail.",
@@ -18,7 +18,8 @@
     "Update root continuity instructions, product overview, engineering skill and next.md with the observed failure and accepted behavior.",
     "Include bounded tag/id/class and rectangle diagnostics if the exact narrow-screen document-width assertion fails; retain the original no-overflow requirement.",
     "Constrain the keyboard-language select to its editor-options grid cell at 430px and below; retain the exact viewport no-overflow assertion.",
-    "Close the studio drawer through its labelled user-facing control before the browser acceptance edits the underlying document."
+    "Close the studio drawer through its labelled user-facing control before the browser acceptance edits the underlying document.",
+    "Assert the hidden voice Undo enabled state stays synchronized with the visible history Undo, use the visible control for Danda/newline/keyboard/matra undo, and open/close the studio drawer around keyboard and matra actions."
   ],
   "decisions": [
     {
@@ -48,6 +49,10 @@
     {
       "decision": "Close the studio drawer before document pointer actions.",
       "reason": "On the narrow-screen layout the drawer overlays the document; the real close control is part of the intended user path and avoids forced clicks."
+    },
+    {
+      "decision": "Use the visible editor history Undo after each quick insertion and retain a state-sync assertion for the hidden voice Undo mirror.",
+      "reason": "The quick-action duplicate is intentionally hidden after the action row moved into the editor toolbar; clicking the visible history control matches the mobile UI and still verifies shared immutable history."
     }
   ],
   "verification": [
@@ -95,6 +100,16 @@
       "status": "pending",
       "claim": "The full browser run reports no narrow-screen overflow with the product link visible.",
       "evidence": "The prior GitHub Chrome run measured viewport 360px and document scrollWidth 399px, with the keyboard-language select at x=195..399. Current local Chromium measures document scrollWidth 320/360/390px at those viewport widths, with the language select right edges 289/329/359px after the constrained CSS rule. Exact GitHub Chrome rerun is pending."
+    },
+    {
+      "status": "passed",
+      "claim": "Focused local browser interaction and dictation tests pass for the updated history and drawer flow.",
+      "evidence": "Ubuntu Docker Chromium 1255 at 360x800 inserted Danda, newline, one keyboard character and one matra conjunct; after each insertion the hidden #voice-undo and visible #undo enabled states matched, and the visible history control undid the edit. Keyboard/matra actions were performed after opening the labelled drawer and undone after closing it. Focused Node dictation/static checks passed 13/13; browser.mjs syntax and git diff --check passed. No microphone, model or personal text was used."
+    },
+    {
+      "status": "pending",
+      "claim": "The updated full model-backed Assamese browser acceptance passes on the exact PR head.",
+      "evidence": "Local targeted Chromium interaction confirms the drawer and history controls, but does not replace the GitHub model-backed acceptance. The new browser acceptance change needs a fresh exact-head workflow run."
     }
   ],
   "risks": [
@@ -133,6 +148,7 @@
     "pr_294_third_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52698129453/job/163090739169",
     "pr_294_fourth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52698818178/job/163092975355",
     "pr_294_fifth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52699701101/job/163095845967",
-    "pr_294_current_head": "04d4b2c3a7ce153831187afc41d37eb45836d197"
+    "pr_294_previous_failed_head": "6b463cefc2836abf1149226bd7cafd322dd58c19",
+    "pr_294_sixth_dictation_run": "https://github.com/Rofikali/product-platform/actions/runs/52700402082/job/163098133062"
   }
 }
