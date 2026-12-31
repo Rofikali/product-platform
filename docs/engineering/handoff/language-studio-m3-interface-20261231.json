@@ -1,0 +1,109 @@
+{
+  "id": "language-studio-m3-interface-20261231",
+  "date": "2026-12-31",
+  "status": "in-progress",
+  "scope": "M3 candidate limited to isolated Kotha-Lipi voice edition: correct the low-contrast Roman transliteration surface and add a browser regression check. No writing package, model, route, Worker, or release change.",
+  "baseline": "GitHub main at 23adc1ed21b64fa0c0d0fa390fad988dc250049c; M3 source head tested in PR #302: 332a6817f9af63b782ac8065acd5289e829f83a4. This handoff update is documentation-only.",
+  "objective": "Correct the observed white-surface/near-white-text contrast defect while preserving responsive layout, editor history, and writing package boundaries.",
+  "changes": [
+    "Scoped the Roman transliteration section and its text fields to the Kotha-Lipi dark workspace palette in infra/dictation/panel.css.",
+    "Added light/dark color-scheme contrast assertions to infra/dictation/static-browser.mjs for the section text and Roman input.",
+    "Kept all source changes under apps/language-platform/infra/dictation; public writing registry, cache version, and shell assets are unchanged.",
+    "Completed the local model-backed workflow with the existing hash-pinned model/runtime, Node 24.23.0, generated synthetic Assamese audio, Chromium fake microphone, static packaging, and 24-part integrity/cache verification."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the transliteration section on the dark studio surface with explicit field colors.",
+      "reason": "Before this change the voice edition rendered near-white text on a white surface."
+    },
+    {
+      "decision": "Check contrast in light and dark OS color schemes.",
+      "reason": "The voice theme is dark while browser-native controls can respond to the host color scheme."
+    },
+    {
+      "decision": "Treat this as a candidate, not full accessibility acceptance.",
+      "reason": "Local browser evidence does not include screen-reader, physical-device, or independent accessibility review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Language writing and dictation unit set passed 107/107.",
+      "evidence": "Node 24.23.0 in the existing Ubuntu container from apps/language-platform; tests/*.test.js and infra/dictation/*.test.mjs."
+    },
+    {
+      "status": "passed",
+      "claim": "Focused Chrome UI smoke passed.",
+      "evidence": "Chrome for Testing 159.0.8154.6 via local loopback; 320/360/390 px with no document or header overflow and nav aligned to header; English/Assamese modes; conjunct insertion, Undo/Redo, text-only preview, dock keyboard tab, Copy, TXT, DOCX, print; no external request or page error."
+    },
+    {
+      "status": "passed",
+      "claim": "Targeted text contrast exceeds 4.5:1 in light and dark emulation.",
+      "evidence": "13.9448:1 for transliteration section text and 16.5236:1 for Roman input text in both schemes."
+    },
+    {
+      "status": "passed",
+      "claim": "Public writing package boundary remained unchanged.",
+      "evidence": "Static build reports 18 files, 192832 bytes, largest 52727, zero model parts; receipt d6591beb62aca750c484f3a859b7739412c5c6b5ec94aa1042ab957b3129e138; cache v39 and 15 shell paths."
+    },
+    {
+      "status": "passed",
+      "claim": "Exact PR #302 dictation/model-backed check passed.",
+      "evidence": "The exact PR #302 head 332a6817f9af63b782ac8065acd5289e829f83a4 has a successful dictation check. Its logs include model/WASM WAV and fake-microphone passes, the handover/reset pass, the static 49-file voice package and 24-part cache/integrity pass, and the fixed 24-clip FLEURS smoke."
+    },
+    {
+      "status": "not-run",
+      "claim": "Screen-reader, owner Windows Chrome, physical Android/iOS, held-out speaker, and full WCAG conformance assessment.",
+      "evidence": "These remain separate product acceptance tasks."
+    },
+    {
+      "status": "passed",
+      "claim": "M2 Nuxt successor proposal integrated to main as PR #301.",
+      "evidence": "GitHub reports merge commit 6bc64ca8fd5c6bc34e859b0cc14058550e87ee2c, with verify, documentation and shared-workspace checks passed; no review was recorded."
+    },
+    {
+      "status": "failed",
+      "claim": "M3 PR #302 is not fully green at the latest exact-head check observation.",
+      "evidence": "At exact head 332a6817f9af63b782ac8065acd5289e829f83a4, Language product, dictation, documentation, scope, shared-workspace and verify passed. The aggregate candidate, Design product lane and all four IMGENGINE Free product lanes failed. GitHub reports no independent review. Failures are cross-product workspace/audit gates and do not establish a defect in this voice-only edit."
+    },
+    {
+      "status": "passed",
+      "claim": "The exact PR #302 model-backed dictation workflow completed successfully.",
+      "evidence": "GitHub check run 52963927617 / job 163983257052 passed at head 332a6817f9af63b782ac8065acd5289e829f83a4. AS_FLEURS_TEST measured 24 utterances, 123 word edit errors / 431 reference words (28.5% WER), 248 character errors / 2791 reference characters (8.9% CER), 0 empty and 1 exact. This is a fixed smoke sample, not an accepted product quality threshold or user trial."
+    },
+    {
+      "status": "passed",
+      "claim": "Pinned local model-backed voice and static browser workflow completed.",
+      "evidence": "In the existing Ubuntu Docker container, Node 24.23.0 ran the existing browser.mjs flow with the hash-verified model_cpu_int8.onnx, id2token.json and ONNX Runtime Web. eSpeak NG 1.51 generated the synthetic Assamese WAV; SoX 14.4.2 prepared the fake-microphone file; Chrome for Testing 159.0.8154.6 ran the browser flow. Real WASM transcription, Chromium fake-microphone/AudioWorklet, permission denial/delay, review-before-insert, undo/redo and customer reset passed. Static output reported 49 files, 211528042 bytes, 24 model parts, receipt 157c219080793a979949c318f3557a478847f774e8786cf494b057b1fef94b93 and AS_STATIC_WASM_PASS. Synthetic fixture edit distance was 31 word errors / 11 reference words and 60 character errors / 52 reference characters; synthetic speech is not a human-quality measure. Temporary audio and Playwright files were removed."
+    }
+  ],
+  "risks": [
+    "Model-backed static and fake-microphone CI remains required before merge.",
+    "Contrast assertions cover the specified section and input, not all product colors or WCAG conformance.",
+    "Voice preview remains unpublished; origin and deployment are separately gated.",
+    "Nuxt successor documentation is a separate main-based PR #301 and does not authorize implementation.",
+    "PR #302 has failed cross-product Design and IMGENGINE Free historical-acceptance lanes and an aggregate candidate failure; the Language product job passed, but the overall PR is not green.",
+    "The FLEURS result is a fixed 24-clip smoke sample; it does not establish dialect, name, numerals, noise, device, correction-time or real-microphone quality."
+  ],
+  "rollback": "Revert the scoped panel.css and static-browser.mjs edits through review; no public writing cache or deployed asset changed.",
+  "next": [
+    {
+      "task": "Resolve the failed Design and four IMGENGINE Free historical-acceptance matrix lanes and aggregate candidate under governing product policy; obtain independent review.",
+      "status": "pending",
+      "owner": "Repository owner, affected product owners and independent reviewer",
+      "acceptance": "All applicable exact-head checks pass or are resolved under their governing policy; no failing lane is suppressed; independent review is recorded before merge."
+    },
+    {
+      "task": "Complete physical-device, screen-reader, and held-out-speech review separately.",
+      "status": "pending",
+      "owner": "Product, Assamese reviewers, and testers",
+      "acceptance": "Consent, device/browser details, explicit quality thresholds, and no personal text/audio in public records."
+    },
+    {
+      "task": "Continue M4 after the M3 candidate is reviewable.",
+      "status": "eligible",
+      "owner": "Product and engineering",
+      "acceptance": "Preserve one document source, history, reset, no autosave, and writing v39 contract."
+    }
+  ]
+}

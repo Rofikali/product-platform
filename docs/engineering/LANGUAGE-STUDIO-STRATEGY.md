@@ -1,7 +1,7 @@
-# Language Studio - Product strategy, M0 baseline, M1 specification and M2 architecture
+# Language Studio - M0 baseline, M1 strategy, M2 architecture and M3 interface
 
 As of 31 December 2026
-Milestones: M0 VERIFIED (rebaseline at e762aaa; refresh merged at f8d38c0); M1 VERIFIED as desk/spec with primary validation open (main PR #299 checks passed; review pending); M2 ARCHITECTURE VERIFIED for the existing static product (PR #298 prior head passed checks on its feature base; integration-checkpoint update needs fresh checks, review and main-base integration)
+Milestones: M0 baseline is on main through #296 (no review recorded); M1 specification is on main through #299 (three checks passed; no review recorded); M2 architecture baseline reached main through #298/#299; proposed Nuxt successor PR #301 merged to main at 6bc64ca8 (three checks passed; no review recorded); M3 interface source in PR #302 was tested at 332a681 (Language product and dictation checks pass; Design, four IMGENGINE Free lanes and aggregate candidate fail; review pending)
 Repository: Rofikali/product-platform
 Application identifier: language-platform
 
@@ -9,7 +9,7 @@ Application identifier: language-platform
 
 ## GitHub integration checkpoint - 31 December 2026
 
-PR #296 is merged to main at f8d38c0 with its three checks passing; GitHub records no review. PR #297 is marked merged into its old M0 feature branch, not main. Main-based PR #299 carries the M1 specification and its three exact checks pass; review is pending. PR #298 carries M2; its pre-checkpoint head passed three checks at the M1 branch base. This integration-checkpoint update requires fresh checks; review is pending. After #299 is integrated, retarget #298 to main and rerun its checks before any merge. See the [integration handoff](handoff/language-studio-pr-integration-20261231.json).
+PR #296 merged to main at f8d38c0 with three checks passed and no review recorded. PR #297 merged only into its old M0 feature branch. PR #298 then merged the M2 baseline into the M1 feature branch at fdad5a1, and PR #299 merged that combined M1/M2 baseline to main at f91e0ca9a9673d572635ddc048f21314eb32304a; #299 had three checks passed and no review recorded. Nuxt successor PR #301 merged to main at 6bc64ca8fd5c6bc34e859b0cc14058550e87ee2c with three checks passed and no review recorded. The main-based M3 source candidate in PR #302 was tested at 332a681; Language product, verify, shared-workspace, documentation, scope and dictation checks passed; the Design lane, four IMGENGINE Free lanes and aggregate candidate failed. The exact dictation workflow's fixed 24-clip FLEURS smoke recorded 123/431 word errors and 248/2791 character errors, without an approved quality threshold. GitHub records no review. See the [integration handoff](handoff/language-studio-pr-integration-20261231.json) for the earlier topology observation and the [M3 handoff](handoff/language-studio-m3-interface-20261231.json) for current work.
 
 ## Executive direction
 
@@ -454,10 +454,10 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 | M0 Discovery/baseline | VERIFIED - rebaselined at e762aaa | Source, static contract, tests, local Chromium lifecycle, current CI status and release boundary recorded; open evidence is explicit |
 | M1 Strategy/specification | VERIFIED as desk/spec; hypotheses and evidence gaps explicit | Current competitor claims linked; product scope, priorities, requirement criteria and formula scenarios recorded; primary user, speech-threshold and actual-cost evidence remains open |
 | M2 Architecture foundation | ARCHITECTURE VERIFIED; PR ACCEPTANCE PENDING | Requirement-to-module map, trust boundaries and migration gates documented; no app/dependency change; Nuxt scaffold deferred by active policy |
-| M3 Interface | VERIFICATION_PENDING | Kotha-Lipi source is in main through #294; that merge reports 7/13 checks passed. Current voice review, model-backed acceptance and device evidence remain pending |
+| M3 Interface | VERIFICATION_PENDING; BLOCKED BY CROSS-PRODUCT CI/REVIEW | PR #302 source head 332a681. Language product, dictation, documentation, scope, shared-workspace and verify pass; Design, four IMGENGINE Free lanes and aggregate candidate fail. Local model-backed workflow and static integrity pass. Fixed FLEURS smoke: 123/431 word errors, 248/2791 character errors; no accepted product quality threshold. Independent review, speaker, device and assistive-technology acceptance remain open |
 | M4 Writing Workspace | VERIFICATION_PENDING | Features/tests exist; language/browser/device acceptance remains |
 | M5 Dictionary/Document Studio | VERIFICATION_PENDING | Features exist; rights, wording, reader and print acceptance remain |
-| M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; dictation check passed in #294, while aggregate checks were incomplete; held-out speaker and human/device evidence remain absent |
+| M6 Voice Studio | VERIFICATION_PENDING | Exact PR #302 model-backed dictation and static package checks pass. The 24-clip FLEURS smoke measured 123/431 word errors and 248/2791 character errors; no accepted product threshold, consenting-speaker trial, real-microphone or device evidence exists |
 | M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity and synthetic Chromium update/eviction/offline reload pass; installed-profile and physical-device behavior remain |
 | M8 Quality/security | VERIFICATION_PENDING | 107 local tests and synthetic offline lifecycle pass; current main merge has incomplete CI; device/security evidence remains |
 | M9 MVP readiness | NOT_STARTED | Exact checks, review, user/device, rights/privacy/release evidence |
@@ -467,10 +467,10 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 ## Next actions
 
-1. PR #299 has its three main-based checks passed and still needs independent review. PR #296 is already merged without a recorded review; do not describe it as reviewed.
-2. After #299 is integrated, change #298's base to main and require fresh exact checks plus review before merge.
-3. Continue M3 against the existing Kotha-Lipi voice edition: verify the actual mobile and desktop journeys, model-backed browser path and writing/voice package separation before making a bounded UI change.
-4. Keep user-task, Assamese-speaker, assistive-technology, device, reader and physical-print studies visible as product acceptance work; do not label architecture evidence as user acceptance.
+1. PR #301 is merged to main with three checks passed and no review recorded. Keep Nuxt implementation deferred under active policy.
+2. PR #302 is main-based and its model-backed dictation check passed. Resolve the failed Design/IMGENGINE and aggregate checks under their exact owner policies and obtain independent review before any merge; do not suppress these lanes.
+3. Keep user, held-out Assamese speaker, screen-reader, physical-device, external-reader and physical-print studies open; local Chrome evidence does not close them.
+4. Continue M4 only after M3 has reviewable exact checks; preserve writing v39, 18 assets/15 cache paths and separate voice package.
 
 ## Evidence links
 
@@ -478,5 +478,6 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 - [Dictation and separate-origin guide](LANGUAGE-ASSAMESE-DICTATION.md)
 - [Writing release/recovery](LANGUAGE-WRITING-RELEASE.md)
 - [M2 architecture and proposed Nuxt successor](../architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md)  |  [M2 handoff](handoff/language-studio-m2-architecture-20261231.json)  |  [Nuxt successor proposal handoff](handoff/language-studio-nuxt-successor-proposal-20261231.json)
+- [M3 interface candidate handoff](handoff/language-studio-m3-interface-20261231.json)
 - [M1 specification](handoff/language-studio-m1-spec-20261231.json)  |  [M0 rebaseline](handoff/language-studio-m0-rebaseline-20261230.json)
 - [PR #292](https://github.com/Rofikali/product-platform/pull/292) and [checks](https://github.com/Rofikali/product-platform/pull/292/checks)

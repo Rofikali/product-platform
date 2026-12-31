@@ -283,6 +283,13 @@ main>header>.interface-choice select{min-height:34px;padding:3px 7px;background:
 .kotha-studio-grid label[for=editor]{display:block;margin:7px 0 4px;color:#3c4c46;font-size:.8rem}
 .kotha-studio-grid #editor{box-sizing:border-box;display:block;width:min(100%,calc(794px * var(--studio-zoom)));min-height:calc(1123px * var(--studio-zoom));margin:0 auto;padding:38px 40px;border:1px solid #e8ece9;border-radius:0;background:#fff;color:#161a19;font-family:"Noto Sans Bengali","Nirmala UI",sans-serif;font-size:calc(16px * var(--studio-zoom));line-height:1.8;box-shadow:0 4px 18px rgba(25,37,33,.09);resize:vertical}
 .kotha-studio-grid #editor:focus{outline:3px solid #126f66;outline-offset:2px}
+/* The transliteration section follows the paper editor in the voice edition.
+   Keep it on the studio surface, with explicit field colors in both OS themes. */
+.kotha-studio-grid~section[aria-labelledby=translit-heading]{background:#102321;border-color:#29413d;color:#e6efeb}
+.kotha-studio-grid~section[aria-labelledby=translit-heading] input:not([type=file]),
+.kotha-studio-grid~section[aria-labelledby=translit-heading] textarea,
+.kotha-studio-grid~section[aria-labelledby=translit-heading] select{background:#0c1b19;color:#f4f8f6;border-color:#47635b}
+.kotha-studio-grid~section[aria-labelledby=translit-heading] input[type=file]{background:#0c1b19;color:#f4f8f6;border-color:#47635b}
 .editor-format-tools{position:fixed;z-index:100;top:150px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(720px,calc(100vw - 90px));max-height:min(45vh,390px);overflow:auto;margin:0;padding:10px 12px;border:1px solid #cbd5d1;border-radius:13px;background:#fff;color:#1e293b;box-shadow:0 8px 28px rgba(0,0,0,.3);transition:box-shadow .15s ease}
 .editor-format-tools[data-docked=false]{transition:none}
 .editor-format-tools[data-collapsed=true]{width:auto;max-height:none;overflow:visible;padding:5px 7px}
