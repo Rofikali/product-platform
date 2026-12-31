@@ -1,6 +1,6 @@
 ### Language Studio M4 writing baseline - 2026-12-31
 
-See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json). Existing static writing unit tests passed 94/94 and a local synthetic Chrome 159 journey passed. Local Node was 24.22.3, not the pinned 24.23.0; the temporary browser script is not a committed check. Keep M4 verification pending.
+See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json). Existing static writing unit tests passed 94/94 and a local synthetic Chrome 159 journey passed. Local Node was 24.22.3, not the pinned 24.23.0; the expanded runner is temporary; tracked current-writing acceptance also passed locally. Keep M4 verification pending.
 
 ### Language Studio M3 interface candidate - 2026-12-31
 

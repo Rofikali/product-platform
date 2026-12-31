@@ -28,7 +28,7 @@
     {
       "status": "passed",
       "claim": "Synthetic local writing journey passed in Chrome.",
-      "evidence": "Google Chrome for Testing 159.0.8154.6 at loopback 8080 exercised language modes, live counts, undo/redo, find/replace, formatting preview, copy, TXT, DOCX ZIP signature, print dispatch, Clear cancellation/confirmation/history, grapheme deletion, explicit transliteration insertion, Finish customer, acknowledgement without save, zero local/session storage, no external requests, and no page errors."
+      "evidence": "Google Chrome for Testing 159.0.8154.6 at loopback 8080 exercised language modes, live counts, undo/redo, find/replace, formatting preview, copy, TXT, DOCX ZIP signature, print dispatch, Clear cancellation/confirmation/history, grapheme deletion, explicit transliteration insertion, Finish customer, acknowledgement without save, zero local/session storage, no external requests, and no page errors. The tracked checkLanguageWriting function in tests/product-acceptance/language-current.mjs was also invoked locally and emitted LANGUAGE_CURRENT_WRITING_PASS."
     },
     {
       "status": "pending",
@@ -39,10 +39,15 @@
       "status": "pending",
       "claim": "M4 acceptance is complete on all required tools and devices.",
       "evidence": "Pinned Node 24.23.0 CI, physical Windows/Android, Firefox/WebKit, screen-reader, assistive-technology, real keyboard, named office-reader, and physical print acceptance remain open."
+    },
+    {
+      "status": "passed",
+      "claim": "Tracked current-writing browser acceptance completed locally.",
+      "evidence": "checkLanguageWriting from tests/product-acceptance/language-current.mjs emitted LANGUAGE_CURRENT_WRITING_PASS in Chrome 159. The local runner was temporary; the check function is tracked and the full unified multi-engine workflow was not run locally."
     }
   ],
   "risks": [
-    "A local browser journey that is not committed cannot be reproduced by CI or future maintainers.",
+    "The expanded local browser journey is temporary; only the tracked current-writing acceptance function is reusable in the repository.",
     "The local Node runtime differs from the exact repository pin.",
     "Existing local browser checks do not establish user, assistive-technology, physical-device, office-reader, or printer acceptance.",
     "Nuxt successor policy, dependency review, and generated offline-shell parity remain unresolved.",
@@ -57,10 +62,10 @@
       "acceptance": "Current head has all applicable checks passed and a recorded independent review."
     },
     {
-      "task": "Make M4 browser acceptance reproducible and run under the pinned Node toolchain.",
+      "task": "Run the full tracked unified browser acceptance on the exact M4 PR head under pinned Node 24.23.0.",
       "status": "pending",
       "owner": "Language Platform engineering",
-      "acceptance": "Tracked browser journey is integrated with applicable CI and produces an exact-head result."
+      "acceptance": "Exact PR checks show the Language current-writing and multi-engine journeys passed on the intended commit."
     },
     {
       "task": "Proceed to M5 after M4 acceptance is established.",
