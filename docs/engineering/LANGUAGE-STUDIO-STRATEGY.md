@@ -1,7 +1,7 @@
-# Language Studio - Product strategy, M0 baseline and M1 specification
+# Language Studio - Product strategy, M0 baseline, M1 specification and M2 architecture
 
-As of 30 December 2026
-Milestones: M0 VERIFIED (rebaseline at e762aaa; open risks documented); M1 VERIFIED as desk/spec with primary validation open; M2 IN_PROGRESS
+As of 31 December 2026
+Milestones: M0 VERIFIED (rebaseline at e762aaa; open risks documented); M1 VERIFIED as desk/spec with primary validation open; M2 ARCHITECTURE VERIFIED for the existing static product (framework migration deferred; PR acceptance pending)
 Repository: Rofikali/product-platform
 Application identifier: language-platform
 
@@ -352,6 +352,8 @@ These are bounded current-state decisions. Revisit them only when evidence or an
 
 ### ADR-LS-02 - Keep the static writing architecture
 
+The requirement-to-component map, current boundaries and migration gates are in [the M2 architecture record](../architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md).
+
 - Context: The existing app is a plain static browser product with an exact asset/integrity contract; the requested Nuxt architecture would change it.
 - Options: Rewrite now; add a parallel Nuxt app; retain static modules and evaluate only a proven need.
 - Decision: Retain the static app and do not start a Nuxt migration.
@@ -447,11 +449,11 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 |---|---|---|
 | M0 Discovery/baseline | VERIFIED - rebaselined at e762aaa | Source, static contract, tests, local Chromium lifecycle, current CI status and release boundary recorded; open evidence is explicit |
 | M1 Strategy/specification | VERIFIED as desk/spec; hypotheses and evidence gaps explicit | Current competitor claims linked; product scope, priorities, requirement criteria and formula scenarios recorded; primary user, speech-threshold and actual-cost evidence remains open |
-| M2 Architecture foundation | IN_PROGRESS | Existing static architecture documented; Nuxt migration deferred |
-| M3 Interface | VERIFICATION_PENDING | Kotha-Lipi merged; #292 had no review and failed checks; Chrome review pending |
+| M2 Architecture foundation | ARCHITECTURE VERIFIED; PR ACCEPTANCE PENDING | Requirement-to-module map, trust boundaries and migration gates documented; no app/dependency change; Nuxt scaffold deferred by active policy |
+| M3 Interface | VERIFICATION_PENDING | Kotha-Lipi source is in main through #294; that merge reports 7/13 checks passed. Current voice review, model-backed acceptance and device evidence remain pending |
 | M4 Writing Workspace | VERIFICATION_PENDING | Features/tests exist; language/browser/device acceptance remains |
 | M5 Dictionary/Document Studio | VERIFICATION_PENDING | Features exist; rights, wording, reader and print acceptance remain |
-| M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; CI check failed; human/device evidence absent |
+| M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; dictation check passed in #294, while aggregate checks were incomplete; held-out speaker and human/device evidence remain absent |
 | M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity and synthetic Chromium update/eviction/offline reload pass; installed-profile and physical-device behavior remain |
 | M8 Quality/security | VERIFICATION_PENDING | 107 local tests and synthetic offline lifecycle pass; current main merge has incomplete CI; device/security evidence remains |
 | M9 MVP readiness | NOT_STARTED | Exact checks, review, user/device, rights/privacy/release evidence |
@@ -461,18 +463,16 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 ## Next actions
 
-1. Keep the merged PR #292 source documented honestly, then clear PR #294's exact-head checks with the correct dependency-audit diagnosis and independent review.
-2. Use a reviewed follow-up with applicable exact-main checks. Keep voice publication separate.
-3. Review speech preview in Windows Chrome and complete accessibility/mobile tasks at http://127.0.0.1:8091/.
-4. Run consent-based user and Assamese language studies with synthetic content.
-5. Check DOCX/PDF/print in real readers and on a printer.
-6. Collect actual costs and willingness-to-pay before completing financial scenarios.
-7. Keep writing v39 contract and voice boundary. Do not start Nuxt migration or change Worker settings from this plan.
+1. Complete the independent review and exact checks for the sequential M0, M1 and M2 documentation PRs before merging any of them.
+2. Continue M3 against the existing Kotha-Lipi voice edition: verify the actual mobile and desktop journeys, model-backed browser path and writing/voice package separation before making a bounded UI change.
+3. Keep user-task, Assamese-speaker, assistive-technology, device, reader and physical-print studies visible as product acceptance work; do not label architecture evidence as user acceptance.
+4. Reopen framework migration only if the M2 problem, successor-policy, parity, dependency, acceptance and release gates are met.
 
 ## Evidence links
 
 - [Language Platform roadmap](LANGUAGE-PLATFORM-ROADMAP.md)
 - [Dictation and separate-origin guide](LANGUAGE-ASSAMESE-DICTATION.md)
 - [Writing release/recovery](LANGUAGE-WRITING-RELEASE.md)
-- [M0/M1 structured handoff](handoff/language-studio-m0m1-20261230.json)  |  [M0 rebaseline](handoff/language-studio-m0-rebaseline-20261230.json)
+- [M2 architecture and migration foundation](../architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md)  |  [M2 handoff](handoff/language-studio-m2-architecture-20261231.json)
+- [M1 specification](handoff/language-studio-m1-spec-20261231.json)  |  [M0 rebaseline](handoff/language-studio-m0-rebaseline-20261230.json)
 - [PR #292](https://github.com/Rofikali/product-platform/pull/292) and [checks](https://github.com/Rofikali/product-platform/pull/292/checks)
