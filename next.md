@@ -1,10 +1,18 @@
+### Language Studio M7 PWA/offline acceptance - 2026-12-31
+
+Local Chromium 159 checks passed for the v39 opt-in offline shell, exact 15-path cached bytes, offline reload/reset, edit/export, failed install, integrity rejection, eviction handling and cache removal/recovery. No draft recovery, hosted update, device, screen-reader, physical-print or quantitative performance claim follows. See [handoff](docs/engineering/handoff/language-studio-m7-pwa-offline-acceptance-20261231.json).
+
+### Language Studio M5 dictionary/document acceptance - 2026-12-31
+
+Tracked guided-writing, phonetic-word and page-layout acceptance passed locally in Chromium, Firefox and WebKit under pinned Node 24.23.0 / Playwright 1.65.2 at 360x800; Chromium confirmed a two-page formatted PDF. Exact PR CI, independent review, Assamese user, office-reader, physical-print, device and assistive-technology acceptance remain open. See [handoff](docs/engineering/handoff/language-studio-m5-dictionary-document-acceptance-20261231.json).
+
 ### Language Studio M4 writing baseline - 2026-12-31
 
-Existing static writing baseline: 94/94 Language Platform unit tests passed on main 6bc64ca. A local synthetic Chrome 159 journey passed. The runtime was Node 24.22.3 rather than pinned 24.23.0; the expanded runner is temporary; the tracked current-writing acceptance also passed locally. M4 remains verification pending. The local branch docs/language-studio-m4-writing-20261231 includes evidence commit 677a504. Push still fails because the existing container has no Git credential helper or GitHub token, so no PR or checks exist yet. See [handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json).
+On main 23adc1e, 94/94 writing unit tests and tracked current-writing browser acceptance passed locally on Node 24.23.0 and Chrome for Testing 159 at 360x800. Exact unified CI, independent review, Windows/Android, assistive-technology, office-reader and physical-print acceptance remain open. See [handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json).
 
 ### Language Studio M3 interface candidate - 2026-12-31
 
-PR #302 is main-based and open at a73418d. The latest GitHub page showed checks rerunning and no review. At the previous head, Language and dictation passed; Design, four IMGENGINE lanes and aggregate candidate failed. Do not merge until current exact checks and independent review satisfy the gate. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
+PR #302 is open at 3edcd2fd0c40e66cd3b41ccd1af8c7209a769273 with no independent review. Documentation, verify, scope, shared-workspace, Language product and dictation checks pass. Candidate, Design product and all four IMGENGINE Free product lanes fail in the shared dependency audit. Do not merge or weaken audit thresholds. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 

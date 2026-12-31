@@ -454,11 +454,11 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 | M0 Discovery/baseline | VERIFIED - rebaselined at e762aaa | Source, static contract, tests, local Chromium lifecycle, current CI status and release boundary recorded; open evidence is explicit |
 | M1 Strategy/specification | VERIFIED as desk/spec; hypotheses and evidence gaps explicit | Current competitor claims linked; product scope, priorities, requirement criteria and formula scenarios recorded; primary user, speech-threshold and actual-cost evidence remains open |
 | M2 Architecture foundation | ARCHITECTURE VERIFIED; PR ACCEPTANCE PENDING | Requirement-to-module map, trust boundaries and migration gates documented; no app/dependency change; Nuxt scaffold deferred by active policy |
-| M3 Interface | VERIFICATION_PENDING | Kotha-Lipi source is in main through #294; that merge reports 7/13 checks passed. Current voice review, model-backed acceptance and device evidence remain pending |
-| M4 Writing Workspace | VERIFICATION_PENDING | Features/tests exist; language/browser/device acceptance remains |
-| M5 Dictionary/Document Studio | VERIFICATION_PENDING | Features exist; rights, wording, reader and print acceptance remain |
-| M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; dictation check passed in #294, while aggregate checks were incomplete; held-out speaker and human/device evidence remain absent |
-| M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity and synthetic Chromium update/eviction/offline reload pass; installed-profile and physical-device behavior remain |
+| M3 Interface | VERIFICATION_PENDING | PR #302 is open at 3edcd2f: Language and dictation plus documentation/verify/scope/shared-workspace pass; candidate, Design and four IMGENGINE Free lanes fail in the shared dependency audit; no independent review |
+| M4 Writing Workspace | VERIFICATION_PENDING | 94/94 pinned local unit tests and tracked Chrome current-writing journey pass on main 23adc1e; exact CI, review, device, assistive-tech, office-reader and print evidence remain |
+| M5 Dictionary/Document Studio | VERIFICATION_PENDING | Tracked guided-writing, word-builder and page-layout journeys pass locally in Chromium, Firefox and WebKit; exact CI, review, Assamese user, office-reader and physical-print acceptance remain |
+| M6 Voice Studio | VERIFICATION_PENDING | PR #302 exact-head dictation/model/static checks pass; held-out human-speaker quality, Windows/Android, handover and assistive-technology evidence remain open |
+| M7 PWA/offline/performance | VERIFICATION_PENDING | Current v39 integrity/HTTP and synthetic Chromium install, offline reload/edit/export, failed update, digest rejection, eviction and removal paths pass locally; installed-profile, hosted, device, screen-reader, print and quantitative performance evidence remain |
 | M8 Quality/security | VERIFICATION_PENDING | 107 local tests and synthetic offline lifecycle pass; current main merge has incomplete CI; device/security evidence remains |
 | M9 MVP readiness | NOT_STARTED | Exact checks, review, user/device, rights/privacy/release evidence |
 | M10 Version 1.0 | NOT_STARTED | Evidence-backed additions only |
@@ -467,10 +467,11 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 ## Next actions
 
-1. PR #299 has its three main-based checks passed and still needs independent review. PR #296 is already merged without a recorded review; do not describe it as reviewed.
-2. After #299 is integrated, change #298's base to main and require fresh exact checks plus review before merge.
-3. Continue M3 against the existing Kotha-Lipi voice edition: verify the actual mobile and desktop journeys, model-backed browser path and writing/voice package separation before making a bounded UI change.
-4. Keep user-task, Assamese-speaker, assistive-technology, device, reader and physical-print studies visible as product acceptance work; do not label architecture evidence as user acceptance.
+1. Resolve PR #302 exact-head shared dependency-audit failures in the affected product scopes and obtain independent review. Keep all audit thresholds intact.
+2. Complete exact PR checks and independent review for the M4/M5/M7 local acceptance evidence; keep these milestones pending until remaining field and reader evidence is collected.
+3. Continue M6 with the isolated on-device Assamese model, a reviewed held-out human-speaker set and Windows/Android device evidence. Synthetic speech remains a pipeline smoke only.
+4. Observe M7 through an installed-profile restart and upgrade; collect screen-reader, physical-print and quantitative performance evidence.
+5. Keep user-task, assistive-technology, device, office-reader, physical-print, rights/privacy and actual-cost evidence visible; do not turn architecture or local browser evidence into product acceptance.
 
 ## Evidence links
 
