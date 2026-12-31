@@ -45,7 +45,8 @@
     "A local browser journey that is not committed cannot be reproduced by CI or future maintainers.",
     "The local Node runtime differs from the exact repository pin.",
     "Existing local browser checks do not establish user, assistive-technology, physical-device, office-reader, or printer acceptance.",
-    "Nuxt successor policy, dependency review, and generated offline-shell parity remain unresolved."
+    "Nuxt successor policy, dependency review, and generated offline-shell parity remain unresolved.",
+    "GitHub write authentication is unavailable inside the existing Docker container; branch push and PR creation could not proceed."
   ],
   "rollback": "Revert this handoff and its root-document status links. No app source, public package, lockfile, Worker, or user data changed.",
   "next": [
@@ -66,6 +67,12 @@
       "status": "blocked",
       "owner": "Product and repository maintainers",
       "acceptance": "M4 acceptance covers writing, Unicode, undo/redo, selection, exports, explicit acknowledgement and reset without data loss."
+    },
+    {
+      "task": "Push the local M4 branch and create its review PR after authenticated Git access is available inside the existing container.",
+      "status": "blocked",
+      "owner": "Repository operator",
+      "acceptance": "The branch is pushed, exact PR checks run, and independent review is recorded before any merge."
     }
   ]
 }
