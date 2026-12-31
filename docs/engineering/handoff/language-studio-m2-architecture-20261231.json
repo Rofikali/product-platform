@@ -1,0 +1,89 @@
+{
+  "id": "language-studio-m2-architecture-20261231",
+  "date": "2026-12-31",
+  "status": "verified",
+  "scope": "Architecture and migration foundation for the existing Language Studio static writing edition and separate local speech edition; no app, dependency, Worker, release, or deployment change.",
+  "baseline": "M1 branch commit c3ff83acd4bf6db8b5b11adb5c7757b49027172e, based on M0 PR #296; product source baseline is main e762aaa82ad91d985cb2288a48ec91a399da0b35.",
+  "objective": "Map M1 requirements to current implementation and evidence, document architecture and trust boundaries, and define observable gates for any future migration.",
+  "changes": [
+    "Added docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md with a current system diagram, requirement-to-component map, data boundaries, build/test/release topology, migration feasibility and migration gates.",
+    "Recorded the static writing architecture and separate speech edition as the selected baseline; deferred a Nuxt scaffold under active workspace policy.",
+    "Updated the strategy, roadmap, README, AGENTS.md, skills.md and next.md with M2 status and continuation notes."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the current static writing edition and isolated local speech edition.",
+      "reason": "Current source, package contract, offline behavior and release controls are already implemented; no measured problem or reviewed successor policy justifies a framework migration.",
+      "evidence": "The writing registry contains 18 public files, 15 shell paths and cache v39; the local writing package and existing tests pass."
+    },
+    {
+      "decision": "Do not create a parallel Nuxt app as an M2 artifact.",
+      "reason": "A second source of truth would duplicate feature, test and release paths before a concrete parity need exists.",
+      "evidence": "Active root workspace policy defers Nuxt until a concrete parity case and reviewed successor policy."
+    },
+    {
+      "decision": "Treat M2 architecture completion separately from product acceptance.",
+      "reason": "Architecture mapping does not supply user, speaker, device, assistive-technology, print or release evidence.",
+      "evidence": "The M2 record keeps those acceptance items explicitly open."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Language writing and dictation test set passed 107/107.",
+      "evidence": "Node 24.23.0 ran from apps/language-platform in the existing Ubuntu container: tests/*.test.js plus infra/dictation/dictation.test.mjs and static.test.mjs."
+    },
+    {
+      "status": "passed",
+      "claim": "Writing shell integrity, HTTP policy smoke and writing-closure checks passed.",
+      "evidence": "Ran infra/shell-integrity.mjs and infra/http-smoke.mjs from the app directory and scripts/verify-language-writing-closure.mjs from the M2 worktree root."
+    },
+    {
+      "status": "passed",
+      "claim": "The existing static writing build produced the expected review package.",
+      "evidence": "infra/dictation/build-static.mjs writing produced 18 files, 192832 total bytes, 52727 largest file, zero model parts, receipt d6591beb62aca750c484f3a859b7739412c5c6b5ec94aa1042ab957b3129e138. Output stayed under /tmp."
+    },
+    {
+      "status": "passed",
+      "claim": "Architecture map matches the current source boundaries and existing workspace declarations.",
+      "evidence": "Inspected app package metadata, public module imports, the 18-entry static registry, dictation source/build boundary and root product workflows; no source or manifest was changed."
+    },
+    {
+      "status": "pending",
+      "claim": "M2 exact PR checks and independent review.",
+      "evidence": "Not yet available at the documentation candidate commit."
+    },
+    {
+      "status": "not-run",
+      "claim": "User, held-out-speaker, screen-reader, physical-device, external-reader and physical-print acceptance.",
+      "evidence": "Out of scope for this architecture-only candidate; see M1 requirements and existing product runbooks."
+    }
+  ],
+  "risks": [
+    "No concrete need currently justifies Nuxt; reopening without measured parity need would add dependencies and a second release architecture.",
+    "The public writing contract is exact and sensitive to source changes; any public asset change requires a higher offline generation and regenerated integrity.",
+    "Speech model rights, held-out-speaker quality, real microphone/device behavior and voice-origin publication remain separate open gates.",
+    "PR #296 and PR #297 checks passed at observation but each still requires independent review; PR #298 acceptance is pending."
+  ],
+  "rollback": "Revert this documentation-only candidate as a unit. Product source, dependency graph, cache generation, Worker configuration and deployed state are unchanged.",
+  "next": [
+    {
+      "task": "Complete exact checks and independent review for PRs #296, #297 and this dependent M2 PR in order before merging.",
+      "status": "pending",
+      "owner": "Repository owner and independent reviewer",
+      "acceptance": "Each exact head has applicable checks passed and review; no release or publication is inferred."
+    },
+    {
+      "task": "Proceed to M3 using the existing Kotha-Lipi voice edition and current browser acceptance.",
+      "status": "eligible",
+      "owner": "Product and engineering",
+      "acceptance": "Verify named desktop/mobile journeys and the model-backed browser path, keep changes voice-edition-only where applicable, and preserve the public writing inventory."
+    },
+    {
+      "task": "Reopen framework migration only after a measured problem and reviewed successor policy.",
+      "status": "blocked",
+      "owner": "Product and repository governance",
+      "acceptance": "Meet every problem, policy, parity, dependency, acceptance and release gate in the M2 architecture record."
+    }
+  ]
+}

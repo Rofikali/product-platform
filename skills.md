@@ -1,3 +1,7 @@
+### Language Studio M2 architecture foundation - 2026-12-31
+
+Use [the M2 architecture map](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json). Retain the static writing app and separate local speech edition. Nuxt is deferred by active policy; do not add a parallel app or dependencies. M2 maps requirements, boundaries and migration gates; exact PR checks/review and field acceptance remain pending.
+
 ### Language Studio M1 specification - 2026-12-31
 
 M1 defines product vision and brand architecture, current public competitor evidence, labelled user/problem hypotheses, P0/P1/deferred scope, twelve acceptance-testable requirements, and formula-only financial scenarios. The public writing MVP and unpublished Kotha-Lipi candidate remain separate. Primary user tasks, speech quality thresholds/corpus and actual costs remain open; do not present hypotheses as validated demand.
