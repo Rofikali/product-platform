@@ -1,6 +1,6 @@
 ### Language Studio M2 architecture foundation - 2026-12-31
 
-M2 records the existing static writing architecture, separate speech boundary, requirement-to-module map and migration gates. The Nuxt scaffold is deferred under active workspace policy; no app or dependency change was made. Continue with M3 in the existing Kotha-Lipi edition after checking the M2 handoff. Exact review and product/device evidence remain open. See [architecture](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json).
+M2 records the existing static writing architecture, separate speech boundary, requirement-to-module map and migration gates. The Nuxt scaffold is deferred under active workspace policy; no app or dependency change was made. M1 PR #299 has three main-based checks passed and needs independent review. M2 PR #298's previous head passed three checks against its M1 feature base; this follow-up needs fresh checks. Retarget it to main after #299 integrates, then rerun checks and review. Continue with M3 in the existing Kotha-Lipi edition after checking the M2 handoff. Product/device evidence remains open. See [architecture](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json).
 
 ### Language Studio M1 specification - 2026-12-31
 
@@ -8,7 +8,7 @@ M1 defines product vision and brand architecture, current public competitor evid
 
 ### Language Studio M0 rebaseline  |  2026-12-30
 
-M0 is documented as complete against current main e762aaa with open external/field evidence visible. In the existing Ubuntu container, 107/107 writing and dictation tests and the synthetic Chromium PWA lifecycle passed. PR #294 merged with 7/13 checks passed; Design and four IMGENGINE Free audit lanes failed. Do not describe the merge as green CI. See [M0 report](docs/engineering/LANGUAGE-STUDIO-STRATEGY.md#m0-rebaseline-current-main-e762aaa-30-december-2026) and [evidence](docs/engineering/handoff/language-studio-m0-rebaseline-20261230.json). M1 is next; user tasks, speech quality, physical devices, accessibility, print, rights and financial inputs remain open.
+M0 is documented as complete against current main e762aaa with open external/field evidence visible. In the existing Ubuntu container, 107/107 writing and dictation tests and the synthetic Chromium PWA lifecycle passed. PR #294 merged with 7/13 checks passed; Design and four IMGENGINE Free audit lanes failed. Do not describe the merge as green CI. See [M0 report](docs/engineering/LANGUAGE-STUDIO-STRATEGY.md#m0-rebaseline-current-main-e762aaa-30-december-2026) and [evidence](docs/engineering/handoff/language-studio-m0-rebaseline-20261230.json). M1 is specified; main-based PR #299 is check-green and review-pending. PR #297 merged into its M0 feature branch, not main. User tasks, speech quality, physical devices, accessibility, print, rights and financial inputs remain open.
 
 # Product Platform task registry
 

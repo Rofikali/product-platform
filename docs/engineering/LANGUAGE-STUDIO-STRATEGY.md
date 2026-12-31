@@ -1,11 +1,15 @@
 # Language Studio - Product strategy, M0 baseline, M1 specification and M2 architecture
 
 As of 31 December 2026
-Milestones: M0 VERIFIED (rebaseline at e762aaa; open risks documented); M1 VERIFIED as desk/spec with primary validation open; M2 ARCHITECTURE VERIFIED for the existing static product (framework migration deferred; PR acceptance pending)
+Milestones: M0 VERIFIED (rebaseline at e762aaa; refresh merged at f8d38c0); M1 VERIFIED as desk/spec with primary validation open (main PR #299 checks passed; review pending); M2 ARCHITECTURE VERIFIED for the existing static product (PR #298 prior head passed checks on its feature base; integration-checkpoint update needs fresh checks, review and main-base integration)
 Repository: Rofikali/product-platform
 Application identifier: language-platform
 
 "Language Studio" is the requested working product brand, not trademark or domain clearance. Keep repository, package, app path, Worker and release identity as product-platform/language-platform unless separately approved. This plan is not release authority.
+
+## GitHub integration checkpoint - 31 December 2026
+
+PR #296 is merged to main at f8d38c0 with its three checks passing; GitHub records no review. PR #297 is marked merged into its old M0 feature branch, not main. Main-based PR #299 carries the M1 specification and its three exact checks pass; review is pending. PR #298 carries M2; its pre-checkpoint head passed three checks at the M1 branch base. This integration-checkpoint update requires fresh checks; review is pending. After #299 is integrated, retarget #298 to main and rerun its checks before any merge. See the [integration handoff](handoff/language-studio-pr-integration-20261231.json).
 
 ## Executive direction
 
@@ -463,10 +467,10 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 ## Next actions
 
-1. Complete the independent review and exact checks for the sequential M0, M1 and M2 documentation PRs before merging any of them.
-2. Continue M3 against the existing Kotha-Lipi voice edition: verify the actual mobile and desktop journeys, model-backed browser path and writing/voice package separation before making a bounded UI change.
-3. Keep user-task, Assamese-speaker, assistive-technology, device, reader and physical-print studies visible as product acceptance work; do not label architecture evidence as user acceptance.
-4. Reopen framework migration only if the M2 problem, successor-policy, parity, dependency, acceptance and release gates are met.
+1. PR #299 has its three main-based checks passed and still needs independent review. PR #296 is already merged without a recorded review; do not describe it as reviewed.
+2. After #299 is integrated, change #298's base to main and require fresh exact checks plus review before merge.
+3. Continue M3 against the existing Kotha-Lipi voice edition: verify the actual mobile and desktop journeys, model-backed browser path and writing/voice package separation before making a bounded UI change.
+4. Keep user-task, Assamese-speaker, assistive-technology, device, reader and physical-print studies visible as product acceptance work; do not label architecture evidence as user acceptance.
 
 ## Evidence links
 

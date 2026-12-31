@@ -1,0 +1,78 @@
+{
+  "id": "language-studio-pr-integration-20261231",
+  "date": "2026-12-31",
+  "status": "in-progress",
+  "scope": "Verify the GitHub integration destination of sequential Language Studio M0-M2 documentation PRs and correct the M1 main target.",
+  "baseline": "GitHub main f8d38c0bd41ae5bf85bb2c5495b0dd2cdc4220bd after PR #296; M1 source head c3ff83acd4bf6db8b5b11adb5c7757b49027172e; M2 source head 2490ae32ab622e4c5ce93b3179f3e972bc3cdd0a.",
+  "objective": "Ensure the M1 specification is explicitly reviewed against main and prevent M2 from being merged only into an obsolete feature branch.",
+  "changes": [
+    "Queried GitHub PR bases, merge SHAs, exact-head checks and review counts for PRs #296, #297 and #298.",
+    "Confirmed PR #296 merged to main at f8d38c0 with three checks passing and no review recorded.",
+    "Confirmed PR #297 is marked merged into the old M0 feature branch, not main; its three checks had passed at the original head.",
+    "Created PR #299 from the existing M1 specification branch to main; its three exact main-based checks passed.",
+    "Kept PR #298 based on the M1 branch pending M1 integration; recorded that it must be retargeted to main after PR #299 integrates."
+  ],
+  "decisions": [
+    {
+      "decision": "Use PR #299 as the main-based M1 review target.",
+      "reason": "PR #297 was merged into a feature branch after PR #296 had merged to main, so its M1 content did not enter main."
+    },
+    {
+      "decision": "Do not merge PR #298 into its feature-branch base.",
+      "reason": "That would repeat the same topology error; retarget to main after the M1 main PR is integrated and rerun exact checks."
+    },
+    {
+      "decision": "Keep all merge status separate from review status.",
+      "reason": "GitHub records no reviews on #296, #297, #298 or #299 at this observation; project policy still requires independent review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "PR #296 exact checks succeeded.",
+      "evidence": "GitHub API reported verify, documentation and shared-workspace completed successfully at head 606bf3a8a1f1d5456eda740ae214a7c0a971fdda; PR merged to main at f8d38c0."
+    },
+    {
+      "status": "passed",
+      "claim": "PR #299 exact main-based checks succeeded.",
+      "evidence": "GitHub API reported documentation, shared-workspace and verify completed successfully at M1 head c3ff83acd4bf6db8b5b11adb5c7757b49027172e."
+    },
+    {
+      "status": "passed",
+      "claim": "PR #298 exact feature-base checks succeeded.",
+      "evidence": "GitHub API reported verify, shared-workspace and documentation completed successfully at M2 head 2490ae32ab622e4c5ce93b3179f3e972bc3cdd0a; current base is docs/language-studio-m1-spec-20261231, not main."
+    },
+    {
+      "status": "pending",
+      "claim": "Independent reviews for the open main-based M1 and M2 PRs.",
+      "evidence": "GitHub review API reported zero reviews for PR #299 and PR #298."
+    }
+  ],
+  "risks": [
+    "PR #296 is already merged without a recorded independent review; its status must not be described as reviewed.",
+    "PR #297 is closed as merged but its base was the old M0 branch; do not treat it as M1 integration into main.",
+    "M2 has not yet been rechecked against main as a base and has no independent review.",
+    "No release, Worker change or publication is authorized by these documentation PRs."
+  ],
+  "rollback": "No source was changed by this integration checkpoint. Revert the documentation commits through reviewed PRs if required; do not rewrite imported history or force-push.",
+  "next": [
+    {
+      "task": "Obtain independent review and integrate PR #299 to main only after repository-required review is present.",
+      "status": "pending",
+      "owner": "Repository owner and independent reviewer",
+      "acceptance": "PR #299 review recorded and applicable exact checks remain green at merge."
+    },
+    {
+      "task": "Retarget PR #298 to main after PR #299 integrates, then rerun checks and obtain independent review.",
+      "status": "blocked",
+      "owner": "Repository owner and engineering",
+      "acceptance": "PR #298 base is main, its exact checks pass, review is recorded, and the diff contains only M2 changes."
+    },
+    {
+      "task": "Continue M3 in the existing Kotha-Lipi edition without conflating product acceptance with documentation PR status.",
+      "status": "eligible",
+      "owner": "Product and engineering",
+      "acceptance": "Use current voice-specific instructions and preserve the public writing 18-file/15-path contract."
+    }
+  ]
+}
