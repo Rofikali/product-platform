@@ -1,11 +1,15 @@
-# Language Studio - Product strategy and M0 baseline
+# Language Studio - Product strategy, M0 baseline, M1 specification and M2 architecture
 
-As of 30 December 2026
-Milestones: M0 VERIFIED (rebaseline at e762aaa; open risks documented); M1 VERIFICATION_PENDING; M2 IN_PROGRESS
+As of 31 December 2026
+Milestones: M0 VERIFIED (rebaseline at e762aaa; refresh merged at f8d38c0); M1 VERIFIED as desk/spec with primary validation open (main PR #299 checks passed; review pending); M2 ARCHITECTURE VERIFIED for the existing static product (PR #298 prior head passed checks on its feature base; integration-checkpoint update needs fresh checks, review and main-base integration)
 Repository: Rofikali/product-platform
 Application identifier: language-platform
 
 "Language Studio" is the requested working product brand, not trademark or domain clearance. Keep repository, package, app path, Worker and release identity as product-platform/language-platform unless separately approved. This plan is not release authority.
+
+## GitHub integration checkpoint - 31 December 2026
+
+PR #296 is merged to main at f8d38c0 with its three checks passing; GitHub records no review. PR #297 is marked merged into its old M0 feature branch, not main. Main-based PR #299 carries the M1 specification and its three exact checks pass; review is pending. PR #298 carries M2; its pre-checkpoint head passed three checks at the M1 branch base. This integration-checkpoint update requires fresh checks; review is pending. After #299 is integrated, retarget #298 to main and rerun its checks before any merge. See the [integration handoff](handoff/language-studio-pr-integration-20261231.json).
 
 ## Executive direction
 
@@ -171,10 +175,10 @@ These are vendor descriptions, not independent hands-on tests.
 | [Google Docs](https://www.about.google/intl/en/docs/about/) and [offline help](https://support.google.com/docs/answer/6388102?hl=en) | Personal option shown as free. Offline setup needs Chrome/Edge, non-private browsing, extension and prior setup/file selection | Full editor/collaboration, different cloud workflow |
 | [Docs voice typing](https://support.google.com/docs/answer/4492226?hl=en-GB) | Published language list reviewed did not include Assamese; page says browser controls speech processing | List absence is date-bound; not on-device privacy evidence |
 | [Word for the web](https://www.microsoft.com/en-us/microsoft-365/word) and [save help](https://support.microsoft.com/en-gb/word/save-a-copy-of-a-word-for-the-web-doc-in-the-cloud) | Microsoft describes free web use and OneDrive saving | Broad editor/collaboration with cloud storage |
-| [Bhasini Assamese typing](https://bhasini.com/assamese-typing/) | Advertises phonetic/InScript input, Word/text/web export and on-device typing | Direct competitor; privacy statement not independently checked |
+| [Bhasini Assamese typing](https://bhasini.com/assamese-typing/) | Advertises phonetic/InScript input and Word/text/web export | Direct competitor; browser/privacy behavior not independently verified |
 | [LanguageTyping](https://www.languagetyping.com/assamese) and [Lipikaar](https://www.lipikaar.com/online-editor/assamese-typing/) | Describe browser phonetic or rule-based Assamese typing | Direct typing comparisons; not independently tested |
 
-The ecosystem already has Assamese input tools. "First" or "only Assamese typing app" is unsupported. Bhasini also claims on-device processing, so local processing alone is not a unique claim. A document-focused workflow is plausible but needs same-task tests.
+The ecosystem already has Assamese input tools. "First" or "only Assamese typing app" is unsupported. Bhasini.com currently advertises browser operation and voice typing; its page does not establish offline behavior or an independent privacy audit. Local processing is not a proven differentiator. A document-focused workflow remains a hypothesis for same-task testing.
 
 No user interviews, competitor parity benchmark, market-size source, adoption data or willingness-to-pay evidence was collected. Do not estimate TAM, market share, conversion or revenue. Vendor claims and language lists can change.
 
@@ -187,6 +191,107 @@ Use consent and synthetic content. Keep personal documents, audio, names and acc
 3. Compare alternatives on the same synthetic task; do not infer quality from marketing pages.
 4. Have fluent Assamese reviewers assess spelling, names, numerals, dialect and mixed language separately from UI usability.
 5. Claim an advantage only after repeatable task evidence and matching quality checks.
+
+## M1 specification and market evidence refresh (31 December 2026)
+
+### Product vision and brand architecture
+
+**Vision:** Help Assamese-first users write, review, format and export everyday Assamese/English documents from a browser. Local Assamese dictation is the first speech priority; its draft remains isolated, reviewable and explicitly inserted.
+
+| Brand layer | M1 decision | Evidence / constraint |
+|---|---|---|
+| Product family | Language Studio (working name) | No trademark or domain clearance |
+| Writing edition | Language Platform Free | Existing public writing Worker and identity remain unchanged |
+| Speech edition | Kotha-Lipi Voice Studio | Separate local model/microphone boundary; public origin and release are unapproved |
+| Technical identifiers | product-platform / language-platform | Keep package, app and Worker identifiers stable |
+
+This is a product-family decision, not permission to combine origins or publish the voice edition.
+
+### Market and competitor research
+
+Accessed 31 December 2026. This is public desk research from product/vendor pages, not a hands-on benchmark or independent quality/privacy audit.
+
+| Product / evidence | What the source says | Strategic implication |
+|---|---|---|
+| [Google Gboard language list](https://support.google.com/gboard/answer/6380730?hl=en-GB) | Lists Assamese, Assamese Latin and Assamese transliteration | Assamese keyboard support is established; do not claim first or only |
+| [Microsoft SwiftKey supported languages](https://support.microsoft.com/en-us/swiftkey-keyboard/what-languages-are-currently-supported-for-microsoft-swiftkey-keyboard) | Android list includes Assamese and Assamese (English); iOS list shown on that page includes Assamese (English) | Mobile input is a strong substitute; actual layouts may vary by app/device |
+| [Google Input Tools list](https://www.google.co.in/inputtools/help/languages.html) | Current published list includes Bengali transliteration and keyboards; the page has no Assamese entry | This is one product page only; Gboard separately lists Assamese |
+| [Google Docs voice typing](https://support.google.com/docs/answer/4492226) | Current list includes Bengali (India), not Assamese; Google says the browser controls speech processing | Supports a cautious gap statement for that published list, not a claim about all Google products or processing location |
+| [Google Docs offline help](https://support.google.com/docs/answer/6388102?hl=en) | Offline use requires prior online setup, Chrome/Edge, non-private browsing and the Docs Offline extension; selected/recent files are available offline | Cloud collaboration and offline documents are a different workflow from an app-only shell cache |
+| [Microsoft free web apps](https://www.microsoft.com/en-us/microsoft-365/free-office-online-for-the-web) and [Word save behavior](https://support.microsoft.com/en-gb/word/save-a-copy-of-a-word-for-the-web-doc-in-the-cloud) | Free Word web access requires a Microsoft account; Word for the web autosaves to OneDrive and supports downloadable copies | Capable document substitute with account/cloud persistence |
+| [Bhasini.com](https://bhasini.com/) | Vendor advertises Assamese phonetic/InScript typing, script conversion, Word export, browser operation and voice typing | Direct typing and speech competitor; its claims are not independent privacy or accuracy evidence |
+
+No competitor was tested on the same task. No market-size, share, adoption, retention, conversion or willingness-to-pay estimate is supported. Absence from a published language list is date-bound and is not proof that a company has no other supported product.
+
+### User segments and problem hypotheses
+
+These are hypotheses informed by the app's current document workflows, not validated customer findings.
+
+| Segment | Job to do | Problem hypothesis | Validation signal | Priority |
+|---|---|---|---|---|
+| Students and teachers | Draft notes, applications and class notices in Assamese/English | Keyboard switching, Unicode edits and document formatting take too many steps | Complete a short application and export it with few corrections | 1 |
+| Writers, journalists and bilingual creators | Compose and revise mixed-language drafts | Input suggestions and formatting may interrupt writing | Complete a mixed-script draft, revise it and recover from undo | 2 |
+| Shops and small services | Prepare short notices, letters and reusable text | Existing office tools may feel too broad for simple documents | Create a notice from a generic template and export it | 3 |
+| Community groups and local offices | Prepare meeting minutes and public notices | Repeated structure may require manual formatting | Fill a generic minutes template, review wording and print it | 4 |
+| Shared-device and mobile-first writers | Finish a document without leaving the next user their draft | Cloud accounts/autosave may not fit a shared-device workflow | Explain storage/reset correctly and complete explicit handover | 5 |
+
+M1 does not claim these users prefer the product. Confirm or reject the hypotheses with consent-based, synthetic-content tasks before making demand or differentiation claims.
+
+### Prioritization and MVP boundary
+
+| Priority | Capability | M1 scope | Release condition |
+|---|---|---|---|
+| P0 | Safe Assamese/English writing and document/export workflow | Preserve the public writing edition, one document source, explicit insertion/export, reset and no-autosave behavior | Exact checks, product acceptance and approved existing-Worker path |
+| P0 strategy / separate edition | Assamese local speech-to-text | First speech language; model remains local; draft is review-only until explicit insertion | Rights/model review, exact model-backed browser acceptance, held-out Assamese-speaker/device evaluation, independent quality threshold and separate owner publication approval |
+| P1 | English speech | Follow Assamese evaluation, using its own model, tokenizer and quality criteria | Independent language/device/rights evaluation |
+| P2 | Additional languages | No committed scope | Per-language evidence and approval |
+| Deferred | Login, cloud documents, sync, remote AI/audio, analytics, ads, payments, subscription | Out of MVP | Separate user-value, privacy/security, business and owner decision |
+
+The public MVP remains the writing edition. Kotha-Lipi is the highest-priority product candidate but remains a separate unpublished evaluation edition until its gates pass.
+
+### Product requirements and acceptance criteria
+
+These are specification criteria; rows marked pending are not passed product tests.
+
+| ID | Priority | Requirement | Acceptance criterion | Evidence status |
+|---|---|---|---|---|
+| LS-R01 | P0 | Start writing without account creation | A first-time visitor can focus the single editor and enter text without an account or setup flow | Existing behavior; browser/device review open |
+| LS-R02 | P0 | Preserve Assamese Unicode and mixed-script edits | Regression corpus covers conjuncts/marks; insert, undo/redo, copy and TXT round-trip preserve exact code points | Unit evidence exists; independent Assamese review open |
+| LS-R03 | P0 | Keep interface, keyboard and document language independent | Changing each selector leaves existing document text unchanged and updates only its named state | Existing tests; exact current browser coverage required for changes |
+| LS-R04 | P0 | Make suggestions and templates reviewable | Candidate/template preview is visible before insertion; explicit insert changes the editor through the same history; cancel leaves editor unchanged | Existing guided/dictionary tests; language review open |
+| LS-R05 | P0 | Export honestly | TXT is plain text; DOCX/project files follow documented schemas/limits; print uses A4 controls; compare named readers and physical print before claiming parity | Unit/export evidence exists; physical reader/print evidence open |
+| LS-R06 | P0 | Protect shared-device handover | Finish requires explicit confirmation and clears the defined in-tab editor, dictionary, history and drafts; tests verify post-reset state | Existing reset tests; real user comprehension/device erasure are not implied |
+| LS-R07 | P0 | Keep privacy and persistence boundaries visible | No automatic document persistence or document-content network request; UI says app-shell offline is not draft recovery | Static/source checks exist; hosted and physical review open |
+| LS-R08 | P0 | Keep optional offline cache generation-safe | Only listed same-origin shell assets are cached; integrity mismatch and missing entries fail closed; offline reload uses one generation | Current synthetic Chromium lifecycle passes; installed-profile/hosted tests open |
+| LS-R09 | P0 strategy / separate edition | Make Assamese speech a review-first local workflow | Permission is explicit; recording stops on stop/cancel/reset; output is read-only until review; explicit insert changes the same editor and is undoable | Model-backed CI must pass; held-out speaker/device and release evidence open |
+| LS-R10 | P0 | Establish Assamese speech quality before claims | Before evaluation, Assamese reviewers set written thresholds; report held-out speaker, dialect, mixed-language, names/numerals, WER/CER, correction time, latency and device; block quality claims if threshold fails | Study not run; threshold and corpus must be approved before evaluation |
+| LS-R11 | P0 | Make tasks usable by keyboard, zoom and assistive tech | Keyboard-only flows, visible focus, 200% zoom/reflow and at least one screen reader are recorded at desktop and narrow viewport; no WCAG conformance claim without full audit | Not run in M0 |
+| LS-R12 | P0 | Keep public writing and voice origins independent | Voice assets/model/audio do not enter the writing 18-file/15-path package, writing Worker or writing service worker | Current source boundary verified; voice publication remains separately gated |
+
+### Initial financial scenarios
+
+Keep ordinary writing at zero price. These are formula scenarios only; no forecast is stated because actual costs, audience, repeat use and willingness to pay are unknown.
+
+| Scenario | Revenue formula | Cost/result treatment | Stage |
+|---|---|---|---|
+| Free public writing | Revenue = 0 | Operating result = 0 minus actual hosting, domain, support, maintenance and owner labor | Current MVP policy |
+| Voluntary support | Donors x measured average contribution | Subtract refunds, processor fees, tax, hosting, support and owner labor | Hypothesis; no payment code |
+| Institutional support/license | Signed institutions x contracted price | Subtract onboarding, training, legal, support, service and labor costs | Future discovery only; no contracts |
+| Break-even | Net contribution >= fixed cost + variable support/labor | Use actual records and explicit labor value | Cannot calculate yet |
+
+Inputs currently unknown: eligible users, repeat-use rate, donor rate, average contribution, institution count/price, hosting/domain cost, support time, taxes/refunds and owner labor. Record source/date/confidence for each when obtained. Do not use invented market size or conversion inputs.
+
+### M1 exit review
+
+| Exit criterion | Result |
+|---|---|
+| Product scope clear | Yes: public writing MVP and separate unpublished Assamese voice candidate |
+| MVP separated from future features | Yes: English/more languages, sync, account, cloud storage and monetization are deferred |
+| Research claims have evidence | Yes for the listed public competitor capabilities, with direct links and dated limitations |
+| Assumptions labelled | Yes: segments, problems and differentiation are hypotheses, not demand findings |
+| Requirements have acceptance criteria | Yes: LS-R01 to LS-R12; current evidence gaps are marked separately |
+
+M1 is verified as a product strategy/specification baseline. Primary user validation, speech-quality targets/corpus, and financial inputs remain open risks for subsequent acceptance; this milestone does not claim product-market fit or launch approval.
 
 ## MVP and architecture
 
@@ -205,7 +310,7 @@ MVP acceptance:
 |---|---|---|
 | P0 | Writing, Unicode, history and shared-device reset | Existing tests, browser checks, independent language review |
 | P0 | Common documents and exports | Wording review, real readers and physical print |
-| P1 | Assamese local speech | Resolve failed browser check, exact checks, consenting speakers and device evidence |
+| P0 strategy / separate edition | Assamese local speech | Resolve model-backed browser checks; require consenting speakers, rights and device evidence before publication |
 | P2 | English/more languages | Per-language model, rights, reviewers, tests and privacy evidence |
 | Deferred | Sync, accounts, cloud drafts, ads, subscription, payments, AI | Separate owner/business/privacy/security decision |
 
@@ -250,6 +355,8 @@ These are bounded current-state decisions. Revisit them only when evidence or an
 - Reversal: Owner-provided trademark/domain review or an explicit identifier migration plan.
 
 ### ADR-LS-02 - Keep the static writing architecture
+
+The requirement-to-component map, current boundaries and migration gates are in [the M2 architecture record](../architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md).
 
 - Context: The existing app is a plain static browser product with an exact asset/integrity contract; the requested Nuxt architecture would change it.
 - Options: Rewrite now; add a parallel Nuxt app; retain static modules and evaluate only a proven need.
@@ -329,7 +436,7 @@ With consent and synthetic content, consider task completion, correction count, 
 |---|---|---|---|---|---|
 | LS-01 | Needs/differentiation unvalidated | Unknown | High | Consenting tasks and same-task competitor test | Open |
 | LS-02 | Speech quality/device fit inadequate | High until measured | High | Resolve browser check; held-out speakers, Android/Windows | Open |
-| LS-03 | PR #292 lacks review and has failed checks | Observed | High | Reproduce on reviewed follow-up; exact checks | Open |
+| LS-03 | PR #294 merged with incomplete aggregate CI | Observed | High | Keep all check status visible; require exact evidence and independent review | Open |
 | LS-04 | Export/print varies by font, reader, printer | Medium | High | Cross-reader and physical print | Open |
 | LS-05 | Offline shell mistaken for document recovery | Medium | High | No-autosave disclosure; disconnected restart/upgrade | Open |
 | LS-06 | Brand conflict/legal issue | Unknown | Medium | Trademark/domain review before final branding | Open |
@@ -345,12 +452,12 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 | Milestone | Status | Evidence/exit work |
 |---|---|---|
 | M0 Discovery/baseline | VERIFIED - rebaselined at e762aaa | Source, static contract, tests, local Chromium lifecycle, current CI status and release boundary recorded; open evidence is explicit |
-| M1 Strategy/specification | VERIFICATION_PENDING | Public desk review recorded; user/value and cost evidence remain |
-| M2 Architecture foundation | IN_PROGRESS | Existing static architecture documented; Nuxt migration deferred |
-| M3 Interface | VERIFICATION_PENDING | Kotha-Lipi merged; #292 had no review and failed checks; Chrome review pending |
+| M1 Strategy/specification | VERIFIED as desk/spec; hypotheses and evidence gaps explicit | Current competitor claims linked; product scope, priorities, requirement criteria and formula scenarios recorded; primary user, speech-threshold and actual-cost evidence remains open |
+| M2 Architecture foundation | ARCHITECTURE VERIFIED; PR ACCEPTANCE PENDING | Requirement-to-module map, trust boundaries and migration gates documented; no app/dependency change; Nuxt scaffold deferred by active policy |
+| M3 Interface | VERIFICATION_PENDING | Kotha-Lipi source is in main through #294; that merge reports 7/13 checks passed. Current voice review, model-backed acceptance and device evidence remain pending |
 | M4 Writing Workspace | VERIFICATION_PENDING | Features/tests exist; language/browser/device acceptance remains |
 | M5 Dictionary/Document Studio | VERIFICATION_PENDING | Features exist; rights, wording, reader and print acceptance remain |
-| M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; CI check failed; human/device evidence absent |
+| M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; dictation check passed in #294, while aggregate checks were incomplete; held-out speaker and human/device evidence remain absent |
 | M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity and synthetic Chromium update/eviction/offline reload pass; installed-profile and physical-device behavior remain |
 | M8 Quality/security | VERIFICATION_PENDING | 107 local tests and synthetic offline lifecycle pass; current main merge has incomplete CI; device/security evidence remains |
 | M9 MVP readiness | NOT_STARTED | Exact checks, review, user/device, rights/privacy/release evidence |
@@ -360,18 +467,16 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 ## Next actions
 
-1. Keep the merged PR #292 source documented honestly, then clear PR #294's exact-head checks with the correct dependency-audit diagnosis and independent review.
-2. Use a reviewed follow-up with applicable exact-main checks. Keep voice publication separate.
-3. Review speech preview in Windows Chrome and complete accessibility/mobile tasks at http://127.0.0.1:8091/.
-4. Run consent-based user and Assamese language studies with synthetic content.
-5. Check DOCX/PDF/print in real readers and on a printer.
-6. Collect actual costs and willingness-to-pay before completing financial scenarios.
-7. Keep writing v39 contract and voice boundary. Do not start Nuxt migration or change Worker settings from this plan.
+1. PR #299 has its three main-based checks passed and still needs independent review. PR #296 is already merged without a recorded review; do not describe it as reviewed.
+2. After #299 is integrated, change #298's base to main and require fresh exact checks plus review before merge.
+3. Continue M3 against the existing Kotha-Lipi voice edition: verify the actual mobile and desktop journeys, model-backed browser path and writing/voice package separation before making a bounded UI change.
+4. Keep user-task, Assamese-speaker, assistive-technology, device, reader and physical-print studies visible as product acceptance work; do not label architecture evidence as user acceptance.
 
 ## Evidence links
 
 - [Language Platform roadmap](LANGUAGE-PLATFORM-ROADMAP.md)
 - [Dictation and separate-origin guide](LANGUAGE-ASSAMESE-DICTATION.md)
 - [Writing release/recovery](LANGUAGE-WRITING-RELEASE.md)
-- [M0/M1 structured handoff](handoff/language-studio-m0m1-20261230.json)  |  [M0 rebaseline](handoff/language-studio-m0-rebaseline-20261230.json)
+- [M2 architecture and migration foundation](../architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md)  |  [M2 handoff](handoff/language-studio-m2-architecture-20261231.json)
+- [M1 specification](handoff/language-studio-m1-spec-20261231.json)  |  [M0 rebaseline](handoff/language-studio-m0-rebaseline-20261230.json)
 - [PR #292](https://github.com/Rofikali/product-platform/pull/292) and [checks](https://github.com/Rofikali/product-platform/pull/292/checks)

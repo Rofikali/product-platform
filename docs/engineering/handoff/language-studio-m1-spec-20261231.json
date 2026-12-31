@@ -1,0 +1,156 @@
+{
+  "id": "language-studio-m1-spec-20261231",
+  "date": "2026-12-31",
+  "status": "verified",
+  "scope": "M1 product strategy/specification and public desk research only; no application, dependency, voice, release, analytics, monetization or storage changes.",
+  "baseline": "Dependent documentation branch docs/language-studio-m1-spec-20261231 from M0 PR #296 head 606bf3a8a1f1d5456eda740ae214a7c0a971fdda; product source baseline remains main e762aaa.",
+  "objective": "Define a research-bounded Language Studio vision, product/brand architecture, segments and problem hypotheses, priorities, MVP, testable requirements and formula-only financial scenarios.",
+  "changes": [
+    "Refreshed competitor desk evidence on 31 December 2026 from Google, Microsoft and Bhasini.com product/help pages.",
+    "Ranked five user segments and recorded tasks, problem hypotheses and validation signals without claiming demand evidence.",
+    "Defined the public writing MVP and separate unpublished Kotha-Lipi voice candidate and set 12 acceptance-testable requirements.",
+    "Added formula-only free, contribution, institutional-support and break-even scenarios with all unmeasured inputs named."
+  ],
+  "decisions": [
+    {
+      "decision": "Do not position Assamese input or browser-local processing as unique.",
+      "reason": "Gboard and SwiftKey list Assamese support; Bhasini.com advertises Assamese typing and voice capabilities."
+    },
+    {
+      "decision": "Position around the complete document task and review-first Assamese speech.",
+      "reason": "These are plausible hypotheses; same-task competitor and user validation is still required."
+    },
+    {
+      "decision": "Keep public writing and Kotha-Lipi voice editions separate.",
+      "reason": "Voice origin, model rights, real-speaker quality and device acceptance have not cleared release gates."
+    },
+    {
+      "decision": "Keep MVP zero-price with no accounts, ads, payments, analytics or cloud document storage.",
+      "reason": "No measured user value or unit economics support monetization, and privacy/release scope excludes those features."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Current public competitor pages support the dated feature inventory.",
+      "evidence": "Gboard lists Assamese, Assamese Latin and transliteration; SwiftKey lists Android Assamese variants and shows platform differences; Google Docs voice lists Bengali (India) but no Assamese; Bhasini.com advertises Assamese typing and voice."
+    },
+    {
+      "status": "passed",
+      "claim": "Product scope and brand architecture are explicit.",
+      "evidence": "Strategy separates public Language Platform Free writing from unpublished Kotha-Lipi Voice Studio and preserves technical identifiers."
+    },
+    {
+      "status": "passed",
+      "claim": "Requirements have acceptance criteria and evidence status.",
+      "evidence": "Strategy includes LS-R01 through LS-R12 with behavioral criteria and identifies criteria whose product acceptance remains open."
+    },
+    {
+      "status": "passed",
+      "claim": "Financial scenarios are present without fabricated estimates.",
+      "evidence": "Free, voluntary support, institutional support and break-even formulas identify unmeasured inputs and contain no unsupported forecast."
+    },
+    {
+      "status": "not-run",
+      "claim": "Primary user/problem validation and hands-on competitor parity have not occurred.",
+      "evidence": "Segments and problems are labelled hypotheses; no user interviews or same-task test was performed."
+    },
+    {
+      "status": "not-run",
+      "claim": "Assamese speech quality corpus and thresholds remain to be agreed before evaluation.",
+      "evidence": "No held-out real-speaker/dialect sample was collected and no accuracy target is claimed."
+    },
+    {
+      "status": "not-run",
+      "claim": "Actual financial costs and willingness-to-pay are unavailable.",
+      "evidence": "No hosting/domain/support/labor inputs, contracts, sales or payment tests were supplied."
+    }
+  ],
+  "risks": [
+    "Segments and problems are hypotheses until consenting task research confirms them.",
+    "Vendor claims are not independent typing, privacy or speech-quality audits.",
+    "No current market-size or willingness-to-pay input supports numeric revenue or TAM projections.",
+    "Assamese voice quality, model rights, device resource needs and release evidence are unresolved.",
+    "Public writing and separate voice candidate must retain distinct origins and review gates."
+  ],
+  "next": [
+    {
+      "task": "Use M1 requirements to build the M2 architecture traceability and verification plan without changing the writing/voice boundary.",
+      "status": "pending",
+      "owner": "Engineering",
+      "acceptance": "Each requirement maps to source boundary, test/evidence, owner and release gate; no new dependency or storage is implied."
+    },
+    {
+      "task": "Run consenting user-task research with synthetic documents against the highest-ranked hypotheses.",
+      "status": "pending",
+      "owner": "Product and Assamese reviewers",
+      "acceptance": "Record task completion, corrections, time bands, export and reset comprehension without personal text/audio."
+    },
+    {
+      "task": "Agree held-out Assamese speech corpus and reviewer-set thresholds before quality evaluation.",
+      "status": "pending",
+      "owner": "Assamese reviewers and speech engineering",
+      "acceptance": "Pre-registered criteria cover dialect, mixed speech, names/numerals, WER/CER, correction effort, latency, memory and cancellation."
+    },
+    {
+      "task": "Collect actual cost and willingness-to-pay inputs before populating numeric scenarios.",
+      "status": "pending",
+      "owner": "Product owner",
+      "acceptance": "Each numeric input has source, date, confidence and sensitivity; no invented forecast."
+    }
+  ],
+  "rollback": "Revert this M1 documentation-only specification as a unit. No app, dependency, Worker, release, analytics or monetization state changed.",
+  "research": {
+    "access_date": "2026-12-31",
+    "source_type": "Public product and support pages; desk research only",
+    "sources": [
+      {
+        "name": "Google Gboard supported languages",
+        "url": "https://support.google.com/gboard/answer/6380730?hl=en-GB",
+        "observation": "Lists Assamese, Assamese Latin and Assamese transliteration."
+      },
+      {
+        "name": "Microsoft SwiftKey supported languages",
+        "url": "https://support.microsoft.com/en-us/swiftkey-keyboard/what-languages-are-currently-supported-for-microsoft-swiftkey-keyboard",
+        "observation": "Android list includes Assamese and Assamese (English); iOS list in the same page differs."
+      },
+      {
+        "name": "Google Input Tools language list",
+        "url": "https://www.google.co.in/inputtools/help/languages.html",
+        "observation": "Current list includes Bengali transliteration and keyboards and no Assamese entry."
+      },
+      {
+        "name": "Google Docs voice typing",
+        "url": "https://support.google.com/docs/answer/4492226",
+        "observation": "Published voice list includes Bengali (India) and no Assamese entry; Google says the browser controls speech processing."
+      },
+      {
+        "name": "Google Docs offline help",
+        "url": "https://support.google.com/docs/answer/6388102?hl=en",
+        "observation": "Requires prior online setup, Chrome or Edge, non-private browsing and Docs Offline extension; selected/recent files can be available offline."
+      },
+      {
+        "name": "Microsoft free web apps",
+        "url": "https://www.microsoft.com/en-us/microsoft-365/free-office-online-for-the-web",
+        "observation": "Free Word web use is available with a Microsoft account and OneDrive."
+      },
+      {
+        "name": "Word for the web save behavior",
+        "url": "https://support.microsoft.com/en-gb/word/save-a-copy-of-a-word-for-the-web-doc-in-the-cloud",
+        "observation": "Word for the web autosaves to OneDrive and supports download copies."
+      },
+      {
+        "name": "Bhasini.com",
+        "url": "https://bhasini.com/",
+        "observation": "Vendor advertises Assamese phonetic/InScript typing, script conversion, Word export, browser operation and voice typing."
+      }
+    ],
+    "limitations": [
+      "Pages describe vendors' published claims, not independent tests of quality, security or privacy.",
+      "No same-task competitor benchmark or primary user research was performed.",
+      "Language availability lists can change and page absence does not imply a vendor lacks another product.",
+      "Bhasini.com is treated as a vendor product page; no relationship with the Government BHASHINI initiative is implied.",
+      "No market size, adoption, retention, conversion or willingness-to-pay estimate is inferred."
+    ]
+  }
+}
