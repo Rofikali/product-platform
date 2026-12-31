@@ -1,10 +1,14 @@
+### Language Studio M4 writing baseline - 2026-12-31
+
+Existing static writing baseline: 94/94 Language Platform unit tests passed on main 6bc64ca. A local synthetic Chrome 159 journey passed. The runtime was Node 24.22.3 rather than pinned 24.23.0; the expanded runner is temporary; the tracked current-writing acceptance also passed locally. M4 remains verification pending. The local branch docs/language-studio-m4-writing-20261231 includes evidence commit 677a504. Push still fails because the existing container has no Git credential helper or GitHub token, so no PR or checks exist yet. See [handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json).
+
 ### Language Studio M3 interface candidate - 2026-12-31
 
-The current local candidate changes only the voice edition's transliteration section/field colors and static-browser contrast acceptance. Local Chrome smoke passed, including mobile widths, nav alignment, typing mode, history and exports. PR #302 is main-based; Language product, verify, shared-workspace, documentation and model-backed dictation checks pass; Design/IMGENGINE plus aggregate candidate checks fail. Independent review and device/assistive-technology evidence remain open. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
+PR #302 is main-based and open at a73418d. The latest GitHub page showed checks rerunning and no review. At the previous head, Language and dictation passed; Design, four IMGENGINE lanes and aggregate candidate failed. Do not merge until current exact checks and independent review satisfy the gate. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 
-M2 records the existing static writing architecture, separate speech boundary, requirement-to-module map and migration gates. M2 describes a proposed static Nuxt successor against IMGENGINE Free's Nuxt 4.6.4 pin; the active workspace policy still defers scaffolding and no app or dependency change was made. M1 PR #299 has three main-based checks passed and needs independent review. M2 PR #298's previous head passed three checks against its M1 feature base; this follow-up needs fresh checks. Retarget it to main after #299 integrates, then rerun checks and review. Continue with M3 in the existing Kotha-Lipi edition after checking the M2 handoff. Product/device evidence remains open. See [architecture](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json).
+M2 maps the current static writing edition, separate speech boundary, requirements, test and release paths. Nuxt proposal PR #301 is on main with three checks passed and no independent review recorded. Keep scaffolding deferred under the successor, dependency and parity gates. See [architecture](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json).
 
 ### Language Studio M1 specification - 2026-12-31
 

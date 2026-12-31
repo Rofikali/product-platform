@@ -1,10 +1,14 @@
+### Language Studio M4 writing baseline - 2026-12-31
+
+See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json). Existing static writing unit tests passed 94/94 and a local synthetic Chrome 159 journey passed. Local Node was 24.22.3, not the pinned 24.23.0; the expanded runner is temporary; tracked current-writing acceptance also passed locally. Keep M4 verification pending.
+
 ### Language Studio M3 interface candidate - 2026-12-31
 
-Use [the M3 handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json). The voice-only candidate fixes low contrast on the Roman transliteration surface and adds light/dark browser contrast assertions. Local Chrome covered 320/360/390 px, navigation, language modes, conjunct insertion/history and exports. PR #302 is main-based: Language product, verify, shared-workspace, documentation and model-backed dictation checks passed; Design/IMGENGINE plus aggregate candidate checks failed. Obtain all required checks and independent review before merge. Keep public writing v39, 18 assets/15 paths and separate voice output unchanged.
+PR #302 remains open at a73418d with checks rerunning and no review. Its previous head had Design, four IMGENGINE lanes, and aggregate-candidate failures.
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 
-Use [the M2 architecture map](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json). Retain the static writing app and separate local speech edition. M2 describes a proposed static Nuxt successor against IMGENGINE Free's Nuxt 4.6.4 pin, but the active policy defers scaffolding until parity, successor-policy, dependency and acceptance gates pass. M2 maps requirements, boundaries and migration gates; exact PR checks/review and field acceptance remain pending.
+Use [the M2 architecture map](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json). Retain the static writing app and separate local speech edition. PR #301 merged the Nuxt proposal to main with three checks passed and no independent review recorded. The proposed Nuxt successor uses IMGENGINE Free's 4.6.4 pin as a comparison; scaffolding remains deferred until parity, successor-policy, dependency and exact acceptance gates pass.
 
 ### Language Studio M1 specification - 2026-12-31
 

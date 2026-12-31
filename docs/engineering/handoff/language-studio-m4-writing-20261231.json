@@ -1,0 +1,83 @@
+{
+  "id": "language-studio-m4-writing-20261231",
+  "date": "2026-12-31",
+  "status": "in-progress",
+  "scope": "Baseline verification of the existing static writing edition. No product source, dependency, cache, CI, deployment, or Nuxt app change.",
+  "baseline": "Product Platform main 6bc64ca8fd5c6bc34e859b0cc14058550e87ee2c. The writing source and tests are byte-identical to the M3 worktree at a73418d; that candidate changes only the separate dictation edition and documentation.",
+  "objective": "Record current M4 writing behavior and exact limits before any architecture or product changes.",
+  "changes": [
+    "Added the M4 writing baseline handoff and linked its verification-pending status from root operating documents.",
+    "No application source, dependency, public asset, cache generation, CI workflow, or deployment changed."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the current static writing edition as the M4 baseline.",
+      "reason": "The tested writing source and current offline contract are intact; this audit found no concrete regression requiring a writing-source change."
+    },
+    {
+      "decision": "Keep the Nuxt successor deferred.",
+      "reason": "The active workspace policy requires a concrete parity case, reviewed successor/dependency policy, and exact acceptance before scaffolding or dependency changes."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Language Platform unit suite completed on the exact main writing source.",
+      "evidence": "From apps/language-platform, node --test tests/*.test.js reported 94 tests, 94 passed, 0 failed. Existing container Node was v24.22.3, while repository policy pins 24.23.0; this is local preliminary evidence, not exact pinned-toolchain acceptance."
+    },
+    {
+      "status": "passed",
+      "claim": "Synthetic local writing journey passed in Chrome.",
+      "evidence": "Google Chrome for Testing 159.0.8154.6 at loopback 8080 exercised language modes, live counts, undo/redo, find/replace, formatting preview, copy, TXT, DOCX ZIP signature, print dispatch, Clear cancellation/confirmation/history, grapheme deletion, explicit transliteration insertion, Finish customer, acknowledgement without save, zero local/session storage, no external requests, and no page errors. The tracked checkLanguageWriting function in tests/product-acceptance/language-current.mjs was also invoked locally and emitted LANGUAGE_CURRENT_WRITING_PASS."
+    },
+    {
+      "status": "pending",
+      "claim": "Browser journey is reusable and part of current CI.",
+      "evidence": "Temporary scripts /tmp/language-m4-browser-audit.mjs and /tmp/language-m4-draft-audit.mjs are not tracked or CI-integrated."
+    },
+    {
+      "status": "pending",
+      "claim": "M4 acceptance is complete on all required tools and devices.",
+      "evidence": "Pinned Node 24.23.0 CI, physical Windows/Android, Firefox/WebKit, screen-reader, assistive-technology, real keyboard, named office-reader, and physical print acceptance remain open."
+    },
+    {
+      "status": "passed",
+      "claim": "Tracked current-writing browser acceptance completed locally.",
+      "evidence": "checkLanguageWriting from tests/product-acceptance/language-current.mjs emitted LANGUAGE_CURRENT_WRITING_PASS in Chrome 159. The local runner was temporary; the check function is tracked and the full unified multi-engine workflow was not run locally."
+    }
+  ],
+  "risks": [
+    "The expanded local browser journey is temporary; only the tracked current-writing acceptance function is reusable in the repository.",
+    "The local Node runtime differs from the exact repository pin.",
+    "Existing local browser checks do not establish user, assistive-technology, physical-device, office-reader, or printer acceptance.",
+    "Nuxt successor policy, dependency review, and generated offline-shell parity remain unresolved.",
+    "GitHub write authentication is unavailable inside the existing Docker container; branch push and PR creation could not proceed."
+  ],
+  "rollback": "Revert this handoff and its root-document status links. No app source, public package, lockfile, Worker, or user data changed.",
+  "next": [
+    {
+      "task": "Resolve current M3 PR #302 exact checks and independent review without suppressing Design or IMGENGINE failures.",
+      "status": "pending",
+      "owner": "Product and repository maintainers",
+      "acceptance": "Current head has all applicable checks passed and a recorded independent review."
+    },
+    {
+      "task": "Run the full tracked unified browser acceptance on the exact M4 PR head under pinned Node 24.23.0.",
+      "status": "pending",
+      "owner": "Language Platform engineering",
+      "acceptance": "Exact PR checks show the Language current-writing and multi-engine journeys passed on the intended commit."
+    },
+    {
+      "task": "Proceed to M5 after M4 acceptance is established.",
+      "status": "blocked",
+      "owner": "Product and repository maintainers",
+      "acceptance": "M4 acceptance covers writing, Unicode, undo/redo, selection, exports, explicit acknowledgement and reset without data loss."
+    },
+    {
+      "task": "Push the local M4 branch and create its review PR after authenticated Git access is available inside the existing container.",
+      "status": "blocked",
+      "owner": "Repository operator",
+      "acceptance": "The branch is pushed, exact PR checks run, and independent review is recorded before any merge."
+    }
+  ]
+}
