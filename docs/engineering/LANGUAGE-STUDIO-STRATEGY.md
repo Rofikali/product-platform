@@ -458,7 +458,7 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 | M4 Writing Workspace | VERIFICATION_PENDING | 94/94 pinned local unit tests and tracked Chrome current-writing journey pass on main 23adc1e; exact CI, review, device, assistive-tech, office-reader and print evidence remain |
 | M5 Dictionary/Document Studio | VERIFICATION_PENDING | Tracked guided-writing, word-builder and page-layout journeys pass locally in Chromium, Firefox and WebKit; exact CI, review, Assamese user, office-reader and physical-print acceptance remain |
 | M6 Voice Studio | VERIFICATION_PENDING | PR #302 exact-head dictation/model/static checks pass; held-out human-speaker quality, Windows/Android, handover and assistive-technology evidence remain open |
-| M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity and synthetic Chromium update/eviction/offline reload pass; installed-profile and physical-device behavior remain |
+| M7 PWA/offline/performance | VERIFICATION_PENDING | Current v39 integrity/HTTP and synthetic Chromium install, offline reload/edit/export, failed update, digest rejection, eviction and removal paths pass locally; installed-profile, hosted, device, screen-reader, print and quantitative performance evidence remain |
 | M8 Quality/security | VERIFICATION_PENDING | 107 local tests and synthetic offline lifecycle pass; current main merge has incomplete CI; device/security evidence remains |
 | M9 MVP readiness | NOT_STARTED | Exact checks, review, user/device, rights/privacy/release evidence |
 | M10 Version 1.0 | NOT_STARTED | Evidence-backed additions only |
@@ -468,9 +468,10 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 ## Next actions
 
 1. Resolve PR #302 exact-head shared dependency-audit failures in the affected product scopes and obtain independent review. Keep all audit thresholds intact.
-2. Complete exact PR checks and independent review for the M4/M5 local acceptance evidence; keep M4 and M5 verification pending until remaining field and reader evidence is collected.
+2. Complete exact PR checks and independent review for the M4/M5/M7 local acceptance evidence; keep these milestones pending until remaining field and reader evidence is collected.
 3. Continue M6 with the isolated on-device Assamese model, a reviewed held-out human-speaker set and Windows/Android device evidence. Synthetic speech remains a pipeline smoke only.
-4. Keep user-task, assistive-technology, device, office-reader, physical-print, rights/privacy and actual-cost evidence visible; do not turn architecture or local browser evidence into product acceptance.
+4. Observe M7 through an installed-profile restart and upgrade; collect screen-reader, physical-print and quantitative performance evidence.
+5. Keep user-task, assistive-technology, device, office-reader, physical-print, rights/privacy and actual-cost evidence visible; do not turn architecture or local browser evidence into product acceptance.
 
 ## Evidence links
 

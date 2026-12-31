@@ -1,3 +1,7 @@
+### Language Studio M7 PWA/offline acceptance - 2026-12-31
+
+Local Chromium 159 checks passed for the v39 opt-in offline shell, exact 15-path cached bytes, offline reload/reset, edit/export, failed install, integrity rejection, eviction handling and cache removal/recovery. No draft recovery, hosted update, device, screen-reader, physical-print or quantitative performance claim follows. See [handoff](docs/engineering/handoff/language-studio-m7-pwa-offline-acceptance-20261231.json).
+
 ### Language Studio M5 dictionary/document acceptance - 2026-12-31
 
 Tracked guided-writing, phonetic-word and page-layout acceptance passed locally in Chromium, Firefox and WebKit under pinned Node 24.23.0 / Playwright 1.65.2 at 360x800; Chromium confirmed a two-page formatted PDF. Exact PR CI, independent review, Assamese user, office-reader, physical-print, device and assistive-technology acceptance remain open. See [handoff](docs/engineering/handoff/language-studio-m5-dictionary-document-acceptance-20261231.json).

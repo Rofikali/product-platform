@@ -1132,3 +1132,7 @@ The exact drawer → conjunct insert → undo → redo → close → typing-mode
 ### Language Studio M4/M5 local acceptance · 2026-12-31
 
 Against main 23adc1e, the pinned Node 24.23.0 writing unit suite passed 94/94. Tracked M4 current-writing acceptance passed locally in Chrome for Testing 159 at 360x800. Tracked M5 guided-writing, phonetic-word and page-layout journeys passed locally in Chromium, Firefox and WebKit; Chromium confirmed a two-page formatted PDF with repeated header and footer. These are local candidate results, not exact PR CI or user/device acceptance. Windows/Android, assistive technology, Assamese user review, named office readers and physical print remain open. See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json) and [M5 handoff](docs/engineering/handoff/language-studio-m5-dictionary-document-acceptance-20261231.json).
+
+### Language Studio M7 PWA/offline acceptance - 2026-12-31
+
+The v39 writing shell integrity and HTTP policy passed locally. Chrome for Testing 159 verified opt-in installation, exact bytes for all 15 cached paths, offline reload with an empty editor, offline writing tools/exports, synthetic update failure and digest rejection, eviction handling, removal and recovery. The cache holds static shell files only; it does not recover drafts. Installed-profile, hosted, device, screen-reader, physical-print and quantitative performance evidence remain open. See the [M7 handoff](docs/engineering/handoff/language-studio-m7-pwa-offline-acceptance-20261231.json).

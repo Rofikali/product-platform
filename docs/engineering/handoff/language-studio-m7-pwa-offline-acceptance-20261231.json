@@ -1,0 +1,75 @@
+{
+  "id": "language-studio-m7-pwa-offline-acceptance-20261231",
+  "date": "2026-12-31",
+  "status": "in-progress",
+  "scope": "Local acceptance of the existing static writing edition offline shell, integrity, opt-in installation, update and removal behavior. No application source, dependency, public asset, cache generation, CI, migration, or deployment change.",
+  "baseline": "Product Platform origin/main 23adc1ed21b64fa0c0d0fa390fad988dc250049c. The writing source and tests are unchanged; this candidate records evidence only.",
+  "objective": "Recheck current writing PWA behavior on the pinned Node and Chrome toolchain, with synthetic fixtures, and keep limits visible.",
+  "changes": [
+    "Added the M7 PWA/offline acceptance evidence handoff and linked it from root engineering records.",
+    "No application source, dependency, public package, cache generation, CI workflow, service worker, or deployment changed."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the current opt-in static shell and v39 generation.",
+      "reason": "The exact 15-path shell integrity contract and synthetic offline lifecycle pass locally; no migration or cache-policy change is needed for this evidence update."
+    },
+    {
+      "decision": "Do not describe the offline cache as document recovery.",
+      "reason": "The offline reload intentionally starts with an empty editor; customer writing remains session-only and is not present in shell cache bytes."
+    },
+    {
+      "decision": "Keep M7 verification pending.",
+      "reason": "Local synthetic browser evidence does not establish an installed-profile, hosted update, physical-device, screen-reader, or quantitative performance baseline."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Current static shell integrity and HTTP policy checks passed locally.",
+      "evidence": "Under Node 24.23.0, apps/language-platform/infra/shell-integrity.mjs exited successfully and infra/http-smoke.mjs reported allowlisted assets/headers and denied nonpublic routes, raw aliases, methods, body framing and expectations. Current offline policy is language-platform-shell-v39 with 15 cached paths."
+    },
+    {
+      "status": "passed",
+      "claim": "Tracked writing browser acceptance passed through opt-in offline install, reload, editing and removal.",
+      "evidence": "The writing-only slice of tests/product-acceptance/language-browser-smoke.mjs was run on Node 24.23.0 with Chrome for Testing 159.0.8154.6. It verified empty initial storage, opt-in install, exact SHA-256 bytes for all 15 cached paths, an offline reload that clears tab text, offline dictionary/edit/export and PDF activity, cache removal and final online reload. Storage, session storage, IndexedDB and cookies remained empty. The temporary runner was deleted after the pass."
+    },
+    {
+      "status": "passed",
+      "claim": "Synthetic offline update and recovery scenarios passed in Chromium.",
+      "evidence": "apps/language-platform/infra/offline-update-smoke.mjs passed failed-precache cleanup, wrong-byte digest rejection while preserving the old shell, eviction refusal without cache recreation, explicit removal recovery, waiting-generation activation after old clients close, unrelated-cache preservation, offline reload and exclusion of synthetic document text from cached assets."
+    },
+    {
+      "status": "pending",
+      "claim": "M7 exact CI, installed-profile, device and performance acceptance completed.",
+      "evidence": "This evidence is local, not exact PR/main CI or a hosted update. Installed-profile restart/upgrade, Windows/Android/iOS, screen reader, real network transition, physical print and quantitative performance evidence remain open."
+    }
+  ],
+  "risks": [
+    "The PWA caches static application files, not unsaved writing; the observed offline reload correctly clears the current tab draft.",
+    "Synthetic generation and failure injection do not prove hosted Worker/CDN update behavior or physical-device eviction behavior.",
+    "Browser accessibility-tree and contrast checks do not establish screen-reader or full accessibility conformance.",
+    "No quantitative cold-load, update-time, memory, battery or low-end-device performance benchmark was collected."
+  ],
+  "rollback": "Revert this documentation update. No app source, public package, lockfile, Worker, deployment, or user data changed.",
+  "next": [
+    {
+      "task": "Complete exact-head PR checks and independent review for the M4/M5/M7 evidence update.",
+      "status": "pending",
+      "owner": "Repository maintainers",
+      "acceptance": "Applicable exact checks pass and independent review is recorded."
+    },
+    {
+      "task": "Observe an installed writing PWA through restart and a current-generation upgrade on Windows and Android.",
+      "status": "pending",
+      "owner": "Product and repository maintainers",
+      "acceptance": "Record the visible update and offline behavior without retaining personal document text."
+    },
+    {
+      "task": "Collect screen-reader, physical-print and low-end-device performance evidence.",
+      "status": "pending",
+      "owner": "Product and repository maintainers",
+      "acceptance": "Record tool/device versions and measured results; do not infer physical or assistive behavior from headless checks."
+    }
+  ]
+}

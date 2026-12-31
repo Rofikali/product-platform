@@ -228,6 +228,12 @@ On the existing writing source at main 23adc1e, the Node 24.23.0 app unit suite 
 
 These results are local candidate evidence only. Exact PR checks and independent review are pending, as are Assamese-speaking user review, Windows/Android and assistive-technology review, office-reader compatibility and physical print. No source, dependency, public asset, cache, CI or deployment changed. See the [M4 handoff](handoff/language-studio-m4-writing-20261231.json) and [M5 handoff](handoff/language-studio-m5-dictionary-document-acceptance-20261231.json).
 
+## Language Studio M7 PWA/offline acceptance - 2026-12-31
+
+On the existing v39 writing package, the pinned Node 24.23.0 shell-integrity and HTTP checks passed. Chrome for Testing 159 exercised opt-in installation, exact cached-byte verification for all 15 shell paths, offline reload with an empty editor, offline writing tools and exports, failed precache, digest rejection, eviction handling, cache removal and recovery. Synthetic document text was not cached.
+
+This is local synthetic evidence. It does not establish a hosted update, installed-profile restart, physical-device eviction, screen-reader, physical print or quantitative performance result. Offline cache is not draft recovery. See the [M7 handoff](handoff/language-studio-m7-pwa-offline-acceptance-20261231.json).
+
 ## Trial, cost and stop conditions
 
 Use five independent writers with fictional data. Ask them to write a leave application containing an English email, prepare a two-page notice or meeting record, and export an offline letter with a custom dictionary. Run a second customer session on the same device. Check ctrl/command undo and redo, regular Clear, the personal dictionary, file fields, reopening online and offline, and the print dialog. Compare the printed result and exported text for ৰ, ৱ, ক্ষ, জ্ঞ, vowel signs, numbers and line breaks.
