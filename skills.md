@@ -1,3 +1,7 @@
+### Language Studio M1 specification - 2026-12-31
+
+M1 defines product vision and brand architecture, current public competitor evidence, labelled user/problem hypotheses, P0/P1/deferred scope, twelve acceptance-testable requirements, and formula-only financial scenarios. The public writing MVP and unpublished Kotha-Lipi candidate remain separate. Primary user tasks, speech quality thresholds/corpus and actual costs remain open; do not present hypotheses as validated demand.
+
 ### Language Studio M0 rebaseline  |  2026-12-30
 
 Use docs/engineering/LANGUAGE-STUDIO-STRATEGY.md and docs/engineering/handoff/language-studio-m0-rebaseline-20261230.json. Run repository commands only in the existing Ubuntu container. Baseline is exact main e762aaa, Node 24.23.0, 107/107 tests, passed shell/HTTP/closure checks and synthetic Chromium offline lifecycle. Preserve writing v39, 18 public assets, 15 cache paths and separate Kotha-Lipi voice origin. PR #294 merged with 7/13 checks passed; retain Design and IMGENGINE audit failures as blockers. Local layout/performance evidence is not device, accessibility, hosted or speech-quality acceptance. M1 needs primary user tasks, acceptance criteria and labelled assumptions; no framework migration follows from M0 alone.
