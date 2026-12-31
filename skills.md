@@ -1,6 +1,6 @@
 ### Language Studio M3 interface candidate - 2026-12-31
 
-Use [the M3 handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json). The voice-only candidate fixes low contrast on the Roman transliteration surface and adds light/dark browser contrast assertions. Local Chrome covered 320/360/390 px, navigation, language modes, conjunct insertion/history and exports. Run exact model-backed CI and obtain independent review before merge. Keep public writing v39, 18 assets/15 paths and separate voice output unchanged.
+Use [the M3 handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json). The voice-only candidate fixes low contrast on the Roman transliteration surface and adds light/dark browser contrast assertions. Local Chrome covered 320/360/390 px, navigation, language modes, conjunct insertion/history and exports. PR #302 is main-based: Language product, verify, shared-workspace, documentation and model-backed dictation checks passed; Design/IMGENGINE plus aggregate candidate checks failed. Obtain all required checks and independent review before merge. Keep public writing v39, 18 assets/15 paths and separate voice output unchanged.
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 

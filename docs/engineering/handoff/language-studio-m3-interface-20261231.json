@@ -54,21 +54,37 @@
       "status": "not-run",
       "claim": "Screen-reader, owner Windows Chrome, physical Android/iOS, held-out speaker, and full WCAG conformance assessment.",
       "evidence": "These remain separate product acceptance tasks."
+    },
+    {
+      "status": "passed",
+      "claim": "M2 Nuxt successor proposal integrated to main as PR #301.",
+      "evidence": "GitHub reports merge commit 6bc64ca8fd5c6bc34e859b0cc14058550e87ee2c, with verify, documentation and shared-workspace checks passed; no review was recorded."
+    },
+    {
+      "status": "failed",
+      "claim": "M3 PR #302 is not fully green at the latest exact-head check observation.",
+      "evidence": "At head e2782fa72d5f977a2a6c372a03d226fd86f6da4b, Language product, scope, verify, shared-workspace and documentation passed; dictation was in progress; Design and four IMGENGINE Free historical-acceptance matrix lanes failed; aggregate candidate failed. This report does not establish that the M3 edit caused the cross-product failures."
+    },
+    {
+      "status": "passed",
+      "claim": "The exact PR #302 model-backed dictation workflow completed successfully.",
+      "evidence": "GitHub check run at head e2782fa72d5f977a2a6c372a03d226fd86f6da4b concluded success; workflow ran its generated Assamese fixture, model-backed WAV/microphone journeys and static speech acceptance."
     }
   ],
   "risks": [
     "Model-backed static and fake-microphone CI remains required before merge.",
     "Contrast assertions cover the specified section and input, not all product colors or WCAG conformance.",
     "Voice preview remains unpublished; origin and deployment are separately gated.",
-    "Nuxt successor documentation is a separate main-based PR #301 and does not authorize implementation."
+    "Nuxt successor documentation is a separate main-based PR #301 and does not authorize implementation.",
+    "PR #302 has failed cross-product Design and IMGENGINE Free historical-acceptance lanes and an aggregate candidate failure; the Language product job passed, but the overall PR is not green."
   ],
   "rollback": "Revert the scoped panel.css and static-browser.mjs edits through review; no public writing cache or deployed asset changed.",
   "next": [
     {
-      "task": "Push M3 as a dependent PR after the Nuxt successor branch; obtain exact checks and independent review.",
+      "task": "Resolve the failed Design and four IMGENGINE Free historical-acceptance matrix lanes and aggregate candidate under governing product policy; obtain independent review.",
       "status": "pending",
-      "owner": "Engineering and independent reviewer",
-      "acceptance": "All applicable exact-head checks including model-backed dictation browser and static package acceptance pass; review is recorded before merge."
+      "owner": "Repository owner, affected product owners and independent reviewer",
+      "acceptance": "All applicable exact-head checks pass or are resolved under their governing policy; no failing lane is suppressed; independent review is recorded before merge."
     },
     {
       "task": "Complete physical-device, screen-reader, and held-out-speech review separately.",

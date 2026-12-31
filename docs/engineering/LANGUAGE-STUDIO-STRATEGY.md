@@ -1,7 +1,7 @@
 # Language Studio - M0 baseline, M1 strategy, M2 architecture and M3 interface
 
 As of 31 December 2026
-Milestones: M0 baseline is on main through #296 (no review recorded); M1 specification is on main through #299 (three checks passed; no review recorded); M2 architecture baseline reached main through #298/#299; proposed Nuxt successor follow-up is PR #301 (checks/review pending); M3 interface candidate is local with focused Chrome evidence (model-backed CI and independent review pending)
+Milestones: M0 baseline is on main through #296 (no review recorded); M1 specification is on main through #299 (three checks passed; no review recorded); M2 architecture baseline reached main through #298/#299; proposed Nuxt successor PR #301 merged to main at 6bc64ca8 (three checks passed; no review recorded); M3 interface is PR #302 on main (Language product and dictation checks passed; Design/IMGENGINE matrix and aggregate candidate failed; review pending)
 Repository: Rofikali/product-platform
 Application identifier: language-platform
 
@@ -9,7 +9,7 @@ Application identifier: language-platform
 
 ## GitHub integration checkpoint - 31 December 2026
 
-PR #296 merged to main at f8d38c0 with three checks passed and no review recorded. PR #297 merged only into its old M0 feature branch. PR #298 then merged the M2 baseline into the M1 feature branch at fdad5a1, and PR #299 merged that combined M1/M2 baseline to main at f91e0ca9a9673d572635ddc048f21314eb32304a; #299 had three checks passed and no review recorded. The later Nuxt successor proposal is PR #301 to main at 8d19e4d, with checks pending at this observation. M3 work is not yet on GitHub. See the [integration handoff](handoff/language-studio-pr-integration-20261231.json) for the earlier topology observation and the [M3 handoff](handoff/language-studio-m3-interface-20261231.json) for current work.
+PR #296 merged to main at f8d38c0 with three checks passed and no review recorded. PR #297 merged only into its old M0 feature branch. PR #298 then merged the M2 baseline into the M1 feature branch at fdad5a1, and PR #299 merged that combined M1/M2 baseline to main at f91e0ca9a9673d572635ddc048f21314eb32304a; #299 had three checks passed and no review recorded. Nuxt successor PR #301 merged to main at 6bc64ca8fd5c6bc34e859b0cc14058550e87ee2c with three checks passed and no review recorded. PR #302 is the main-based M3 candidate at e2782fa; Language product, verify, shared-workspace, documentation and dictation checks passed; the Design/IMGENGINE product matrix plus aggregate candidate failed. GitHub records no review. See the [integration handoff](handoff/language-studio-pr-integration-20261231.json) for the earlier topology observation and the [M3 handoff](handoff/language-studio-m3-interface-20261231.json) for current work.
 
 ## Executive direction
 
@@ -454,7 +454,7 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 | M0 Discovery/baseline | VERIFIED - rebaselined at e762aaa | Source, static contract, tests, local Chromium lifecycle, current CI status and release boundary recorded; open evidence is explicit |
 | M1 Strategy/specification | VERIFIED as desk/spec; hypotheses and evidence gaps explicit | Current competitor claims linked; product scope, priorities, requirement criteria and formula scenarios recorded; primary user, speech-threshold and actual-cost evidence remains open |
 | M2 Architecture foundation | ARCHITECTURE VERIFIED; PR ACCEPTANCE PENDING | Requirement-to-module map, trust boundaries and migration gates documented; no app/dependency change; Nuxt scaffold deferred by active policy |
-| M3 Interface | CANDIDATE VERIFIED LOCALLY; CI/REVIEW PENDING | Corrected low-contrast transliteration surface in the voice edition; local Chrome smoke passed responsive/header/nav, typing modes, explicit conjunct insertion/history, export and 4.5:1 color-contrast checks. Full model-backed exact CI, review and device/assistive-technology acceptance remain pending |
+| M3 Interface | CANDIDATE IN REVIEW; BLOCKED BY CROSS-PRODUCT CI/REVIEW | PR #302 main-based. Language product, verify, shared-workspace, documentation and dictation checks pass; Design and four IMGENGINE Free lanes and aggregate candidate fail. Local Chrome contrast/responsive/edit/export smoke passed. Independent review and device/assistive-technology acceptance remain open |
 | M4 Writing Workspace | VERIFICATION_PENDING | Features/tests exist; language/browser/device acceptance remains |
 | M5 Dictionary/Document Studio | VERIFICATION_PENDING | Features exist; rights, wording, reader and print acceptance remain |
 | M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; dictation check passed in #294, while aggregate checks were incomplete; held-out speaker and human/device evidence remain absent |
@@ -467,10 +467,10 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 ## Next actions
 
-1. Verify PR #301's exact checks and obtain independent review for the documentation-only Nuxt successor proposal; the implementation remains deferred under active policy.
-2. Open the M3 voice-only contrast candidate against the M2 architecture branch, run exact CI including model-backed browser acceptance, and require review before merge.
+1. PR #301 is merged to main with three checks passed and no review recorded. Keep Nuxt implementation deferred under active policy.
+2. PR #302 is main-based and its model-backed dictation check passed. Resolve the failed Design/IMGENGINE and aggregate checks under their exact owner policies and obtain independent review before any merge; do not suppress these lanes.
 3. Keep user, held-out Assamese speaker, screen-reader, physical-device, external-reader and physical-print studies open; local Chrome evidence does not close them.
-4. Continue M4 only after M3's exact candidate is reviewable; preserve current writing package v39, 18 assets/15 cache paths and separate voice package.
+4. Continue M4 only after M3 has reviewable exact checks; preserve writing v39, 18 assets/15 cache paths and separate voice package.
 
 ## Evidence links
 

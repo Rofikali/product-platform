@@ -1,6 +1,6 @@
 ### Language Studio M3 interface candidate - 2026-12-31
 
-The current local candidate changes only the voice edition's transliteration section/field colors and static-browser contrast acceptance. Local Chrome smoke passed, including mobile widths, nav alignment, typing mode, history and exports. Exact model-backed CI, independent review and device/assistive-technology evidence remain open. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
+The current local candidate changes only the voice edition's transliteration section/field colors and static-browser contrast acceptance. Local Chrome smoke passed, including mobile widths, nav alignment, typing mode, history and exports. PR #302 is main-based; Language product, verify, shared-workspace, documentation and model-backed dictation checks pass; Design/IMGENGINE plus aggregate candidate checks fail. Independent review and device/assistive-technology evidence remain open. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 
