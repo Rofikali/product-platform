@@ -1,10 +1,10 @@
 ### Language Studio M4 writing baseline - 2026-12-31
 
-See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json). Existing static writing unit tests passed 94/94 and a local synthetic Chrome 159 journey passed. Local Node was 24.22.3, not the pinned 24.23.0; the expanded runner is temporary; tracked current-writing acceptance also passed locally. Keep M4 verification pending.
+See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json). PR #303 merged baseline documentation at 23adc1ed. Keep M4 verification pending until full tracked writing acceptance passes on pinned Node 24.23.0; the existing 94/94 local tests ran on 24.22.3 and the expanded Chrome journey was temporary.
 
 ### Language Studio M3 interface candidate - 2026-12-31
 
-PR #302 remains open at a73418d with checks rerunning and no review. Its previous head had Design, four IMGENGINE lanes, and aggregate-candidate failures.
+Use the [M3 handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json). Keep changes voice-only and preserve the writing v39, 18-asset/15-path and no-model contract. At the last completed checks on a73418d, Language and dictation passed; Design, four IMGENGINE historical-acceptance lanes and the mixed-lock candidate failed. Keep the failed gates intact, rerun against the refreshed #302 head, and require review before merge.
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 

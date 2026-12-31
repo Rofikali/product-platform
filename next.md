@@ -1,10 +1,10 @@
 ### Language Studio M4 writing baseline - 2026-12-31
 
-Existing static writing baseline: 94/94 Language Platform unit tests passed on main 6bc64ca. A local synthetic Chrome 159 journey passed. The runtime was Node 24.22.3 rather than pinned 24.23.0; the expanded runner is temporary; the tracked current-writing acceptance also passed locally. M4 remains verification pending. The local branch docs/language-studio-m4-writing-20261231 includes evidence commit 677a504. Push still fails because the existing container has no Git credential helper or GitHub token, so no PR or checks exist yet. See [handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json).
+PR #303 merged the M4 baseline documentation to main at 23adc1ed. M4 product acceptance remains pending: local evidence is 94/94 writing unit tests on Node 24.22.3 rather than pinned 24.23.0, a temporary synthetic Chrome journey, and a passing tracked current-writing acceptance. Run the complete tracked writing acceptance on the refreshed main head with pinned Node 24.23.0 before claiming M4 verified. See [handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json).
 
 ### Language Studio M3 interface candidate - 2026-12-31
 
-PR #302 is main-based and open at a73418d. The latest GitHub page showed checks rerunning and no review. At the previous head, Language and dictation passed; Design, four IMGENGINE lanes and aggregate candidate failed. Do not merge until current exact checks and independent review satisfy the gate. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
+PR #302 remains open and unreviewed. Its last completed checks at a73418d passed Language, dictation, documentation, scope, shared-workspace and verify; Design and four IMGENGINE historical-acceptance lanes failed, and the mixed-lock candidate audit reported 19 high and 23 moderate advisories. The branch now includes #303 main and needs fresh exact checks; do not suppress cross-product gates. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 
