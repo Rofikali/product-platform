@@ -1,6 +1,6 @@
 ### Language Studio M4 writing baseline - 2026-12-31
 
-Existing static writing baseline: 94/94 Language Platform unit tests passed on main 6bc64ca. A local synthetic Chrome 159 journey passed. The runtime was Node 24.22.3 rather than pinned 24.23.0; the expanded runner is temporary; the tracked current-writing acceptance also passed locally. M4 remains verification pending. Local candidate commit 93c8c8d is on docs/language-studio-m4-writing-20261231; push failed because the existing container has no Git credential helper, so no PR or checks exist yet. See [handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json).
+Existing static writing baseline: 94/94 Language Platform unit tests passed on main 6bc64ca. A local synthetic Chrome 159 journey passed. The runtime was Node 24.22.3 rather than pinned 24.23.0; the expanded runner is temporary; the tracked current-writing acceptance also passed locally. M4 remains verification pending. The local branch docs/language-studio-m4-writing-20261231 includes evidence commit 677a504. Push still fails because the existing container has no Git credential helper or GitHub token, so no PR or checks exist yet. See [handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json).
 
 ### Language Studio M3 interface candidate - 2026-12-31
 
