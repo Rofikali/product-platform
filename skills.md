@@ -1,3 +1,7 @@
+### Language Studio M3 interface candidate - 2026-12-31
+
+Use [the M3 handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json). The voice-only candidate fixes low contrast on the Roman transliteration surface and adds light/dark browser contrast assertions. Local Chrome covered 320/360/390 px, navigation, language modes, conjunct insertion/history and exports. Run exact model-backed CI and obtain independent review before merge. Keep public writing v39, 18 assets/15 paths and separate voice output unchanged.
+
 ### Language Studio M2 architecture foundation - 2026-12-31
 
 Use [the M2 architecture map](docs/architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md) and [handoff](docs/engineering/handoff/language-studio-m2-architecture-20261231.json). Retain the static writing app and separate local speech edition. M2 describes a proposed static Nuxt successor against IMGENGINE Free's Nuxt 4.6.4 pin, but the active policy defers scaffolding until parity, successor-policy, dependency and acceptance gates pass. M2 maps requirements, boundaries and migration gates; exact PR checks/review and field acceptance remain pending.

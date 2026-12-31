@@ -47,6 +47,20 @@ export async function checkStatic(browser,temp,wav,expected){
   assert.equal(response.headers()['x-robots-tag'],'noindex, nofollow');
   assert.match(response.headers()['permissions-policy'],/microphone=\(self\)/);
   await page.waitForFunction(()=>document.querySelector('#voice-status').textContent.length>0);
+  for(const colorScheme of ['light','dark']){
+   await page.emulateMedia({colorScheme});
+   const contrast=await page.evaluate(()=>{
+    const channels=value=>value.match(/[\d.]+/g).slice(0,3).map(Number);
+    const luminance=value=>channels(value).map(channel=>{const c=channel/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}).reduce((sum,channel,index)=>sum+channel*[.2126,.7152,.0722][index],0);
+    const ratio=(foreground,background)=>{const a=luminance(foreground),b=luminance(background);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);};
+    const section=document.querySelector('#roman').closest('section');
+    const field=document.querySelector('#roman');
+    return{section:ratio(getComputedStyle(section).color,getComputedStyle(section).backgroundColor),field:ratio(getComputedStyle(field).color,getComputedStyle(field).backgroundColor)};
+   });
+   assert.ok(contrast.section>=4.5,'transliteration section text contrast in '+colorScheme+': '+JSON.stringify(contrast));
+   assert.ok(contrast.field>=4.5,'Roman input text contrast in '+colorScheme+': '+JSON.stringify(contrast));
+  }
+  await page.emulateMedia({colorScheme:'light'});
   assert.equal(await page.locator('#voice-more-tools').getAttribute('open'),null);
   assert.equal(await page.locator('#voice-cache-tools').getAttribute('open'),null);
   assert.equal(await page.locator('#speech-remove').isVisible(),false);

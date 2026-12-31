@@ -1,0 +1,86 @@
+{
+  "id": "language-studio-m3-interface-20261231",
+  "date": "2026-12-31",
+  "status": "in-progress",
+  "scope": "M3 candidate limited to isolated Kotha-Lipi voice edition: correct the low-contrast Roman transliteration surface and add a browser regression check. No writing package, model, route, Worker, or release change.",
+  "baseline": "Main observed at ed920cc985d9def377cda88908fc9a7ef3984fe2 after PR #299. Local candidate starts from M2 proposal head 8d19e4d4767863c2fbcb67e45110e4084e11033f.",
+  "objective": "Correct the observed white-surface/near-white-text contrast defect while preserving responsive layout, editor history, and writing package boundaries.",
+  "changes": [
+    "Scoped the Roman transliteration section and its text fields to the Kotha-Lipi dark workspace palette in infra/dictation/panel.css.",
+    "Added light/dark color-scheme contrast assertions to infra/dictation/static-browser.mjs for the section text and Roman input.",
+    "Kept all source changes under apps/language-platform/infra/dictation; public writing registry, cache version, and shell assets are unchanged."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep the transliteration section on the dark studio surface with explicit field colors.",
+      "reason": "Before this change the voice edition rendered near-white text on a white surface."
+    },
+    {
+      "decision": "Check contrast in light and dark OS color schemes.",
+      "reason": "The voice theme is dark while browser-native controls can respond to the host color scheme."
+    },
+    {
+      "decision": "Treat this as a candidate, not full accessibility acceptance.",
+      "reason": "Local browser evidence does not include screen-reader, physical-device, or independent accessibility review."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Language writing and dictation unit set passed 107/107.",
+      "evidence": "Node 24.23.0 in the existing Ubuntu container from apps/language-platform; tests/*.test.js and infra/dictation/*.test.mjs."
+    },
+    {
+      "status": "passed",
+      "claim": "Focused Chrome UI smoke passed.",
+      "evidence": "Chrome for Testing 159.0.8154.6 via local loopback; 320/360/390 px with no document or header overflow and nav aligned to header; English/Assamese modes; conjunct insertion, Undo/Redo, text-only preview, dock keyboard tab, Copy, TXT, DOCX, print; no external request or page error."
+    },
+    {
+      "status": "passed",
+      "claim": "Targeted text contrast exceeds 4.5:1 in light and dark emulation.",
+      "evidence": "13.9448:1 for transliteration section text and 16.5236:1 for Roman input text in both schemes."
+    },
+    {
+      "status": "passed",
+      "claim": "Public writing package boundary remained unchanged.",
+      "evidence": "Static build reports 18 files, 192832 bytes, largest 52727, zero model parts; receipt d6591beb62aca750c484f3a859b7739412c5c6b5ec94aa1042ab957b3129e138; cache v39 and 15 shell paths."
+    },
+    {
+      "status": "pending",
+      "claim": "Exact model-backed browser CI and PR checks.",
+      "evidence": "Container lacks espeak-ng and SoX, so the workflow-generated Assamese WAV and full transcription journey were not run locally."
+    },
+    {
+      "status": "not-run",
+      "claim": "Screen-reader, owner Windows Chrome, physical Android/iOS, held-out speaker, and full WCAG conformance assessment.",
+      "evidence": "These remain separate product acceptance tasks."
+    }
+  ],
+  "risks": [
+    "Model-backed static and fake-microphone CI remains required before merge.",
+    "Contrast assertions cover the specified section and input, not all product colors or WCAG conformance.",
+    "Voice preview remains unpublished; origin and deployment are separately gated.",
+    "Nuxt successor documentation is a separate main-based PR #301 and does not authorize implementation."
+  ],
+  "rollback": "Revert the scoped panel.css and static-browser.mjs edits through review; no public writing cache or deployed asset changed.",
+  "next": [
+    {
+      "task": "Push M3 as a dependent PR after the Nuxt successor branch; obtain exact checks and independent review.",
+      "status": "pending",
+      "owner": "Engineering and independent reviewer",
+      "acceptance": "All applicable exact-head checks including model-backed dictation browser and static package acceptance pass; review is recorded before merge."
+    },
+    {
+      "task": "Complete physical-device, screen-reader, and held-out-speech review separately.",
+      "status": "pending",
+      "owner": "Product, Assamese reviewers, and testers",
+      "acceptance": "Consent, device/browser details, explicit quality thresholds, and no personal text/audio in public records."
+    },
+    {
+      "task": "Continue M4 after the M3 candidate is reviewable.",
+      "status": "eligible",
+      "owner": "Product and engineering",
+      "acceptance": "Preserve one document source, history, reset, no autosave, and writing v39 contract."
+    }
+  ]
+}
