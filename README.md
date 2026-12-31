@@ -1,5 +1,9 @@
 # Product Platform
 
+## Current dependency audit follow-up · 2026-12-30
+
+GitHub shows Language dictation PR #294 merged at `e762aaa82ad91d985cb2288a48ec91a399da0b35`, though its Design and IMGENGINE Free strict dependency audits failed and no review was recorded. The separate audit candidate updates only disposable historical acceptance overlays and their exact workspace harness. It preserves both archived locks, the root lock and the public app packages. Its first exact-head CI passed Language and all four IMGENGINE browser lanes. Design then passed 287 unit tests and the minimatch parent behavior probe, but its static build guard still expected the historical lock digest. The candidate adapts the probe allowlist and build guard digest only in the byte-pinned disposable stage, keeping parent resolution, behavior and pre/post-build digest checks. The root `candidate` and imported `static` audit lanes still fail with the same advisory counts recorded on the base commit; their locks remain unchanged. Re-run exact-head checks and independent review are required. See the [dependency reconciliation record](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md#current-product-acceptance-security-overlays-2026-12-30) and [handoff](docs/engineering/handoff/product-dependency-overlays-20261230.json).
+
 ## Photo sheets and shared navigation
 
 Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WORKSPACE.md) for manual positioning, print checks, the public build adapter and recovery. Keep the two origins independent. Reserve writing cache v35 for the shared release.

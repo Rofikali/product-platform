@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
+import {parseArgs,inventory,verifyCandidate,applyHistoricalImgengineSecurityOverlay,applyHistoricalImgengineManifestOverlay,applyCurrentImgengineSecurityOverlay,applyCurrentImgengineManifestOverlay,applyHistoricalDesignSecurityOverlay,applyHistoricalDesignManifestOverlay,adaptDesignMinimatchProbe,adaptDesignStaticBuildGuard,inspectHistoricalImgengineOutput} from './product-workspace.mjs';
 test('historical browser report and static assets stay separate from build-time bindings',()=>{
  const dir=mkdtempSync(join(tmpdir(),'pp-browser-notices-'));
  try{
@@ -71,7 +72,7 @@ test('Design acceptance receipt binds detached header bytes outside public tree'
  try{
   const pub=join(root,'public');mkdirSync(pub);writeFileSync(join(pub,'index.html'),'synthetic');
   const header=join(root,'candidate-headers.txt');writeFileSync(header,'synthetic header');
-  const receipt={schema:1,product:'design-platform',checkoutCommit:'a'.repeat(40),lockSha256:'9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0',mode:'accept',browser:null,...inventory(pub),detachedHeadersSha256:createHash('sha256').update('synthetic header').digest('hex'),status:'candidate-not-release-approved'};
+  const receipt={schema:1,product:'design-platform',checkoutCommit:'a'.repeat(40),lockSha256:'aee894e5e7c6c1475f498781795428b43a13c0d9190252033b48739078425bd8',mode:'accept',browser:null,...inventory(pub),detachedHeadersSha256:createHash('sha256').update('synthetic header').digest('hex'),status:'candidate-not-release-approved'};
   writeFileSync(join(root,'candidate.json'),JSON.stringify(receipt));assert.deepEqual(verifyCandidate(root,'design-platform'),receipt);
   writeFileSync(header,'modified header');assert.throws(()=>verifyCandidate(root,'design-platform'));
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -84,7 +85,7 @@ test('historical IMGENGINE security overlay retains immutable source and binds t
  const hash=b=>createHash('sha256').update(b).digest('hex');
  const before=hash(source),effective=applyHistoricalImgengineSecurityOverlay(source);
  assert.equal(before,profile.historicalLockSha256);assert.equal(hash(source),before);
- assert.equal(hash(effective),profile.lockSha256);
+ assert.equal(hash(effective),profile.securityOverlay.effectiveLockSha256);
  assert.ok(effective.toString().includes('  vite@8.3.7:'));
  assert.ok(effective.toString().includes('  rolldown@1.2.19:'));
  assert.ok(effective.toString().includes('  semver@7.8.6:'));
@@ -100,4 +101,57 @@ test('historical IMGENGINE security overlay retains immutable source and binds t
  assert.throws(()=>applyHistoricalImgengineManifestOverlay(originalManifest,Buffer.concat([manifest,Buffer.from('\n')])),/security overlay manifest mismatch/);
  assert.throws(()=>applyHistoricalImgengineSecurityOverlay(effective),/historical lock mismatch/);
  assert.throws(()=>applyHistoricalImgengineSecurityOverlay(Buffer.concat([source,Buffer.from('\n')])),/historical lock mismatch/);
+});
+
+test('current IMGENGINE overlay composes after the retained Vite overlay and preserves direct pins',()=>{
+ const sourceLock=readFileSync(new URL('../migration/original-workspace/apps/imgengine-free/pnpm-lock.yaml',import.meta.url));
+ const sourceManifest=readFileSync(new URL('../migration/original-workspace/apps/imgengine-free/package.json',import.meta.url));
+ const profile=JSON.parse(readFileSync(new URL('../engineering/product-workspace.json',import.meta.url),'utf8')).products['imgengine-free'];
+ const hash=b=>createHash('sha256').update(b).digest('hex');
+ const oldLock=applyHistoricalImgengineSecurityOverlay(sourceLock),oldManifest=applyHistoricalImgengineManifestOverlay(sourceManifest);
+ const lock=applyCurrentImgengineSecurityOverlay(oldLock),manifest=applyCurrentImgengineManifestOverlay(oldManifest);
+ assert.equal(hash(lock),profile.lockSha256);assert.equal(hash(manifest),profile.currentSecurityOverlay.manifestSha256);
+ const before=JSON.parse(sourceManifest.toString('utf8')),after=JSON.parse(manifest.toString('utf8'));
+ assert.deepEqual(after.dependencies,before.dependencies);assert.deepEqual(after.devDependencies,before.devDependencies);
+ assert.equal(after.packageManager,before.packageManager);
+ for(const [name,version] of Object.entries(profile.currentSecurityOverlay.overrides))assert.equal(after.pnpm.overrides[name],version);
+ assert.equal(profile.currentSecurityOverlay.minimumReleaseAgeMinutes,1440);
+ assert.throws(()=>applyCurrentImgengineSecurityOverlay(oldLock,Buffer.concat([lock,Buffer.from('\n')])),/current IMGENGINE security lock mismatch/);
+ assert.throws(()=>applyCurrentImgengineManifestOverlay(oldManifest,Buffer.concat([manifest,Buffer.from('\n')])),/current IMGENGINE security manifest mismatch/);
+ assert.throws(()=>applyCurrentImgengineSecurityOverlay(sourceLock),/IMGENGINE base security lock mismatch/);
+});
+
+test('Design security overlay is byte-bound, age-checked and limited to reviewed overrides',()=>{
+ const sourceLock=readFileSync(new URL('../migration/original-workspace/apps/design-platform/web/pnpm-lock.yaml',import.meta.url));
+ const sourceManifest=readFileSync(new URL('../migration/original-workspace/apps/design-platform/web/package.json',import.meta.url));
+ const profile=JSON.parse(readFileSync(new URL('../engineering/product-workspace.json',import.meta.url),'utf8')).products['design-platform'];
+ const hash=b=>createHash('sha256').update(b).digest('hex'),lock=applyHistoricalDesignSecurityOverlay(sourceLock),manifest=applyHistoricalDesignManifestOverlay(sourceManifest);
+ assert.equal(hash(sourceLock),profile.historicalLockSha256);assert.equal(hash(lock),profile.lockSha256);
+ assert.equal(hash(manifest),profile.securityOverlay.manifestSha256);
+ const before=JSON.parse(sourceManifest.toString('utf8')),after=JSON.parse(manifest.toString('utf8'));
+ assert.deepEqual(after.dependencies,before.dependencies);assert.deepEqual(after.devDependencies,before.devDependencies);
+ assert.equal(after.packageManager,before.packageManager);
+ for(const [name,version] of Object.entries(profile.securityOverlay.overrides))assert.equal(after.pnpm.overrides[name],version);
+ assert.ok(lock.toString('utf8').includes('node-forge@1.5.0')&&lock.toString('utf8').includes('tar@8.1.9')&&lock.toString('utf8').includes('minimatch@11.0.25'));
+ assert.equal(profile.securityOverlay.minimumReleaseAgeMinutes,1440);
+ assert.throws(()=>applyHistoricalDesignSecurityOverlay(Buffer.concat([sourceLock,Buffer.from('\n')])),/historical Design lock mismatch/);
+ assert.throws(()=>applyHistoricalDesignSecurityOverlay(sourceLock,Buffer.concat([lock,Buffer.from('\n')])),/current Design security lock mismatch/);
+ assert.throws(()=>applyHistoricalDesignManifestOverlay(sourceManifest,Buffer.concat([manifest,Buffer.from('\n')])),/current Design security manifest mismatch/);
+});
+
+test('Design compatibility probe and static build guard adapt only the disposable stage to exact overlay values',()=>{
+ const probe=execFileSync('git',['show','HEAD:apps/design-platform/web/scripts/minimatch-parent-probe.mjs']);
+ const buildGuard=execFileSync('git',['show','HEAD:apps/design-platform/web/scripts/build-static.mjs']);
+ const profile=JSON.parse(readFileSync(new URL('../engineering/product-workspace.json',import.meta.url),'utf8')).products['design-platform'];
+ const version=profile.securityOverlay.overrides['readdir-glob>minimatch'];
+ const adapted=adaptDesignMinimatchProbe(probe,version),text=adapted.toString('utf8');
+ assert.ok(text.includes("['10.2.6','11.0.10','11.0.25'].includes(expected)"));
+ assert.ok(!probe.toString('utf8').includes('11.0.25'));
+ assert.throws(()=>adaptDesignMinimatchProbe(Buffer.concat([probe,Buffer.from('\n')]),version),/historical Design compatibility probe mismatch/);
+ assert.throws(()=>adaptDesignMinimatchProbe(probe,'11.0.26'),/probe version must match/);
+ const guarded=adaptDesignStaticBuildGuard(buildGuard,profile.lockSha256),guardedText=guarded.toString('utf8');
+ assert.ok(guardedText.includes("const lock='"+profile.lockSha256+"';"));
+ assert.ok(!buildGuard.toString('utf8').includes(profile.lockSha256));
+ assert.throws(()=>adaptDesignStaticBuildGuard(Buffer.concat([buildGuard,Buffer.from('\n')]),profile.lockSha256),/historical Design static build guard mismatch/);
+ assert.throws(()=>adaptDesignStaticBuildGuard(buildGuard,'0'.repeat(64)),/digest must match/);
 });

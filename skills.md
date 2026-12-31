@@ -20,6 +20,10 @@ Use docs/engineering/LANGUAGE-STUDIO-STRATEGY.md and docs/engineering/handoff/la
 
 # Engineering skills and verification
 
+## Product dependency audit overlays
+
+Use the [dependency reconciliation record](docs/architecture/PRODUCT-DEPENDENCY-RECONCILIATION.md#current-product-acceptance-security-overlays-2026-12-30) and [handoff](docs/engineering/handoff/product-dependency-overlays-20261230.json). Recover each historical product from its immutable receipt, apply only the hash-pinned overlay in a disposable stage, verify exact release-age evidence, then run the product-pinned pnpm frozen install with scripts disabled and strict peers. For Design, pin the historical minimatch probe and static-build guard blobs; adapt only the temporary stage allowlist and effective lock digest. Keep the parent-resolution, behavioral and pre/post-build digest assertions. Review sanitized audit counts and actual product checks. Preserve historical locks, direct pins, the root lock and thresholds. A passed local audit is candidate evidence; exact-head CI, review, main checks and publication remain separate.
+
 ## Photo sheets and shared navigation
 
 Use [Photo Sheet placement and two-site release](docs/engineering/PHOTO-SHEET-WORKSPACE.md) for manual positioning, print checks, the public build adapter and recovery. Keep the two origins independent. Reserve writing cache v35 for the shared release.
