@@ -4,7 +4,7 @@ PR #303 merged the M4 baseline documentation to main at 23adc1ed. M4 product acc
 
 ### Language Studio M3 interface candidate - 2026-12-31
 
-PR #302 remains open and unreviewed. Its last completed checks at a73418d passed Language, dictation, documentation, scope, shared-workspace and verify; Design and four IMGENGINE historical-acceptance lanes failed, and the mixed-lock candidate audit reported 19 high and 23 moderate advisories. The branch now includes #303 main and needs fresh exact checks; do not suppress cross-product gates. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
+PR #302 remains open and unreviewed with source tested at 332a681 on main 23adc1ed. Language product, dictation, documentation, scope, shared-workspace and verify pass; Design, all four IMGENGINE Free product lanes and the aggregate candidate fail with the workspace dependency audit. The model-backed dictation workflow passed; its fixed 24-clip FLEURS smoke measured 123/431 word errors and 248/2791 character errors, with no accepted product threshold. Keep every cross-product gate intact. See [handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json).
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 

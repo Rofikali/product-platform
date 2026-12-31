@@ -4,7 +4,7 @@ See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-2026123
 
 ### Language Studio M3 interface candidate - 2026-12-31
 
-Use the [M3 handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json). Keep changes voice-only and preserve the writing v39, 18-asset/15-path and no-model contract. At the last completed checks on a73418d, Language and dictation passed; Design, four IMGENGINE historical-acceptance lanes and the mixed-lock candidate failed. Keep the failed gates intact, rerun against the refreshed #302 head, and require review before merge.
+Use the [M3 handoff](docs/engineering/handoff/language-studio-m3-interface-20261231.json). Keep changes voice-only and preserve the writing v39, 18-asset/15-path and no-model contract. At tested source head 332a681, Language product and dictation, documentation, scope, shared-workspace and verify pass; Design, all four IMGENGINE Free product lanes and the aggregate candidate fail. The dictation workflow measured a fixed 24-clip FLEURS smoke at 123/431 word errors and 248/2791 character errors. Keep every failed gate, resolve the dependency audit without incompatible overrides, and require independent review before merge.
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 
