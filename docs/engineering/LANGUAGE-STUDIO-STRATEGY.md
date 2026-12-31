@@ -1,7 +1,7 @@
 # Language Studio - Product strategy and M0 baseline
 
 As of 30 December 2026
-Milestones: M0 VERIFIED; M1 VERIFICATION_PENDING; M2 IN_PROGRESS
+Milestones: M0 VERIFIED (rebaseline at e762aaa; open risks documented); M1 VERIFICATION_PENDING; M2 IN_PROGRESS
 Repository: Rofikali/product-platform
 Application identifier: language-platform
 
@@ -15,7 +15,90 @@ The dated public-source review below shows capable input tools and document edit
 
 Ordinary writing remains free and needs no mandatory login. Ads, subscriptions, payments, analytics and server-side document storage are not approved for the MVP. There is no evidence for market size, adoption, conversion or revenue forecasts.
 
-## M0 - observed repository baseline
+## M0 rebaseline - current main e762aaa (30 December 2026)
+
+This current-source audit supersedes the earlier snapshot below. It is a discovery report, not a release or migration approval.
+
+### Exit criteria
+
+| Criterion | Result | Evidence and limit |
+|---|---|---|
+| Existing behaviour understood | Verified for inventoried and tested workflows | Feature map, static contracts, 107 tests, HTTP checks, responsive Chromium smoke and synthetic service-worker lifecycle. Cross-browser and assistive-technology acceptance remain open. |
+| Important user work protected | Verified in the design and synthetic lifecycle | One editable document, explicit exports, no automatic document persistence, explicit session reset, shell-only offline cache, and no mixing cache generations. Real-device recovery and user comprehension remain untested. |
+| Migration risks documented | Verified | Static architecture, dependency boundary, CI, voice separation, exports, offline, accessibility and field-evidence risks are recorded below. |
+| No major unknown silently ignored | Verified as a discovery record | Open CI, user, speech, device, rights, print, brand and financial evidence is listed explicitly. |
+
+M0 is complete as a documented baseline with open risks. This is not launch readiness and does not say every release check passes.
+
+### Git and repository
+
+- Current remote main: e762aaa82ad91d985cb2288a48ec91a399da0b35, merge of PR #294. The dedicated refresh worktree started clean at this commit; commands ran in the existing Ubuntu Docker container.
+- PR #294 merged, but its public merge page reports 7 of 13 checks passed. Language, dictation, documentation, scope, shared-workspace and verify passed; Design and four IMGENGINE Free audit lanes failed, as did aggregate candidate. Merge status does not make those checks green or establish independent review.
+- Historical source snapshot verification passed for 261 immutable records. This is historical recovery evidence, not product acceptance.
+- PR #295 is separate dependency-overlay work and does not clear PR #294 audit failures.
+- No application, dependency, Worker, release, credential or production setting changed.
+
+### Feature inventory and architecture
+
+| Capability | Current implementation | Boundary / limit |
+|---|---|---|
+| Writing | Static HTML/CSS/JS; one editable document; in-tab history and live counts | No account, server document store or autosave |
+| Assamese and English input | Character palette, physical keyboard, Roman suggestions, transliteration, Unicode inspection | Experimental dictionary is not language-quality proof |
+| Dictionary and phrase | Built-in and session-only Roman mappings; preview before insertion | No automatic persistence; user reviews spelling and meaning |
+| Documents | Generic templates, guided documents, exact find/replace, formatting, A4 layout and preview | Examples are not official or legal forms |
+| Export | TXT, DOCX, browser print/PDF and bounded editable project file | Cross-reader pagination and physical print not independently accepted |
+| Optional offline | Manifest, explicit static inventory, v39 service-worker cache and SHA-256 receipt | Caches app files only; does not recover an open-tab draft |
+| Kotha-Lipi | Separate local speech edition with isolated model/runtime, bounded capture, review and explicit insertion | Voice origin unpublished; UI/synthetic checks do not prove Assamese recognition quality |
+
+Inventory: 18 public writing assets, 15 offline cache paths, 20 writing test files and two dictation test files. The app manifest declares no direct packages or scripts. Root workspace pins Node 24.23.0 and pnpm 12.26.0 and includes a broad shared development graph; the writing app does not use a framework runtime. Keep voice and writing release boundaries separate.
+
+The container had Node 24.23.0, no pnpm on PATH and no root/app node_modules. No install or dependency resolution was attempted. This records manifest/lock boundaries, not a fresh advisory scan or model-license/redistribution clearance.
+
+### Baseline evidence
+
+Inside Ubuntu 24.04 with Node 24.23.0:
+
+- Writing and dictation tests: 107/107 passed.
+- Shell integrity, HTTP policy smoke, writing closure, engineering continuity and historical snapshot passed.
+- Chromium 159.0.8154.6 ran the synthetic same-origin service-worker lifecycle. Failed precache and digest mismatch were rejected; old clients stayed usable; cache eviction refused newer bytes; removal recovered online; unrelated cache was preserved; offline reload worked; no synthetic document marker entered shell cache. This is not deployed upgrade/rollback or physical-device evidence.
+- Writing UI at 320, 390 and 1280 CSS-pixel widths had no horizontal overflow. A preliminary 8-control missing-name heuristic was a false positive: it checked only ARIA/title and missed visible text. Source review found visible button text on each. No missing name is established by that probe; there was no screen-reader or full accessibility audit.
+- Model-backed dictation CI was not rerun. No real microphone, Assamese speaker study, Windows owner review, Firefox/WebKit, Android/iOS, physical printer or hosted PWA update is claimed.
+
+### Performance and UX baseline
+
+| Measure | Observation | Limit |
+|---|---|---|
+| Browser | Chromium 159.0.8154.6, loopback, 1280 x 700, no throttling | One local container sample |
+| Navigation | responseStart 231.3 ms; DOMContentLoaded 630.5 ms; load 680.8 ms | Browser startup/profile and local server affect result |
+| Initial load | navigation transferSize 53,027 bytes; 15 resource entries; encoded resources 136,855 bytes | Not hosted/CDN compressed transfer |
+| Static writing package | 192,832 bytes, 18 registered files; largest 52,727 bytes | Not model bytes or runtime memory |
+| Responsive layout | No horizontal overflow at 320, 390 and 1280 px | Not readability, keyboard, zoom, contrast or AT acceptance |
+| PWA | Synthetic update, install failure, digest mismatch, eviction and offline reload passed | Not installed profile, deployed rollback or physical device |
+
+### Risk register
+
+| ID | Risk | Evidence / response | Status |
+|---|---|---|---|
+| LS-01 | Need/differentiation unvalidated | Desk research is not user-task evidence; M1 needs consenting tasks and same-task comparisons | Open |
+| LS-02 | Assamese speech quality/device fit unknown | CI/UI are not held-out speakers; evaluate dialect, names, numerals, corrections and device cost | Open |
+| LS-03 | Merged source has incomplete CI | PR #294 merged with 7/13 checks; Design and four IMGENGINE audit lanes failed | Open |
+| LS-04 | Export/print varies across readers | Run named-reader and physical-print checks | Open |
+| LS-05 | Offline mistaken for draft recovery | Cache is assets only; no autosave; validate disclosure and recovery understanding | Open |
+| LS-06 | Brand conflict | No trademark/domain clearance; retain working name and technical identifiers | Open |
+| LS-07 | Monetization harms trust or lacks economics | No usage/cost/WTP evidence; no ads or payment before evidence and owner review | Open |
+| LS-08 | Accessibility/mobile task quality incomplete | Narrow layout smoke only; keyboard, zoom, screen-reader and device review remain | Open |
+| LS-09 | Framework migration breaks contracts/expands dependencies | No measured need; keep static baseline pending a bounded parity case | Controlled |
+| LS-10 | Container differs from hosted CI | Local checks do not clear exact-main GitHub lanes | Open |
+| LS-11 | Dependency and rights assurance incomplete | No local pnpm audit; model/runtime notice and redistribution review separate | Open |
+
+### Migration feasibility and product identity
+
+No app migration is required for M1. Static HTML/CSS/JS fits the observed workflows and preserves the public contract. Nuxt migration is technically possible but not justified; it adds dependency, build, offline, integrity, CI and release-boundary work.
+
+If evidence establishes a need, first inventory parity; preserve the single document source, 18-file/15-path contract, v39 until reviewed cache transition, export/no-autosave behavior and voice isolation; prove the candidate with browser and exact-release checks; review dependency and rights impact before staging source/lock changes. No migration code is in this M0.
+
+Language Studio remains the working product brand; Kotha-Lipi names the separate Assamese speech studio. Keep product-platform/language-platform repository, app, Worker and release identifiers. Trademark, domain, user comprehension and public voice-origin approval are unverified.
+## M0 - prior baseline snapshot (historical, 2314011)
 
 ### Git, merge and release
 
@@ -23,7 +106,7 @@ Remote main at review time was 23140114b7ea517862d9ec4ccdbb2667dc285876, a merge
 
 The public PR page showed no reviews and 4 of 6 checks passed. Visible failures were the Design Platform historical original-toolchain acceptance and the Assamese dictation browser acceptance step "Check WAV, fake microphone, static WASM parity and optional cache." Public check details did not expose the underlying logs during this review. Do not describe the merge as fully verified. Local tests do not clear those external failures.
 
-The later exact-head PR #294 logs corrected the Design diagnosis: its 32 !== 0 assertion is the strict dependency-audit threshold for combined moderate/high/critical findings, not a browser snapshot mismatch. Its 287 Design unit tests and static build passed before that audit gate. On PR head 69416e0, the dedicated dictation, Language, documentation, scope, shared-workspace and verify jobs pass; Design and all four IMGENGINE Free audit lanes fail. IMGENGINE reports 15 high and 17 moderate advisory records. PR #294 has no independent review and is not merge-eligible.
+The later exact-head PR #294 logs corrected the Design diagnosis: its 32 !== 0 assertion is the strict dependency-audit threshold for combined moderate/high/critical findings, not a browser snapshot mismatch. Its 287 Design unit tests and static build passed before that audit gate. At pre-merge head 69416e0, the dedicated dictation, Language, documentation, scope, shared-workspace and verify jobs passed; Design and all four IMGENGINE Free audit lanes failed. PR #294 later merged as e762aaa; its public merge page reports 7 of 13 checks passed. The current M0 rebaseline above records this status; merging did not clear failed checks or establish independent review.
 
 The first writing Worker release remains writing v34 from 9915ec1, per the release guide. The voice edition has no approved production origin or upload path. Closed issue #88 has its recorded two-site scope and does not approve a separate voice origin.
 
@@ -202,7 +285,7 @@ These are bounded current-state decisions. Revisit them only when evidence or an
 | Browser E2E | Prior UI-only Chromium smoke is in the dated handoff; PR #292 model browser check failed | Reproduce exact CI failure and pass model/WASM/fake-microphone acceptance |
 | Browser/device | Chromium is installed in the container | Windows Chrome owner review, Firefox/WebKit, Android, iOS, real microphones and physical print remain separate |
 | Security/privacy | Static integrity, file limits, no autosave and microphone-path tests exist | No full security audit, hostile-file assessment, assistive-technology review or hosted-header review is claimed |
-| Performance | Writing shell size was measured by the static test | No startup latency, memory, model-load, mobile performance or field telemetry baseline exists |
+| Performance | Static size plus one local Chromium navigation/layout sample recorded in M0 rebaseline | No memory, model-load, physical mobile, hosted CDN or field telemetry baseline exists |
 | Release | Writing release guide and issue #88 controls exist | Exact PR/main checks, review, target confirmation and approved release path; no deployment here |
 
 ## Business model and financial model
@@ -261,15 +344,15 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 
 | Milestone | Status | Evidence/exit work |
 |---|---|---|
-| M0 Discovery/baseline | VERIFIED | Current main, source, static contract, tests, CI and release boundary inspected |
+| M0 Discovery/baseline | VERIFIED - rebaselined at e762aaa | Source, static contract, tests, local Chromium lifecycle, current CI status and release boundary recorded; open evidence is explicit |
 | M1 Strategy/specification | VERIFICATION_PENDING | Public desk review recorded; user/value and cost evidence remain |
 | M2 Architecture foundation | IN_PROGRESS | Existing static architecture documented; Nuxt migration deferred |
 | M3 Interface | VERIFICATION_PENDING | Kotha-Lipi merged; #292 had no review and failed checks; Chrome review pending |
 | M4 Writing Workspace | VERIFICATION_PENDING | Features/tests exist; language/browser/device acceptance remains |
 | M5 Dictionary/Document Studio | VERIFICATION_PENDING | Features exist; rights, wording, reader and print acceptance remain |
 | M6 Voice Studio | VERIFICATION_PENDING | Local architecture exists; CI check failed; human/device evidence absent |
-| M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity tests pass; offline restart, upgrade and performance remain |
-| M8 Quality/security | VERIFICATION_PENDING | 107 local tests pass; CI failures, review and other evidence remain |
+| M7 PWA/offline/performance | VERIFICATION_PENDING | Integrity and synthetic Chromium update/eviction/offline reload pass; installed-profile and physical-device behavior remain |
+| M8 Quality/security | VERIFICATION_PENDING | 107 local tests and synthetic offline lifecycle pass; current main merge has incomplete CI; device/security evidence remains |
 | M9 MVP readiness | NOT_STARTED | Exact checks, review, user/device, rights/privacy/release evidence |
 | M10 Version 1.0 | NOT_STARTED | Evidence-backed additions only |
 | M11 Growth | NOT_STARTED | No analytics/language expansion before privacy/evaluation |
@@ -290,5 +373,5 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 - [Language Platform roadmap](LANGUAGE-PLATFORM-ROADMAP.md)
 - [Dictation and separate-origin guide](LANGUAGE-ASSAMESE-DICTATION.md)
 - [Writing release/recovery](LANGUAGE-WRITING-RELEASE.md)
-- [M0/M1 structured handoff](handoff/language-studio-m0m1-20261230.json)
+- [M0/M1 structured handoff](handoff/language-studio-m0m1-20261230.json)  |  [M0 rebaseline](handoff/language-studio-m0-rebaseline-20261230.json)
 - [PR #292](https://github.com/Rofikali/product-platform/pull/292) and [checks](https://github.com/Rofikali/product-platform/pull/292/checks)

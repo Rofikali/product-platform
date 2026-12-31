@@ -1,0 +1,115 @@
+{
+  "id": "language-studio-m0-rebaseline-20261230",
+  "date": "2026-12-30",
+  "status": "verified",
+  "scope": "M0 current-state audit and documentation refresh at exact main e762aaa; no app, dependency, Worker, release or deployment changes.",
+  "baseline": "Rofikali/product-platform main e762aaa82ad91d985cb2288a48ec91a399da0b35; dedicated Docker worktree started clean; existing Ubuntu container; Node 24.23.0.",
+  "objective": "Record Language Studio features, architecture, Git/CI state, test/PWA/UX/performance baseline, risks, migration feasibility and product identity while naming unresolved evidence.",
+  "changes": [
+    "Rechecked exact main, Git state, features, tests, writing contract, app/root dependency metadata, service-worker policy and GitHub merge status.",
+    "Ran writing/dictation tests, integrity, HTTP, closure, continuity, historical snapshot and Chromium synthetic service-worker lifecycle checks inside the existing container.",
+    "Recorded responsive and navigation timing observations with limits; corrected the false-positive interpretation from an ARIA/title-only name probe.",
+    "Updated the strategy, roadmap and root operator notes; added structured M0 evidence without product behavior changes."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep static writing and v39 18-file/15-path contract.",
+      "reason": "Current behavior and exact cache/integrity boundary work without a measured framework-migration need."
+    },
+    {
+      "decision": "Keep Kotha-Lipi voice separate.",
+      "reason": "Speech requires separate model/microphone boundary; UI and synthetic checks do not prove recognition quality or authorize publication."
+    },
+    {
+      "decision": "Complete M0 with open risks recorded.",
+      "reason": "Current source, tested behavior, release boundary and material unknowns are visible; external CI and field studies remain follow-up."
+    },
+    {
+      "decision": "Keep Language Studio as working brand and retain identifiers.",
+      "reason": "No trademark, domain or identifier-migration evidence was reviewed."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Writing/dictation test set passed 107/107.",
+      "evidence": "Node 24.23.0 ran the 20 writing tests plus dictation.test.mjs and static.test.mjs in the Ubuntu container."
+    },
+    {
+      "status": "passed",
+      "claim": "Shell integrity and HTTP policy smoke passed.",
+      "evidence": "node infra/shell-integrity.mjs and node infra/http-smoke.mjs in apps/language-platform."
+    },
+    {
+      "status": "passed",
+      "claim": "Writing closure validation passed.",
+      "evidence": "node scripts/verify-language-writing-closure.mjs; observed edges and exclusions verified; no import approval."
+    },
+    {
+      "status": "passed",
+      "claim": "Continuity and historical snapshot checks passed.",
+      "evidence": "Continuity reported 250 structured records before this new record; historical snapshot validated 261 records."
+    },
+    {
+      "status": "passed",
+      "claim": "Synthetic Chromium PWA update lifecycle passed.",
+      "evidence": "Chrome 159.0.8154.6 rejected failed precache and wrong digest, preserved old shell on eviction, recovered after removal and reloaded offline."
+    },
+    {
+      "status": "passed",
+      "claim": "Responsive writing smoke had no horizontal overflow at tested widths.",
+      "evidence": "Loopback Chromium at 320, 390 and 1280 CSS-pixel widths; not physical device or accessibility conformance evidence."
+    },
+    {
+      "status": "pending",
+      "claim": "Merged PR #294 aggregate checks are not fully green.",
+      "evidence": "Public merge page reports 7 of 13 checks passed; Design and four IMGENGINE Free audit lanes failed."
+    },
+    {
+      "status": "not-run",
+      "claim": "Fresh pnpm dependency audit was not run locally.",
+      "evidence": "pnpm was absent from PATH and root/app node_modules were absent; no install or registry audit was attempted."
+    },
+    {
+      "status": "not-run",
+      "claim": "User, speaker, assistive-technology, device and print acceptance remain open.",
+      "evidence": "No interviews, held-out speaker set, screen-reader test, Windows review, Android/iOS session, hosted update or physical printer was used."
+    }
+  ],
+  "risks": [
+    "PR #294 merged despite 7/13 checks passing; Design and four IMGENGINE Free strict audit lanes remain failed evidence.",
+    "User need, task differentiation, adoption, retention and willingness-to-pay lack primary evidence.",
+    "Assamese speech accuracy and device cost lack held-out speaker/device evidence.",
+    "No fresh local dependency audit or redistributed model/runtime rights clearance is established.",
+    "No screen-reader, full keyboard, physical print, hosted update or user recovery acceptance is established.",
+    "Writing is session-only; offline cache does not recover drafts.",
+    "Brand, domain, actual costs and monetization remain unverified."
+  ],
+  "next": [
+    {
+      "task": "Proceed to M1 with primary user-task evidence, testable requirements, MVP boundary and sourced cost assumptions.",
+      "status": "pending",
+      "owner": "Product and engineering",
+      "acceptance": "Claims are sourced or labelled assumptions; each requirement has acceptance criteria and future scope is separate."
+    },
+    {
+      "task": "Keep PR #294's merged-but-incomplete CI status truthful and verify current applicable main checks/review.",
+      "status": "pending",
+      "owner": "Engineering and repository owner",
+      "acceptance": "Exact check results and review/release boundary are documented without treating failures as passes."
+    },
+    {
+      "task": "Run separate language, accessibility, device, print and speech-quality studies using consent and synthetic/public material.",
+      "status": "pending",
+      "owner": "Product, Assamese reviewers and testers",
+      "acceptance": "Evidence is bounded, reproducible and contains no personal text or private audio."
+    },
+    {
+      "task": "Keep static architecture unless a concrete migration parity case is established.",
+      "status": "eligible",
+      "owner": "Engineering",
+      "acceptance": "Any proposal preserves writing/offline/reset contracts and passes dependency, rights and exact product checks."
+    }
+  ],
+  "rollback": "Revert this documentation-only refresh as a unit; app behavior, package graph, Worker, release and production state were not changed."
+}
