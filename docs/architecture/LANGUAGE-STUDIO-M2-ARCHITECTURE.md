@@ -78,6 +78,25 @@ Application-level local processing does not control browser extensions, OS clipb
 | Start a parallel framework implementation | Adds a second source of truth before a parity need is known | Duplicates features, tests and release paths; creates drift | Deferred |
 | Replace the writing app with Nuxt | Possible only after reviewed successor policy and parity evidence | Changes dependency, build output, routing, cache/integrity, CI, accessibility and publication assumptions | Not authorized by this milestone |
 
+### Proposed Nuxt successor architecture
+
+This is a migration target proposal, not approval to scaffold or replace the current app. IMGENGINE Free currently declares Nuxt 4.6.4 in its app manifest. That shows the workspace has an existing Nuxt product and pinned toolchain; it does not establish Language Platform parity or dependency admission.
+
+A Language Studio successor could use the same reviewed Nuxt major and exact version after workspace dependency and compatibility review:
+
+- **Static output:** generate a static site with the pinned Nuxt toolchain. Do not add Nitro API endpoints, server rendering at runtime, authentication, cloud documents, remote fonts, or hosted speech processing.
+- **One client editor:** preserve one textarea as the only editable document source. Keep editing, cursor/selection, formatting and immutable undo history behind a small client boundary. Avoid a second reactive document model that can drift from the textarea.
+- **Keep proven logic:** carry over the existing text, keyboard, transliteration, document, template, search and DOCX behavior with parity tests before changing internal APIs. Use Vue components for the shell, navigation, toolbars, drawers and disclosures only where the component boundary preserves current native semantics.
+- **Preserve customer controls:** keep explicit insertion, custom dictionary precedence, session-only document and dictionary state, visible no-autosave wording, and confirmed customer reset. Do not introduce local persistence or an account as a framework side effect.
+- **Keep speech independent:** retain Kotha-Lipi model files, microphone policy, worker and generated review package in the separate voice edition. The Nuxt writing output must remain microphone-free and must not contain model/runtime assets.
+- **Replace offline evidence deliberately:** the current v39 registry cannot be treated as covering Nuxt's generated chunks. Before implementation, propose an explicit successor inventory and digest for generated static output, document the new shell-path list and cache generation, and test missing assets, wrong bytes, upgrade, rollback and offline reload. Keep v39 unchanged until that successor is reviewed and accepted.
+- **Extend workspace verification:** propose the exact language app manifest, root workspace and lock changes, dependency/licence review, scope classifier and product CI command. Require frozen installation and static generation plus the existing writing, browser, export and cache acceptance. Do not infer dependency approval from IMGENGINE's manifest.
+- **Roll out only after parity:** compare all LS-R01..LS-R12 and existing browser assertions against the current static app using the same synthetic fixtures. Keep the old app and package receipt available until review, integrated main checks, owner acceptance and the existing release gate authorize any target change.
+
+The initial Nuxt slice should be shell-only: one static route, brand/header/navigation and language selector, with the existing editor and tools embedded unchanged behind the current browser behavior. It should not copy all features into a second implementation. If a smallest shell slice cannot preserve asset and test contracts, stop and keep the static source.
+
+The dated owner-steered proposal and its prerequisites are indexed in [the Nuxt successor handoff](../engineering/handoff/language-studio-nuxt-successor-proposal-20261231.json).
+
 ### Reopen gates for a framework migration
 
 1. **Problem evidence:** name a user-facing or maintainability failure in the current app and measure its frequency or cost. A preference for a framework is not enough.

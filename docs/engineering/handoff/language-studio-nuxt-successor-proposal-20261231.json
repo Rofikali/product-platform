@@ -1,0 +1,76 @@
+{
+  "id": "language-studio-nuxt-successor-proposal-20261231",
+  "date": "2026-12-31",
+  "status": "proposed",
+  "scope": "Describe a future static Nuxt successor for Language Studio, using the existing IMGENGINE Free Nuxt pin as a workspace comparison while preserving current writing and voice product boundaries.",
+  "baseline": "M2 architecture candidate branch docs/language-studio-m2-architecture-20261231 at fdad5a12ba15f2e918be000bc35f6c451cef4bac; current Language Platform source remains static HTML/CSS/JavaScript with writing cache v39.",
+  "objective": "Make the possible Nuxt migration target explicit for product planning without scaffolding a second app or changing the approved static package.",
+  "changes": [
+    "Added a proposed static Nuxt successor architecture to the M2 architecture record.",
+    "Recorded that IMGENGINE Free currently declares Nuxt 4.6.4 as a workspace reference and not as automatic Language Platform admission.",
+    "Specified proposed client editor, source reuse, customer-state, voice-separation, generated asset/cache, CI, parity and rollout requirements.",
+    "Updated strategy, roadmap and root operator documentation to link the conditional proposal."
+  ],
+  "decisions": [
+    {
+      "decision": "Describe static Nuxt generation as a possible future target.",
+      "reason": "The owner asked how an M2 move like IMGENGINE Free could be structured; the current workspace policy still requires a concrete parity need and reviewed successor gates before implementation."
+    },
+    {
+      "decision": "Keep one editor and existing pure behavior modules as the proposed parity baseline.",
+      "reason": "A second document state would risk cursor, formatting, insertion, history and reset divergence."
+    },
+    {
+      "decision": "Require a reviewed successor offline contract for generated Nuxt output.",
+      "reason": "The current 18-file/15-path v39 registry does not automatically cover generated chunks; cache/integrity changes require explicit inventory and acceptance."
+    },
+    {
+      "decision": "Keep Kotha-Lipi voice in its separate edition and release boundary.",
+      "reason": "Nuxt adoption must not put model/runtime files or microphone permission into the public writing package."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "IMGENGINE Free's declared Nuxt version was read from the current app manifest.",
+      "evidence": "apps/imgengine-free/package.json declares nuxt 4.6.4 in this repository snapshot."
+    },
+    {
+      "status": "passed",
+      "claim": "Proposal wording preserves the active no-scaffold/dependency-admission gates.",
+      "evidence": "Documentation explicitly labels the Nuxt architecture proposed and leaves implementation deferred; no package, lock, app source or workflow was changed."
+    },
+    {
+      "status": "pending",
+      "claim": "Independent policy/dependency review of any Nuxt successor implementation.",
+      "evidence": "No Nuxt Language Platform manifest, workspace change, generated output or app implementation is included."
+    }
+  ],
+  "risks": [
+    "A static Nuxt build will generate a different asset graph and likely requires a reviewed successor to the current writing offline registry and cache evidence.",
+    "Current shared workspace and release checks may require explicit language product adapter and CI changes.",
+    "Nuxt version compatibility, exact dependency closure, advisories, notices and final static artifact parity are not assessed by reading IMGENGINE's manifest.",
+    "A successful scaffold would not prove export parity, accessibility, user acceptance, speech quality or publication authorization."
+  ],
+  "rollback": "Revert the proposed documentation section and linked handoff through a reviewed PR. No running app or dependency state changed.",
+  "next": [
+    {
+      "task": "Review the proposed Nuxt target against current static requirements and decide whether there is a measured migration problem.",
+      "status": "pending",
+      "owner": "Product and repository owner",
+      "acceptance": "Document a concrete parity case with baseline evidence and accepted cost of keeping the current architecture."
+    },
+    {
+      "task": "Only after that decision, prepare a reviewed successor policy and dependency-impact plan.",
+      "status": "blocked",
+      "owner": "Repository governance and engineering",
+      "acceptance": "Exact app paths, existing version pin review, lock/workspace, CI, rights, generated shell contract, rollback and acceptance are approved by independent review."
+    },
+    {
+      "task": "Continue M3 on the existing local Kotha-Lipi voice edition meanwhile.",
+      "status": "eligible",
+      "owner": "Product and engineering",
+      "acceptance": "Keep candidate voice-only, preserve writing 18-file/15-path v39 package and require model-backed exact CI plus review before merge or publication."
+    }
+  ]
+}

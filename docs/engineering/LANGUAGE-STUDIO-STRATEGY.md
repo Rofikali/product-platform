@@ -318,7 +318,7 @@ Architecture decisions:
 - Keep static HTML/CSS/JavaScript as the writing baseline. It has no app backend or server document store.
 - Keep the explicit 18-file/15-path contract and v39 cache. Public edits need a higher generation and regenerated integrity.
 - Keep infra/dictation separate with pinned local model/runtime assets and microphone permission. Do not share writing origin, headers, service worker or release package.
-- Nuxt 4 is not the current app architecture. The prompt alone does not justify migration because it changes boundaries, dependencies, offline behavior, CI and release evidence. Require a bounded parity proposal and reviewed successor policy if a concrete need appears.
+- Nuxt 4 is not the current app architecture. IMGENGINE Free pins Nuxt 4.6.4, which is a workspace reference but not Language Platform admission or parity evidence. M2 now records a proposed static Nuxt successor, component boundaries and acceptance path; implementation remains deferred until a measured need, reviewed successor policy, dependency review and exact parity gates are satisfied.
 - Keep documents session-only; do not add generic storage, login or autosave. Prefer existing modules and browser APIs.
 - Keep "Language Studio" a working brand; do not change Worker, route or package identity in its name.
 
@@ -477,6 +477,6 @@ Probability labels are qualitative, not market statistics. Unknown means no asse
 - [Language Platform roadmap](LANGUAGE-PLATFORM-ROADMAP.md)
 - [Dictation and separate-origin guide](LANGUAGE-ASSAMESE-DICTATION.md)
 - [Writing release/recovery](LANGUAGE-WRITING-RELEASE.md)
-- [M2 architecture and migration foundation](../architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md)  |  [M2 handoff](handoff/language-studio-m2-architecture-20261231.json)
+- [M2 architecture and proposed Nuxt successor](../architecture/LANGUAGE-STUDIO-M2-ARCHITECTURE.md)  |  [M2 handoff](handoff/language-studio-m2-architecture-20261231.json)  |  [Nuxt successor proposal handoff](handoff/language-studio-nuxt-successor-proposal-20261231.json)
 - [M1 specification](handoff/language-studio-m1-spec-20261231.json)  |  [M0 rebaseline](handoff/language-studio-m0-rebaseline-20261230.json)
 - [PR #292](https://github.com/Rofikali/product-platform/pull/292) and [checks](https://github.com/Rofikali/product-platform/pull/292/checks)
