@@ -1,10 +1,14 @@
+### Language Studio M5 dictionary/document acceptance - 2026-12-31
+
+See the [M5 handoff](docs/engineering/handoff/language-studio-m5-dictionary-document-acceptance-20261231.json). Tracked guided-writing, phonetic-word and page-layout journeys passed locally in Chromium, Firefox and WebKit at 360x800 on Node 24.23.0 and Playwright 1.65.2; Chromium confirmed a two-page formatted PDF. Exact PR CI, independent review, Assamese user review, real office-reader/printer and physical-device acceptance remain pending.
+
 ### Language Studio M4 writing baseline - 2026-12-31
 
-See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json). Existing static writing unit tests passed 94/94 and a local synthetic Chrome 159 journey passed. Local Node was 24.22.3, not the pinned 24.23.0; the expanded runner is temporary; tracked current-writing acceptance also passed locally. Keep M4 verification pending.
+See the [M4 handoff](docs/engineering/handoff/language-studio-m4-writing-20261231.json). On main 23adc1e, the pinned Node 24.23.0 unit suite passed 94/94 and tracked current-writing acceptance passed locally in Chrome for Testing 159 at 360x800. Exact unified CI, review, Windows/Android, assistive-technology, office-reader and physical-print acceptance remain pending.
 
 ### Language Studio M3 interface candidate - 2026-12-31
 
-PR #302 remains open at a73418d with checks rerunning and no review. Its previous head had Design, four IMGENGINE lanes, and aggregate-candidate failures.
+PR #302 is open at 3edcd2fd0c40e66cd3b41ccd1af8c7209a769273 with no independent review. Documentation, verify, scope, shared-workspace, Language product and dictation checks pass. Candidate, Design product and all four IMGENGINE Free product lanes fail in the shared dependency audit. Do not merge or weaken audit thresholds.
 
 ### Language Studio M2 architecture foundation - 2026-12-31
 

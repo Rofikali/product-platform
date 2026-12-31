@@ -1,0 +1,70 @@
+{
+  "id": "language-studio-m5-dictionary-document-acceptance-20261231",
+  "date": "2026-12-31",
+  "status": "in-progress",
+  "scope": "Local browser acceptance of the existing guided writing, phonetic word builder, and page-layout/document features. No application source, dependency, public asset, cache, CI, migration, or deployment change.",
+  "baseline": "Product Platform main 23adc1ed21b64fa0c0d0fa390fad988dc250049c. The tested writing source and tests are byte-identical to main; the evidence branch contains documentation only.",
+  "objective": "Exercise the tracked M5 dictionary/document acceptance functions across the three browser engines and record exact evidence and limits.",
+  "changes": [
+    "Added this M5 evidence handoff and linked it from the current strategy and engineering status documents.",
+    "No application source, dependency, public package, cache generation, CI workflow, or deployment changed."
+  ],
+  "decisions": [
+    {
+      "decision": "Keep guided writing, the experimental word builder, and page layout on the existing editor and schema.",
+      "reason": "The tracked acceptance checks passed without a product change; no evidence supports a parallel editor or new dependency."
+    },
+    {
+      "decision": "Keep M5 verification pending.",
+      "reason": "Local browser acceptance does not replace exact unified CI, independent review, Assamese user review, office-reader or physical-print acceptance."
+    }
+  ],
+  "verification": [
+    {
+      "status": "passed",
+      "claim": "Tracked M5 browser journeys passed locally in Chromium, Firefox and WebKit.",
+      "evidence": "On Node 24.23.0 and Playwright 1.65.2 at 360x800, the tracked checkGuidedWriting, checkPhoneticWord and checkPageLayout functions from tests/product-acceptance/language-current.mjs passed in all three engines. Journeys covered guided templates and explicit preview, word-builder selection and stale-preview handling, history/reset, editable project save/reopen, DOCX creation, table and pagination behavior. No external requests or page errors were observed."
+    },
+    {
+      "status": "passed",
+      "claim": "Chromium verified the formatted PDF print layout.",
+      "evidence": "The local Chromium run emitted LANGUAGE_FORMATTED_PDF_PASS and confirmed two printed pages with repeated header and footer using the tracked acceptance path and local PDF inspection utility."
+    },
+    {
+      "status": "pending",
+      "claim": "Exact PR and main acceptance completed.",
+      "evidence": "This documentation candidate has not yet completed exact-head PR checks or independent review."
+    },
+    {
+      "status": "pending",
+      "claim": "Document language and print behavior accepted by users and real readers.",
+      "evidence": "Assamese-speaking user review, Microsoft Word/other named office-reader inspection, physical printer output, Windows/Android device review and assistive-technology review remain open."
+    }
+  ],
+  "risks": [
+    "Cross-browser local passes do not establish behavior on physical devices, assistive technology or installed office-reader/printer combinations.",
+    "Synthetic fixtures do not validate actual customer document quality or demand.",
+    "No new persistence, HTML import, external fonts or remote processing was introduced."
+  ],
+  "rollback": "Revert this handoff and its root-document references. No application source, public package, lockfile, Worker, deployment, or user data changed.",
+  "next": [
+    {
+      "task": "Complete exact-head PR checks and independent review for the M5 evidence update.",
+      "status": "pending",
+      "owner": "Repository maintainers",
+      "acceptance": "Applicable exact PR checks pass and an independent review is recorded."
+    },
+    {
+      "task": "Collect Assamese user, office-reader, physical-print, device and assistive-technology acceptance.",
+      "status": "pending",
+      "owner": "Product and repository maintainers",
+      "acceptance": "Observed task outcomes are recorded with synthetic or consented content and no personal document text."
+    },
+    {
+      "task": "Continue M6 voice acceptance using the isolated local model and held-out human-speaker/device evidence.",
+      "status": "pending",
+      "owner": "Language Platform engineering and consenting reviewers",
+      "acceptance": "Exact technical checks pass and speech quality is measured on a reviewed, held-out Assamese speaker set; synthetic speech is labelled separately."
+    }
+  ]
+}
